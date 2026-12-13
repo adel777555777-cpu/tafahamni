@@ -238,6 +238,7 @@ nav a:hover,nav button:hover,nav a.on{color:var(--ink);background:var(--card)}
 .tall #joinF{left:38.06%;top:65.5%;width:33.44%;height:19.65%}
 .tall .jmsg{left:2%;top:66%;width:34%;line-height:1.3}
 .tall #jCode{font-size:clamp(12px,2.6vw,20px)}
+@media (max-width:820px){#jCode{font-size:16px!important}}
 
 .scr .sgn{position:absolute;left:5.93%;top:-28.5%;width:88.13%;height:42.7%;z-index:2;transform-origin:50% -60%;animation:swing 4s ease-in-out infinite;pointer-events:none}
 @keyframes swing{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
@@ -1553,7 +1554,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r4";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r5";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
@@ -3353,6 +3354,7 @@ async function playerProbe(code){const g=await rtJoin(code);if(!g){$("#lobS").te
  setTimeout(()=>{if(!RT.hostSeen&&!$("#lob").hidden)$("#lobS").textContent="ما وصلنا للهوست للحين… تأكد من الكود، أو انتظر لين يفتح الهوست الغرفة"},6000)}
 $("#lob").onclick=e=>{const b=e.target.closest("[data-side]");if(b){const v=b.dataset.side;playerJoin($("#lobC").textContent,v==="s"?"s":+v)}};
 $("#lobX").onclick=()=>{$("#lob").hidden=true};
+$("#jCode").addEventListener("input",e=>{const v=e.target.value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"");if(v.length>=4){e.target.blur();const f=$("#joinF");setTimeout(()=>{if(f.requestSubmit)f.requestSubmit();else f.onsubmit({preventDefault(){}})},60)}});
 $("#joinF").onsubmit=e=>{e.preventDefault();const c=$("#jCode").value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"");const m=$("#jMsg");if(c.length<4){m.textContent="اكتب الكود كامل";return}m.textContent="";MUS.blip();$("#jCode").value="";lobOpen(c);playerProbe(c)};
 window.addEventListener("hashchange",()=>{if(RT.role==="host")setTimeout(()=>hostPush(true),150);if(location.hash==="#live"&&RT.role!=="player"){location.hash=""}});
 document.addEventListener("click",()=>{if(RT.role==="host")setTimeout(()=>hostPush(false),250)});
