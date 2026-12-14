@@ -182,7 +182,7 @@ const AP_DWELL={next:8000,nextq:8000,nextr:8000,nextc:8000,fin:8000,ok:6000,reve
 const stripTags=h=>String(h||"").replace(/<br\s*\/?>/g," ").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
 function apOn(){try{const PK=X.PK;return !!(PK&&PK.idx>=0&&!PK.done)}catch(e){return false}}
 NET.setBanner=b=>{H.bn=b?Object.assign({id8:rid(4)},b):null;mark(true)};
-NET.intro=(id,title,how,isNet)=>{const ms=isNet?14000:16000;NET.setBanner({k:"intro",gid:id,t:clip(title,40),how:clip(stripTags(how),600),until:now()+ms,net:!!isNet});AP.intro=isNet?{id,at:now()+ms}:null;AP.fail=0};
+NET.intro=(id,title,how,isNet,meta)=>{const ms=isNet?15000:16000;NET.setBanner({k:"intro",gid:id,t:clip(title,40),how:clip(stripTags(how),600),until:now()+ms,net:!!isNet,st:meta&&meta.st,of:meta&&meta.of,mul:meta&&meta.mul});AP.intro=isNet?{id,at:now()+ms}:null;AP.fail=0};
 function apTick(){if(!H.sv)return;const sv=H.sv;
  if(AP.intro&&now()>=AP.intro.at){const id=AP.intro.id,m=NET.games[id];if(!m||!apOn()){AP.intro=null;return}
   if(sv.game&&sv.game.id===id){AP.intro=null;NET.setBanner(null);return}
@@ -375,8 +375,10 @@ function clientRender0(){
  let St=$("#nxStage");const m=room.gid?NET.games[room.gid]:null;
  const gk=room.gid+"|"+room.gk+"|"+(spec?"s"+C.persp:"p");
  if(St._g!==gk){const f=document.createElement("div");f.id="nxStage";St.replaceWith(f);St=f;St._g=gk;St.className="nx-stage "+(m&&m.skin||"")}
- if(!m){if(X.drClient){let shown=false;try{shown=X.drClient(St,room,me,send)}catch(e){console.error(e)}if(shown)return}St.innerHTML=`<div class="nx-idle"><b>الهوست يجهّز اللعبة</b><small>بتظهر لك شاشتك هنا تلقائيًا أول ما تبدأ اللعبة</small></div>`;return}
+ if(!m){const gh0=document.getElementById("nxGh");if(gh0)gh0.hidden=true;if(X.drClient){let shown=false;try{shown=X.drClient(St,room,me,send)}catch(e){console.error(e)}if(shown)return}St.innerHTML=`<div class="nx-idle"><b>الهوست يجهّز اللعبة</b><small>بتظهر لك شاشتك هنا تلقائيًا أول ما تبدأ اللعبة</small></div>`;return}
  const gv=spec?(v.gv||{})[String(C.persp)]:v.g;
+ /* the game's picture and name on top of every player's screen */
+ {let gh=document.getElementById("nxGh");if(!gh){gh=document.createElement("div");gh.id="nxGh";gh.className="nx-gh";St.before(gh)}const gi=X.gimg?X.gimg(room.gid):"";const h=gi?`<img src="${esc(gi)}" alt=""><b>${esc(room.gt||"")}</b>`:"";if(gh._h!==h){gh._h=h;gh.innerHTML=h;gh.hidden=!h}}
  const api={role:spec?"spec":"player",side:spec?C.persp:me.sd,me:me.pid,myName:me.nm,host:false,send,ctl:()=>{},now:hnow,teamName:i=>room.teams[i],name:pid=>{const p=room.ros.find(x=>x.pid===pid);return p?p.nm:"—"},sfx:SFX,flash};
  try{m.render(St,gv||{},api)}catch(e){console.error(e);St.textContent="صار خطأ في العرض"}}
 
@@ -419,7 +421,7 @@ NET._t={onHello,onAct,flushHost,viewForCid,seal,unseal,derive,kpLoad};
 /* ===== session banners (game explanation, waiting, stage results, final) — shown on every device ===== */
 function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||[teamName(0),teamName(1)];const left=b.until?Math.max(0,Math.ceil((b.until-nowMs)/1000)):0;
  const tc=t=>TC[t]||"#ffd23f";
- if(b.k==="intro")return`<div class="apb apb-in"><span class="apk">اللعبة الجاية</span><h2>${esc(b.t)}</h2><div class="aph"><b>📖 طريقة اللعب</b><p>${esc(b.how)}</p></div>${b.net?`<div class="apc">تبدأ خلال <b dir="ltr">${n(left)}</b></div>`:`<div class="apc">الهوست بيبدأها بعد شوي</div>`}</div>`;
+ if(b.k==="intro"){const gi=X.gimg?X.gimg(b.gid):"";return`<div class="apb apb-in"><span class="apk">${b.st?`المرحلة ${n(b.st)} من ${n(b.of)}`:"اللعبة الجاية"}${b.mul>1?` · <b style="color:#ff3d86">×${n(b.mul)} نقاط</b>`:""}</span>${b.of?`<div class="apdots">${Array.from({length:b.of},(_,i)=>`<i class="${i<b.st-1?"d":i===b.st-1?"c":""}"></i>`).join("")}</div>`:""}${gi?`<img class="apimg" src="${esc(gi)}" alt="">`:""}<h2>${esc(b.t)}</h2><div class="aph"><b>📖 طريقة اللعب</b><p>${esc(b.how)}</p></div>${b.net?`<div class="apc">تبدأ خلال <b dir="ltr" class="apcd">${n(left)}</b></div><div class="apbar"><i style="width:${Math.max(0,Math.min(100,left/15*100))}%"></i></div>`:`<div class="apc">الهوست بيبدأها بعد شوي</div>`}</div>`;}
  if(b.k==="wait")return`<div class="apb"><span class="apk">نجهز اللعبة</span><h2>${esc(b.t)}</h2><p class="apw">⏳ ${esc(b.msg||"")}</p><p class="muted">تبدأ أول ما يكتمل العدد</p></div>`;
  if(b.k==="res"){const w=b.w;const head=w===0||w===1?`🏆 فاز <span style="color:${tc(w)}">${esc(T[w])}</span>`:w===-1?"🤝 تعادل!":"ما اكتملت";
   return`<div class="apb apb-res"><span class="apk" dir="ltr">STAGE ${n(b.st)} / ${n(b.of)} CLEAR!</span><h2>${esc(b.t)}${b.mul>1?` <small>×${n(b.mul)}</small>`:""}</h2><div class="apw2">${head}</div>

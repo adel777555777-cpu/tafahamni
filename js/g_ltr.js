@@ -20,10 +20,13 @@ const mult=r=>r===2?20:10;
 function norm(s){return String(s||"").replace(/[ً-ٰٟۖ-ۭـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/\s+/g,"")}
 const AR=/^[ء-غف-ي]{2,20}$/;
 const hits=(x,L)=>{const w=norm(x);return L.filter(c=>w.includes(c))};
+const SETS={4:[["س","ل","م","ر"],["ك","ت","ب","ن"],["ح","ب","ر","د"],["ع","ل","م","ن"],["ف","ر","ح","س"],["ق","ل","ب","ت"],["ش","م","س","ر"],["ج","م","ل","ب"],["د","ر","س","ن"],["ب","ح","ر","ك"],["ن","ج","م","ل"],["ص","د","ق","ر"]],
+ 5:[["س","ل","م","ر","ن"],["ك","ت","ب","ع","ل"],["ح","م","د","ر","س"],["ف","ر","ح","ق","ل"],["ش","ج","ر","ب","ن"],["م","ع","ل","ق","د"],["ب","ي","ت","ر","ك"],["ن","و","ر","س","ل"],["ق","م","ر","ح","ب"],["ص","ب","ر","ج","م"]]};
+function pickSet(G,k){G.usedSets=G.usedSets||[];const pool=SETS[k].map((x,i)=>i).filter(i=>!G.usedSets.includes(k+":"+i));const i=pool.length?pool[cr(pool.length)]:cr(SETS[k].length);G.usedSets.push(k+":"+i);return SETS[k][i].slice()}
 function genL(k){const out=[];let rare=0;while(out.length<k){const useR=rare<1&&cr(5)===0;const pool=useR?RARE:COMMON;const c=pool[cr(pool.length)];if(out.includes(c))continue;if(useR)rare++;out.push(c)}return out}
 /* scoring, always derived from the words' states: accepted, not a repeat of an earlier non-rejected word of the same team in the same round */
 function calc(G,r,t){const R=G.rounds[r];if(!R)return[];const m=mult(r),seen=new Set();
- return R.words.filter(w=>w.t===t).map(w=>{const h=hits(w.x,R.L);let dup=seen.has(w.nx);if(w.st!==-1&&!dup)seen.add(w.nx);const pot=h.length*m;return{w,h,pot,dup,pts:w.st===1&&!dup?pot:0}})}
+ return R.words.filter(w=>w.t===t).map(w=>{const h=hits(w.x,R.L);let dup=seen.has(w.nx);if(w.st!==-1&&!dup)seen.add(w.nx);const pot=Math.max(1,h.length)*m;return{w,h,pot,dup,pts:w.st===1&&!dup?pot:0}})}
 const tot=(G,r,t)=>calc(G,r,t).reduce((a,c)=>a+c.pts,0);
 const pending=(G,upto)=>{let k=0;for(let r=0;r<=upto;r++){const R=G.rounds[r];if(R)k+=R.words.filter(w=>w.st===0).length}return k};
 function accList(G,r,t,withPts){return calc(G,r,t).filter(c=>c.pts>0||(c.w.st===1&&!c.dup)).map(c=>withPts?{x:c.w.x,nm:c.w.nm,h:c.h,pts:c.pts}:{x:c.w.x,nm:c.w.nm})}
@@ -37,14 +40,14 @@ function newRound(G){G.ph="ready";G.hz=0;G.hzE=0;G.sh=null;G.rounds[G.r]=null}
 
 N.reg({
  id:"ltr",title:"تحدي الحروف",skin:"gx-ltr",
- how:"3 جولات. كل جولة تطلع <b>3 أو 4 حروف</b> للكل بنفس اللحظة، وكل لاعب يكتب من جواله أكثر عدد من الكلمات اللي فيها حرف منها على الأقل. بعد الوقت تراجع الكلمات وتقبلها أو ترفضها، والنقاط تنحسب آليًا: كل حرف مستهدف مختلف في الكلمة = 10، و<b>الجولة الثالثة ×2</b>. النقاط تبقى مخفية عن اللاعبين لين النتائج النهائية.",
+ how:"3 جولات. كل جولة تطلع <b>4 أو 5 حروف عربية</b> للكل بنفس اللحظة، وكل لاعب يكتب من جواله أي كلمات يبيها. بعد الوقت <b>الهوست يقبل أو يرفض</b> كل كلمة. النقاط: كل كلمة مقبولة 10، وكل حرف من الحروف المطلوبة فيها يزيد قيمتها (حرفين = 20…)، و<b>الجولة الثالثة ×2</b>. النقاط تبقى مخفية عن اللاعبين لين النتائج النهائية.",
  defaults:()=>({dur:30,k:"r"}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
-  return seg("dur",DURS,"مدة الجولة",v=>`${n(v)} ثانية`)+seg("k",["r",3,4],"عدد الحروف",v=>v==="r"?"عشوائي (3 أو 4)":`${n(v)} حروف`)+`<p class="muted nx-small">تقدر تغيّر المدة قبل كل جولة من لوحة التحكم.</p>`},
+  return seg("dur",DURS,"مدة الجولة",v=>`${n(v)} ثانية`)+seg("k",["r",4,5],"عدد الحروف",v=>v==="r"?"4 أو 5 حروف":`${n(v)} حروف`)+`<p class="muted nx-small">تقدر تغيّر المدة قبل كل جولة من لوحة التحكم.</p>`},
  check(ctx){const c=[0,1].map(t=>ctx.team(t).filter(p=>p.on).length);
   for(const t of[0,1])if(c[t]<2||c[t]>3)return`${teamName(t)} لازم يكون فيه لاعبين أو ثلاثة متصلين (الحين ${n(c[t])})`;
   if(c[0]!==c[1])return`عدد اللاعبين لازم يكون متساوي: ${teamName(0)} ${n(c[0])} و${teamName(1)} ${n(c[1])}`;return""},
- init(ctx,o){const G={gid:N.rid(6),dur:DURS.includes(+o.dur)?+o.dur:30,k:o.k===3||o.k===4?o.k:"r",r:0,rounds:[null,null,null],wid:0,applied:null,fin:null};newRound(G);return G},
+ init(ctx,o){const G={gid:N.rid(6),dur:DURS.includes(+o.dur)?+o.dur:30,k:o.k===4||o.k===5?o.k:"r",r:0,rounds:[null,null,null],wid:0,applied:null,fin:null};newRound(G);return G},
 
  view(G,who,ctx){
   const host=who.role==="host",pub=who.role==="spec"&&who.side==="n",me=who.role==="player"?who.pid:null;
@@ -81,8 +84,7 @@ N.reg({
    if(G.hz)return"الجولة متوقفة مؤقتًا ⏸";
    if(now>R.dl+400)return"خلص الوقت ⏱";
    const x=String((d&&d.x)||"").replace(/\s+/g," ").trim().slice(0,30),nx=norm(x);
-   if(!AR.test(nx))return"اكتب كلمة عربية وحدة (حرفين على الأقل)";
-   if(!hits(x,R.L).length)return`الكلمة لازم يكون فيها واحد من الحروف: ${R.L.join(" ")}`;
+   if(!nx)return"اكتب كلمة";
    const mine=R.words.filter(w=>w.pid===who.pid);
    if(mine.some(w=>w.nx===nx))return"كتبت هذي الكلمة قبل";
    if(mine.length>=80)return"وصلت الحد (80 كلمة)";
@@ -96,8 +98,8 @@ N.reg({
 
  ctl(G,c,d,ctx){const now=ctx.now(),R=G.rounds[G.r];
   if(c==="dur"&&G.ph==="ready"){const v=+(d&&d.v);if(!DURS.includes(v))return false;G.dur=v;return true}
-  if(c==="go"&&G.ph==="ready"){const k=G.k==="r"?3+cr(2):G.k;const t0=now+3600;
-   G.rounds[G.r]={L:genL(k),t0,dl:t0+G.dur*1000,dur:G.dur,words:[]};G.ph="intro";G.hz=0;ctx.log(`${RN[G.r]}: الحروف ${G.rounds[G.r].L.join(" ")}`,"sys");return true}
+  if(c==="go"&&G.ph==="ready"){const k=G.k==="r"?4+cr(2):(G.k===5?5:4);const t0=now+3600;
+   G.rounds[G.r]={L:pickSet(G,k),t0,dl:t0+G.dur*1000,dur:G.dur,words:[]};G.ph="intro";G.hz=0;ctx.log(`${RN[G.r]}: الحروف ${G.rounds[G.r].L.join(" ")}`,"sys");return true}
   if(c==="hold"&&["intro","play","show","final"].includes(G.ph)){if(G.hz)resume(G,now);else hold(G,now);return true}
   if(c==="end"&&(G.ph==="play"||G.ph==="intro")&&R){if(G.hz)resume(G,now);R.dl=Math.min(R.dl,now);if(R.t0>now)R.t0=now;G.ph="review";ctx.log(`الهوست أنهى ${RN[G.r]}`,"sys");return true}
   if((c==="st"||c==="bulk")&&(G.ph==="review"||G.ph==="done3")){const r=+(d&&d.r),s=+(d&&d.s);if(!(r>=0&&r<=G.r)||![1,-1,0].includes(s))return false;const RR=G.rounds[r];if(!RR)return false;
@@ -149,10 +151,10 @@ function render(el,v,api){
  update(el,st,v,api);
  if(!st.raf)st.raf=requestAnimationFrame(()=>frame(el))}
 function body(v,api,st){const host=v.role==="host";
- if(v.ph==="ready")return`<div class="lt-card lt-c">${x2Ban(v)}<div class="lt-big">${RN[v.r]}</div><div class="lt-L lt-q"><b>؟</b><b>؟</b><b>؟</b></div><p>${host?"اضغط «ابدأ» من لوحة التحكم. الحروف تطلع للكل بنفس اللحظة.":"⏳ استعدوا… الحروف بتطلع للكل بنفس اللحظة"}</p><p class="muted">المدة: ${n(v.dur)} ثانية · كل كلمة لازم يكون فيها حرف واحد على الأقل من الحروف</p></div>`;
+ if(v.ph==="ready")return`<div class="lt-card lt-c">${x2Ban(v)}<div class="lt-big">${RN[v.r]}</div><div class="lt-L lt-q"><b>؟</b><b>؟</b><b>؟</b></div><p>${host?"اضغط «ابدأ» من لوحة التحكم. الحروف تطلع للكل بنفس اللحظة.":"⏳ استعدوا… الحروف بتطلع للكل بنفس اللحظة"}</p><p class="muted">المدة: ${n(v.dur)} ثانية · اكتب أي كلمة، والهوست يقبلها أو يرفضها</p></div>`;
  if(v.ph==="intro")return`<div class="lt-card lt-c">${x2Ban(v)}<div class="lt-cd"></div><p class="muted">جهّزوا أصابعكم ✍️</p></div>`;
  if(v.ph==="play"){const top=`${x2Ban(v)}${tiles(v.L)}<div class="lt-tm"><span class="s"></span><i><u></u></i></div>`;
-  if(v.role==="player")return`${top}<form class="lt-in" autocomplete="off"><input class="lt-inp" maxlength="24" placeholder="اكتب كلمة واضغط إرسال" aria-label="كلمة جديدة" enterkeyhint="send"><button type="submit" class="btn">إرسال</button></form><p class="lt-hint">لازم يكون فيها واحد على الأقل من: <b>${(v.L||[]).join(" · ")}</b></p><div class="lt-my"></div>`;
+  if(v.role==="player")return`${top}<form class="lt-in" autocomplete="off"><input class="lt-inp" maxlength="24" placeholder="اكتب كلمة واضغط إرسال" aria-label="كلمة جديدة" enterkeyhint="send"><button type="submit" class="btn">إرسال</button></form><p class="lt-hint">اكتب أي كلمة تخطر ببالك، والأفضل فيها حروف من: <b>${(v.L||[]).join(" · ")}</b>. الهوست يقرر.</p><div class="lt-my"></div>`;
   if(host)return`${top}<div class="lt-cols lt-live"></div>`;
   if(v.side===0||v.side===1)return`${top}<div class="lt-cols lt-one"></div>`;
   return`${top}<p class="lt-c lt-wait">✍️ الفرق تكتب كلماتها الحين…</p>`}
@@ -205,8 +207,7 @@ function finFrame(el,st,v,api,now){const F=v.fin,L=finLay(F),rows=finRows(F);con
 /* ------------------------------------------------ input */
 function bind(el){if(el._ltB)return;el._ltB=1;
  el.addEventListener("submit",e=>{const f=e.target.closest(".lt-in");if(!f)return;e.preventDefault();const st=el._lt,v=st.v,api=st.api;const i=f.querySelector("input");const x=i.value.replace(/\s+/g," ").trim();if(!x)return;
-  const nx=norm(x);if(!AR.test(nx)){api.flash&&api.flash("اكتب كلمة عربية وحدة (حرفين على الأقل)");return}
-  if(!hits(x,v.L||[]).length){api.flash&&api.flash(`لازم يكون فيها واحد من: ${(v.L||[]).join(" ")}`);sfx(api,"deny");return}
+  const nx=norm(x);if(!nx)return;
   if((v.my||[]).some(w=>norm(w.x)===nx)||st.pend.some(p=>p.nx===nx)){api.flash&&api.flash("كتبتها قبل");return}
   api.send("w",{x});st.pend.push({x,nx,at:Date.now()});i.value="";i.focus();sfx(api,"pop");update(el,st,v,api)});
  el.addEventListener("click",e=>{const st=el._lt;if(!st)return;const v=st.v,api=st.api;
@@ -231,8 +232,11 @@ const CSS=`
 .lt-big2{font-family:Lalezar,Tajawal;font-size:clamp(24px,4.6vw,36px);color:#ffd23f;text-shadow:3px 3px 0 #000}
 .lt-cd{font-family:Lalezar,Tajawal;font-size:clamp(90px,22vw,170px);line-height:1.1;color:#ffd23f;text-shadow:6px 6px 0 #000;animation:ltPop .8s}
 .lt-L{display:flex;justify-content:center;gap:clamp(8px,2vw,16px);flex-wrap:wrap}
-.lt-L b{display:grid;place-items:center;width:clamp(62px,14vw,96px);aspect-ratio:1;font-family:Lalezar,Tajawal;font-weight:400;font-size:clamp(40px,9vw,64px);color:#0a0826;background:linear-gradient(#fff6c8,#ffd23f);border:4px solid #000;box-shadow:5px 5px 0 #000;animation:ltPop .5s backwards}
+.lt-L b{display:grid;place-items:center;width:clamp(58px,15vw,96px);aspect-ratio:1;font-family:"Tajawal","Noto Kufi Arabic",Lalezar,sans-serif;font-weight:900!important;font-weight:400;font-size:clamp(40px,9vw,64px);color:#0a0826;background:linear-gradient(#fff6c8,#ffd23f);border:4px solid #000;box-shadow:5px 5px 0 #000;animation:ltPop .5s backwards}
 .lt-L b:nth-child(2){animation-delay:.08s}.lt-L b:nth-child(3){animation-delay:.16s}.lt-L b:nth-child(4){animation-delay:.24s}
+.lt-L b:nth-child(5){animation-delay:.32s}
+.lt-L:not(.lt-q) b:nth-child(odd){transform:translateY(-6px) rotate(-3deg)}.lt-L:not(.lt-q) b:nth-child(even){transform:translateY(6px) rotate(3deg)}
+.lt-L{direction:rtl}
 .lt-L.lt-q b{background:#261d6e;color:#b9b3ff}
 .lt-tm{display:flex;align-items:center;gap:10px}
 .lt-tm .s{font-family:Lalezar,Tajawal;font-size:34px;min-width:2.4em;text-align:center;color:#ffd23f;text-shadow:3px 3px 0 #000}

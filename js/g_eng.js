@@ -11,13 +11,13 @@
 "use strict";
 const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName}=N;
-const W=400,H=300,FLASH=2000;
+const W=400,H=300,FLASH=3500,GAP=1800;
 const EV=[
- {k:"ang",ic:"📐",t:"الزاوية",lim:12000},
- {k:"cnt",ic:"🔩",t:"عدّ البراغي",lim:12000},
- {k:"cut",ic:"🪚",t:"قصّ اللوح",lim:14000},
- {k:"ctr",ic:"🧭",t:"مركز الدائرة",lim:12000},
- {k:"len",ic:"📏",t:"نفس الطول",lim:12000}];
+ {k:"ang",ic:"📐",t:"الزاوية",lim:25000},
+ {k:"cnt",ic:"🔩",t:"عدّ البراغي",lim:22000},
+ {k:"cut",ic:"🪚",t:"قصّ اللوح",lim:28000},
+ {k:"ctr",ic:"🧭",t:"مركز الدائرة",lim:25000},
+ {k:"len",ic:"📏",t:"نفس الطول",lim:25000}];
 const MAXP=200*EV.length;
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),r1=x=>Math.round(x*10)/10,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 const cr=k=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%k};
@@ -49,7 +49,7 @@ function score(G,k,v){const c=G.ch[k];if(v==null)return{sc:0,txt:"خلص الو�
 /* ---------------------------------------------------------- server state */
 function newRound(G){G.ph="lobby";G.rid=N.rid(6);G.pick=[null,null];G.draw=null;G.t=null;G.ch=null;G.p=null;G.res=null;G.applied=null;G.abort=null;G.pz=0}
 function submit(G,t,v,ctx){const P=G.p[t];if(!P||P.done)return;const e=EV[P.ev];const r=score(G,e.k,v);P.res.push({k:e.k,v,sc:r.sc,txt:r.txt});P.ev++;P.cur=null;P.fl=0;
- if(P.ev>=EV.length){P.done=true;ctx.log(`${ctx.pname(G.pick[t])} خلص تحدي المهندسيييون (${teamName(t)})`,"act")}else{P.evAt=ctx.now();P.dl=P.evAt+EV[P.ev].lim}}
+ if(P.ev>=EV.length){P.done=true;ctx.log(`${ctx.pname(G.pick[t])} خلص تحدي المهندسيييون (${teamName(t)})`,"act")}else{P.evAt=ctx.now()+GAP;P.dl=P.evAt+EV[P.ev].lim}}
 function finish(G,ctx){const tot=G.p.map(P=>P.res.reduce((a,r)=>a+r.sc,0));const w=tot[0]===tot[1]?-1:tot[0]>tot[1]?0:1;
  G.res={tot,w,sides:[0,1].map(t=>({nm:ctx.pname(G.pick[t]),res:G.p[t].res.map(r=>({k:r.k,sc:r.sc,txt:r.txt}))}))};
  if(w>=0&&ctx.add(w,G.P,`فاز بتحدي المهندسيييون (${n(tot[w])} مقابل ${n(tot[1-w])})`,`eng:${G.rid}`))G.applied=[w,G.P];
@@ -93,7 +93,7 @@ N.reg({
   const P=G.p[t];if(P.done)return"خلصت التحدي ✓ بانتظار الفريق الثاني";
   if(!d||d.e!==P.ev)return false;
   const e=EV[P.ev],now=ctx.now();
-  if(!P.offAt&&now>P.dl+400)return false;
+  if(!P.offAt&&now>P.dl+400)return false;if(now<P.evAt-150)return false;
   if(e.k==="cnt"&&now<P.evAt+FLASH-150)return false;
   const v=norm(e.k,d.v);if(v==null)return false;
   if(a==="mv"){P.cur=v;return true}
@@ -170,7 +170,7 @@ function ptVal(k,svg,e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clie
 
 /* ============================================================ render */
 const sfx=(api,k)=>{try{const s=api&&api.sfx;s&&s[k]&&s[k]()}catch(e){}};
-const TASK={ang:c=>`ارسم زاوية <b class="eg-tg" dir="ltr">${n(c.T)}°</b> بالمسطرة البرتقالية`,cnt:()=>"البراغي تطلع <b>ثانيتين</b> بس… عدّها!",cut:()=>"قصّ اللوح <b>نصين متساويين</b> بالمساحة",ctr:()=>"حط رجل البرجل في <b>مركز</b> القوس",len:()=>"خلّ العمود الأصفر <b>بنفس طول</b> المسطرة الزرقاء"};
+const TASK={ang:c=>`ارسم زاوية <b class="eg-tg" dir="ltr">${n(c.T)}°</b> بالمسطرة البرتقالية`,cnt:()=>"البراغي تطلع <b>3 ثواني ونص</b> بس… عدّها!",cut:()=>"قصّ اللوح <b>نصين متساويين</b> بالمساحة",ctr:()=>"حط رجل البرجل في <b>مركز</b> القوس",len:()=>"خلّ العمود الأصفر <b>بنفس طول</b> المسطرة الزرقاء"};
 function head(v){return`<div class="eg-hd">${mascot(56)}<h3>المهندسيييون</h3>${TOOLS}<span class="eg-rn">${v.ph==="over"?"انتهت اللعبة":`الجولة ${n(v.rn+1)} من ${n(v.R)}`}</span></div>`}
 function render(el,v,api){
  if(!v||v.ph==null){el.innerHTML='<div class="eg"><p class="muted">…</p></div>';return}

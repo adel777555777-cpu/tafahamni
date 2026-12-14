@@ -40,7 +40,9 @@ N.reg({
   base.mr=pl?(G.rb[myT]===who.pid?"b":G.ra[myT]===who.pid?"a":""):"";
   /* the question: host + the two bettors while bidding/before the start; everyone once the challenge runs */
   const open=G.ph==="run"||G.ph==="res"||G.ph==="over";
-  if(host||open||(isB&&(G.ph==="bid"||G.ph==="go"||G.ph==="cd")))base.q=G.q?qText(G):"";
+  const isA=pl&&(G.ra[0]===who.pid||G.ra[1]===who.pid);
+  /* everyone sees the auction and the question, except the two answerers (they find out when their challenge starts) */
+  if(host||open||(!isA&&(G.ph==="bid"||G.ph==="go"||G.ph==="cd")))base.q=G.q?qText(G):"";
   if(G.ph==="bid"&&pl&&G.rb[G.bt]===who.pid){base.can="bid";base.canPass=H>=0&&H!==G.bt}
   if(G.ph==="go"&&pl&&G.ra[H]===who.pid)base.can="ready";
   if(G.ph==="run"&&pl&&G.ra[H]===who.pid)base.can="ans";

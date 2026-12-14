@@ -12,7 +12,9 @@ const nz=x=>String(x||"").trim().toLowerCase().replace(/[ً-ْـ]/g,"").replace(
 function lev(a,b){if(a===b)return 0;const m=a.length,k=b.length;if(!m||!k)return m||k;let p=[...Array(k+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=k;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[k]}
 function match(g,a){g=nz(g);if(!g)return false;return String(a||"").split(/[\/،,|]/).map(nz).filter(Boolean).some(x=>x===g||(x.length>=5&&lev(x,g)<=1)||(x.length>=4&&g.length>=4&&(x.includes(g)&&g.length>=x.length*.7||g.includes(x))))}
 const cats=()=>{try{return X.allCats?X.allCats():[]}catch(e){return[]}};
-function deckOf(sel){const cs=cats().filter(c=>sel.includes(c.id));const d=[];cs.forEach(c=>c.items.forEach(it=>d.push({nm:it.nm||"",src:it.src||"",svg:it.svg||"",emo:it.emo||"",cat:c.nm,ask:c.ask||"وش اسمها؟"})));return shuffle(d)}
+/* images from the content packs are sent as a tiny reference; every device loads the real picture itself */
+const ph=(c,k)=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><!--tfhp:'+c+':'+k+':--></svg>');
+function deckOf(sel){const cs=cats().filter(c=>sel.includes(c.id));const d=[];cs.forEach(c=>c.items.forEach(it=>{const desc=Object.getOwnPropertyDescriptor(it,"src");const src=it.k?ph(c.id,it.k):(desc&&!desc.get?it.src:"")||"";d.push({nm:it.nm||"",src,svg:it.svg||"",emo:it.emo||"",cat:c.nm,ask:c.ask||"وش اسمها؟"})}));return shuffle(d)}
 function nextPic(G){G.i++;if(G.i>=G.deck.length){G.deck=shuffle(G.deck);G.i=0}G.gs=[]}
 N.reg({
  id:"race",title:"سباق الوقت",
