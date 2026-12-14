@@ -13,7 +13,7 @@ const nz=x=>String(x||"").trim().toLowerCase().replace(/[ً-ْـ]/g,"").replace(
 function lev(a,b){if(a===b)return 0;const m=a.length,k=b.length;if(!m||!k)return m||k;let p=[...Array(k+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=k;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[k]}
 function match(guess,ans){const g=nz(guess);if(!g)return false;const alts=String(ans||"").split(/[\/،,|]| أو /).map(nz).filter(Boolean);
  return alts.some(a=>a===g||(a.length>=5&&lev(a,g)<=1)||(a.length>=4&&g.length>=4&&(a.includes(g)&&g.length>=a.length*.7||g.includes(a))))}
-function newQ(G){const k=G.k;G.q={p:G.qs[k],team:(G.first+k)%2,open:[],tries:3,gs:[],done:false,won:0,at:Date.now()};G.ph="ready"}
+function newQ(G){const k=G.qi;G.q={p:G.qs[k],team:(G.first+k)%2,open:[],tries:3,gs:[],done:false,won:0,at:Date.now()};G.ph="ready"}
 const potOf=q=>Math.max(0,100-q.open.length*10);
 
 N.reg({
@@ -23,12 +23,12 @@ N.reg({
  setupHTML(o){return`<div class="nx-opts"><b>عدد الأسئلة لكل فريق</b><div class="seg2">${[2,3,4,5].map(v=>`<button type="button" data-nx="opt" data-k="n" data-v="${v}" aria-pressed="${String(o.n)===String(v)}">${n(v)}</button>`).join("")}</div></div>`},
  check(ctx){if(!HP().length)return"ما لقينا أسئلة";for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;return""},
  init(ctx,o){const per=[2,3,4,5].includes(+o.n)?+o.n:3;let idx=shuffle([...HP().keys()]);while(idx.length<per*2)idx=idx.concat(shuffle([...HP().keys()]));
-  const G={qs:idx.slice(0,per*2),k:0,first:Math.random()<.5?0:1,sc:[0,0],gid:N.rid(6)};newQ(G);return G},
+  const G={qs:idx.slice(0,per*2),qi:0,first:Math.random()<.5?0:1,sc:[0,0],gid:N.rid(6)};newQ(G);return G},
  view(G,who,ctx){const q=G.q,p=HP()[q.p]||{c:"",h:[],a:""};const host=who.role==="host";
   const meT=who.role==="player"?who.side:null,can=meT===q.team&&G.ph==="play"&&!q.done;
-  const v={ph:G.ph,k:G.k,n:G.qs.length,team:q.team,cat:p.c,pot:potOf(q),tries:q.tries,sc:G.sc.slice(),can,meT,
+  const v={ph:G.ph,k:G.qi,n:G.qs.length,team:q.team,cat:p.c,pot:potOf(q),tries:q.tries,sc:G.sc.slice(),can,meT,
    hints:p.h.map((h,i)=>({i,o:q.open.includes(i)||q.done,x:(q.open.includes(i)||q.done)?h:""})),
-   gs:q.gs.slice(-6),done:q.done,won:q.won,last:G.k>=G.qs.length-1};
+   gs:q.gs.slice(-6),done:q.done,won:q.won,last:G.qi>=G.qs.length-1};
   if(q.done||host)v.ans=p.a;
   if(host){v.status=ctx.team(q.team).map(pl=>({pid:pl.pid,sd:q.team,r:"يلعب",x:G.ph==="play"?"يجاوب…":"",now:G.ph==="play"}));
    v.secret=`<p>الإجابة: <b>${esc(p.a)}</b></p>`;
@@ -45,10 +45,10 @@ N.reg({
   return""},
  ctl(G,c,d,ctx){const q=G.q;
   if(c==="start"&&G.ph==="ready"){G.ph="play";q.at=ctx.now();return true}
-  if(c==="skip"&&G.ph==="ready"){const used=new Set(G.qs);const pool=[...HP().keys()].filter(i=>!used.has(i));if(!pool.length)return"خلصت الأسئلة";G.qs[G.k]=pool[Math.floor(Math.random()*pool.length)];newQ(G);return true}
+  if(c==="skip"&&G.ph==="ready"){const used=new Set(G.qs);const pool=[...HP().keys()].filter(i=>!used.has(i));if(!pool.length)return"خلصت الأسئلة";G.qs[G.qi]=pool[Math.floor(Math.random()*pool.length)];newQ(G);return true}
   if(c==="right"&&G.ph==="play"){const g=q.gs[q.gs.length-1];if(!g||g.ok)return"ما فيه إجابة غلط تنحسب";g.ok=true;q.tries++;settle(G,ctx,true);ctx.log("الهوست احتسب الإجابة صح","sys");return true}
   if(c==="give"&&G.ph==="play"){settle(G,ctx,false);return true}
-  if(c==="next"&&G.ph==="res"){if(G.k>=G.qs.length-1){G.ph="over";return true}G.k++;newQ(G);return true}
+  if(c==="next"&&G.ph==="res"){if(G.qi>=G.qs.length-1){G.ph="over";return true}G.qi++;newQ(G);return true}
   return""},
  tick(G,ctx){return false},
  render(el,v,api){
@@ -70,7 +70,7 @@ N.reg({
   st.key=key;el.innerHTML=`<div class="trx">${sc}${head}${tiles}${tries}${gs}${form}${res}</div>`;
   const inp=el.querySelector(".trx-f input");if(inp){inp.value=keepTxt;if(hadFocus){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}}}}
 });
-function settle(G,ctx,ok){const q=G.q;q.done=true;G.ph="res";if(ok){q.won=potOf(q);G.sc[q.team]+=q.won;ctx.add(q.team,q.won,"لوحة الأسئلة",`tr:${G.gid}:${G.k}`)}else q.won=0;
+function settle(G,ctx,ok){const q=G.q;q.done=true;G.ph="res";if(ok){q.won=potOf(q);G.sc[q.team]+=q.won;ctx.add(q.team,q.won,"لوحة الأسئلة",`tr:${G.gid}:${G.qi}`)}else q.won=0;
  ctx.log(ok?`لوحة الأسئلة: ${teamName(q.team)} جاوبوا صح +${n(q.won)}`:`لوحة الأسئلة: ${teamName(q.team)} ما عرفوها`,"sys")}
 function bindT(el){if(el._trB)return;el._trB=1;
  el.addEventListener("click",e=>{const st=el._st;if(!st||!st.v||!st.v.can)return;const b=e.target.closest("[data-open]");if(!b)return;b.disabled=true;st.api.sfx.click&&st.api.sfx.click();st.api.send("open",+b.dataset.open)});

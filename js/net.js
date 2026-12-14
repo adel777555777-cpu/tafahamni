@@ -94,7 +94,7 @@ function curMod(){const g=H.sv&&H.sv.game;return g?NET.games[g.id]:null}
 function whoOf(pid){const p=H.sv.players[pid];return{role:p.side==="s"?"spec":"player",pid,side:p.side,name:p.name}}
 function roomPub(){const sv=H.sv;return{code:sv.code,teams:[teamName(0),teamName(1)],
  ros:Object.values(sv.players).sort((a,b)=>a.ord-b.ord).map(p=>({pid:p.pid,nm:p.name,sd:p.side,on:pOnline(p.pid),mn:!!p.manual})),
- sc:sv.score.slice(),paused:!!sv.paused,bn:H.bn||null,gid:sv.game?sv.game.id:"",gk:sv.game?sv.game.k:"",gt:sv.game?(NET.games[sv.game.id]||{}).title||"":"",dr:sv.game||!X.drPub?null:(()=>{try{return X.drPub()}catch(e){return null}})()}}
+ sc:sv.score.slice(),paused:!!sv.paused,bn:H.bn||null,gid:sv.game?sv.game.id:"",gk:sv.game?sv.game._k:"",gt:sv.game?(NET.games[sv.game.id]||{}).title||"":"",dr:sv.game||!X.drPub?null:(()=>{try{return X.drPub()}catch(e){return null}})()}}
 function gameView(who){const m=curMod(),g=H.sv.game;if(!m||!g)return null;try{return m.view(g,who,ctx)}catch(e){console.error(e);return{err:1}}}
 function viewForCid(cid){const sv=H.sv,c=sv.cids[cid];if(!c)return null;const p=sv.players[c.pid];if(!p)return{kicked:1};
  const v={me:{pid:p.pid,nm:p.name,sd:p.side},room:roomPub(),ack:c.seq||0};
@@ -212,7 +212,7 @@ const A={
   const p={pid:rid(8),name:nm,side,ord:++sv.ord,manual:true};sv.players[p.pid]=p;log(`الهوست أضاف ${nm} إلى ${sideName(side)} (ينتظر دخوله بنفس الاسم)`,"sys");mark(true)},
  startGame(id,opt){const m=NET.games[id];if(!m)return"اللعبة غير موجودة";const sv=H.sv;
   const chk=m.check?m.check(ctx,opt||{}):"";if(chk)return chk;
-  sv.game=m.init(ctx,opt||{});sv.game.id=id;sv.game.k=rid(6);sv.score=[0,0];sv.keys={};sv.paused=false;log(`بدأت لعبة «${m.title}»`,"sys");mark(true)},
+  sv.game=m.init(ctx,opt||{});sv.game.id=id;sv.game._k=rid(6);sv.score=[0,0];sv.keys={};sv.paused=false;log(`بدأت لعبة «${m.title}»`,"sys");mark(true)},
  endGame(){const sv=H.sv;if(!sv.game)return;log("الهوست أنهى اللعبة","sys");sv.game=null;mark(true)},
  ctl(cmd,d){const m=curMod(),g=H.sv.game;if(!m||!g)return;if(H.sv.paused&&cmd!=="force")return"استأنف اللعب أول";let r;try{r=m.ctl(g,cmd,d,ctx)}catch(e){console.error(e);r="صار خطأ"}mark();return r},
  approve(){const sv=H.sv,g=sv.game;if(!g)return;const[a,b]=sv.score;const w=a===b?-1:a>b?0:1;sv.hist.push({id:g.id,t:(NET.games[g.id]||{}).title,sc:sv.score.slice(),w,at:now()});log(`اعتمد الهوست النتيجة: ${teamName(0)} ${n(a)} · ${n(b)} ${teamName(1)}`,"sys");
@@ -242,7 +242,7 @@ function hostRender0(){
  const head=`<div class="nx-top"><div class="nx-ttl"><span class="nx-code" dir="ltr">ROOM ${esc(sv.code)}</span><h2>${esc(m.title)}</h2><span class="nx-ph">${esc(hv.phase||"")}</span></div><div class="nx-tools"><button type="button" class="nx-tb${sv.paused?" on":""}" data-nx="pause">${sv.paused?"▶ استئناف":"⏸ إيقاف مؤقت"}</button><button type="button" class="nx-tb${H.disp?" on":""}" data-nx="disp" title="يخفي المعلومات السرية عن شاشة الهوست لو كانت معروضة على تلفزيون">${H.disp?"🙈 وضع العرض العام":"👁 أعرض الأسرار"}</button></div></div>`+asBar;
  const sc=`<div class="score nx-sc">${[0,1].map(t=>`<div class="team${hv.turn===t?" on":""}" style="--tc:${TC[t]}"><div><div class="nm">${esc(teamName(t))}</div>${hv.turn===t?'<div class="tag">دورهم الآن</div>':""}</div><div class="pts" dir="ltr">${n(sv.score[t])}</div></div>`).join("")}</div>`;
  let stage=A0.querySelector(".nx-stage");
- if(!stage||A0.dataset.g!==g.k){A0.dataset.g=g.k;A0.innerHTML=`<div class="nx-head"></div><div class="nx-grid"><div class="nx-stage ${m.skin||""}"></div><aside class="nx-admin"></aside></div><div class="nx-pause" hidden><b>⏸ اللعب متوقف مؤقتًا</b></div>`;stage=A0.querySelector(".nx-stage");bindArena(A0)}
+ if(!stage||A0.dataset.g!==g._k){A0.dataset.g=g._k;A0.innerHTML=`<div class="nx-head"></div><div class="nx-grid"><div class="nx-stage ${m.skin||""}"></div><aside class="nx-admin"></aside></div><div class="nx-pause" hidden><b>⏸ اللعب متوقف مؤقتًا</b></div>`;stage=A0.querySelector(".nx-stage");bindArena(A0)}
  /* each viewpoint gets its own stage element, so a game's screen state never leaks between viewpoints */
  const sk=as+"|"+(who.role==="host"?"h":"v");if(stage.dataset.sk&&stage.dataset.sk!==sk){const f=document.createElement("div");f.className="nx-stage "+(m.skin||"");stage.replaceWith(f);stage=f}stage.dataset.sk=sk;
  A0.querySelector(".nx-head").innerHTML=head+sc;
