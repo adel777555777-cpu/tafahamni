@@ -1613,7 +1613,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r7";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r8";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
@@ -2966,7 +2966,7 @@ function GStrip(root,o){
  const V=root.querySelector(".gs-v"),T=root.querySelector(".gs-t");
  const wrap=d=>{const M=S.M;return((d%M)+M*1.5)%M-M/2};
  const ci=()=>S.M?((Math.round(S.pos)%S.M)+S.M)%S.M:0;
- function layout(){const M=S.M;if(!M)return;const sz=S.els[0].offsetWidth||160;S.step=sz*.94;const half=Math.min((V.clientWidth||sz)/2/S.step+1.1,M/2-.6);
+ function layout(){const M=S.M;if(!M)return;const sz=S.els[0].offsetWidth||160;S.step=sz*(root.closest("#host")?1.08:.94);const half=Math.min((V.clientWidth||sz)/2/S.step+1.1,M/2-.6);
   for(let i=0;i<M;i++){const el=S.els[i],d=wrap(i-S.pos),a=Math.abs(d);if(a>half){if(el.style.visibility!=="hidden")el.style.visibility="hidden";continue}
    el.style.visibility="";el.style.transform=`translateX(${(-d*S.step).toFixed(1)}px) scale(${(1-.15*Math.min(1,a)).toFixed(3)})`;el.style.zIndex=String(60-Math.round(a*6));el.style.opacity=(a<.5?1:Math.max(.3,1-.2*a)).toFixed(2)}
   const c=ci();if(c!==S.last){const pv=S.last;S.last=c;S.els.forEach((el,i)=>{el.classList.toggle("on",i===c);el.setAttribute("aria-selected",String(i===c))});if(pv>=0&&o.onCenter)o.onCenter(S.vk[c],!!S.spin)}}
@@ -3263,7 +3263,6 @@ setInterval(()=>{const ros=$("#rmRos");if(!ros||RT.role!=="host")return;let el=$
   :okk?`<span style="color:#6dff8f">🟢 الغرفة شغالة وجاهزة</span>، أي أحد يفتح الرابط ويكتب الكود يدخل على طول.<br><small style="color:#b9b3ff">${SITE_URL}</small>`
   :`<span style="color:#ffd23f">🟡 نجهز الاتصال…</span> لا تقفل الصفحة`;
  if(el._h!==html){el._h=html;el.innerHTML=html}},1000);
-if(!/github\.io$/.test(location.hostname)){const bn=document.createElement("a");bn.href=SITE_URL;bn.target="_blank";bn.rel="noopener";bn.textContent="🎮 للعب أونلاين مع أخوياك افتح الرابط الرسمي من هنا";bn.style.cssText="position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:900;background:#ffd23f;color:#0a0826;font-weight:900;padding:10px 16px;border:3px solid #000;box-shadow:0 4px 0 #000;text-decoration:none;max-width:92vw;text-align:center";document.body.appendChild(bn)}
 /* names come from players who joined: fill game name fields automatically */
 document.addEventListener("click",e=>{const b=e.target.closest('section.game-view button[id$="Start"]');if(!b)return;const sec=b.closest("section");sec.querySelectorAll(".pfields input[id]").forEach(inp=>{const m=inp.id.match(/^[a-zA-Z]+([AB])([1-4])$/);if(!m)return;const t=m[1]==="A"?0:1,i=+m[2]-1,r=ROS(t);if(r[i])inp.value=r[i];else if(!inp.value.trim())inp.value=`لاعب ${n(i+1)}`})},true);
 [["#wdStart",[["#wA1","#wA2"],["#wB1","#wB2"]],"قرعة: مين يلعب خمّن الكلمة؟"],["#btStart",[["#bA1","#bA2"],["#bB1","#bB2"]],"قرعة: مين يلعب راهن عن خويك؟"],["#syStart",[["#sA1","#sA2"],["#sB1","#sB2"]],"قرعة: مين يلعب نتفق أو نختلف؟"]].forEach(([b,ids,tt])=>{const el=$(b);if(!el)return;const o=el.onclick;el.onclick=async e=>{await rosFill(ids,tt);o&&o.call(el,e)}});
@@ -3591,5 +3590,20 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <link rel="stylesheet" href="css/net.css">
 <script src="js/net.js"></script>
 <script src="js/g_taste.js"></script><script src="js/g_thief.js"></script><script src="js/g_memo.js"></script><script src="js/g_sync.js"></script><script src="js/g_glass.js"></script><script src="js/g_clip.js"></script><script src="js/g_pen.js"></script><script src="js/g_bet.js"></script><script src="js/g_eng.js"></script><script src="js/g_ltr.js"></script><script src="js/g_ball.js"></script>
+<style id="tfh-big">
+.nx-add,.rosadd{display:none!important}
+#host .gs{--gs:clamp(230px,27vw,340px)!important}
+#host .gs-v{height:calc(var(--gs) * 1.5 + 70px)!important}
+#host .gs-i{top:calc(var(--gs) * .2 + 30px)!important}
+#host .gs-i .gc{transform-origin:50% 55%;transition:transform .35s cubic-bezier(.18,.9,.24,1.12),box-shadow .3s!important}
+#host .gs-i .gc .gpc .scene{image-rendering:auto;filter:contrast(1.06) saturate(1.12)}
+#host .gs:not(.drag) .gs-i.on .gc{transform:scale(1.22)!important;z-index:5}
+#host .gs-i.on .gc .gpc .scene{filter:brightness(1.1) contrast(1.08) saturate(1.25)!important}
+#host .gs-i.on .gc h3{font-size:clamp(22px,2.4vw,30px)}
+#host .gs:not(.spin):not(.drag) .gs-i:not(.on):hover .gc{transform:translateY(-8px) scale(1.06)}
+@media(max-width:700px){#host .gs{--gs:clamp(190px,58vw,270px)!important}#host .gs:not(.drag) .gs-i.on .gc{transform:scale(1.12)!important}}
+.chip img{width:56px!important;height:42px!important}
+.lvdr .pk{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))!important}
+</style>
 </body>
 </html>
