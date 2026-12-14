@@ -490,3 +490,5 @@ button.qzx-b{cursor:pointer}button.qzx-b:hover{border-color:#ffd23f}
 @keyframes apcd{0%{transform:scale(1.35)}40%{transform:scale(1)}}
 .apov{transition:opacity .4s}
 .apb-res .aptot>div{animation:appop .5s cubic-bezier(.2,1.6,.4,1) backwards}.apb-res .aptot>div:nth-child(2){animation-delay:.15s}
+/* players: during a game keep the screen focused on the game */
+#live.nx-g>.lvst,#live.nx-g>#lvSc,#live.nx-g>#lvCapW,#live.nx-g>.lvDr,#live.nx-g>#lvDr,#live.nx-g>.lvluck,#live.nx-g .lvnow>#lvWait,#live.nx-g .lvnow>.lvWait{display:none!important}
