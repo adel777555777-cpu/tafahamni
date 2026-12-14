@@ -1,0 +1,63 @@
+/* =====================================================================
+   سباق الوقت (على أجهزة اللاعبين)
+   كل فريق له ساعة. تطلع صورة للكل، والفريق اللي عليه الدور يكتب اسمها من جواله.
+   إذا صابوا ينتقل الدور للفريق الثاني وتوقف ساعتهم. اللي تخلص ساعته أول يخسر.
+   ===================================================================== */
+(function(){
+"use strict";
+const N=window.NET,X=window.TFH;if(!N||!X)return;
+const {esc,n,TC,teamName}=N;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const nz=x=>String(x||"").trim().toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(Boolean).map(w=>w.replace(/^ال(?=..)/,"")).join(" ");
+function lev(a,b){if(a===b)return 0;const m=a.length,k=b.length;if(!m||!k)return m||k;let p=[...Array(k+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=k;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[k]}
+function match(g,a){g=nz(g);if(!g)return false;return String(a||"").split(/[\/،,|]/).map(nz).filter(Boolean).some(x=>x===g||(x.length>=5&&lev(x,g)<=1)||(x.length>=4&&g.length>=4&&(x.includes(g)&&g.length>=x.length*.7||g.includes(x))))}
+const cats=()=>{try{return X.allCats?X.allCats():[]}catch(e){return[]}};
+function deckOf(sel){const cs=cats().filter(c=>sel.includes(c.id));const d=[];cs.forEach(c=>c.items.forEach(it=>d.push({nm:it.nm||"",src:it.src||"",svg:it.svg||"",emo:it.emo||"",cat:c.nm,ask:c.ask||"وش اسمها؟"})));return shuffle(d)}
+function nextPic(G){G.i++;if(G.i>=G.deck.length){G.deck=shuffle(G.deck);G.i=0}G.gs=[]}
+N.reg({
+ id:"race",title:"سباق الوقت",
+ how:"كل فريق له <b>ساعة</b>. تطلع صورة للكل، والفريق اللي عليه الدور يكتب اسمها من جواله بأسرع وقت. إذا صابوا تنتقل الصورة الجاية للفريق الثاني وتوقف ساعتهم. تقدرون تتخطون الصورة لو صعبة، بس الساعة تمشي. <b>اللي تخلص ساعته أول يخسر.</b> الهوست يقدر يحتسب الإجابة لو كتبتوها بطريقة ثانية.",
+ defaults:()=>({T:30,sel:((X.RC&&X.RC.sel)||["flags"]).slice()}),
+ setupHTML(o){const cs=cats();return`<div class="nx-opts"><b>وقت كل فريق</b><div class="seg2">${[20,30,45,60].map(v=>`<button type="button" data-nx="opt" data-k="T" data-v="${v}" aria-pressed="${String(o.T)===String(v)}">${n(v)} ثانية</button>`).join("")}</div></div><p class="muted nx-small">الفئات: ${esc(cs.filter(c=>(o.sel||[]).includes(c.id)).map(c=>c.nm).join("، ")||"—")} (تتغير من صفحة سباق الوقت القديمة)</p>`},
+ check(ctx,o){const sel=(o&&o.sel)||((X.RC&&X.RC.sel)||["flags"]);if(!deckOf(sel).length)return"اختر فئة فيها صور";for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;return""},
+ init(ctx,o){const T=([20,30,45,60].includes(+o.T)?+o.T:30)*1000;const sel=(o.sel&&o.sel.length?o.sel:((X.RC&&X.RC.sel)||["flags"]));
+  return{deck:deckOf(sel),i:0,T,t:[T,T],turn:Math.random()<.5?0:1,ph:"ready",last:0,gs:[],ok:[0,0],gid:N.rid(6)}},
+ view(G,who,ctx){const host=who.role==="host";const now=ctx.now();const t=G.t.slice();if(G.ph==="play")t[G.turn]=Math.max(0,t[G.turn]-(now-G.last));
+  const it=G.deck[G.i]||{};const v={ph:G.ph,turn:G.turn,t,T:G.T,at:now,ok:G.ok.slice(),gs:G.gs.slice(-4)};
+  if(G.ph!=="ready")v.pic={src:it.src,svg:it.svg,emo:it.emo,cat:it.cat,ask:it.ask,k:G.i};
+  if(G.ph==="over"){v.final=true;v.w=G.w}
+  v.can=who.role==="player"&&who.side===G.turn&&G.ph==="play";
+  if(host){v.secret=`<p>الاسم: <b>${esc(it.nm||"(الهوست يحكم)")}</b></p>`;
+   v.ctl=G.ph==="ready"?[{c:"start",t:"▶ ابدأ السباق"}]:G.ph==="play"?[{c:"right",t:"✓ صح (احسبها)",ghost:true},{c:"skip",t:"⏭ صورة ثانية",ghost:true}]:[];
+   v.status=ctx.team(G.turn).map(p=>({pid:p.pid,sd:G.turn,r:"دورهم",x:G.ph==="play"?"يجاوب…":"",now:G.ph==="play"}))}
+  return v},
+ act(G,who,a,d,ctx){if(G.ph!=="play")return"انتظر";if(who.side!==G.turn)return"مو دور فريقك";
+  if(a==="skip"){nextPic(G);return true}
+  if(a==="ans"){const x=String(d||"").trim().slice(0,50);if(!x)return"";const it=G.deck[G.i];const ok=it&&it.nm&&match(x,it.nm);G.gs.push({nm:who.name,x,ok:!!ok});if(ok)right(G,ctx);return true}
+  return""},
+ ctl(G,c,d,ctx){if(c==="start"&&G.ph==="ready"){G.ph="play";G.last=ctx.now();return true}
+  if(c==="right"&&G.ph==="play"){right(G,ctx);return true}if(c==="skip"&&G.ph==="play"){nextPic(G);return true}return""},
+ tick(G,ctx){if(G.ph!=="play")return false;const now=ctx.now();G.t[G.turn]-=now-G.last;G.last=now;
+  if(G.t[G.turn]<=0){G.t[G.turn]=0;G.ph="over";G.w=1-G.turn;ctx.add(G.w,100,"سباق الوقت",`rc:${G.gid}`);ctx.log(`سباق الوقت: خلص وقت ${teamName(G.turn)}، فاز ${teamName(G.w)}`,"sys");return true}
+  return false},
+ render(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bindR(el);
+  if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
+  const clocks=`<div class="rcx-cl">${[0,1].map(t=>`<div class="rcx-c${v.turn===t&&v.ph==="play"?" on":""}" style="--tc:${TC[t]}" data-c="${t}"><span>${esc(api.teamName(t))}</span><b dir="ltr">0</b><div class="bar2"><i></i></div></div>`).join("")}</div>`;
+  let body;
+  if(v.ph==="ready")body=`<div class="qzx-wait"><b>⏱</b><h3>استعدوا… أول صورة لـ ${esc(api.teamName(v.turn))}</h3></div>`;
+  else if(v.final)body=`<div class="qzx-wait"><h3>🏆 فاز ${esc(api.teamName(v.w))}</h3><p class="muted">خلص وقت ${esc(api.teamName(1-v.w))}</p></div>`;
+  else{const p=v.pic||{};const img=p.svg?`<svg viewBox="0 0 300 200">${p.svg}</svg>`:p.emo?`<span class="emo">${esc(p.emo)}</span>`:`<img src="${esc(p.src)}" alt="">`;
+   body=`<div class="rcx-pic"><div class="ask">${esc(p.cat||"")} · ${esc(p.ask||"")}</div>${img}</div><p class="rcx-who" style="color:${TC[v.turn]}">${v.can?"🎯 دوركم! اكتبوا الاسم بسرعة":"يجاوب الحين: "+esc(api.teamName(v.turn))}</p>
+   ${v.gs.length?`<ul class="trx-gs">${v.gs.map(g=>`<li class="${g.ok?"ok":"no"}"><b>${esc(g.nm)}:</b> ${esc(g.x)} ${g.ok?"✓":"✗"}</li>`).join("")}</ul>`:""}
+   ${v.can?`<form class="trx-f" data-rc="1"><input name="a" maxlength="50" autocomplete="off" placeholder="اكتب الاسم…" dir="auto"><button class="btn" type="submit">✓</button></form><button type="button" class="btn ghost sm" data-rcskip="1">⏭ تخطّ الصورة</button>`:""}`}
+  const h=`<div class="qzx rcx">${clocks}${body}</div>`;const key=JSON.stringify([v.ph,v.turn,v.pic&&v.pic.k,v.gs,v.can,v.final]);
+  if(st.key!==key){const keep=el.querySelector(".trx-f input");const kv=keep&&keep.value,kf=keep&&document.activeElement===keep;st.key=key;el.innerHTML=h;const ni=el.querySelector(".trx-f input");if(ni&&kv&&st.lastPic===(v.pic&&v.pic.k))ni.value=kv;if(ni&&(kf||v.can))try{ni.focus()}catch(e){}st.lastPic=v.pic&&v.pic.k}
+  st.base={t:v.t.slice(),at:v.at,local:api.now()};clearInterval(st.ti);
+  const paint=()=>{if(!el.isConnected){clearInterval(st.ti);return}const b=st.base,dt=api.now()-b.local;[0,1].forEach(t=>{const c=el.querySelector(`.rcx-c[data-c="${t}"]`);if(!c)return;let ms=b.t[t];if(v.ph==="play"&&t===v.turn)ms=Math.max(0,ms-dt);c.querySelector("b").textContent=(ms/1000).toFixed(1);c.querySelector(".bar2 i").style.width=Math.max(0,ms/v.T*100)+"%";c.classList.toggle("low",ms<=5000)})};
+  paint();if(v.ph==="play")st.ti=setInterval(paint,100)}
+});
+function right(G,ctx){G.ok[G.turn]++;ctx.log(`${teamName(G.turn)} عرفوا الصورة ✓`,"act");G.turn=1-G.turn;G.last=ctx.now();nextPic(G)}
+function bindR(el){if(el._rcB)return;el._rcB=1;
+ el.addEventListener("submit",e=>{const f=e.target.closest('[data-rc]');if(!f)return;e.preventDefault();const st=el._st;if(!st||!st.v||!st.v.can)return;const i=f.querySelector("input");const x=i.value.trim();if(!x)return;i.value="";st.api.send("ans",x)});
+ el.addEventListener("click",e=>{if(!e.target.closest("[data-rcskip]"))return;const st=el._st;if(!st||!st.v||!st.v.can)return;st.api.sfx.click&&st.api.sfx.click();st.api.send("skip",1)})}
+})();
