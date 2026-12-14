@@ -1613,7 +1613,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r10";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r11";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
@@ -1645,7 +1645,7 @@ window.TFHRelay=(function(){
  /* ---- link over public MQTT brokers ---- */
  async function mqLink(myId,code,asHub,onMsg){await loadMqtt();
   const B="tafahamni/v3/"+code+"/",UP=B+"up",DN=B+"dn";let cli=null,err=null;
-  for(const B0 of BROKERS){try{cli=await new Promise((res,rej)=>{const c=window.mqtt.connect(B0.u,Object.assign({clientId:myId,clean:true,keepalive:20,reconnectPeriod:2500,connectTimeout:7000},B0.o));const t=setTimeout(()=>{try{c.end(true)}catch(e){}rej(new Error("timeout"))},8000);c.once("connect",()=>{clearTimeout(t);res(c)});c.once("error",e=>{clearTimeout(t);try{c.end(true)}catch(x){}rej(e)})});break}catch(e){err=e}}
+  for(const B0 of BROKERS){try{cli=await new Promise((res,rej)=>{const c=window.mqtt.connect(B0.u,Object.assign({clientId:myId+"-"+rid().slice(0,5),clean:true,keepalive:20,reconnectPeriod:2500,connectTimeout:7000},B0.o));const t=setTimeout(()=>{try{c.end(true)}catch(e){}rej(new Error("timeout"))},8000);c.once("connect",()=>{clearTimeout(t);res(c)});c.once("error",e=>{clearTimeout(t);try{c.end(true)}catch(x){}rej(e)})});break}catch(e){err=e}}
   if(!cli)throw err||new Error("mqtt");window.TFHNet.mq=true;cli.on("connect",()=>{window.TFHNet.mq=true});cli.on("offline",()=>{window.TFHNet.mq=false});
   const link={kind:"mq"};
   cli.on("message",(tp,buf)=>{let m;try{m=JSON.parse(buf.toString())}catch(e){return}if(!m||!m.o)return;
