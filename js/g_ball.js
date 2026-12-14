@@ -99,7 +99,7 @@ const alive=(G,t)=>[0,1,2,3].filter(i=>!G.b[i].out&&(t==null||tOf(i)===t));
 function fresh(G,now){G.gid=N.rid(6);G.k=1;G.ph="intro";G.t0=now+3500;G.b=SP.map(([x,z])=>({x,z,out:0,ok:0}));G.ord=[null,null,null,null];G.mv=null;G.res=null;G.hz=0;G.hzE=0;G.kq=[];G.applied=0;G.ctok="";G.eng=""}
 function hold(G,now){if(!G.hz)G.hz=now}
 function resume(G,now,ctx){if(!G.hz)return;const d=now-G.hz;G.hz=0;G.hzE=0;if(G.ph==="intro")G.t0+=d;else if(G.ph==="move"&&G.mv)G.mv.at+=d;else if(G.ph==="aim")maybeRun(G,ctx)}
-function maybeRun(G,ctx){if(G.ph!=="aim"||G.hz)return false;const al=alive(G);if(al.length&&al.every(i=>G.ord[i])){startCalc(G,ctx);return true}return false}
+function maybeRun(G,ctx){if(G.ph!=="aim"||G.hz)return false;const al=alive(G);if(al.length&&al.every(i=>G.ord[i])&&!G.rdy){G.rdy=1;ctx.log(`تحدي الكرات · الدور ${n(G.k)}: الكل ثبّت أمره، بانتظار الهوست يحرّك الكرات`,"sys")}return false}
 function startCalc(G,ctx){G.ph="calc";G.calcAt=ctx.now();const tok=G.ctok=N.rid(6);const O=G.ord.map((o,i)=>o&&!G.b[i].out?{a:o.a,p:o.p}:null);const B=G.b.map(b=>[b.x,b.z,b.out?1:0]);
  const done=r=>{if(G.ctok!==tok||G.ph!=="calc")return;const now=ctx.now();
   G.mv={k:G.k,at:now+1600,nf:r.nf,dur:Math.round((r.nf-1)*1000/FPS),fr:r.fr,m:r.m,ev:r.ev,ord:O,end:r.end,eng:r.eng};G.eng=r.eng;G.ph="move";
@@ -112,9 +112,9 @@ function finishMove(G,ctx){const M=G.mv;if(!M)return;const falls=[];
  M.end.forEach((e,i)=>{const b=G.b[i];if(b.out)return;b.x=e[0];b.z=e[1];if(e[2]){b.out=1;b.ok=G.k;falls.push(i)}});
  (G.kq||[]).forEach(i=>{if(!G.b[i].out){G.b[i].out=1;G.b[i].ok=G.k}});G.kq=[];
  falls.forEach(i=>ctx.log(`💥 كرة ${G.pl[i].nm} (${teamName(tOf(i))}) طاحت برا الساحة`,"sys"));
- G.mv=null;if(checkWin(G,ctx))return;G.k++;G.ord=[null,null,null,null];G.ph="aim"}
-function checkWin(G,ctx){const a=[alive(G,0).length,alive(G,1).length];if(a[0]&&a[1])return false;
- endMatch(G,ctx,!a[0]&&!a[1]?-1:!a[0]?1:0,"");return true}
+ G.mv=null;if(checkWin(G,ctx))return;G.k++;G.ord=[null,null,null,null];G.rdy=0;G.ph="aim"}
+function checkWin(G,ctx){const al=alive(G);if(al.length>1)return false;
+ endMatch(G,ctx,al.length?tOf(al[0]):-1,al.length?`آخر كرة باقية: ${G.pl[al[0]].nm}`:"");return true}
 function endMatch(G,ctx,w,why){G.ph="end";G.mv=null;G.hz=0;G.res={w,at:ctx.now(),why,left:[alive(G,0).length,alive(G,1).length]};
  if(w>=0&&!G.applied){G.applied=1;ctx.add(w,WIN,"تحدي الكرات"+(why?` (${why})`:""),`ball:${G.gid}`)}
  ctx.log(w<0?"تحدي الكرات: تعادل":`تحدي الكرات: فاز ${teamName(w)}`,"sys")}
@@ -122,7 +122,7 @@ const BALL={engine:"auto"};
 
 N.reg({
  id:"ball",title:"تحدي الكرات",skin:"gx-ball",
- how:`2 ضد 2، ولكل لاعب كرة على ساحة ترابية مرتفعة. كل دور كل لاعب يختار <b>بالسر</b> من جواله اتجاه دفع كرته وقوته ويأكّد مرة وحدة، وما تتحرك أي كرة لين يأكّد الكل. بعدها تتحرك الكرات الأربع مع بعض وتتصادم بفيزياء حقيقية. اللي تطيح كرته برا الساحة يخرج، والفريق اللي يطيّح كرتين الخصم يفوز ويآخذ ${n(WIN)} نقطة.`,
+ how:`2 ضد 2، ولكل لاعب كرة على ساحة ترابية مرتفعة. كل دور كل لاعب يختار <b>بالسر</b> من جواله اتجاه دفع كرته وقوته ويأكّد مرة وحدة، وما تتحرك أي كرة لين يأكّد الكل. بعد ما يثبّت الكل، الهوست يضغط «حرّك كل الكرات» فتنطلق الكرات كلها بنفس اللحظة وتتصادم بفيزياء حقيقية. اللي تطيح كرته برا الساحة يخرج، واللعب يكمل دور بعد دور لين تبقى <b>كرة وحدة</b>، وفريقها يفوز ويآخذ ${n(WIN)} نقطة.`,
  defaults:()=>({}),
  check(ctx){for(const t of[0,1]){const c=ctx.team(t).filter(p=>p.on).length;if(c!==2)return`${teamName(t)} لازم يكون فيه لاعبين اثنين متصلين بالضبط (الحين ${n(c)})`}return""},
  init(ctx){const pl=[];[0,1].forEach(t=>ctx.team(t).filter(p=>p.on).slice(0,2).forEach(p=>pl.push({pid:p.pid,nm:p.name,t})));
@@ -140,7 +140,7 @@ N.reg({
    const hb=G.hz?{c:"hold",t:"▶ كمّل"}:{c:"hold",t:"⏸ إيقاف مؤقت"};
    const pend=G.ph==="aim"?alive(G).filter(i=>!G.ord[i]):[];
    if(G.ph==="intro")v.ctl=[hb];
-   else if(G.ph==="aim"){v.ctl=[hb];if(pend.length&&pend.every(i=>!ctx.online(G.pl[i].pid)))v.ctl.push({c:"run",t:"⏭ حرّك الكرات (المنقطع ما يدفع)"});v.ctl.push({c:"stop",t:"⏹ أنهِ المباراة",ghost:true})}
+   else if(G.ph==="aim"){const waitOn=pend.filter(i=>ctx.online(G.pl[i].pid));v.ctl=[{c:"run",t:waitOn.length?`🚀 حرّك كل الكرات (بانتظار ${n(waitOn.length)})`:pend.length?"🚀 حرّك كل الكرات (المنقطع ما يدفع)":"🚀 حرّك كل الكرات الحين",off:waitOn.length>0},hb];v.ctl.push({c:"stop",t:"⏹ أنهِ المباراة",ghost:true})}
    else if(G.ph==="move")v.ctl=[hb];
    else if(G.ph==="end")v.ctl=[{c:"again",t:"🔁 مباراة جديدة"}];
    else v.ctl=[];
@@ -289,7 +289,7 @@ function update(el,st,v,api){
  const pend=v.pl.filter(p=>!p.out&&!p.ok).map(p=>esc(p.nm));
  if(me&&canAim(st,v)){ck=`aim|${v.gid}|${v.k}`;html=aimHTML(v)}
  else if(me&&me.out&&v.ph!=="end"){ck="out";html=`<p class="ob-note">💥 كرتك طاحت وخرجت من المنافسة. تابع فريقك!</p>`}
- else if(me&&v.ph==="aim"){ck=`wait|${pend.join()}|${me.ok}`;html=`<p class="ob-note ok">${me.ok?"✓ سجّلنا أمرك، وما يتغير لين الدور الجاي.":"⏳ نرسل أمرك…"}${pend.length?`<br><small>بانتظار: ${pend.join(" · ")}</small>`:""}</p>`}
+ else if(me&&v.ph==="aim"){ck=`wait|${pend.join()}|${me.ok}`;html=`<p class="ob-note ok">${me.ok?"✓ ثبّتنا أمرك، وما يتغير لين الدور الجاي.":"⏳ نرسل أمرك…"}${pend.length?`<br><small>بانتظار: ${pend.join(" · ")}</small>`:me.ok?"<br><small>🚀 الكل ثبّت… بانتظار الهوست يحرّك كل الكرات مع بعض</small>":""}</p>`}
  else if(v.ph==="aim"){ck=`watch|${pend.join()}`;html=`<p class="ob-note">🎯 اللاعبين يختارون أوامرهم بالسر${pend.length?`<br><small>بانتظار: ${pend.join(" · ")}</small>`:""}</p>`}
  else if(v.ph==="intro"){ck="intro";html=`<p class="ob-note">استعدوا… كل لاعب يتحكم بكرته من جهازه</p>`}
  else if(v.ph==="calc"||v.ph==="move"){ck="move";html=`<p class="ob-note">⚡ الكرات تتحرك… انتظروا لين تستقر</p>`}

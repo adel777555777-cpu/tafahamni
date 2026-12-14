@@ -1613,7 +1613,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r13";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r14";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
@@ -1751,7 +1751,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r13"></script>
+<script src="js/content.js?v=r14"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -3299,17 +3299,23 @@ function stageResult(){if(PK.idx<0||!PK.done||document.querySelector(".srov"))re
  document.body.appendChild(ov);SFX.stage();
  setTimeout(()=>{const tw=ov.querySelector(".tugw");tw.innerHTML=tugHTML(before);requestAnimationFrame(()=>{tw.innerHTML=tugHTML(after);const tb=tw.querySelectorAll(".tb i");const sum=after[0]+after[1],a=sum?after[0]/sum*100:50;tb[0].style.width=(before[0]+before[1]?before[0]/(before[0]+before[1])*100:50)+"%";tb[1].style.width=(100-parseFloat(tb[0].style.width))+"%";requestAnimationFrame(()=>{tb[0].style.width=a+"%";tb[1].style.width=(100-a)+"%"})});
   [0,1].forEach(t=>{const el=ov.querySelector(`[data-c="${t}"]`),from=before[t],to=after[t];if(from===to)return;const t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/1200);el.textContent=n(Math.round(from+(to-from)*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f);else SFX.coin()};requestAnimationFrame(f)})},900);
- ov.querySelector("#srX").onclick=()=>ov.remove();ov.querySelector("#srNext").onclick=()=>{ov.remove();if(PK.idx<PK.list.length-1){PK.idx++;pkOpen()}else location.hash="final"};
+ ov.querySelector("#srX").onclick=()=>{clearInterval(ov._t);ov.remove()};ov.querySelector("#srNext").onclick=()=>{clearInterval(ov._t);ov.remove();if(PK.idx<PK.list.length-1){PK.idx++;pkOpen()}else{location.hash="final";apFinal()}};
+ /* everyone sees the stage result, then the next game starts by itself */
+ try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){N.setBanner({k:"res",st:i+1,of:PK.list.length,t:GAMES[PK.list[i]].t,w,gain:gn,tot:after,next:last?"":GAMES[PK.list[i+1]].t,mul:m,until:Date.now()+12000})}}catch(e){}
+ {let left=12;const nb=ov.querySelector("#srNext"),base=nb.textContent;ov._t=setInterval(()=>{left--;nb.textContent=`${base} (${n(left)})`;if(left<=0){clearInterval(ov._t);if(document.body.contains(ov))nb.click()}},1000)}
  if(RT.role==="host")hostPush(true)}
-function pkOpen(){resetGame(PK.list[PK.idx]);PK.done=false;location.hash=PK.list[PK.idx];drawPk();if((PK.x2[PK.idx]||1)>1){const mm=PK.x2[PK.idx];setTimeout(()=>flashBanner(`×${n(mm)} نقاط!`,mm===3?"هذي المرحلة نقاطها ثلاث أضعاف!":"هذي المرحلة نقاطها مضاعفة",mm===3?"#ffd23f":"#ff3d86"),350)}}
+function apFinal(){try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){const w=pkPts();N.setBanner({k:"final",tot:w,w:w[0]===w[1]?-1:w[0]>w[1]?0:1,res:PK.res.map((r,i)=>({t:GAMES[PK.list[i]].t,w:r}))})}}catch(e){}}
+function pkOpen(){resetGame(PK.list[PK.idx]);PK.done=false;location.hash=PK.list[PK.idx];drawPk();try{const k=PK.list[PK.idx],N=window.NET;if(N&&N.isHost&&N.isHost()&&N.intro){const m=N.games[k];const leg=(()=>{try{return JSON.parse(localStorage.getItem("tfh-legacy-"+k)||"false")}catch(e){return false}})();N.intro(k,GAMES[k].t,(m&&m.how)||GAMES[k].d,!!m&&!leg)}}catch(e){console.error(e)}if((PK.x2[PK.idx]||1)>1){const mm=PK.x2[PK.idx];setTimeout(()=>flashBanner(`×${n(mm)} نقاط!`,mm===3?"هذي المرحلة نقاطها ثلاث أضعاف!":"هذي المرحلة نقاطها مضاعفة",mm===3?"#ffd23f":"#ff3d86"),350)}}
 $("#pkGo").onclick=async()=>{if(!PK.list.length)return;PK.idx=0;PK.res=[];PK.x2=PK.list.map(()=>1);PK.lk={n:[0,0],used:[[],[]],tm:[],bonus:[0,0],log:[],by:[],gap:[]};pkOpen()};
+function pkDoneId(w,id){if(PK.idx<0||PK.done||PK.list[PK.idx]!==id)return;if(location.hash.slice(1)!==id)location.hash=id;PK.done=true;PK.res[PK.idx]=w;drawPk();setTimeout(stageResult,2500)}
+function pkSkipId(id){if(PK.idx<0||PK.done||PK.list[PK.idx]!==id)return;PK.done=true;PK.res[PK.idx]=-2;drawPk();setTimeout(stageResult,800)}
 function pkDone(w){if(PK.idx<0||PK.done)return;if(location.hash.slice(1)!==PK.list[PK.idx])return;PK.done=true;PK.res[PK.idx]=w;drawPk();setTimeout(stageResult,3900)}
 function drawPk(){const bar=$("#pkBar"),h=location.hash.slice(1);const on=PK.idx>=0&&PK.list[PK.idx]===h;bar.hidden=!on;if(!on)return;
  const N=PK.list.length,last=PK.idx===N-1;
  bar.innerHTML=`${tugHTML()}<span>المرحلة ${n(PK.idx+1)} من ${n(N)}${(PK.x2[PK.idx]||1)>1?` <b class="x2b${PK.x2[PK.idx]===3?" x3":""}">×${n(PK.x2[PK.idx])}</b>`:""}</span><span class="steps2">${PK.list.map((_,i)=>`<i class="${i<PK.idx||(i===PK.idx&&PK.done)?"d":i===PK.idx?"c":""}${(PK.x2[i]||1)>1?" x2":""}"></i>`).join("")}</span>${true?"":[0,1].map(t=>{const left=PK.lk.n[t]-PK.lk.used[t].length,cm=(PK.lk.tm[PK.idx]||[1,1])[t];return `<button class="lkb" type="button" data-lk="${t}" style="--tc:${["#ff6b6b","#6aa8ff"][t]}" ${left<=0?"disabled":""}>🍀 ${name(t)} <b>${n(left)}</b>${cm>1?` <i class="x2b">×${n(cm)}</i>`:""}</button>`}).join("")}${PK.done?`<button class="btn" id="pkNext" type="button">${last?"نتيجة الجولة":"اللعبة التالية: "+GAMES[PK.list[PK.idx+1]].t}</button>`:`<button class="btn ghost" id="pkQuit" type="button">إنهاء الجولة</button>`}`}
 $("#pkBar").onclick=e=>{const t=e.target.closest("button");if(!t)return;if(t.dataset.lk!==undefined){luckHit(+t.dataset.lk);return}
- if(t.id==="pkQuit"){PK.idx=-1;stop();RC.run=false;location.hash="host";return}
- if(t.id==="pkNext"){if(PK.idx<PK.list.length-1){PK.idx++;pkOpen()}else{location.hash="final"}}};
+ if(t.id==="pkQuit"){PK.idx=-1;stop();RC.run=false;try{window.NET&&NET.setBanner&&NET.setBanner(null)}catch(e){}location.hash="host";return}
+ if(t.id==="pkNext"){if(PK.idx<PK.list.length-1){PK.idx++;pkOpen()}else{location.hash="final";apFinal()}}};
 function drawFinal(){if(!PK.res.length){$("#finalBox").innerHTML=`<h2>ما فيه جولة منتهية</h2><p class="muted">جهّز جولة جديدة من صفحة الألعاب.</p><a class="btn" href="#host">جهّز جولة</a>`;return}
  const w=pkPts();const ch=w[0]===w[1]?-1:w[0]>w[1]?0:1;
  $("#finalBox").innerHTML=`<svg class="cup" viewBox="0 0 100 100" aria-hidden="true"><path d="M28 14h44v22a22 22 0 0 1-44 0z" fill="url(#cg)"/><path d="M28 20H14v6a14 14 0 0 0 16 13M72 20h14v6a14 14 0 0 1-16 13" fill="none" stroke="#ffd23f" stroke-width="6"/><rect x="44" y="56" width="12" height="16" fill="#e0861c"/><rect x="30" y="72" width="40" height="12" rx="4" fill="#ffd23f"/><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff3d86"/></linearGradient></defs></svg>
@@ -3579,7 +3585,7 @@ function tnFill(){const d=["الفريق الأحمر","الفريق الأزر�
 [0,1].forEach(i=>{const el=$("#tn"+i);if(!el)return;el.addEventListener("input",()=>{const d=["الفريق الأحمر","الفريق الأزرق"];S.teams[i]=el.value.trim()||d[i];save();drawRos();hostPush(true)})});
 tnFill();window.addEventListener("hashchange",()=>{if(location.hash==="#host")tnFill()});
 window.addEventListener("hashchange",route);
-window.TFH={S,SFX,RT,$,esc,TQ,TOYS,MRQ,mrCard,SCENES,RCLIPS,LET,sleep,shuffle,pkDone,drawRos,route,drawLive,get PK(){return PK},drPub,drPick,drClient,get DR(){return DR},get HS(){return HS},get DRbusy(){return DRbusy},GORDER,drawRooms,
+window.TFH={S,SFX,RT,$,esc,HP,TQ,TOYS,MRQ,mrCard,SCENES,RCLIPS,LET,sleep,shuffle,pkDone,pkDoneId,pkSkipId,drawRos,route,drawLive,get PK(){return PK},drPub,drPick,drClient,get DR(){return DR},get HS(){return HS},get DRbusy(){return DRbusy},GORDER,drawRooms,
 
  BQ,qrSVG,pen:{P3,ZN,ZP,KEEP,SND,load3D,initPen3D,attach3D,setTeams3D,pickView3D,play3D,placeZones,cine,loop3D}};
 window.claude?.hot?.snapshot?.(()=>({teams:S.teams,set:S.set,tr:S.tr,wd:S.wd}));
@@ -3587,9 +3593,10 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r13">
-<script src="js/net.js?v=r13"></script>
-<script src="js/g_taste.js?v=r13"></script><script src="js/g_thief.js?v=r13"></script><script src="js/g_memo.js?v=r13"></script><script src="js/g_sync.js?v=r13"></script><script src="js/g_glass.js?v=r13"></script><script src="js/g_clip.js?v=r13"></script><script src="js/g_pen.js?v=r13"></script><script src="js/g_bet.js?v=r13"></script><script src="js/g_eng.js?v=r13"></script><script src="js/g_ltr.js?v=r13"></script><script src="js/g_ball.js?v=r13"></script>
+<link rel="stylesheet" href="css/net.css?v=r14">
+<script src="js/net.js?v=r14"></script>
+<script src="js/g_taste.js?v=r14"></script><script src="js/g_thief.js?v=r14"></script><script src="js/g_memo.js?v=r14"></script><script src="js/g_sync.js?v=r14"></script><script src="js/g_glass.js?v=r14"></script><script src="js/g_clip.js?v=r14"></script><script src="js/g_pen.js?v=r14"></script><script src="js/g_bet.js?v=r14"></script><script src="js/g_eng.js?v=r14"></script><script src="js/g_ltr.js?v=r14"></script><script src="js/g_ball.js?v=r14"></script>
+<script src="js/g_trivia.js?v=r14"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 #host .gs{--gs:clamp(230px,27vw,340px)!important}

@@ -94,7 +94,7 @@ function curMod(){const g=H.sv&&H.sv.game;return g?NET.games[g.id]:null}
 function whoOf(pid){const p=H.sv.players[pid];return{role:p.side==="s"?"spec":"player",pid,side:p.side,name:p.name}}
 function roomPub(){const sv=H.sv;return{code:sv.code,teams:[teamName(0),teamName(1)],
  ros:Object.values(sv.players).sort((a,b)=>a.ord-b.ord).map(p=>({pid:p.pid,nm:p.name,sd:p.side,on:pOnline(p.pid),mn:!!p.manual})),
- sc:sv.score.slice(),paused:!!sv.paused,gid:sv.game?sv.game.id:"",gk:sv.game?sv.game.k:"",gt:sv.game?(NET.games[sv.game.id]||{}).title||"":"",dr:sv.game||!X.drPub?null:(()=>{try{return X.drPub()}catch(e){return null}})()}}
+ sc:sv.score.slice(),paused:!!sv.paused,bn:H.bn||null,gid:sv.game?sv.game.id:"",gk:sv.game?sv.game.k:"",gt:sv.game?(NET.games[sv.game.id]||{}).title||"":"",dr:sv.game||!X.drPub?null:(()=>{try{return X.drPub()}catch(e){return null}})()}}
 function gameView(who){const m=curMod(),g=H.sv.game;if(!m||!g)return null;try{return m.view(g,who,ctx)}catch(e){console.error(e);return{err:1}}}
 function viewForCid(cid){const sv=H.sv,c=sv.cids[cid];if(!c)return null;const p=sv.players[c.pid];if(!p)return{kicked:1};
  const v={me:{pid:p.pid,nm:p.name,sd:p.side},room:roomPub(),ack:c.seq||0};
@@ -170,11 +170,35 @@ async function hostInit(code,g){
  g.on("nh",m=>onHello(m.data));g.on("na",m=>onAct(m.data));g.onPeers(c=>onPresence(c.peers||[]));
  const announce=()=>{if(H.g===g)g.emit("nk",{code,pub:H.hk.pub,hs:H.sv.hs}).catch(()=>{})};announce();
  clearInterval(H.ai);H.ai=setInterval(()=>{announce();tickHost()},3000);
- clearInterval(H.ti);H.ti=setInterval(()=>tickGame(),500);
+ clearInterval(H.ti);H.ti=setInterval(()=>{tickGame();try{apTick()}catch(e){console.error(e)}},500);
  mark(true);NET.hostReady=true;hostRender();X.drawRos&&X.drawRos()}
 let lastOn="";
 function tickHost(){if(!H.sv)return;const on=Object.keys(H.sv.players).filter(pOnline).sort().join(",");if(on!==lastOn){lastOn=on;mark();X.drawRos&&X.drawRos()}
  if(now()%15000<3000)mark(true)}
+/* ===== autopilot: once the host starts a session, games run by themselves; the host only organises ===== */
+const AP={intro:null,key:"",t:0,overAt:0,fail:0};
+const AP_SKIP=new Set(["hold","again","redo","oral","run","stop","swap","skip","skipq","force","forcewalk","forcesteal","forceacc","pass","revall","replay","endvid","auto","mode","dur","end","back","plus","unoral"]);
+const AP_DWELL={next:8000,nextq:8000,nextr:8000,nextc:8000,fin:8000,ok:6000,reveal:2500,play:3500,start:3500,go:3500,memo:3500,draw:3500,walk:2500,hold:5000,endmemo:999999};
+const stripTags=h=>String(h||"").replace(/<br\s*\/?>/g," ").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
+function apOn(){try{const PK=X.PK;return !!(PK&&PK.idx>=0&&!PK.done)}catch(e){return false}}
+NET.setBanner=b=>{H.bn=b?Object.assign({id8:rid(4)},b):null;mark(true)};
+NET.intro=(id,title,how,isNet)=>{const ms=isNet?14000:16000;NET.setBanner({k:"intro",gid:id,t:clip(title,40),how:clip(stripTags(how),600),until:now()+ms,net:!!isNet});AP.intro=isNet?{id,at:now()+ms}:null;AP.fail=0};
+function apTick(){if(!H.sv)return;const sv=H.sv;
+ if(AP.intro&&now()>=AP.intro.at){const id=AP.intro.id,m=NET.games[id];if(!m||!apOn()){AP.intro=null;return}
+  if(sv.game&&sv.game.id===id){AP.intro=null;NET.setBanner(null);return}
+  const r=A.startGame(id,(H.ui.opt&&H.ui.opt.id===id)?H.ui.opt:(m.defaults?{id,...m.defaults(ctx)}:{id}));
+  if(typeof r==="string"){AP.fail++;AP.intro.at=now()+3000;NET.setBanner({k:"wait",gid:id,t:m.title,msg:r});if(AP.fail>15){AP.intro=null;NET.setBanner(null);try{X.pkSkipId&&X.pkSkipId(id)}catch(e){}}}
+  else{AP.intro=null;NET.setBanner(null)}
+  return}
+ const g=sv.game,m=curMod();if(!g||!m||sv.paused||!apOn())return;
+ const over=g.ph==="over"||g.ph==="end"||g.ph==="final";
+ if(over){if(!AP.overAt)AP.overAt=now();if(now()-AP.overAt>(g.ph==="final"?16000:7000)){AP.overAt=0;A.approve()}return}AP.overAt=0;
+ let hv=null;try{hv=m.view(g,{role:"host"},ctx)}catch(e){return}
+ const b=((hv&&hv.ctl)||[]).find(x=>x&&!x.ghost&&!x.off&&!AP_SKIP.has(x.c));if(!b){AP.key="";return}
+ const key=g.ph+"|"+b.c+"|"+JSON.stringify(b.d==null?"":b.d)+"|"+(g.rn!=null?g.rn:g.r!=null?g.r:"");
+ if(AP.key!==key){AP.key=key;AP.t=now();return}
+ if(now()-AP.t>=(AP_DWELL[b.c]||5000)){AP.key="";const r=A.ctl(b.c,b.d);if(typeof r==="string"&&r)ctx.log("تلقائي: "+r,"sys")}}
+NET.apTick=apTick;
 function tickGame(){const m=curMod(),g=H.sv&&H.sv.game;if(!m||!g||!m.tick||H.sv.paused)return;try{if(m.tick(g,ctx))mark()}catch(e){console.error(e)}}
 
 /* ---------------- host commands (admin) ---------------- */
@@ -192,7 +216,7 @@ const A={
  endGame(){const sv=H.sv;if(!sv.game)return;log("الهوست أنهى اللعبة","sys");sv.game=null;mark(true)},
  ctl(cmd,d){const m=curMod(),g=H.sv.game;if(!m||!g)return;if(H.sv.paused&&cmd!=="force")return"استأنف اللعب أول";let r;try{r=m.ctl(g,cmd,d,ctx)}catch(e){console.error(e);r="صار خطأ"}mark();return r},
  approve(){const sv=H.sv,g=sv.game;if(!g)return;const[a,b]=sv.score;const w=a===b?-1:a>b?0:1;sv.hist.push({id:g.id,t:(NET.games[g.id]||{}).title,sc:sv.score.slice(),w,at:now()});log(`اعتمد الهوست النتيجة: ${teamName(0)} ${n(a)} · ${n(b)} ${teamName(1)}`,"sys");
-  sv.game=null;mark(true);try{X.pkDone&&X.pkDone(w)}catch(e){}}};
+  sv.game=null;mark(true);try{X.pkDoneId?X.pkDoneId(w,g.id):X.pkDone&&X.pkDone(w)}catch(e){}}};
 NET.A=A;
 
 /* ---------------- host UI (arena inside each converted game section) ---------------- */
@@ -391,4 +415,27 @@ NET.active=id=>RT.role==="host"&&!!NET.games[id]&&!legacyOn(id);
 NET.H=H;NET.C=C;NET.hnow=hnow;
 /* test hooks */
 NET._t={onHello,onAct,flushHost,viewForCid,seal,unseal,derive,kpLoad};
+
+/* ===== session banners (game explanation, waiting, stage results, final) — shown on every device ===== */
+function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||[teamName(0),teamName(1)];const left=b.until?Math.max(0,Math.ceil((b.until-nowMs)/1000)):0;
+ const tc=t=>TC[t]||"#ffd23f";
+ if(b.k==="intro")return`<div class="apb apb-in"><span class="apk">اللعبة الجاية</span><h2>${esc(b.t)}</h2><div class="aph"><b>📖 طريقة اللعب</b><p>${esc(b.how)}</p></div>${b.net?`<div class="apc">تبدأ خلال <b dir="ltr">${n(left)}</b></div>`:`<div class="apc">الهوست بيبدأها بعد شوي</div>`}</div>`;
+ if(b.k==="wait")return`<div class="apb"><span class="apk">نجهز اللعبة</span><h2>${esc(b.t)}</h2><p class="apw">⏳ ${esc(b.msg||"")}</p><p class="muted">تبدأ أول ما يكتمل العدد</p></div>`;
+ if(b.k==="res"){const w=b.w;const head=w===0||w===1?`🏆 فاز <span style="color:${tc(w)}">${esc(T[w])}</span>`:w===-1?"🤝 تعادل!":"ما اكتملت";
+  return`<div class="apb apb-res"><span class="apk" dir="ltr">STAGE ${n(b.st)} / ${n(b.of)} CLEAR!</span><h2>${esc(b.t)}${b.mul>1?` <small>×${n(b.mul)}</small>`:""}</h2><div class="apw2">${head}</div>
+  <div class="aptot">${[0,1].map(t=>`<div style="--tc:${tc(t)}"><span>${esc(T[t])}</span><b dir="ltr">${n(b.tot?b.tot[t]:0)}</b><i dir="ltr">${b.gain&&b.gain[t]?"+"+n(b.gain[t]):""}</i></div>`).join("")}</div>
+  ${b.next?`<div class="apc">اللعبة الجاية: <b>${esc(b.next)}</b> · خلال <b dir="ltr">${n(left)}</b></div>`:`<div class="apc">النتيجة النهائية خلال <b dir="ltr">${n(left)}</b></div>`}</div>`}
+ if(b.k==="final"){const w=b.w;return`<div class="apb apb-fin"><span class="apk blink">GAME OVER</span><h2>${w===0||w===1?`🏆 البطل: <span style="color:${tc(w)}">${esc(T[w])}</span>`:"🤝 تعادل!"}</h2><div class="aptot">${[0,1].map(t=>`<div style="--tc:${tc(t)}"><span>${esc(T[t])}</span><b dir="ltr">${n(b.tot?b.tot[t]:0)}</b></div>`).join("")}</div><ul class="apres">${(b.res||[]).map(r=>`<li><span>${esc(r.t)}</span><b style="color:${r.w===0||r.w===1?tc(r.w):"#ccc"}">${r.w===0||r.w===1?esc(T[r.w]):r.w===-1?"تعادل":"—"}</b></li>`).join("")}</ul></div>`}
+ return""}
+function bnShow(id,html,closable){let el=document.getElementById(id);if(!html){if(el)el.remove();return}
+ if(!el){el=document.createElement("div");el.id=id;el.className="apov";document.body.appendChild(el)}
+ const h=html+(closable?`<button type="button" class="apx" aria-label="سكّر">✕</button>`:"");if(el._h!==h){el._h=h;el.innerHTML=h;const x=el.querySelector(".apx");if(x)x.onclick=()=>{el.dataset.closed=el._key||"1";el.hidden=true}}}
+setInterval(()=>{
+ /* host: intro/wait banners (stage results and the final page already have their own host screens) */
+ if(RT.role==="host"&&H.sv){const b=H.bn;const show=b&&(b.k==="intro"||b.k==="wait");const el=document.getElementById("apH");
+  if(show){bnShow("apH",bnHTML(b,null,Date.now()),true);const e2=document.getElementById("apH");if(e2._key!==b.id8){e2._key=b.id8;e2.hidden=false}else if(e2.dataset.closed===b.id8)e2.hidden=true}else if(el)el.remove()}
+ /* players */
+ if(RT.role!=="host"&&C.view&&C.view.room){const b=C.view.room.bn;const el=document.getElementById("apP");
+  if(b&&location.hash==="#live"){bnShow("apP",bnHTML(b,C.view.room.teams,hnow()),b.k==="final");const e2=document.getElementById("apP");if(e2._key!==b.id8){e2._key=b.id8;e2.hidden=false;try{SFX.stage&&SFX.stage()}catch(e){}}else if(e2.dataset.closed===b.id8)e2.hidden=true}
+  else if(el)el.remove()}},500);
 })();
