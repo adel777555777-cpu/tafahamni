@@ -1613,7 +1613,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r18";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r19";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
@@ -1751,7 +1751,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r18"></script>
+<script src="js/content.js?v=r19"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -3216,7 +3216,7 @@ async function lkShow(p){if(!p)return;document.querySelectorAll(".lkn").forEach(
 
 
 
-function lobRos(){if(!RT.g)return;const ps=RT.g.peers().filter(p=>!p.isMe&&p.kind!=="agent");[0,1].forEach(t=>{const nm=ps.filter(p=>pv(p).side===t).map(p=>clip(pv(p).name,12)).filter(Boolean);const el=$("#lobM"+t);if(el)el.textContent=nm.length?`👥 ${n(nm.length)}: ${nm.join("، ")}`:"الغرفة فاضية، كن أول واحد 👑"})}
+function lobRos(){if(!RT.g)return;const ps=RT.g.peers().filter(p=>!p.isMe&&p.kind!=="agent");[0,1].forEach(t=>{const nm=ps.filter(p=>pv(p).side===t).map(p=>clip(pv(p).name,12)).filter(Boolean);const el=$("#lobM"+t);if(el)el.innerHTML=nm.length?`<span class="lbcubes">${nm.map(x=>`<i>${esc(x)}</i>`).join("")}</span>`:"الغرفة فاضية، كن أول واحد 👑"})}
 function lobNeed(){const v=($("#lobN").value||"").trim();$("#lob").classList.toggle("need",!v);document.querySelectorAll("#lob [data-side]").forEach(b=>b.disabled=!v)}
 document.addEventListener("input",e=>{if(e.target.id==="lobN")lobNeed()});
 document.addEventListener("keydown",e=>{if(e.target.id==="lobN"&&e.key==="Enter"){e.preventDefault();e.target.blur()}});
@@ -3301,7 +3301,7 @@ function stageResult(){if(PK.idx<0||!PK.done||document.querySelector(".srov"))re
   [0,1].forEach(t=>{const el=ov.querySelector(`[data-c="${t}"]`),from=before[t],to=after[t];if(from===to)return;const t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/1200);el.textContent=n(Math.round(from+(to-from)*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f);else SFX.coin()};requestAnimationFrame(f)})},900);
  ov.querySelector("#srX").onclick=()=>{clearInterval(ov._t);ov.remove()};ov.querySelector("#srNext").onclick=()=>{clearInterval(ov._t);ov.remove();if(PK.idx<PK.list.length-1){PK.idx++;pkOpen()}else{location.hash="final";apFinal()}};
  /* everyone sees the stage result, then the next game starts by itself */
- try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){N.setBanner({k:"res",st:i+1,of:PK.list.length,t:GAMES[PK.list[i]].t,w,gain:gn,tot:after,next:last?"":GAMES[PK.list[i+1]].t,mul:m,until:Date.now()+12000})}}catch(e){}
+ try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){N.setBanner({k:"res",gid:PK.list[i],st:i+1,of:PK.list.length,t:GAMES[PK.list[i]].t,w,gain:gn,tot:after,next:last?"":GAMES[PK.list[i+1]].t,mul:m,until:Date.now()+12000})}}catch(e){}
  {let left=12;const nb=ov.querySelector("#srNext"),base=nb.textContent;ov._t=setInterval(()=>{left--;nb.textContent=`${base} (${n(left)})`;if(left<=0){clearInterval(ov._t);if(document.body.contains(ov))nb.click()}},1000)}
  if(RT.role==="host")hostPush(true)}
 function apFinal(){try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){const w=pkPts();N.setBanner({k:"final",tot:w,w:w[0]===w[1]?-1:w[0]>w[1]?0:1,res:PK.res.map((r,i)=>({t:GAMES[PK.list[i]].t,w:r}))})}}catch(e){}}
@@ -3593,26 +3593,43 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r18">
-<script src="js/net.js?v=r18"></script>
-<script src="js/g_taste.js?v=r18"></script><script src="js/g_thief.js?v=r18"></script><script src="js/g_memo.js?v=r18"></script><script src="js/g_sync.js?v=r18"></script><script src="js/g_glass.js?v=r18"></script><script src="js/g_clip.js?v=r18"></script><script src="js/g_pen.js?v=r18"></script><script src="js/g_bet.js?v=r18"></script><script src="js/g_eng.js?v=r18"></script><script src="js/g_ltr.js?v=r18"></script><script src="js/g_ball.js?v=r18"></script>
-<script src="js/g_trivia.js?v=r18"></script>
-<script src="js/g_quiz.js?v=r18"></script>
-<script src="js/g_race.js?v=r18"></script>
-<script src="js/g_words.js?v=r18"></script>
+<link rel="stylesheet" href="css/net.css?v=r19">
+<script src="js/net.js?v=r19"></script>
+<script src="js/g_taste.js?v=r19"></script><script src="js/g_thief.js?v=r19"></script><script src="js/g_memo.js?v=r19"></script><script src="js/g_sync.js?v=r19"></script><script src="js/g_glass.js?v=r19"></script><script src="js/g_clip.js?v=r19"></script><script src="js/g_pen.js?v=r19"></script><script src="js/g_bet.js?v=r19"></script><script src="js/g_eng.js?v=r19"></script><script src="js/g_ltr.js?v=r19"></script><script src="js/g_ball.js?v=r19"></script>
+<script src="js/g_trivia.js?v=r19"></script>
+<script src="js/g_quiz.js?v=r19"></script>
+<script src="js/g_race.js?v=r19"></script>
+<script src="js/g_words.js?v=r19"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
-#host .gs{--gs:clamp(230px,27vw,340px)!important}
-#host .gs-v{height:calc(var(--gs) * 1.5 + 70px)!important}
-#host .gs-i{top:calc(var(--gs) * .2 + 30px)!important}
+/* ===== game strip: big landscape cards, the centred one grows a lot ===== */
+#host .gs{--gs:clamp(280px,34vw,460px)!important}
+#host .gs-i .gc{aspect-ratio:16/10!important}
+#host .gs-v{height:calc(var(--gs) * .62 * 1.5 + 110px)!important}
+#host .gs-i{top:calc(var(--gs) * .14 + 30px)!important}
 #host .gs-i .gc{transform-origin:50% 55%;transition:transform .35s cubic-bezier(.18,.9,.24,1.12),box-shadow .3s!important}
 #host .gs-i .gc .gpc .scene{image-rendering:auto;filter:contrast(1.06) saturate(1.12)}
-#host .gs:not(.drag) .gs-i.on .gc{transform:scale(1.22)!important;z-index:5}
-#host .gs-i.on .gc .gpc .scene{filter:brightness(1.1) contrast(1.08) saturate(1.25)!important}
-#host .gs-i.on .gc h3{font-size:clamp(22px,2.4vw,30px)}
-#host .gs:not(.spin):not(.drag) .gs-i:not(.on):hover .gc{transform:translateY(-8px) scale(1.06)}
-@media(max-width:700px){#host .gs{--gs:clamp(190px,58vw,270px)!important}#host .gs:not(.drag) .gs-i.on .gc{transform:scale(1.12)!important}}
-.chip img{width:56px!important;height:42px!important}
+#host .gs:not(.drag) .gs-i.on .gc{transform:scale(1.32)!important;z-index:5}
+#host .gs-i.on .gc .gpc .scene{filter:brightness(1.12) contrast(1.08) saturate(1.28)!important}
+#host .gs-i.on .gc h3{font-size:clamp(22px,2.6vw,32px)}
+#host .gs-i:not(.on) .gc{filter:brightness(.8)}
+#host .gs:not(.spin):not(.drag) .gs-i:not(.on):hover .gc{transform:translateY(-8px) scale(1.06);filter:none}
+@media(max-width:700px){#host .gs{--gs:clamp(220px,74vw,320px)!important}#host .gs:not(.drag) .gs-i.on .gc{transform:scale(1.12)!important}}
+/* ===== picked games: a column of cubes on the left ===== */
+@media(min-width:900px){
+ #host .tray{inset-inline:auto;left:0;right:auto;top:84px;bottom:0;width:230px;padding:14px 12px;border-top:0;border-right:3px solid #ffd23f55;box-shadow:10px 0 30px #0008;overflow-y:auto}
+ #host .tray .in2{flex-direction:column;align-items:stretch;flex-wrap:nowrap;height:100%;gap:10px}
+ #host .tray .in2>b{font:20px var(--disp,"Px");color:#ffd23f;text-align:center;text-shadow:2px 2px 0 #000}
+ #host .chips{flex-direction:column;overflow-x:visible;overflow-y:auto;flex:1 1 auto;gap:10px;padding:2px}
+ #host .chip{display:grid!important;grid-template-columns:1fr;justify-items:center;gap:6px;padding:10px 8px 8px!important;text-align:center;position:relative;background:linear-gradient(160deg,#2a2080,#120e3a)!important;border:3px solid var(--ac,#ffd23f)!important;box-shadow:5px 5px 0 #000,inset 0 2px 0 #ffffff22!important;font-size:15px}
+ #host .chip img{width:100%!important;height:auto!important;aspect-ratio:16/10;border:2px solid #000!important}
+ #host .chip i{position:absolute;top:-10px;inset-inline-start:-8px;width:30px;height:30px;display:grid;place-items:center;background:#ffd23f;color:#0a0826!important;border:2px solid #000;box-shadow:2px 2px 0 #000}
+ #host .chip button{position:absolute;top:4px;inset-inline-end:4px;width:26px;height:26px}
+ #host .tray .empty{text-align:center;flex:0 0 auto}
+ #host .tray #pkGo{width:100%;min-height:58px;font-size:18px}
+ #host .hwrap{margin-left:250px;max-width:none}
+}
+.chip.nw{animation:chipIn .5s cubic-bezier(.2,1.8,.4,1)}
 .lvdr .pk{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))!important}
 </style>
 </body>
