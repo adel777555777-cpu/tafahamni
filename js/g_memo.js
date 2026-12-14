@@ -1,0 +1,173 @@
+/* =====================================================================
+   اللعبة الثالثة: خمّن لعبة البلايستيشن
+   مقطع متزامن للجميع → موافقة لاعب من كل فريق → 3 خيارات (كل لاعب بسرية)
+   → تثبيت → كشف بالتتابع يتحكم فيه الهوست (الإجابة الصحيحة في خطوة مستقلة).
+   ===================================================================== */
+(function(){
+"use strict";
+const N=window.NET,X=window.TFH;if(!N||!X)return;
+const {esc,n,TC,teamName,sleep}=N;
+const Q=()=>X.MRQ||[];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const REV=["b","r","ans","marks","pts"];
+const REV_T={b:"اعرض اختيار لاعب الأزرق",r:"اعرض اختيار لاعب الأحمر",ans:"اكشف الإجابة الصحيحة",marks:"اعرض صح وغلط",pts:"احسب النقاط"};
+const RT=["b","r"];const TOF={b:1,r:0};
+const DUR={b:1800,r:1800,ans:2600,marks:2200,pts:2600};
+const DURS={};const loading={};
+function ensureDur(v){if(DURS[v]||loading[v]||typeof document==="undefined")return;loading[v]=1;try{const e=document.createElement("video");e.preload="metadata";e.muted=true;e.onloadedmetadata=()=>{DURS[v]=e.duration||0;N.ctx.save&&N.ctx.save()};e.onerror=()=>{DURS[v]=-1};e.src=`vid/${v}.mp4`}catch(_){}}
+function clipLen(G){const d=G.dur||DURS[G.qs[G.rn].v];return d>0?d:0}
+
+function part(G,ctx,t){const team=ctx.team(t);if(!team.length)return null;const cur=G.part[t];if(cur&&team.some(p=>p.pid===cur))return cur;return team[(G.rot[t]||0)%team.length].pid}
+function newQ(G,ctx){G.ph="ready";G.vid=null;G.appr=[false,false];G.sel=[null,null];G.lk=[false,false];G.rv={i:-1,at:0};G.auto=false;G.qi=N.rid(6);G.applied=[];G.dur=0;
+ G.part=[null,null];[0,1].forEach(t=>{G.part[t]=part(G,ctx,t)});ensureDur(G.qs[G.rn].v)}
+function phaseText(G){const r=`المقطع ${n(G.rn+1)} من ${n(G.qs.length)}`;return{ready:`${r} · جاهز للتشغيل`,play:`${r} · يشتغل الحين`,ok:`${r} · بانتظار موافقة اللاعبين`,pick:`${r} · الاختيار`,rev:`${r} · الكشف`,fin:`${r} · انتهى الكشف`,over:"انتهت اللعبة"}[G.ph]||""}
+function vidView(G,now){if(!G.vid)return null;const v=G.qs[G.rn].v;return G.vid.paused?{v,paused:true,off:G.vid.off,len:clipLen(G)}:{v,at:G.vid.at,len:clipLen(G)}}
+function advanceRev(G,ctx){if(G.ph!=="rev")return"";if(G.rv.i>=REV.length-1){G.ph="fin";return true}G.rv.i++;G.rv.at=ctx.now();
+ if(REV[G.rv.i]==="pts"){const q=G.qs[G.rn];[1,0].forEach(t=>{if(G.sel[t]===q.a&&ctx.add(t,G.pts,`عرف «${q.o[q.a].t}» (${ctx.pname(G.part[t])})`,`mr:${G.qi}:${t}`))G.applied.push([t,G.pts])})}
+ return true}
+
+N.reg({
+ id:"memo",title:"خمّن لعبة البلايستيشن",skin:"gx-memo",
+ how:"يشتغل مقطع من لعبة <b>بلايستيشن 2 أو 3</b> عند الكل بنفس اللحظة. بعد ما يخلص، لاعب من كل فريق يضغط <b>موافق</b>، وبعدها تطلع 3 أشرطة. كل لاعب يختار ويثبّت من جهازه بدون ما يشوف اختيار الثاني. الهوست يكشف الاختيارات ثم الإجابة الصحيحة. كل إجابة صح = نقطة.",
+ defaults:()=>({n:6,pts:1}),
+ setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${fmt(v)}</button>`).join("")}</div></div>`;
+  return seg("n",[3,6,9],"عدد المقاطع",v=>`${n(v)} مقاطع`)+seg("pts",[1,5,10],"نقاط الإجابة الصح",v=>n(v))+`<p class="muted nx-small">كل مقطع يلعبه لاعب من كل فريق، ويتبدّلون بالدور. تقدر تغيّر اللاعب من لوحة التحكم.</p>`},
+ check(ctx){for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;if(!Q().length)return"ما لقينا المقاطع";return""},
+ init(ctx,o){const cnt=[3,6,9].includes(+o.n)?+o.n:6;
+  const qs=shuffle(Q()).slice(0,cnt).map(q=>{const ord=shuffle([0,1,2]);return{v:q.v,p:q.p,o:ord.map(i=>q.o[i]),a:ord.indexOf(q.a)}});
+  const G={qs,rn:0,pts:[1,5,10].includes(+o.pts)?+o.pts:1,rot:[0,0],part:[null,null]};newQ(G,ctx);return G},
+ view(G,who,ctx){
+  const q=G.qs[G.rn],now=ctx.now();
+  const role=who.role==="host"?"host":who.role==="spec"?(who.side==="n"?"pub":who.side):who.side;
+  const meT=who.role==="player"?who.side:null,isPart=meT!=null&&G.part[meT]===who.pid;
+  const base={ph:G.ph,rn:G.rn,n:G.qs.length,plat:q.p,phase:phaseText(G),pts:G.pts,role,isPart,meT,
+   parts:[0,1].map(t=>({t,pid:G.part[t],nm:G.part[t]?ctx.pname(G.part[t]):"—",on:G.part[t]?ctx.online(G.part[t]):false})),
+   appr:G.appr.slice(),lk:G.lk.slice()};
+  if(G.ph==="ready"||G.ph==="play"||G.ph==="ok"||(G.ph==="pick"&&G.vid&&G.vid.re))base.vid=vidView(G,now)||{v:q.v,idle:true};
+  if(G.ph==="ok"&&isPart&&!G.appr[meT])base.canOk=true;
+  if(G.ph==="pick"||G.ph==="rev"||G.ph==="fin"||G.ph==="over")base.opts=q.o.map(o=>o.img?{t:o.t,img:o.img}:{t:o.t,gen:o.gen});
+  if(G.ph==="pick"){const t=role===0||role===1?role:null;if(t!=null)base.mySel=G.sel[t];if(isPart&&!G.lk[meT])base.can=true}
+  if(G.ph==="rev"||G.ph==="fin"||G.ph==="over"){const i=G.ph==="rev"?G.rv.i:REV.length-1;
+   base.rev={i,at:G.rv.at,auto:G.auto,pick:{1:i>=0?G.sel[1]:undefined,0:i>=1?G.sel[0]:undefined},a:i>=2?q.a:undefined,marks:i>=3,pts:i>=4};
+   base.last=G.rn>=G.qs.length-1;if(G.ph==="over")base.final=true}
+  if(who.role==="host"){
+   base.status=[1,0].map(t=>({pid:G.part[t]||"",sd:t,r:"يجاوب",x:G.ph==="ok"?(G.appr[t]?"وافق ✓":"ما وافق بعد…"):G.ph==="pick"?(G.lk[t]?"ثبّت ✓":G.sel[t]!=null?"اختار، ما ثبّت":"يختار…"):G.ph==="play"?"يشاهد":G.ph==="ready"?"جاهز":"—",ok:G.ph==="ok"?G.appr[t]:G.ph==="pick"?G.lk[t]:G.ph==="rev"||G.ph==="fin",now:(G.ph==="ok"&&!G.appr[t])||(G.ph==="pick"&&!G.lk[t])}));
+   base.secret=`<p>الإجابة الصحيحة: <b>${esc(q.o[q.a].t)}</b> (${"ABC"[q.a]})</p>`+[1,0].map(t=>`<p style="color:${TC[t]}">${esc(teamName(t))}: ${G.sel[t]!=null?`<b>${esc(q.o[G.sel[t]].t)}</b>${G.lk[t]?" 🔒":" (ما ثبّت)"}`:"ما اختار"}</p>`).join("");
+   const nx=G.rv.i+1<REV.length?REV[G.rv.i+1]:null;const both=G.lk[0]&&G.lk[1];
+   const sw=[1,0].filter(t=>ctx.team(t).length>1&&!G.lk[t]).map(t=>({c:"swap",d:t,t:`⇄ غيّر لاعب ${teamName(t)}`,ghost:true}));
+   base.ctl=G.ph==="ready"?[{c:"play",t:"▶ شغّل المقطع للكل"},...sw]
+    :G.ph==="play"?[{c:"replay",t:"↺ أعد المقطع من البداية",ghost:true},{c:"endvid",t:"⏭ أنهِ المقطع (انتقل للموافقة)",ghost:true}]
+    :G.ph==="ok"?[{c:"replay",t:"↺ أعد المقطع",ghost:true},...sw]
+    :G.ph==="pick"?[{c:"reveal",t:both?"🎬 ابدأ الكشف":"🎬 ابدأ الكشف (بانتظار التثبيت)",off:!both},{c:"replay",t:"↺ أعد المقطع للكل",ghost:true},...sw]
+    :G.ph==="rev"?[{c:"next",t:nx?"▶ "+REV_T[nx]:"▶ إنهاء الكشف"},{c:"auto",t:G.auto?"⏸ أوقف التشغيل التلقائي":"⏩ تشغيل تلقائي",ghost:true}]
+    :G.ph==="fin"?[{c:"nextq",t:base.last?"🏁 اعرض النتيجة النهائية":"⏭ المقطع التالي"}]:[]}
+  return base},
+ act(G,who,a,d,ctx){const t=who.side;if(t!==0&&t!==1)return"المتفرج ما يقدر يلعب";
+  if(G.part[t]!==who.pid)return"مو دورك هالمقطع: يجاوب "+ctx.pname(G.part[t]);
+  if(a==="ok"){if(G.ph!=="ok")return G.ph==="play"?"انتظر لين يخلص المقطع":"";if(G.appr[t])return"";G.appr[t]=true;ctx.log(`${who.name} وافق (${teamName(t)})`,"act");if(G.appr[0]&&G.appr[1]){G.ph="pick";G.vid=null}return true}
+  if(a==="sel"){if(G.ph!=="pick")return"";if(G.lk[t])return"ثبّتت إجابتك";const i=+d;if(!(i>=0&&i<3))return"";G.sel[t]=i;return true}
+  if(a==="lock"){if(G.ph!=="pick")return"";if(G.lk[t])return"ثبّتت من قبل";if(G.sel[t]==null)return"اختر شريط أول";G.lk[t]=true;ctx.log(`${who.name} ثبّت إجابته (${teamName(t)})`,"act");return true}
+  return"مو وقت هذا الإجراء"},
+ ctl(G,c,d,ctx){const now=ctx.now(),q=G.qs[G.rn];
+  if(c==="play"&&G.ph==="ready"){G.ph="play";G.vid={at:now+600};ensureDur(q.v);return true}
+  if(c==="replay"&&(G.ph==="play"||G.ph==="ok"||G.ph==="pick")){G.vid={at:now+600,re:G.ph==="pick"};if(G.ph!=="pick"){G.ph="play";G.appr=[false,false]}return true}
+  if(c==="endvid"&&G.ph==="play"){G.ph="ok";G.vid={paused:true,off:clipLen(G)*1000};ctx.log("الهوست أنهى المقطع","sys");return true}
+  if(c==="swap"){const t=+d;if(t!==0&&t!==1||G.lk[t]||G.ph==="rev"||G.ph==="fin")return"";const team=ctx.team(t);if(team.length<2)return`${teamName(t)} فيه لاعب واحد بس`;const i=team.findIndex(p=>p.pid===G.part[t]);G.part[t]=team[(i+1)%team.length].pid;G.rot[t]=(i+1)%team.length;G.appr[t]=false;G.sel[t]=null;return true}
+  if(c==="reveal"&&G.ph==="pick"){if(!(G.lk[0]&&G.lk[1]))return"لازم اللاعبين الاثنين يثبّتون أول";G.ph="rev";G.vid=null;G.rv={i:-1,at:now};return advanceRev(G,ctx)}
+  if(c==="next")return advanceRev(G,ctx);
+  if(c==="auto"){G.auto=!G.auto;return true}
+  if(c==="nextq"&&G.ph==="fin"){if(G.rn>=G.qs.length-1){G.ph="over";return true}G.rn++;G.rot=G.rot.map(x=>x+1);G.part=[null,null];newQ(G,ctx);return true}
+  if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة المقطع: سحب نقاطه"));const keep=G.part.slice();newQ(G,ctx);G.part=keep;ctx.log("الهوست أعاد المقطع","sys");return true}
+  return""},
+ onPause(G,p,ctx){if(!G.vid)return;const now=ctx.now();if(p&&!G.vid.paused){G.vid={...G.vid,paused:true,off:Math.max(0,now-G.vid.at)}}else if(!p&&G.vid.paused&&G.ph==="play"){G.vid={...G.vid,paused:false,at:now-G.vid.off+300}}},
+ tick(G,ctx){const now=ctx.now();let ch=false;const q=G.qs[G.rn];
+  if(!G.dur&&DURS[q.v]>0){G.dur=DURS[q.v];ch=true}
+  if(G.ph==="play"&&G.vid&&!G.vid.paused){const L=clipLen(G);if((L&&now>=G.vid.at+L*1000+250)||(!L&&DURS[q.v]===-1&&now>G.vid.at+60000)){G.ph="ok";G.vid={paused:true,off:L*1000};return true}}
+  if(G.ph==="pick"&&G.vid&&G.vid.re){const L=clipLen(G);if(L&&now>G.vid.at+L*1000+500){G.vid=null;return true}}
+  for(const t of [0,1]){if(G.ph!=="rev"&&G.ph!=="fin"&&G.ph!=="over"&&!G.part[t]){const p=part(G,ctx,t);if(p){G.part[t]=p;ch=true}}}
+  if(G.ph==="rev"&&G.auto){const s=REV[G.rv.i];if(now-G.rv.at>(DUR[s]||2000)+800){advanceRev(G,ctx);if(G.ph==="fin")G.auto=false;return true}}
+  return ch},
+ render(el,v,api){
+  if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
+  const st=el._st||(el._st={});bind(el);st.api=api;st.v=v;
+  if(v.final){if(st.key!=="over"){st.key="over";stopVid(el);el.innerHTML=`<div class="mrx"><div class="act" style="text-align:center"><h3>انتهت اللعبة!</h3><p class="muted">النتيجة النهائية في اللوحة فوق. الهوست يعتمدها وينتقل للعبة الجاية.</p></div></div>`;api.sfx.win&&api.sfx.win()}return}
+  const key="q"+v.rn;
+  if(st.key!==key){st.key=key;stopVid(el);st.done=-1;st.cardsKey="";el._mrxPick=0;
+   el.innerHTML=`<div class="mrx"><div class="mrhd"><span class="k">مقطع ${n(v.rn+1)} من ${n(v.n)}</span><span class="k">${v.plat==="PS2"?"PlayStation 2":"PlayStation 3"}</span></div><div class="mrx-tvbox"></div><div class="mrx-board"></div><div class="mrx-cards"></div><div class="mrx-foot"></div></div>`}
+  paintTV(el,v,api,st);paintBoard(el,v,api);paintCards(el,v,api,st);paintFoot(el,v,api)}
+});
+
+/* ---------------- client rendering ---------------- */
+function stopVid(el){const vd=el.querySelector(".mrx-tvbox video");if(vd){try{vd.pause()}catch(_){}}clearInterval(el._vi)}
+function paintTV(el,v,api,st){const box=el.querySelector(".mrx-tvbox");if(!box)return;
+ if(!v.vid){if(box.firstChild){stopVid(el);box.innerHTML=""}return}
+ let tv=box.querySelector(".mrtv");
+ if(!tv||tv.dataset.v!==v.vid.v){box.innerHTML=`<div class="mrtv" data-v="${esc(v.vid.v)}"><video playsinline preload="auto" src="vid/${esc(v.vid.v)}.mp4"></video><span class="mrrec">PLAY</span><div class="mrbar"><i></i></div><div class="mrov mrx-ov" hidden></div><button type="button" class="mrx-snd" hidden>🔊 شغّل الصوت</button></div>`;tv=box.querySelector(".mrtv");
+  const vd=tv.querySelector("video");vd.ontimeupdate=()=>{const b=tv.querySelector(".mrbar i");if(b&&vd.duration)b.style.width=(vd.currentTime/vd.duration*100)+"%"}}
+ const vd=tv.querySelector("video"),ov=tv.querySelector(".mrx-ov"),V=v.vid;
+ const sync=()=>{const cur=el._st&&el._st.v&&el._st.v.vid;if(!cur||!vd.isConnected){clearInterval(el._vi);return}
+  if(cur.idle){vd.pause();return}
+  if(cur.paused){if(!vd.paused)vd.pause();const tgt=cur.off/1000;if(vd.duration&&Math.abs(vd.currentTime-Math.min(tgt,vd.duration-.05))>.4)vd.currentTime=Math.max(0,Math.min(tgt,vd.duration-.05));return}
+  const tgt=(api.now()-cur.at)/1000;if(tgt<0){if(!vd.paused)vd.pause();if(vd.currentTime>.1)vd.currentTime=0;return}
+  if(vd.duration&&tgt>=vd.duration){if(!vd.paused)vd.pause();return}
+  if(Math.abs(vd.currentTime-tgt)>.6){try{vd.currentTime=tgt}catch(_){}}
+  if(vd.paused){const p=vd.play();if(p&&p.catch)p.catch(()=>{if(!vd.muted){vd.muted=true;const s=tv.querySelector(".mrx-snd");if(s)s.hidden=false;vd.play().catch(()=>{})}})}};
+ clearInterval(el._vi);sync();if(!V.paused&&!V.idle)el._vi=setInterval(sync,700);
+ /* overlay per phase */
+ let oh="";if(v.ph==="ready")oh=api.host?`<button class="mrplay" type="button" data-mrx="play" aria-label="شغّل المقطع للكل"></button><h3>جاهزين؟</h3><p>اضغط عشان يشتغل المقطع عند الكل بنفس اللحظة</p>`:`<div class="mrx-eye">🎮</div><h3>ركّزوا… مين يتذكر هاللعبة؟</h3><p>الهوست بيشغّل المقطع عند الكل بنفس اللحظة</p>`;
+ else if(v.ph==="ok")oh=`<h3>انتهى المقطع!</h3><p>${v.canOk?"اضغط موافق تحت عشان تطلع الخيارات":v.isPart?"بانتظار اللاعب الثاني…":"بانتظار موافقة اللاعبين"}</p>`;
+ ov.hidden=!oh;if(ov._h!==oh){ov._h=oh;ov.innerHTML=oh}
+ tv.classList.toggle("mrx-small",v.ph==="pick")}
+function chip(p,v,extra){return`<div class="mrx-p${extra||""}" style="--tc:${TC[p.t]}"><i class="dot ${p.on?"on":"off"}"></i><b>${esc(p.nm)}</b><small>${esc(teamNameOf(v,p.t))}</small></div>`}
+function teamNameOf(v,t){return(window.NET.C&&window.NET.C.view&&window.NET.C.view.room&&window.NET.C.view.room.teams[t])||teamName(t)}
+function paintBoard(el,v,api){const b=el.querySelector(".mrx-board");if(!b)return;let h="";
+ const ps=[1,0].map(t=>v.parts.find(p=>p.t===t));
+ if(v.ph==="ready"||v.ph==="play")h=`<div class="mrx-vs">${ps.map(p=>chip(p,v)).join('<span class="mrx-x">VS</span>')}</div>${v.ph==="play"?'<p class="muted mrx-note">⏯ المقطع يشتغل عند الكل. ما أحد يقدر يتجاوزه.</p>':""}`;
+ else if(v.ph==="ok"||v.ph==="pick"){const flag=v.ph==="ok"?v.appr:v.lk,lab=v.ph==="ok"?["وافق ✓","ينتظر…"]:["ثبّت 🔒","يختار…"];
+  h=`<div class="mrx-vs">${ps.map(p=>chip(p,v,flag[p.t]?" ok":"").replace("</small>",`</small><em>${flag[p.t]?lab[0]:lab[1]}</em>`)).join('<span class="mrx-x">VS</span>')}</div>`}
+ else if(v.ph==="rev"||v.ph==="fin")h=`<div class="mrx-vs">${ps.map(p=>chip(p,v)).join('<span class="mrx-x">VS</span>')}</div>`;
+ if(b._h!==h){b._h=h;b.innerHTML=h}}
+function card(o,i){return(X.mrCard?X.mrCard(o,i):`<div class="mrc" data-i="${i}"><span class="ttl">${esc(o.t)}</span></div>`)}
+function paintCards(el,v,api,st){const box=el.querySelector(".mrx-cards");if(!box)return;
+ if(!v.opts){if(box.firstChild)box.innerHTML="";st.cardsKey="";return}
+ const k=v.ph==="pick"?"pick":"rev";
+ if(st.cardsKey!==k){st.cardsKey=k;box.innerHTML=`<div class="mrcards${k==="rev"?" mrrev":""}${v.can?" pick":""}">${v.opts.map(card).join("")}</div>`;
+  box.querySelectorAll(".mrc").forEach(c=>{c.setAttribute("tabindex",v.can?"0":"-1");if(v.can)c.setAttribute("role","button")});
+  if(k==="pick"){api.sfx.open&&api.sfx.open()}}
+ const cs=[...box.querySelectorAll(".mrc")],wrap=box.querySelector(".mrcards");
+ if(k==="pick"){wrap.classList.toggle("pick",!!v.can);cs.forEach((c,i)=>{const s=v.mySel===i;c.classList.toggle("sel",s&&!v.lk[v.meT]);c.classList.toggle("mine",s);c.classList.toggle("dim",v.mySel!=null&&!s);c.setAttribute("aria-pressed",s?"true":"false")});return}
+ /* reveal (sequenced) */
+ const R=v.rev;if(R.i<=st.done)return;const fresh=api.now()-R.at<2500;
+ for(let s=st.done+1;s<=R.i;s++)revStep(el,v,api,s,fresh&&s===R.i);st.done=R.i}
+function revStep(el,v,api,s,anim){const R=v.rev,S=api.sfx||{},cs=[...el.querySelectorAll(".mrx-cards .mrc")];if(!cs.length)return;
+ const name=t=>esc((v.parts.find(p=>p.t===t)||{}).nm||"");
+ const tag=(t,i)=>{const c=cs[i];if(!c)return;let w=c.querySelector(".mrx-tags");if(!w){w=document.createElement("div");w.className="mrx-tags";c.appendChild(w)}w.insertAdjacentHTML("beforeend",`<span class="mrx-tag${anim?" sus1":""}" data-t="${t}" style="--tc:${TC[t]}">${name(t)}</span>`)};
+ const st=REV[s];
+ if(st==="b"||st==="r"){const t=TOF[st],i=R.pick[t];if(i!=null){tag(t,i);if(anim){S.pop&&S.pop(t?1:3);cs[i].classList.remove("mrx-bump");void cs[i].offsetWidth;cs[i].classList.add("mrx-bump")}}return}
+ if(st==="ans"){cs.forEach((c,i)=>{if(i===R.a)c.classList.add("ok");else c.classList.add("no")});if(anim){S.roll&&S.roll(.5);setTimeout(()=>S.ok&&S.ok(),450)}return}
+ if(st==="marks"){[1,0].forEach(t=>{const i=R.pick[t];const ok=i===R.a;const tg=el.querySelector(`.mrx-tag[data-t="${t}"]`);if(tg){tg.classList.add(ok?"good":"bad");tg.insertAdjacentHTML("beforeend",ok?" ✓":" ✗")}if(!ok&&cs[i])cs[i].classList.replace("no","bad")});
+  if(anim){const any=[0,1].some(t=>R.pick[t]===R.a);any?S.coin&&S.coin():S.no&&S.no()}return}
+ if(st==="pts"){const c=cs[R.a];const wins=[1,0].filter(t=>R.pick[t]===R.a);if(c&&wins.length&&!c.querySelector(".pl1"))c.insertAdjacentHTML("beforeend",`<span class="pl1">+${n(v.pts)}</span>`);
+  if(anim){if(wins.length){S.win&&S.win();const w=el.querySelector(".mrx");if(w){w.classList.remove("mrflash");void w.offsetWidth;w.classList.add("mrflash")}}else{S.lose?S.lose():S.no&&S.no()}}}}
+function paintFoot(el,v,api){const f=el.querySelector(".mrx-foot");if(!f)return;let h="";
+ if(v.ph==="ok"&&v.canOk)h=`<button class="btn mrx-big" type="button" data-mrx="ok">✓ موافق، اعرض الخيارات</button>`;
+ else if(v.ph==="ok"&&v.isPart)h=`<p class="muted">وافقت ✓ بانتظار ${esc((v.parts.find(p=>p.t!==v.meT)||{}).nm||"")}…</p>`;
+ else if(v.ph==="pick"&&v.can)h=`<p class="muted">اختر الشريط اللي تتوقعه، وثبّت. ما أحد يشوف اختيارك قبل الكشف.</p><button class="btn mrx-big" type="button" data-mrx="lock">🔒 ثبّت اختياري</button>`;
+ else if(v.ph==="pick"&&v.isPart)h=`<p class="mrx-done">ثبّت ✓ بانتظار الكشف</p>`;
+ else if(v.ph==="pick"&&(v.role===0||v.role===1))h=`<p class="muted">لاعبكم <b>${esc((v.parts.find(p=>p.t===v.role)||{}).nm||"")}</b> ${v.lk[v.role]?"ثبّت ✓":"يختار الحين…"}</p>`;
+ else if(v.ph==="pick")h=`<p class="muted">اللاعبين يختارون… الاختيارات تنكشف بعد التثبيت</p>`;
+ else if(v.ph==="rev"&&v.rev.i<0)h=`<p class="muted">الكشف على وشك يبدأ…</p>`;
+ if(f._h!==h){f._h=h;f.innerHTML=h}const lb=f.querySelector('[data-mrx="lock"]');if(lb&&lb.dataset.armed!=="1"&&!lb.dataset.sent)lb.disabled=v.mySel==null&&!el._mrxPick}
+function bind(el){if(el._mrxB)return;el._mrxB=1;
+ const pick=c=>{const st=el._st;if(!st||!st.v||!st.v.can)return;const i=+c.dataset.i;st.api.sfx.click&&st.api.sfx.click();st.api.send("sel",i);el._mrxPick=1;
+  el.querySelectorAll(".mrx-cards .mrc").forEach((x,j)=>{x.classList.toggle("sel",j===i);x.classList.toggle("dim",j!==i)});const b=el.querySelector('[data-mrx="lock"]');if(b)b.disabled=false};
+ el.addEventListener("click",e=>{const st=el._st;if(!st)return;const api=st.api;
+  const c=e.target.closest(".mrx-cards .mrcards.pick .mrc");if(c){pick(c);return}
+  const b=e.target.closest("[data-mrx]");if(!b)return;const k=b.dataset.mrx;
+  if(k==="play"&&api.host){api.ctl("play");return}
+  if(k==="ok"){api.sfx.lockIn&&api.sfx.lockIn();api.send("ok",1);b.disabled=true;return}
+  if(k==="lock"){if(b.dataset.armed!=="1"){b.dataset.armed="1";const o=b.textContent;b.textContent="اضغط مرة ثانية للتأكيد ✓";b.classList.add("arm");setTimeout(()=>{if(b.isConnected&&!b.disabled){b.dataset.armed="";b.textContent=o;b.classList.remove("arm")}},3000);return}
+   api.sfx.lockIn&&api.sfx.lockIn();api.send("lock",1);b.disabled=true;b.dataset.sent="1";return}});
+ el.addEventListener("keydown",e=>{const c=e.target.closest&&e.target.closest(".mrx-cards .mrcards.pick .mrc");if(c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(c)}});
+ el.addEventListener("click",e=>{const s=e.target.closest(".mrx-snd");if(!s)return;const vd=el.querySelector(".mrx-tvbox video");if(vd){vd.muted=false;vd.play().catch(()=>{})}s.hidden=true})}
+})();

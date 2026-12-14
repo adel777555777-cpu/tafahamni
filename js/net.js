@@ -1,0 +1,394 @@
+/* =====================================================================
+   تفهمني — المحرك الجماعي (NET)
+   - جهاز الهوست هو "الخادم": يملك حالة اللعب الكاملة، يتحقق من كل إجراء،
+     ويحسب النقاط، ويحفظ المباراة في جهازه.
+   - كل جهاز ياخذ "منظوره" الخاص فقط، مشفّر بمفتاح خاص فيه (ECDH + AES-GCM)،
+     فالبيانات السرية ما توصل أصلًا للجهاز غير المصرّح له.
+   - المتفرج يستلم المنظور العام + منظور الأحمر + منظور الأزرق، والتبديل فوري.
+   ===================================================================== */
+(function(){
+"use strict";
+const X=window.TFH;if(!X){console.error("TFH missing");return}
+const {$,esc,SFX,RT}=X;
+const TC=["#ff4d4d","#3b8bff"];
+const n=x=>String(x);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const ALPH="abcdefghijkmnpqrstuvwxyz23456789";
+const rid=(k=10)=>{const a=crypto.getRandomValues(new Uint8Array(k));let s="";for(const x of a)s+=ALPH[x%32];return s};
+const clip=(x,k)=>String(x==null?"":x).replace(/[\u0000-\u001f​-‏‪-‮⁦-⁩]/g,"").trim().slice(0,k||40);
+const normName=s=>clip(s,16).replace(/\s+/g," ").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase();
+const teamName=i=>clip((X.S.teams||[])[i]||(i?"الفريق الأزرق":"الفريق الأحمر"),30);
+const sideName=s=>s==="s"?"المتفرجين":teamName(s);
+const deep=o=>JSON.parse(JSON.stringify(o));
+
+/* ------------------------------------------------------------------ crypto */
+const b64=u8=>{u8=u8 instanceof Uint8Array?u8:new Uint8Array(u8);let s="";for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+const ub64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const CS=!!(window.crypto&&crypto.subtle&&window.isSecureContext!==false);
+const EC={name:"ECDH",namedCurve:"P-256"};
+async function kpLoad(lsKey){
+ if(!CS)return{kp:null,pub:"plain-"+rid(12)};
+ const j=LS.get(lsKey,null);
+ if(j&&j.pub&&j.priv&&j.raw){try{return{kp:{publicKey:await crypto.subtle.importKey("jwk",j.pub,EC,true,[]),privateKey:await crypto.subtle.importKey("jwk",j.priv,EC,false,["deriveKey"])},pub:j.raw}}catch(e){}}
+ const kp=await crypto.subtle.generateKey(EC,true,["deriveKey"]);
+ const raw=b64(await crypto.subtle.exportKey("raw",kp.publicKey));
+ LS.set(lsKey,{pub:await crypto.subtle.exportKey("jwk",kp.publicKey),priv:await crypto.subtle.exportKey("jwk",kp.privateKey),raw});
+ return{kp,pub:raw}}
+async function derive(priv,pubB64){
+ if(!CS||!priv||/^plain-/.test(pubB64))return{plain:true};
+ const pub=await crypto.subtle.importKey("raw",ub64(pubB64),EC,false,[]);
+ return crypto.subtle.deriveKey({name:"ECDH",public:pub},priv,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+const TE=new TextEncoder(),TD=new TextDecoder();
+async function seal(key,obj){
+ if(!key||key.plain)return{p:obj};
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,TE.encode(JSON.stringify(obj)));
+ return{iv:b64(iv),ct:b64(ct)}}
+async function unseal(key,box){
+ if(!box)throw new Error("box");
+ if(box.p!==undefined){if(key&&!key.plain)throw new Error("plain refused");return box.p}
+ const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(box.iv)},key,ub64(box.ct));
+ return JSON.parse(TD.decode(pt))}
+
+/* ------------------------------------------------------------- registry */
+const NET=window.NET={games:{},CS,teamName,sideName,clip,esc,n,sleep,TC,deep,rid};
+NET.reg=m=>{NET.games[m.id]=m};
+/* scope each game's existing skin (#tsPlay …) to a class so it can be reused on every device */
+const SKIN={"#tsPlay":".gx-taste","#syPlay":".gx-sync","#btPlay":".gx-bet","#pnPlay":".gx-pen","#thPlay":".gx-thief","#cpPlay":".gx-clip","#mrPlay":".gx-memo","#gbPlay":".gx-glass"};
+function cloneSkins(){
+ const out=[];const rx=new RegExp(Object.keys(SKIN).map(k=>k.replace("#","#")+"(?![\\w-])").join("|"),"g");
+ for(const sh of document.styleSheets){let rules;try{rules=sh.cssRules}catch(e){continue}if(!rules)continue;
+  const walk=(list,wrap)=>{for(const r of list){
+   if(r.cssRules&&r.media){walk(r.cssRules,b=>`@media ${r.media.mediaText}{${b}}`);continue}
+   if(!r.selectorText||!rx.test(r.selectorText)){rx.lastIndex=0;continue}rx.lastIndex=0;
+   const sel=r.selectorText.replace(rx,m=>SKIN[m]);const body=`${sel}{${r.style.cssText}}`;out.push(wrap?wrap(body):body)}};
+  walk(rules,null)}
+ const st=document.createElement("style");st.id="nxSkins";st.textContent=out.join("\n");document.head.appendChild(st)}
+try{cloneSkins()}catch(e){console.warn("skins",e)}
+
+/* ============================================================ HOST (server) */
+const H={sv:null,code:"",hk:null,keys:new Map(),last:new Map(),g:null,dirty:false,full:false,toasts:{},disp:LS.get("tfh-disp",false),pt:0,ui:{tab:"ctl"}};
+const now=()=>Date.now();
+const ONLINE_MS=13000;
+function svNew(code){return{v:3,code,hs:rid(8),s:0,players:{},ord:0,cids:{},banned:{},score:[0,0],log:[],keys:{},hist:[],game:null,paused:false}}
+function svSave(){if(!H.sv)return;try{localStorage.setItem("tfh-sv-"+H.code,JSON.stringify(H.sv))}catch(e){}}
+function pOnline(pid){const sv=H.sv;if(!sv)return false;for(const c in sv.cids){const x=sv.cids[c];if(x.pid===pid&&now()-(x.seen||0)<ONLINE_MS)return true}return false}
+function playersOf(side){const sv=H.sv;return Object.values(sv.players).filter(p=>p.side===side).sort((a,b)=>a.ord-b.ord).map(p=>({pid:p.pid,name:p.name,on:pOnline(p.pid),manual:!!p.manual}))}
+function log(txt,kind){const sv=H.sv;if(!sv)return;sv.log.push({t:now(),x:clip(txt,140),k:kind||""});if(sv.log.length>160)sv.log.splice(0,sv.log.length-160)}
+function mark(full){H.dirty=true;if(full)H.full=true;if(!H.pt)H.pt=setTimeout(()=>{H.pt=0;flushHost()},40)}
+/* ctx handed to game modules (server side) */
+const ctx={
+ now,
+ team:t=>playersOf(t),
+ pname:pid=>{const p=H.sv&&H.sv.players[pid];return p?p.name:"—"},
+ pside:pid=>{const p=H.sv&&H.sv.players[pid];return p?p.side:null},
+ online:pid=>pOnline(pid),
+ /* idempotent scoring: the same key is never counted twice */
+ add(t,pts,why,key){const sv=H.sv;if(key){if(sv.keys[key])return false;sv.keys[key]=1}pts=Math.round(+pts||0);sv.score[t]+=pts;log(`${pts>=0?"+":"−"}${n(Math.abs(pts))} ${teamName(t)}${why?" · "+why:""}`,"pts");return true},
+ log,
+ toast(pid,txt){H.toasts[pid]={id:rid(4),x:clip(txt,120)}},
+ save:()=>mark()};
+NET.ctx=ctx;
+function curMod(){const g=H.sv&&H.sv.game;return g?NET.games[g.id]:null}
+function whoOf(pid){const p=H.sv.players[pid];return{role:p.side==="s"?"spec":"player",pid,side:p.side,name:p.name}}
+function roomPub(){const sv=H.sv;return{code:sv.code,teams:[teamName(0),teamName(1)],
+ ros:Object.values(sv.players).sort((a,b)=>a.ord-b.ord).map(p=>({pid:p.pid,nm:p.name,sd:p.side,on:pOnline(p.pid),mn:!!p.manual})),
+ sc:sv.score.slice(),paused:!!sv.paused,gid:sv.game?sv.game.id:"",gk:sv.game?sv.game.k:"",gt:sv.game?(NET.games[sv.game.id]||{}).title||"":"",dr:sv.game||!X.drPub?null:(()=>{try{return X.drPub()}catch(e){return null}})()}}
+function gameView(who){const m=curMod(),g=H.sv.game;if(!m||!g)return null;try{return m.view(g,who,ctx)}catch(e){console.error(e);return{err:1}}}
+function viewForCid(cid){const sv=H.sv,c=sv.cids[cid];if(!c)return null;const p=sv.players[c.pid];if(!p)return{kicked:1};
+ const v={me:{pid:p.pid,nm:p.name,sd:p.side},room:roomPub(),ack:c.seq||0};
+ if(p.side==="s")v.gv={n:gameView({role:"spec",side:"n"}),0:gameView({role:"spec",side:0}),1:gameView({role:"spec",side:1})};
+ else v.g=gameView(whoOf(p.pid));
+ const t=H.toasts[p.pid];if(t)v.toast=t;return v}
+async function keyOf(cid){if(H.keys.has(cid))return H.keys.get(cid);const c=H.sv.cids[cid];if(!c)throw new Error("nokey");const k=derive(H.hk.kp&&H.hk.kp.privateKey,c.pub);H.keys.set(cid,k);return k}
+let flushing=false;
+async function flushHost(){
+ if(!H.sv)return;if(flushing){H.pt=H.pt||setTimeout(()=>{H.pt=0;flushHost()},60);return}flushing=true;
+ try{const full=H.full;H.full=false;H.dirty=false;svSave();
+  const sv=H.sv,batch={};let cnt=0;
+  for(const cid in sv.cids){const c=sv.cids[cid];if(now()-(c.seen||0)>ONLINE_MS*4&&!full)continue;
+   const v=viewForCid(cid);if(!v)continue;const j=JSON.stringify(v);if(!full&&H.last.get(cid)===j)continue;H.last.set(cid,j);
+   v.now=now();try{batch[cid]=await seal(await keyOf(cid),v);cnt++}catch(e){}}
+  for(const cid in sv.banned){if(sv.banned[cid]>now()-60000&&sv.cids[cid]===undefined&&H.keys.has(cid)){try{batch[cid]=await seal(await H.keys.get(cid),{kicked:1,now:now()});cnt++}catch(e){}}}
+  H.toasts={};
+  if(cnt&&H.g){sv.s++;await sendViews(batch)}
+  hostRender()}
+ finally{flushing=false}}
+/* claude.ai's room carries at most 4 KiB per message: every device's sealed view goes on its own, cut into pieces
+   well under that, and the device puts them back together (pieces of an older send are dropped there) */
+const PIECE=3200;
+function pieces(s){const out=[];let cur="",b=0;for(const ch of s){const cb=ch.charCodeAt(0)<128?1:ch.codePointAt(0)<2048?2:ch.codePointAt(0)<65536?3:4;if(b+cb>PIECE){out.push(cur);cur="";b=0}cur+=ch;b+=cb}if(cur||!out.length)out.push(cur);return out}
+H.sentP=new Map();
+async function emitPieces(cid,p){const g=H.g;if(!g)return;for(let k=0;k<p.ps.length;k++){g.emit("nv",{hs:p.hs,s:p.s,c:cid,k,n:p.ps.length,d:p.ps[k]}).catch(()=>{});
+ /* stay inside the room's budget (about 40 messages a second, shared with everything else) */
+ if(++H.sentN%12===0)await sleep(320)}}
+H.sentN=0;
+async function sendViews(batch){const sv=H.sv,s=sv.s,hs=sv.hs;
+ for(const cid in batch){const p={hs,s,ps:pieces(JSON.stringify(batch[cid]))};H.sentP.set(cid,p);const c=sv.cids[cid];if(c){c.vs=s;c.vt=now()}await emitPieces(cid,p)}}
+async function onHello(d){
+ const sv=H.sv;if(!sv||!d||d.code!==sv.code)return;
+ const cid=String(d.cid||"");if(!/^[a-z0-9]{8,24}$/.test(cid))return;const pub=String(d.pub||"").slice(0,200);if(!pub)return;
+ if(sv.banned[cid]){H.keys.has(cid)||H.keys.set(cid,derive(H.hk.kp&&H.hk.kp.privateKey,pub));mark(true);return}
+ let c=sv.cids[cid];
+ if(c&&c.pub!==pub)return; /* a different key for a known device: refuse (no hijacking) */
+ if(c&&!sv.players[c.pid]){delete sv.cids[cid];c=null}
+ if(!c){const nm=clip(d.nm,16);if(!nm)return;const side=d.sd===0||d.sd===1?d.sd:"s";
+  let p=Object.values(sv.players).find(p=>normName(p.name)===normName(nm));
+  if(p&&pOnline(p.pid)){/* name in use right now by another device */let k=2,nm2;do{nm2=clip(nm,13)+" "+n(k++)}while(Object.values(sv.players).some(q=>normName(q.name)===normName(nm2)));p=null;d={...d,nm:nm2}}
+  if(!p){p={pid:rid(8),name:clip(d.nm,16),side,ord:++sv.ord};sv.players[p.pid]=p;log(`${p.name} دخل ${side==="s"?"كمتفرج":"مع "+teamName(side)}`,"in")}
+  else{const was=p.manual;p.manual=false;log(was?`${p.name} دخل مكانه المحجوز في ${sideName(p.side)}`:`${p.name} رجع للغرفة`,"in")}
+  c=sv.cids[cid]={pid:p.pid,pub,seq:0,seen:0};SFX.add&&SFX.add()}
+ const wasOff=!pOnline(c.pid);c.seen=now();
+ /* the device says which view it last put together: if it missed the latest (a piece was dropped), send it again */
+ const behind=c.vs&&(d.vh!==sv.hs||!(+d.vs>=c.vs))&&now()-(c.vt||0)>3000;
+ /* same pieces again (the device keeps the ones it has), a fresh view only if those are gone */
+ if(behind&&!wasOff){const p=H.sentP.get(cid);if(p&&p.s===c.vs&&p.hs===sv.hs){c.vt=now();emitPieces(cid,p);return}}
+ if(wasOff||behind)H.last.delete(cid);mark(wasOff||behind)}
+async function onAct(d){
+ const sv=H.sv;if(!sv||!d)return;const cid=String(d.cid||"");const c=sv.cids[cid];if(!c)return;
+ let m;try{m=await unseal(await keyOf(cid),d.b)}catch(e){return}
+ if(!m||typeof m.s!=="number"||m.s<=(c.seq||0))return;c.seq=m.s;c.seen=now();
+ const p=sv.players[c.pid];if(!p){mark();return}
+ const a=String(m.a||"");
+ if(a==="ping"){mark();return}
+ /* game selection on the players' devices (the strip): handled and validated by the page */
+ if(a==="dpick"){let r;try{r=X.drPick?X.drPick({pid:p.pid,side:p.side,name:p.name},m.d||{}):"غير متاح"}catch(e){console.error(e);r="صار خطأ"}if(typeof r==="string")ctx.toast(p.pid,r);mark();return}
+ const mod=curMod();if(!mod||!sv.game){mark();return}
+ if(sv.paused){ctx.toast(p.pid,"اللعبة متوقفة مؤقتًا من الهوست");mark();return}
+ let r;try{r=mod.act(sv.game,whoOf(p.pid),a,m.d,ctx)}catch(e){console.error(e);r="صار خطأ"}
+ if(typeof r==="string")ctx.toast(p.pid,r);
+ mark()}
+function onPresence(peers){
+ for(const p of peers){if(p.isMe)continue;const q=(p.presence||{}).nx;if(!q||typeof q!=="object")continue;
+  if(q.h)onHello(q.h);if(Array.isArray(q.a))q.a.slice(0,4).forEach(b=>b&&b.cid&&onAct(b))}}
+async function hostInit(code,g){
+ if(H.code!==code||!H.sv){H.code=code;H.keys.clear();H.last.clear();
+  let sv=LS.get("tfh-sv-"+code,null);if(!sv||sv.v!==3||sv.code!==code)sv=svNew(code);H.sv=sv;
+  H.hk=await kpLoad("tfh-hk-"+code)}
+ if(H.g===g)return;H.g=g;
+ g.on("nh",m=>onHello(m.data));g.on("na",m=>onAct(m.data));g.onPeers(c=>onPresence(c.peers||[]));
+ const announce=()=>{if(H.g===g)g.emit("nk",{code,pub:H.hk.pub,hs:H.sv.hs}).catch(()=>{})};announce();
+ clearInterval(H.ai);H.ai=setInterval(()=>{announce();tickHost()},3000);
+ clearInterval(H.ti);H.ti=setInterval(()=>tickGame(),500);
+ mark(true);NET.hostReady=true;hostRender();X.drawRos&&X.drawRos()}
+let lastOn="";
+function tickHost(){if(!H.sv)return;const on=Object.keys(H.sv.players).filter(pOnline).sort().join(",");if(on!==lastOn){lastOn=on;mark();X.drawRos&&X.drawRos()}
+ if(now()%15000<3000)mark(true)}
+function tickGame(){const m=curMod(),g=H.sv&&H.sv.game;if(!m||!g||!m.tick||H.sv.paused)return;try{if(m.tick(g,ctx))mark()}catch(e){console.error(e)}}
+
+/* ---------------- host commands (admin) ---------------- */
+const A={
+ pause(v){H.sv.paused=!!v;log(v?"الهوست أوقف اللعب مؤقتًا":"الهوست استأنف اللعب","sys");const g=H.sv.game;const m=curMod();if(m&&g&&m.onPause)m.onPause(g,!!v,ctx);mark()},
+ pts(t,d,why){ctx.add(t,d,why||"تعديل يدوي من الهوست");mark()},
+ setPts(t,v){const sv=H.sv;const old=sv.score[t];v=Math.round(+v);if(!isFinite(v))return;sv.score[t]=v;log(`الهوست عدّل مجموع ${teamName(t)} من ${n(old)} إلى ${n(v)}`,"pts");mark()},
+ move(pid,side){const p=H.sv.players[pid];if(!p)return;p.side=side;log(`${p.name} انتقل إلى ${sideName(side)}`,"sys");mark(true)},
+ kick(pid){const sv=H.sv,p=sv.players[pid];if(!p)return;for(const c in sv.cids)if(sv.cids[c].pid===pid){sv.banned[c]=now();delete sv.cids[c]}delete sv.players[pid];log(`الهوست طرد ${p.name}`,"sys");const g=sv.game,m=curMod();if(m&&g&&m.onKick)m.onKick(g,pid,ctx);mark(true)},
+ addManual(name,side){const sv=H.sv;const nm=clip(name,16);if(!nm)return"اكتب الاسم";if(Object.values(sv.players).some(p=>normName(p.name)===normName(nm)))return"الاسم موجود";
+  const p={pid:rid(8),name:nm,side,ord:++sv.ord,manual:true};sv.players[p.pid]=p;log(`الهوست أضاف ${nm} إلى ${sideName(side)} (ينتظر دخوله بنفس الاسم)`,"sys");mark(true)},
+ startGame(id,opt){const m=NET.games[id];if(!m)return"اللعبة غير موجودة";const sv=H.sv;
+  const chk=m.check?m.check(ctx,opt||{}):"";if(chk)return chk;
+  sv.game=m.init(ctx,opt||{});sv.game.id=id;sv.game.k=rid(6);sv.score=[0,0];sv.keys={};sv.paused=false;log(`بدأت لعبة «${m.title}»`,"sys");mark(true)},
+ endGame(){const sv=H.sv;if(!sv.game)return;log("الهوست أنهى اللعبة","sys");sv.game=null;mark(true)},
+ ctl(cmd,d){const m=curMod(),g=H.sv.game;if(!m||!g)return;if(H.sv.paused&&cmd!=="force")return"استأنف اللعب أول";let r;try{r=m.ctl(g,cmd,d,ctx)}catch(e){console.error(e);r="صار خطأ"}mark();return r},
+ approve(){const sv=H.sv,g=sv.game;if(!g)return;const[a,b]=sv.score;const w=a===b?-1:a>b?0:1;sv.hist.push({id:g.id,t:(NET.games[g.id]||{}).title,sc:sv.score.slice(),w,at:now()});log(`اعتمد الهوست النتيجة: ${teamName(0)} ${n(a)} · ${n(b)} ${teamName(1)}`,"sys");
+  sv.game=null;mark(true);try{X.pkDone&&X.pkDone(w)}catch(e){}}};
+NET.A=A;
+
+/* ---------------- host UI (arena inside each converted game section) ---------------- */
+function arenaOf(id){const sec=document.getElementById(id);if(!sec)return null;let a=sec.querySelector(":scope>.nx-arena");if(!a){a=document.createElement("div");a.className="nx-arena";sec.prepend(a);
+  const b=document.createElement("button");b.type="button";b.className="nx-back2";b.textContent="الرجوع للوضع الجماعي ⇦";b.onclick=()=>{LS.set("tfh-legacy-"+id,false);hostRender()};sec.prepend(b)}return a}
+function legacyOn(id){return LS.get("tfh-legacy-"+id,false)}
+function curSec(){const h=location.hash.slice(1);return NET.games[h]&&RT.role==="host"?h:""}
+let hrq=0;function hostRender(){if(hrq)return;hrq=requestAnimationFrame(()=>{hrq=0;try{hostRender0()}catch(e){console.error(e)}})}
+NET.hostRender=hostRender;
+function hostRender0(){
+ Object.keys(NET.games).forEach(id=>{const s=document.getElementById(id);if(s){s.classList.toggle("nx-mode",RT.role==="host"&&!legacyOn(id));s.classList.toggle("nx-legacy",RT.role==="host"&&legacyOn(id))}});
+ const id=curSec();if(!id||legacyOn(id))return;const A0=arenaOf(id);if(!A0)return;const m=NET.games[id];
+ if(!H.sv){A0.innerHTML=`<div class="nx-card"><h2>${esc(m.title)}</h2><p class="muted">نجهّز الغرفة… تأكد إن عندك اتصال بالإنترنت.</p><button class="btn ghost sm" type="button" data-nx="legacy">العب على شاشة واحدة بدل كذا</button></div>`;bindArena(A0);return}
+ const sv=H.sv,g=sv.game;
+ if(!g||g.id!==id){renderSetup(A0,id);return}
+ /* "watch as": the host can look at the main display, a team's view or any player's own screen (read-only) */
+ let as=String(H.ui.as||"host");const asP=as.slice(0,2)==="p:"?sv.players[as.slice(2)]:null;if(as.slice(0,2)==="p:"&&!asP)as=H.ui.as="host";
+ const who=as==="host"?(H.disp?{role:"spec",side:"n"}:{role:"host"}):as==="n"?{role:"spec",side:"n"}:as==="0"||as==="1"?{role:"spec",side:+as}:whoOf(asP.pid);
+ const hv=gameView({role:"host"})||{};const gv=who.role==="host"?hv:(gameView(who)||{});
+ const ab=(k,t,c)=>`<button type="button" class="nx-asb${as===k?" on":""}" data-nx="as" data-k="${esc(k)}" style="--bc:${c}" aria-pressed="${as===k}">${t}</button>`;
+ const asPl=side=>playersOf(side).filter(p=>!p.manual).map(p=>ab("p:"+p.pid,`${p.on?"":'<i class="off" title="غير متصل"></i>'}${esc(p.name)}`,TC[side])).join("");
+ const asBar=`<div class="nx-as"><b>تشاهد كـ:</b>${ab("host","🎛 الهوست (التحكم)","#ffd23f")}${ab("n","📺 شاشة العرض","#b9b3ff")}${ab("0","منظور "+esc(teamName(0)),TC[0])}${ab("1","منظور "+esc(teamName(1)),TC[1])}<span class="sep"></span>${asPl(0)}${asPl(1)}${asPl("s")}</div>${as==="host"?"":`<div class="nx-asn">👁 ${as==="n"?"تشاهد شاشة العرض الرئيسية":as==="0"||as==="1"?"تشاهد منظور "+esc(teamName(+as)):`تشاهد شاشة ${esc(asP.name)} (${esc(sideName(asP.side))}) كما تظهر له بالضبط`} · للمشاهدة فقط، ما تأثر على أحد</div>`}`;
+ const head=`<div class="nx-top"><div class="nx-ttl"><span class="nx-code" dir="ltr">ROOM ${esc(sv.code)}</span><h2>${esc(m.title)}</h2><span class="nx-ph">${esc(hv.phase||"")}</span></div><div class="nx-tools"><button type="button" class="nx-tb${sv.paused?" on":""}" data-nx="pause">${sv.paused?"▶ استئناف":"⏸ إيقاف مؤقت"}</button><button type="button" class="nx-tb${H.disp?" on":""}" data-nx="disp" title="يخفي المعلومات السرية عن شاشة الهوست لو كانت معروضة على تلفزيون">${H.disp?"🙈 وضع العرض العام":"👁 أعرض الأسرار"}</button></div></div>`+asBar;
+ const sc=`<div class="score nx-sc">${[0,1].map(t=>`<div class="team${hv.turn===t?" on":""}" style="--tc:${TC[t]}"><div><div class="nm">${esc(teamName(t))}</div>${hv.turn===t?'<div class="tag">دورهم الآن</div>':""}</div><div class="pts" dir="ltr">${n(sv.score[t])}</div></div>`).join("")}</div>`;
+ let stage=A0.querySelector(".nx-stage");
+ if(!stage||A0.dataset.g!==g.k){A0.dataset.g=g.k;A0.innerHTML=`<div class="nx-head"></div><div class="nx-grid"><div class="nx-stage ${m.skin||""}"></div><aside class="nx-admin"></aside></div><div class="nx-pause" hidden><b>⏸ اللعب متوقف مؤقتًا</b></div>`;stage=A0.querySelector(".nx-stage");bindArena(A0)}
+ /* each viewpoint gets its own stage element, so a game's screen state never leaks between viewpoints */
+ const sk=as+"|"+(who.role==="host"?"h":"v");if(stage.dataset.sk&&stage.dataset.sk!==sk){const f=document.createElement("div");f.className="nx-stage "+(m.skin||"");stage.replaceWith(f);stage=f}stage.dataset.sk=sk;
+ A0.querySelector(".nx-head").innerHTML=head+sc;
+ A0.querySelector(".nx-pause").hidden=!sv.paused;
+ try{m.render(stage,gv,as==="host"?hostApi(who):viewApi(who,asP))}catch(e){console.error(e);stage.textContent="صار خطأ في العرض"}
+ /* the admin panel always works from the host's own view (in public-display mode the secrets stay hidden) */
+ renderAdmin(A0.querySelector(".nx-admin"),H.disp?{...hv,secret:""}:hv,m)}
+const SFX0=new Proxy({},{get:()=>()=>{}});
+function viewApi(who,p){const nm=p?p.name:"";const ro=()=>flash(p?`تشاهد شاشة ${nm} فقط، التحكم من جهازه`:"هذي شاشة مشاهدة فقط");
+ return{role:who.role==="player"?"player":"spec",side:who.side,me:p?p.pid:null,myName:nm,host:false,view:true,send:ro,ctl:ro,now:()=>now(),teamName,name:pid=>ctx.pname(pid),sfx:SFX0,flash,disp:false}}
+function hostApi(who){return{role:who.role,side:who.side,me:null,host:true,send:()=>{},ctl:(c,d)=>{const r=A.ctl(c,d);if(typeof r==="string")flash(r)},now:()=>now(),teamName,name:pid=>ctx.pname(pid),sfx:SFX,flash,disp:H.disp}}
+function flash(txt){const t=document.createElement("div");t.className="nx-toast";t.textContent=txt;document.body.appendChild(t);setTimeout(()=>t.classList.add("out"),2600);setTimeout(()=>t.remove(),3200)}
+NET.flash=flash;
+function rosterHTML(admin){const sv=H.sv;const box=(side,ttl,col)=>{const ps=Object.values(sv.players).filter(p=>p.side===side).sort((a,b)=>a.ord-b.ord);
+  return`<div class="nx-ros-c" style="--tc:${col}"><h4>${esc(ttl)} <small>(${n(ps.length)})</small></h4><ul>${ps.map(p=>{const on=pOnline(p.pid);return`<li class="${on?"on":"off"}"><i class="dot" title="${on?"متصل":p.manual?"بانتظار دخوله":"غير متصل"}"></i><span class="nm">${esc(p.name)}</span>${p.manual?'<small class="mn">محجوز</small>':on?"":'<small class="mn">منقطع</small>'}${admin?`<span class="ops">${[0,1,"s"].filter(s=>s!==side).map(s=>`<button type="button" data-nx="move" data-p="${p.pid}" data-s="${s}" title="انقله إلى ${esc(sideName(s))}" style="--bc:${s==="s"?"#b9b3ff":TC[s]}">${s==="s"?"👀":"⇄"}</button>`).join("")}<button type="button" data-nx="kick" data-p="${p.pid}" title="اطرد ${esc(p.name)}" class="kk">✕</button></span>`:""}</li>`}).join("")||'<li class="muted">ما فيه أحد</li>'}</ul>${admin&&side!=="s"?`<form class="nx-add" data-s="${side}"><input maxlength="16" placeholder="أضف لاعب بالاسم" aria-label="أضف لاعب إلى ${esc(ttl)}"><button type="submit">+</button></form>`:""}</div>`};
+ return`<div class="nx-ros"><div class="nx-host"><i>👑</i> الهوست <small>(أنت)</small></div>${box(0,teamName(0),TC[0])}${box(1,teamName(1),TC[1])}${box("s","المتفرجين","#b9b3ff")}</div>`}
+NET.hostRosterHTML=()=>H.sv?rosterHTML(true):"";
+function renderSetup(A0,id){const m=NET.games[id],sv=H.sv;A0.dataset.g="";
+ const opt=H.ui.opt&&H.ui.opt.id===id?H.ui.opt:(H.ui.opt={id,...(m.defaults?m.defaults(ctx):{})});
+ const err=m.check?m.check(ctx,opt):"";
+ if(A0.querySelector(".nx-setup")&&A0.contains(document.activeElement)&&document.activeElement.matches("input"))return;
+ A0.innerHTML=`<div class="nx-setup"><div class="nx-top"><div class="nx-ttl"><span class="nx-code" dir="ltr">ROOM ${esc(sv.code)}</span><h2>${esc(m.title)}</h2><span class="nx-ph">تجهيز اللعبة</span></div><div class="nx-tools"><button class="nx-tb" type="button" data-nx="legacy" title="الطريقة القديمة: كل شي على شاشة الهوست">شاشة واحدة</button></div></div>
+ <div class="nx-card"><p class="nx-how">${m.how||""}</p>${m.setupHTML?m.setupHTML(opt,ctx):""}
+ <div class="nx-need ${err?"bad":"ok"}">${err?esc(err):"✓ جاهزين"}</div>
+ <button class="btn" type="button" data-nx="start"${err?" disabled":""}>ابدأ اللعبة</button></div>
+ <div class="nx-card"><h3>اللي في الغرفة</h3><p class="muted">اللاعبين يدخلون من أي جهاز: يكتبون كود الغرفة <b dir="ltr" class="nx-bigcode">${esc(sv.code)}</b> ثم اسمهم ويختارون فريقهم. تقدر تنقلهم أو تطردهم من هنا.</p>${rosterHTML(true)}</div></div>`;
+ bindArena(A0)}
+function renderAdmin(el,gv,m){
+ if(el.contains(document.activeElement)&&document.activeElement.matches("input"))return;
+ const sv=H.sv,tab=H.ui.tab;
+ const ctlBtns=(gv.ctl||[]).map(b=>`<button type="button" class="btn${b.ghost?" ghost":""} sm" data-nx="ctl" data-c="${esc(b.c)}"${b.d!=null?` data-d='${esc(JSON.stringify(b.d))}'`:""}${b.off?" disabled":""}>${esc(b.t)}</button>`).join("");
+ const st=(gv.status||[]).map(s=>`<li style="--tc:${s.sd==="s"?"#b9b3ff":TC[s.sd]}"><i class="dot ${pOnline(s.pid)?"on":"off"}"></i><b>${esc(ctx.pname(s.pid))}</b><span>${esc(s.r||"")}</span><em class="${s.ok?"ok":s.now?"now":""}">${esc(s.x||"")}</em></li>`).join("");
+ const lg=sv.log.slice(-60).reverse().map(l=>`<li class="k-${esc(l.k)}"><time>${new Date(l.t).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})}</time>${esc(l.x)}</li>`).join("");
+ const pts=[0,1].map(t=>`<div class="nx-pt" style="--tc:${TC[t]}"><b>${esc(teamName(t))}</b><span class="v" dir="ltr">${n(sv.score[t])}</span><div class="r">${[10,5,-5,-10].map(d=>`<button type="button" data-nx="pts" data-t="${t}" data-v="${d}">${d>0?"+":"−"}${n(Math.abs(d))}</button>`).join("")}</div><form class="nx-set" data-t="${t}"><input inputmode="numeric" placeholder="المجموع" aria-label="عدّل مجموع ${esc(teamName(t))}"><button type="submit">تعديل</button></form></div>`).join("");
+ const tabs=[["ctl","التحكم"],["pts","النقاط"],["ros","اللاعبين"],["log","السجل"]];
+ const body=tab==="ctl"?`<div class="nx-ctl">${ctlBtns||'<p class="muted">ما فيه إجراء الآن</p>'}</div>${st?`<h4>حالة اللاعبين</h4><ul class="nx-st">${st}</ul>`:""}${gv.secret?`<h4>🔒 معلومات سرية للهوست</h4><div class="nx-sec">${gv.secret}</div>`:""}<div class="nx-ctl2"><button type="button" class="btn ghost sm" data-nx="ctl" data-c="redo">↺ أعد الجولة</button><button type="button" class="btn ghost sm" data-nx="approve">✓ اعتمد النتيجة وأنهِ اللعبة</button><button type="button" class="btn ghost sm" data-nx="end">✕ ألغِ اللعبة</button></div>`
+  :tab==="pts"?`<div class="nx-pts">${pts}</div><h4>سجل النقاط</h4><ul class="nx-log">${sv.log.filter(l=>l.k==="pts").slice(-40).reverse().map(l=>`<li><time>${new Date(l.t).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})}</time>${esc(l.x)}</li>`).join("")||'<li class="muted">ما فيه تغييرات</li>'}</ul>`
+  :tab==="ros"?rosterHTML(true):`<ul class="nx-log">${lg}</ul>`;
+ const html=`<div class="nx-tabs" role="tablist">${tabs.map(([k,t])=>`<button type="button" role="tab" aria-selected="${tab===k}" data-nx="tab" data-k="${k}">${t}</button>`).join("")}</div><div class="nx-body">${body}</div>`;
+ if(el._h!==html){el._h=html;el.innerHTML=html}}
+function bindArena(A0){if(A0._b)return;A0._b=1;
+ A0.addEventListener("click",e=>{const b=e.target.closest("[data-nx]");if(!b)return;const k=b.dataset.nx;let r;
+  if(k==="legacy"){LS.set("tfh-legacy-"+curSec(),true);hostRender();try{X.route&&X.route()}catch(e){}return}
+  if(k==="pause")return A.pause(!H.sv.paused);
+  if(k==="disp"){H.disp=!H.disp;LS.set("tfh-disp",H.disp);return hostRender()}
+  if(k==="tab"){H.ui.tab=b.dataset.k;return hostRender()}
+  if(k==="as"){H.ui.as=b.dataset.k;SFX.click&&SFX.click();return hostRender()}
+  if(k==="pts")return A.pts(+b.dataset.t,+b.dataset.v);
+  if(k==="move"){const s=b.dataset.s;return A.move(b.dataset.p,s==="s"?"s":+s)}
+  if(k==="kick"){const p=H.sv.players[b.dataset.p];if(p&&confirm(`تطرد ${p.name} من الغرفة؟`))A.kick(b.dataset.p);return}
+  if(k==="start"){r=A.startGame(curSec(),H.ui.opt);if(typeof r==="string")flash(r);return}
+  if(k==="end"){if(confirm("تلغي اللعبة الحالية بدون اعتماد النتيجة؟"))A.endGame();return}
+  if(k==="approve"){if(confirm("تعتمد النتيجة الحالية وتنهي اللعبة؟"))A.approve();return}
+  if(k==="ctl"){let d=null;try{d=b.dataset.d?JSON.parse(b.dataset.d):null}catch(e){}r=A.ctl(b.dataset.c,d);if(typeof r==="string")flash(r);return}
+  if(k==="opt"){const o=H.ui.opt;let v=b.dataset.v;try{v=JSON.parse(v)}catch(e){}o[b.dataset.k]=v;return hostRender()}});
+ A0.addEventListener("change",e=>{const s=e.target.closest("select[data-opt]");if(s){let v=s.value;try{v=JSON.parse(v)}catch(x){}H.ui.opt[s.dataset.opt]=v;hostRender()}});
+ A0.addEventListener("submit",e=>{e.preventDefault();const f=e.target;const i=f.querySelector("input");
+  if(f.matches(".nx-add")){const r=A.addManual(i.value,+f.dataset.s);if(typeof r==="string")flash(r);else i.value=""}
+  if(f.matches(".nx-set")){A.setPts(+f.dataset.t,i.value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)));i.value="";i.blur()}})}
+document.addEventListener("submit",e=>{const f=e.target;if(!f.matches||!f.matches("#rmRos .nx-add"))return;e.preventDefault();const i=f.querySelector("input");const r=A.addManual(i.value,+f.dataset.s);if(typeof r==="string")flash(r);else{i.value="";X.drawRos&&X.drawRos()}});
+document.addEventListener("click",e=>{const b=e.target.closest("#rmRos [data-nx]");if(!b)return;const k=b.dataset.nx;
+ if(k==="move"){const s=b.dataset.s;A.move(b.dataset.p,s==="s"?"s":+s);X.drawRos&&X.drawRos()}
+ if(k==="kick"){const p=H.sv.players[b.dataset.p];if(p&&confirm(`تطرد ${p.name} من الغرفة؟`)){A.kick(b.dataset.p);X.drawRos&&X.drawRos()}}});
+
+/* ============================================================ CLIENT */
+const C={code:"",cid:"",hk:null,hpub:"",key:null,seq:0,hs:"",s:0,view:null,persp:LS.get("tfh-persp","n"),off:null,offs:[],pend:[],g:null,nm:"",sd:null,hostAt:0,lastToast:""};
+function clock(hostNow){const d=hostNow-Date.now();C.offs.push(d);if(C.offs.length>24)C.offs.shift();C.off=Math.max(...C.offs)}
+const hnow=()=>Date.now()+(C.off||0);
+async function clientInit(code,g){
+ if(C.code!==code){C.code=code;C.cid=LS.get("tfh-cid-"+code,"");if(!/^[a-z0-9]{8,24}$/.test(C.cid)){C.cid=rid(12);LS.set("tfh-cid-"+code,C.cid)}
+  C.seq=LS.get("tfh-seq-"+code,0)||0;C.hk=await kpLoad("tfh-ck-"+code);C.key=null;C.hpub="";C.view=null;C.hs="";C.s=0;C.pend=[]}
+ C.nm=RT.name;C.sd=RT.side;
+ if(C.g===g)return;C.g=g;
+ g.on("nk",m=>onHK(m.data));g.on("nv",m=>onNV(m.data));
+ clearInterval(C.hi);C.hi=setInterval(()=>{hello();resend();clientStatus()},3500);hello()}
+function helloData(){return{code:C.code,cid:C.cid,pub:C.hk.pub,nm:C.nm,sd:C.sd,vh:C.hs,vs:C.s}}
+/* guests cannot send events, so their hello and actions travel in presence; a heartbeat keeps it fresh so the host never marks them offline */
+function hello(){if(!C.g)return;C.hb=Date.now();C.g.emit("nh",helloData()).catch(()=>{});presenceSync()}
+async function onHK(d){if(!d||d.code!==C.code)return;C.hostAt=Date.now();if(d.pub!==C.hpub){C.hpub=d.pub;C.key=await derive(C.hk.kp&&C.hk.kp.privateKey,d.pub);hello();resend()}}
+/* a view comes in pieces addressed to this device; put them together, keep only the newest unfinished one */
+const PCS=new Map();
+function onPiece(d){if(d.c!==C.cid||typeof d.d!=="string"||!(d.n>0&&d.n<=64)||!(d.k>=0&&d.k<d.n))return null;if(d.hs===C.hs&&d.s<=C.s)return null;
+ const key=d.hs+"|"+d.s;let b=PCS.get(key);if(!b){b={a:new Array(d.n),got:0,n:d.n};PCS.set(key,b)}if(b.n!==d.n)return null;
+ if(b.a[d.k]===undefined){b.a[d.k]=d.d;b.got++}if(PCS.size>6)PCS.delete(PCS.keys().next().value);
+ if(b.got<b.n)return null;PCS.delete(key);try{return JSON.parse(b.a.join(""))}catch(e){return null}}
+async function onNV(d){if(!d||!C.key)return;let box;
+ if(d.c!==undefined){box=onPiece(d);if(!box)return}else{if(!d.m)return;box=d.m[C.cid];if(!box)return}
+ if(d.hs===C.hs&&d.s<=C.s)return;
+ let v;try{v=await unseal(C.key,box)}catch(e){return}
+ if(d.hs===C.hs&&d.s<=C.s)return;C.hs=d.hs;C.s=d.s;C.hostAt=Date.now();
+ if(v.now)clock(v.now);
+ if(v.kicked){kicked();return}
+ C.view=v;if(v.me){if(RT.side!==v.me.sd){RT.side=v.me.sd;C.sd=v.me.sd}}
+ const ack=v.ack||0;C.pend=C.pend.filter(m=>m.s>ack);presenceSync();
+ if(v.toast&&v.toast.id!==C.lastToast){C.lastToast=v.toast.id;flash(v.toast.x)}
+ clientRender()}
+function kicked(){LS.del("tfh-join");C.view=null;C.g&&C.g.presence({nx:null}).catch(()=>{});try{RT.role=null;RT.joinCode="";if(RT.g)RT.g.leave()}catch(e){}RT.g=null;LS.del("tfh-cid-"+C.code);C.code="";C.g=null;
+ document.body.classList.remove("joined");const live=$("#live");if(live)live.classList.remove("nx-on");
+ const o=document.createElement("div");o.className="nx-kick";o.innerHTML=`<div><b>الهوست أخرجك من الغرفة</b><a class="btn" href="#">الرئيسية</a></div>`;document.body.appendChild(o);o.querySelector("a").onclick=()=>o.remove()}
+async function send(a,d){if(!C.code)return;const m={s:++C.seq,a,d};LS.set("tfh-seq-"+C.code,C.seq);C.pend.push(m);if(C.pend.length>12)C.pend.shift();await resend()}
+async function resend(){if(!C.key||!C.g||!C.pend.length)return;const boxes=[];
+ for(const m of C.pend){if(!m.box)m.box=await seal(C.key,m);boxes.push({cid:C.cid,b:m.box})}
+ for(const b of boxes)C.g.emit("na",b).catch(()=>{});presenceSync(boxes)}
+function presenceSync(boxes){if(!C.g||!C.hk)return;const nx={h:helloData(),t:C.hb||0};if(boxes||C.pend.length)nx.a=(boxes||C.pend.filter(m=>m.box).map(m=>({cid:C.cid,b:m.box}))).slice(-3);C.g.presence({nx}).catch(()=>{})}
+NET.send=send;
+/* -------- client rendering -------- */
+function clientStatus(){const st=$("#nxConn");if(!st)return;const ok=C.view&&Date.now()-C.hostAt<15000;st.hidden=!!ok||!C.view;}
+let crq=0;function clientRender(){if(crq)return;crq=requestAnimationFrame(()=>{crq=0;try{clientRender0()}catch(e){console.error(e)}})}
+NET.clientRender=clientRender;
+function liveEls(){const live=$("#live");if(!live)return null;let w=$("#nxLive");
+ if(!w){w=document.createElement("div");w.id="nxLive";w.innerHTML=`<div id="nxConn" class="nx-conn" hidden>انقطع الاتصال بالهوست… نحاول نرجع تلقائيًا</div><div class="nx-persp" id="nxPersp" hidden></div><div class="nx-psc" id="nxSc"></div><div class="nx-stage" id="nxStage"></div><div class="nx-pause" id="nxPause" hidden><b>⏸ الهوست أوقف اللعب مؤقتًا</b></div><div id="nxRos"></div>`;
+  const now=live.querySelector(".lvnow");now.prepend(w);
+  w.addEventListener("click",e=>{const b=e.target.closest("[data-persp]");if(!b)return;C.persp=b.dataset.persp==="n"?"n":+b.dataset.persp;LS.set("tfh-persp",C.persp);SFX.click&&SFX.click();clientRender()})}
+ return{live,w}}
+function clientRender0(){
+ const E=liveEls();if(!E)return;const v=C.view;E.live.classList.toggle("nx-on",!!v);if(!v)return;
+ const room=v.room,me=v.me,spec=me.sd==="s";
+ E.live.classList.toggle("nx-g",!!room.gid);
+ /* team colour + name on header */
+ const meEl=$("#lvMe");if(meEl){meEl.style.setProperty("--mc",spec?"#b9b3ff":TC[me.sd]);const s=meEl.querySelector("span");if(s)s.textContent=`${me.nm} · ${spec?"متفرج 👀":room.teams[me.sd]}`}
+ /* scores */
+ $("#nxSc").innerHTML=[0,1].map(t=>`<div class="t" style="--tc:${TC[t]}"><span>${esc(room.teams[t])}</span><b dir="ltr">${n(room.sc[t])}</b></div>`).join("");
+ /* perspective switch (spectators) */
+ const P=$("#nxPersp");P.hidden=!spec||!room.gid;if(spec)P.innerHTML=`<span>تشاهد من منظور:</span>${[["n","العرض العام","#ffd23f"],[0,room.teams[0],TC[0]],[1,room.teams[1],TC[1]]].map(([k,t,c])=>`<button type="button" data-persp="${k}" aria-pressed="${String(C.persp)===String(k)}" style="--bc:${c}">${esc(t)}</button>`).join("")}`;
+ $("#nxPause").hidden=!room.paused;
+ /* roster */
+ const box=(side,ttl,col)=>{const ps=room.ros.filter(p=>p.sd===side);return`<div style="--tc:${col}"><h4>${esc(ttl)} <small>(${n(ps.length)})</small></h4><ul>${ps.map(p=>`<li class="${p.pid===me.pid?"me":""} ${p.on?"on":"off"}"><i class="dot"></i>${esc(p.nm)}${p.pid===me.pid?" (أنت)":""}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`};
+ $("#nxRos").innerHTML=`<div class="lvros nx-lros"><div class="nx-hostc"><i>👑</i> الهوست</div>${box(0,room.teams[0],TC[0])}${box(1,room.teams[1],TC[1])}${box("s","المتفرجين","#b9b3ff")}</div>`;
+ /* game stage */
+ let St=$("#nxStage");const m=room.gid?NET.games[room.gid]:null;
+ const gk=room.gid+"|"+room.gk+"|"+(spec?"s"+C.persp:"p");
+ if(St._g!==gk){const f=document.createElement("div");f.id="nxStage";St.replaceWith(f);St=f;St._g=gk;St.className="nx-stage "+(m&&m.skin||"")}
+ if(!m){if(X.drClient){let shown=false;try{shown=X.drClient(St,room,me,send)}catch(e){console.error(e)}if(shown)return}St.innerHTML=`<div class="nx-idle"><b>الهوست يجهّز اللعبة</b><small>بتظهر لك شاشتك هنا تلقائيًا أول ما تبدأ اللعبة</small></div>`;return}
+ const gv=spec?(v.gv||{})[String(C.persp)]:v.g;
+ const api={role:spec?"spec":"player",side:spec?C.persp:me.sd,me:me.pid,myName:me.nm,host:false,send,ctl:()=>{},now:hnow,teamName:i=>room.teams[i],name:pid=>{const p=room.ros.find(x=>x.pid===pid);return p?p.nm:"—"},sfx:SFX,flash};
+ try{m.render(St,gv||{},api)}catch(e){console.error(e);St.textContent="صار خطأ في العرض"}}
+
+/* ============================================================ wiring */
+function poll(){
+ const g=RT.g;
+ if(RT.role==="player"&&RT.joinCode&&RT.name){const j=LS.get("tfh-join",null);if(!j||j.code!==RT.joinCode||j.nm!==RT.name||Date.now()-j.at>60000)LS.set("tfh-join",{code:RT.joinCode,nm:RT.name,sd:RT.side,at:Date.now()})}
+ if(RT.role==="host"&&g&&RT.code){hostInit(RT.code,g)}
+ else if(RT.role==="player"&&g&&RT.joinCode){if(C.nm!==RT.name)C.nm=RT.name;clientInit(RT.joinCode,g)}}
+setInterval(poll,400);
+/* a refresh or a dropped connection brings the player back with the same identity */
+function doRejoin(j){const jc=$("#jCode"),f=$("#joinF");if(!jc||!f)return;jc.value=j.code;if(f.requestSubmit)f.requestSubmit();else f.dispatchEvent(new Event("submit",{cancelable:true}));
+ setTimeout(()=>{const ln=$("#lobN");if(!ln)return;ln.value=j.nm;ln.dispatchEvent(new Event("input",{bubbles:true}));const b=document.querySelector(`#lob [data-side="${j.sd==="s"?"s":j.sd}"]`);if(b){b.disabled=false;b.click()}},60)}
+NET.rejoin=doRejoin;
+/* ---- join link + QR (host) ---- */
+function joinLink(code){let b=location.href.split("#")[0].split("?")[0];try{const r=document.referrer||"";if(window.top!==window&&/^https:\/\/claude\.ai\//.test(r))b=r.split("#")[0]}catch(e){}return b+"#j"+code}
+function linkBox(){const code=(H.sv&&H.sv.code)||($("#rmCode")||{}).textContent||"";if(!/^\d{4,6}$/.test(code))return flash("أنشئ الغرفة أول");const url=joinLink(code);
+ const inFrame=window.top!==window&&!/claude\.ai/.test(url);
+ const o=document.createElement("div");o.className="nx-lk";o.innerHTML=`<div class="nx-lkc" role="dialog" aria-label="رابط الدخول"><h3>ادخلوا الغرفة <b dir="ltr">${esc(code)}</b></h3><div class="qr">${X.qrSVG?X.qrSVG(url):""}</div><p>صوّروا الباركود بالجوال، أو افتحوا الرابط من أي جهاز. كل واحد يكتب اسمه ويختار فريقه وتطلع له شاشته الخاصة.</p><input readonly dir="ltr" value="${esc(url)}" aria-label="الرابط"><div class="row"><button type="button" class="btn" data-k="cp">نسخ الرابط</button><button type="button" class="btn ghost" data-k="x">إغلاق</button></div>${inFrame?`<p class="muted">إذا ما اشتغل الرابط: افتحوا صفحة اللعبة نفسها وأضيفوا في آخر رابطها <b dir="ltr">#j${esc(code)}</b>، أو اكتبوا الكود.</p>`:""}</div>`;
+ document.body.appendChild(o);o.addEventListener("click",e=>{const k=(e.target.closest("[data-k]")||{}).dataset;if(e.target===o||k&&k.k==="x"){o.remove();return}
+  if(k&&k.k==="cp"){const i=o.querySelector("input");try{navigator.clipboard.writeText(url).then(()=>flash("نسخت الرابط ✓"),()=>{i.select();flash("حدّد الرابط وانسخه")})}catch(x){i.select()}}})}
+document.addEventListener("click",e=>{if(e.target.closest("#rmLink"))linkBox()});
+NET.joinLink=joinLink;
+setTimeout(()=>{const jc=window.TFH_JOIN;if(!jc||RT.role)return;window.TFH_JOIN="";const j=LS.get("tfh-join",null);
+ if(j&&j.code===jc&&Date.now()-j.at<4*3600e3){doRejoin(j);return}
+ const i=$("#jCode"),f=$("#joinF");if(!i||!f)return;i.value=jc;if(f.requestSubmit)f.requestSubmit();else f.dispatchEvent(new Event("submit",{cancelable:true}))},250);
+setTimeout(()=>{const j=LS.get("tfh-join",null);if(!j||!j.code||Date.now()-j.at>4*3600e3||RT.role)return;
+ if(location.hash==="#live"){doRejoin(j);return}
+ const c=document.createElement("div");c.className="nx-rj";c.innerHTML=`<button type="button" class="go">↩ ارجع للغرفة <b dir="ltr">${esc(j.code)}</b> باسم ${esc(j.nm)}</button><button type="button" class="x" aria-label="لا، شكرًا">✕</button>`;document.body.appendChild(c);
+ c.querySelector(".go").onclick=()=>{c.remove();doRejoin(j)};c.querySelector(".x").onclick=()=>{c.remove();LS.del("tfh-join")};
+ window.addEventListener("hashchange",()=>{if(location.hash)c.remove()},{once:true})},300);
+window.addEventListener("hashchange",()=>setTimeout(hostRender,0));
+NET.isHost=()=>RT.role==="host"&&!!H.sv;
+NET.touch=()=>{if(H.sv)mark()};
+NET.active=id=>RT.role==="host"&&!!NET.games[id]&&!legacyOn(id);
+NET.H=H;NET.C=C;NET.hnow=hnow;
+/* test hooks */
+NET._t={onHello,onAct,flushHost,viewForCid,seal,unseal,derive,kpLoad};
+})();
