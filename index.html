@@ -176,6 +176,7 @@ section.game-view#glass{position:relative;isolation:isolate;min-height:calc(100v
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
+<style>.pfields label,.qzpl{display:none!important}.pfields .pf b{display:none}.pfields{display:none!important}</style>
 </head>
 <body>
 
@@ -791,7 +792,7 @@ button.gt{cursor:pointer}button.gt:hover{transform:translateY(-3px);background:l
 .lkfx .res.g{color:#7cf06a}
 .lkfx small{color:#b9b3ff}
 .lkfx.flash{animation:lkfl .5s steps(2) 3}@keyframes lkfl{50%{background:radial-gradient(ellipse,#5a3a00cc,#000f)}}
-.rosadd{display:flex;gap:6px;margin-top:8px}.rosadd input{flex:1;min-width:0;padding:6px 8px;background:#0a0826;border:2px solid var(--tc,#6a5acd);color:#fff;font:inherit;font-size:14px}.rosadd button,.rmx{background:var(--tc,#6a5acd);border:0;color:#0a0826;font-weight:900;cursor:pointer;padding:0 10px}.rmx{padding:0 6px;margin-inline-start:6px;font-size:12px;line-height:18px}.rosn{padding:10px 12px;border:2px dashed #ffd23f;background:#0a0826;font-weight:700;line-height:1.7}
+.rosadd{display:none!important;gap:6px;margin-top:8px}.rosadd input{flex:1;min-width:0;padding:6px 8px;background:#0a0826;border:2px solid var(--tc,#6a5acd);color:#fff;font:inherit;font-size:14px}.rosadd button,.rmx{background:var(--tc,#6a5acd);border:0;color:#0a0826;font-weight:900;cursor:pointer;padding:0 10px}.rmx{padding:0 6px;margin-inline-start:6px;font-size:12px;line-height:18px}.rosn{padding:10px 12px;border:2px dashed #ffd23f;background:#0a0826;font-weight:700;line-height:1.7}
 .lkn{position:fixed;top:14px;left:50%;translate:-50% 0;z-index:450;display:flex;align-items:center;gap:16px;padding:12px 18px 12px 14px;min-width:min(420px,92vw);max-width:94vw;background:#0e0a2a;border:4px solid var(--tc);box-shadow:0 0 0 3px #000,0 10px 0 #000a,0 0 40px color-mix(in srgb,var(--tc) 60%,transparent);animation:lknin .45s cubic-bezier(.2,1.5,.4,1)}
 @keyframes lknin{from{transform:translateY(-140%)}}.lkn.out{transition:.45s;transform:translateY(-160%);opacity:0}
 .lkn .lkbx{flex:none;width:64px;height:64px;display:grid;place-items:center;background:#f8a800;border:4px solid #0a0826;box-shadow:inset 5px 5px 0 #ffd870,inset -5px -5px 0 #b06000}
@@ -1554,12 +1555,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r5";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r6";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
 window.TFHRelay=(function(){
- const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
+ const BROKERS=[{u:"wss://public.cloud.shiftr.io",o:{username:"public",password:"public"}},{u:"wss://broker.emqx.io:8084/mqtt",o:{}},{u:"wss://broker.hivemq.com:8884/mqtt",o:{}}];
+ window.TFHNet=window.TFHNet||{pjs:false,mq:false};
  const PJS="wss://0.peerjs.com:443/peerjs?key=peerjs";
  const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
  function loadMqtt(){if(window.mqtt&&window.mqtt.connect)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";s.onload=()=>res();s.onerror=()=>rej(new Error("lib"));document.head.appendChild(s)})}
@@ -1567,10 +1569,10 @@ window.TFHRelay=(function(){
  function pjsLink(myId,hubId,asHub,onMsg){let ws=null,dead=false,hb=null,open=false;const q=[];
   const go=()=>{if(dead)return;try{ws=new WebSocket(PJS+"&id="+encodeURIComponent(myId)+"&token="+rid()+"&version=1.5.4")}catch(e){setTimeout(go,3000);return}
    ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(!m)return;
-    if(m.type==="OPEN"){open=true;while(q.length)raw(q.shift());return}
-    if(m.type==="ID-TAKEN"){if(asHub){link.taken=true}try{ws.close()}catch(e){}return}
+    if(m.type==="OPEN"){open=true;link.taken=false;window.TFHNet.pjs=true;while(q.length)raw(q.shift());return}
+    if(m.type==="ID-TAKEN"){link.taken=true;try{ws.close()}catch(e){}return}
     if(m.type==="CANDIDATE"&&m.payload){const P=m.payload;if(P.tfh)onMsg(P.tfh,m.src,link);else if(P.tfc){const k=m.src+"|"+P.tfc.i;let b=parts.get(k);if(!b){b={a:[],c:0,at:Date.now()};parts.set(k,b)}if(b.a[P.tfc.k]==null){b.a[P.tfc.k]=P.tfc.d;b.c++}if(b.c===P.tfc.n){parts.delete(k);let o;try{o=JSON.parse(b.a.join(""))}catch(e){o=null}if(o)onMsg(o,m.src,link)}if(parts.size>40){const now=Date.now();parts.forEach((v,kk)=>{if(now-v.at>30000)parts.delete(kk)})}}}};
-   ws.onclose=()=>{open=false;if(!dead&&!link.taken)setTimeout(go,2500)};ws.onerror=()=>{}};
+   ws.onclose=()=>{open=false;window.TFHNet.pjs=false;if(!dead)setTimeout(go,link.taken?5000:2500)};ws.onerror=()=>{}};
   const raw=s=>{try{ws.send(s)}catch(e){}};
   const parts=new Map();let seq=0;
   const put=s=>{if(open&&ws&&ws.readyState===1)raw(s);else if(q.length<200)q.push(s)};
@@ -1585,8 +1587,8 @@ window.TFHRelay=(function(){
  /* ---- link over public MQTT brokers ---- */
  async function mqLink(myId,code,asHub,onMsg){await loadMqtt();
   const B="tafahamni/v3/"+code+"/",UP=B+"up",DN=B+"dn";let cli=null,err=null;
-  for(const u of BROKERS){try{cli=await new Promise((res,rej)=>{const c=window.mqtt.connect(u,{clientId:myId,clean:true,keepalive:20,reconnectPeriod:2500,connectTimeout:7000});const t=setTimeout(()=>{try{c.end(true)}catch(e){}rej(new Error("timeout"))},8000);c.once("connect",()=>{clearTimeout(t);res(c)});c.once("error",e=>{clearTimeout(t);try{c.end(true)}catch(x){}rej(e)})});break}catch(e){err=e}}
-  if(!cli)throw err||new Error("mqtt");
+  for(const B0 of BROKERS){try{cli=await new Promise((res,rej)=>{const c=window.mqtt.connect(B0.u,Object.assign({clientId:myId,clean:true,keepalive:20,reconnectPeriod:2500,connectTimeout:7000},B0.o));const t=setTimeout(()=>{try{c.end(true)}catch(e){}rej(new Error("timeout"))},8000);c.once("connect",()=>{clearTimeout(t);res(c)});c.once("error",e=>{clearTimeout(t);try{c.end(true)}catch(x){}rej(e)})});break}catch(e){err=e}}
+  if(!cli)throw err||new Error("mqtt");window.TFHNet.mq=true;cli.on("connect",()=>{window.TFHNet.mq=true});cli.on("offline",()=>{window.TFHNet.mq=false});
   const link={kind:"mq"};
   cli.on("message",(tp,buf)=>{let m;try{m=JSON.parse(buf.toString())}catch(e){return}if(!m||!m.o)return;
    if(asHub&&tp===UP)onMsg(m.o,String(m.f||""),link);
@@ -1628,7 +1630,6 @@ window.TFHRelay=(function(){
   let tick;
   if(asHub){
    await Promise.race([mqP,new Promise(r=>setTimeout(r,2500))]);
-   if(pj.taken&&links.length<2){pj.close();const e=new Error("taken");e.type="unavailable-id";throw e}
    setOk(true);
    tick=setInterval(()=>{const now=Date.now();let ch=false;peers.forEach((v,k)=>{if(now-v.at>25000){peers.delete(k);ch=true}});if(ch)fire();sendPeers()},5000)}
   else{
@@ -3055,17 +3056,31 @@ function lvLuckDraw(){const b=$("#lvLuck"),s=$("#lvLuckS");if(!b)return;const d=
  const used=(Array.isArray(d.lku)&&d.lku.includes(RT.side+"|"+clip(RT.name,16)))||(RT.lkUsed&&Date.now()-RT.lkUsed<6000);b.disabled=used||!d.lk;s.textContent=used?"استخدمت مكعبك ✓":d.lk?"مكعب واحد بس قبل كل لعبة، اللي يسبق يستخدمه!":"المكعب مقفل الحين: يفتح بين الألعاب، وواحد بس يستخدمه قبل كل لعبة"}
 
 /* ===== team roster (room joins + manual adds) ===== */
-let MAN=[[],[]];try{const m=JSON.parse(localStorage.getItem("tfh-ros")||"null");if(Array.isArray(m)&&m.length===2)MAN=m}catch(e){}
+let MAN=[[],[]];try{localStorage.removeItem("tfh-ros")}catch(e){}
 const manSave=()=>{try{localStorage.setItem("tfh-ros",JSON.stringify(MAN))}catch(e){}};
 function ROS(t){const r=(RT.role==="host"&&RT.peers?RT.peers:[]).filter(p=>!p.isMe&&pv(p).side===t).map(p=>clip(pv(p).name,16)).filter(Boolean);return [...new Set([...r,...MAN[t]])]}
 function rosNote(){const a=ROS(0),b=ROS(1);if(a.length<2||b.length<2)return "";return `<div class="rosn">📋 الأسماء تنسحب من قائمة الفرق: <b style="color:#ff6b6b">${esc(a.join("، "))}</b> · <b style="color:#6aa8ff">${esc(b.join("، "))}</b>${a.length>2||b.length>2?"<br>الفريق اللي فيه أكثر من 2 تختار القرعة اثنين منه.":""}</div>`}
-async function pick2(title,typed){const L=[0,1].map(t=>{const r=ROS(t);return r.length>=2?r:typed[t]});const part=L.map(l=>l.length>2?shuffle([...l.keys()]).slice(0,2):[0,1]);
+async function pick2(title,typed){const L=[0,1].map(t=>{const r=ROS(t);if(r.length>=2)return r;const m=[...r];(typed[t]||[]).forEach(x=>{if(m.length<Math.max(2,(typed[t]||[]).length)&&!m.includes(x))m.push(x)});while(m.length<2)m.push(`لاعب ${n(m.length+1)}`);return m});const part=L.map(l=>l.length>2?shuffle([...l.keys()]).slice(0,2):[0,1]);
  if(L.some(l=>l.length>2)){const cols=[],res=[];[0,1].forEach(t=>part[t].forEach((pi,r)=>{cols.push({label:`${S.teams[t]} · المشارك ${n(r+1)}`,names:L[t],color:["#ff4d4d","#3b8bff"][t]});res.push(pi)}));await showDraw(title,cols,{res,note:"اللي طلعت أسماؤهم يلعبون 2 ضد 2"})}
  return L.map((l,t)=>part[t].map(i=>l[i]))}
 document.addEventListener("submit",e=>{const f=e.target.closest(".rosadd");if(!f)return;e.preventDefault();const t=+f.dataset.t,inp=f.querySelector("input"),v=clip(inp.value.trim(),16);if(v&&!MAN[t].includes(v)){MAN[t].push(v);manSave();SFX.add();drawRos();hostPush&&hostPush(true)}inp.value=""});
 document.addEventListener("click",e=>{const x=e.target.closest("[data-rmx]");if(!x)return;const[t,i]=x.dataset.rmx.split("-").map(Number);MAN[t].splice(i,1);manSave();SFX.click();drawRos()});
 
-async function rosFill(ids,title){if(ROS(0).length<2||ROS(1).length<2)return;const typed=[0,1].map(t=>ids[t].map((id,i)=>($(id).value||"").trim()||`لاعب ${n(i+1)}`));const two=await pick2(title,typed);[0,1].forEach(t=>ids[t].forEach((id,i)=>{$(id).value=two[t][i]||""}))}
+async function rosFill(ids,title){const typed=[0,1].map(t=>ids[t].map((id,i)=>($(id).value||"").trim()||`لاعب ${n(i+1)}`));const two=await pick2(title,typed);[0,1].forEach(t=>ids[t].forEach((id,i)=>{$(id).value=two[t][i]||""}))}
+
+
+/* host: live connection status + public link */
+const SITE_URL="https://adel777555777-cpu.github.io/tafahamni/";
+setInterval(()=>{const ros=$("#rmRos");if(!ros||RT.role!=="host")return;let el=$("#netSt");if(!el){el=document.createElement("div");el.id="netSt";el.style.cssText="margin:0 0 10px;padding:10px 12px;border:2px solid #3a2f8a;background:#0a0826;font-weight:700;line-height:1.7";ros.before(el)}
+ const N=window.TFHNet||{},onGh=/github\.io$/.test(location.hostname),okk=N.pjs||N.mq;
+ const html=!onGh?`⚠️ أنت فاتح النسخة اللي داخل Claude، وأخوياك ما يقدرون يدخلون عليها. <a href="${SITE_URL}" target="_blank" rel="noopener" style="color:#ffd23f">افتح الرابط هذا وابدأ منه كهوست</a>`
+  :okk?`<span style="color:#6dff8f">🟢 الغرفة شغالة وجاهزة</span>، أي أحد يفتح الرابط ويكتب الكود يدخل على طول.<br><small style="color:#b9b3ff">${SITE_URL}</small>`
+  :`<span style="color:#ffd23f">🟡 نجهز الاتصال…</span> لا تقفل الصفحة`;
+ if(el._h!==html){el._h=html;el.innerHTML=html}},1000);
+
+if(!/github\.io$/.test(location.hostname)){const bn=document.createElement("a");bn.href=SITE_URL;bn.target="_blank";bn.rel="noopener";bn.textContent="🎮 للعب أونلاين مع أخوياك افتح الرابط الرسمي من هنا";bn.style.cssText="position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:900;background:#ffd23f;color:#0a0826;font-weight:900;padding:10px 16px;border:3px solid #000;box-shadow:0 4px 0 #000;text-decoration:none;max-width:92vw;text-align:center";document.body.appendChild(bn)}
+/* names come from players who joined: fill game name fields automatically */
+document.addEventListener("click",e=>{const b=e.target.closest('section.game-view button[id$="Start"]');if(!b)return;const sec=b.closest("section");sec.querySelectorAll(".pfields input[id]").forEach(inp=>{const m=inp.id.match(/^[a-zA-Z]+([AB])([1-4])$/);if(!m)return;const t=m[1]==="A"?0:1,i=+m[2]-1,r=ROS(t);if(r[i])inp.value=r[i];else if(!inp.value.trim())inp.value=`لاعب ${n(i+1)}`})},true);
 [["#wdStart",[["#wA1","#wA2"],["#wB1","#wB2"]],"قرعة: مين يلعب خمّن الكلمة؟"],["#btStart",[["#bA1","#bA2"],["#bB1","#bB2"]],"قرعة: مين يلعب راهن عن خويك؟"],["#syStart",[["#sA1","#sA2"],["#sB1","#sB2"]],"قرعة: مين يلعب نتفق أو نختلف؟"]].forEach(([b,ids,tt])=>{const el=$(b);if(!el)return;const o=el.onclick;el.onclick=async e=>{await rosFill(ids,tt);o&&o.call(el,e)}});
 /* ===== lineup: who plays what (sent to players) ===== */
 const LUIDS={words:[["#wA1","#wA2"],["#wB1","#wB2"]],bet:[["#bA1","#bA2"],["#bB1","#bB2"]],sync:[["#sA1","#sA2"],["#sB1","#sB2"]],clip:[["#cA1","#cA2","#cA3"],["#cB1","#cB2","#cB3"]]};
