@@ -326,7 +326,7 @@ function presenceSync(boxes){if(!C.g||!C.hk)return;const nx={h:helloData(),t:C.h
 NET.send=send;
 /* -------- client rendering -------- */
 function clientStatus(){const st=$("#nxConn");if(!st)return;const ok=C.view&&Date.now()-C.hostAt<15000;st.hidden=!!ok||!C.view;}
-let crq=0;function clientRender(){if(crq)return;crq=requestAnimationFrame(()=>{crq=0;try{clientRender0()}catch(e){console.error(e)}})}
+let crq=0;function clientRender(){if(crq)return;const run=()=>{if(!crq)return;crq=0;try{clientRender0()}catch(e){console.error(e)}};crq=1;requestAnimationFrame(run);setTimeout(run,150)}
 NET.clientRender=clientRender;
 function liveEls(){const live=$("#live");if(!live)return null;let w=$("#nxLive");
  if(!w){w=document.createElement("div");w.id="nxLive";w.innerHTML=`<div id="nxConn" class="nx-conn" hidden>انقطع الاتصال بالهوست… نحاول نرجع تلقائيًا</div><div class="nx-persp" id="nxPersp" hidden></div><div class="nx-psc" id="nxSc"></div><div class="nx-stage" id="nxStage"></div><div class="nx-pause" id="nxPause" hidden><b>⏸ الهوست أوقف اللعب مؤقتًا</b></div><div id="nxRos"></div>`;
