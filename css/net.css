@@ -377,3 +377,11 @@ button.syx-o:hover:not(:disabled){transform:translateY(-3px)}
 .nx-lkc .qr{width:min(240px,70vw);background:#fff;padding:8px}.nx-lkc .qr svg{display:block;width:100%;height:auto}
 .nx-lkc p{margin:0}.nx-lkc input{width:100%;font-size:14px;padding:8px;background:#0a0826;color:#fff;border:2px solid #5d5d9a}
 .nx-lkc .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+/* host: perspective bar stays pinned at the top while scrolling */
+.nx-as{position:sticky;top:64px;z-index:40;padding:8px 10px;background:#0b0930f2;border:2px solid #3a2f8a;box-shadow:0 6px 18px #0008;backdrop-filter:blur(6px)}
+.nx-asb{font-size:15px;min-height:40px;padding:6px 12px}
+.nx-asb.on{background:var(--bc);color:#0a0826}
+/* players: bigger, clearer screens */
+#nxStage{font-size:clamp(16px,1.2vw + 12px,20px)}
+#nxStage button{min-height:48px;font-size:clamp(16px,4vw,19px)}
+#nxSc .t b{font-size:clamp(26px,7vw,40px)}
