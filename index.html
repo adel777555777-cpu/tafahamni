@@ -1617,7 +1617,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r35";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r36";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
@@ -1755,7 +1755,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r35"></script>
+<script src="js/content.js?v=r36"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -2975,7 +2975,7 @@ const GUIDE={
  clip:{who:["1 ضد 1","توقّع ورهان"],goal:"توقّع وش بيصير بعد ما يوقف المقطع.",steps:["يشتغل مقطع حقيقي أو مرسوم ويوقف قبل اللحظة الحاسمة.","عندكم 30 ثانية تفكير، وبعدها تطلع 4 خيارات.","لاعب من كل فريق يختار بالسر ويراهن بـ10 أو 20 أو 30.","يكمل المقطع وتنكشف الإجابة. كل جولة يتبدّل اللاعبين."],pts:"إذا صاب ياخذ رهانه، وإذا غلط ينخصم منه.",ex:"مقطع النطيطة يوقف وهم طايرين. أنت تختار «تنشق النطيطة ويطيحون جوّا» وتراهن بـ30، وخصمك يختار «يطيحون في الجهة الثانية» بـ10. يكمل المقطع وتنشق: +30 لك و−10 له."},
  eng:{who:["1 ضد 1","دقة ونظر"],goal:"كن أدق مهندس: زوايا وأطوال وقصّ ومراكز بالعين بدون قياس.",steps:["كل جولة تبدأ بقرعة تشوفها الشاشات كلها، وتختار لاعب واحد من كل فريق.","يطلع اسم المتنافسين، وبعدها عدّ تنازلي، ويبدأ الاثنين بنفس اللحظة.","5 مهمات: ارسم زاوية، عدّ البراغي اللي تطلع ثانيتين، قصّ اللوح نصين، حط البرجل في مركز القوس، وطابق طول العمود.","اللاعب المختار بس يتحكم، وفريقه يشاهد شاشته مباشرة، وما يشوفون شاشة الفريق الثاني."],pts:"كل مهمة عليها 200 نقطة حسب دقتك (المجموع 1000). الأعلى مجموع ياخذ نقاط الجولة (10 أو 20)، والتعادل ما ياخذ فيه أحد.",ex:"خالد من الأحمر وفهد من الأزرق. خالد رسم الزاوية 58° والمطلوب 60° (+180)، وفهد رسمها 70° (+100). بعد المهمات الخمس: خالد 742 وفهد 690، فيفوز الأحمر بنقاط الجولة."},
  ltr:{who:["فريقين","سرعة بديهة"],goal:"اكتبوا أكثر عدد من الكلمات اللي فيها حروف الجولة.",steps:["كل فريق لاعبين أو ثلاثة، وكل لاعب يكتب من جواله.","كل جولة تطلع 3 أو 4 حروف للكل بنفس اللحظة، وعندكم 30 ثانية.","الكلمة لازم يكون فيها حرف واحد على الأقل من الحروف، مو شرط تبدأ فيه.","بعد الوقت الهوست يقبل الكلمات أو يرفضها، وبعدها تنعرض الكلمات المقبولة بدون نقاط.","3 جولات، والجولة الثالثة نقاطها مضاعفة."],pts:"كل حرف مستهدف مختلف في الكلمة = 10 نقاط، وفي الجولة الثالثة 20. تكرار الحرف ما يزيد النقاط، والكلمة المكررة في نفس الفريق تنحسب مرة وحدة. النقاط مخفية لين النتائج النهائية.",ex:"الحروف م س ر: «مدرسة» فيها م ور وس = 30، «مسرح» فيها الثلاثة = 30، «سرير» فيها س ر = 20. ونفس الكلمات في الجولة الثالثة: 60 و60 و40."},
- ball:{who:["2 ضد 2","تخطيط وفيزياء"],goal:"طيّحوا كرتين الفريق الخصم برا الساحة قبل ما يطيّحون كراتكم.",steps:["كل فريق لاعبين، ولكل لاعب كرة بلون فريقه، ويتحكم فيها من جواله.","كل دور: كل لاعب يختار بالسر اتجاه الدفع وقوته، ويضغط «أكّد». الأمر ما يتغير بعد التأكيد.","ما تتحرك أي كرة لين يأكّد كل اللاعبين اللي كراتهم باقية.","بعدها تتحرك الكرات الأربع مع بعض وتتصادم، وتنتظرون لين تستقر.","اللي تطيح كرته برا الساحة يخرج، والدور الجاي ينتظر الباقين بس."],pts:"الفريق اللي يطيّح كرتين الخصم يفوز ويآخذ 100 نقطة. إذا طاحت آخر كرتين متنافستين بنفس الدور: تعادل.",ex:"الأحمر يدفع كرته بقوة 90% على الأزرق، والأزرق الثاني يدفع كرته بقوة 40% عشان يصدّها. تصطدم الكرات، وكرة زرقاء تتدحرج لين تطيح من الحافة."}};
+ ball:{who:["1 ضد 1 أو 2 ضد 2","تخطيط وفيزياء"],goal:"طيّحوا كرتين الفريق الخصم برا الساحة قبل ما يطيّحون كراتكم.",steps:["كل فريق لاعبين، ولكل لاعب كرة بلون فريقه، ويتحكم فيها من جواله.","كل دور: كل لاعب يختار بالسر اتجاه الدفع وقوته، ويضغط «أكّد». الأمر ما يتغير بعد التأكيد.","ما تتحرك أي كرة لين يأكّد كل اللاعبين اللي كراتهم باقية.","بعدها تتحرك الكرات الأربع مع بعض وتتصادم، وتنتظرون لين تستقر.","اللي تطيح كرته برا الساحة يخرج، والدور الجاي ينتظر الباقين بس."],pts:"الفريق اللي يطيّح كرتين الخصم يفوز ويآخذ 100 نقطة. إذا طاحت آخر كرتين متنافستين بنفس الدور: تعادل.",ex:"الأحمر يدفع كرته بقوة 90% على الأزرق، والأزرق الثاني يدفع كرته بقوة 40% عشان يصدّها. تصطدم الكرات، وكرة زرقاء تتدحرج لين تطيح من الحافة."}};
 const GAC={memo:"#6a8cff",glass:"#3ee0ff",quiz:"#9a6cff",race:"#ffc21a",trivia:"#3ee0a6",words:"#ff5a8a",bet:"#3ee0ff",sync:"#ff8cc0",taste:"#ffb347",pen:"#5fe07a",thief:"#ffd23f",clip:"#5ab8ff",eng:"#4aa3ff",ltr:"#ff8c3a",ball:"#c8925a",pasha:"#ffd23f"};
 const GORDER=["thief","pasha","memo","pen","glass","race","bet","trivia","words","quiz","ltr","clip","eng","ball","sync","taste"];
 const GCAT={all:["الكل",null],team:["الفريق كامل",["thief","pasha","memo","pen","glass","race","trivia","quiz","ltr"]],duo:["2 ضد 2",["bet","words","quiz","sync","taste","clip","eng","ball"]],brain:["معلومات وذاكرة",["pasha","memo","trivia","quiz","thief","words","ltr"]],luck:["حظ وتوقّع",["glass","pen","clip","bet","taste"]]};
@@ -3130,6 +3130,7 @@ function drDraw(){const el=$("#drf");if(!el)return;const st=drStep(),done=st>=DS
  el.innerHTML=h;const sbe=$("#drSt");if(sbe&&sbe.dataset.h!==sb){sbe.innerHTML=sb;sbe.dataset.h=sb}}
 let DRbusy=false;
 function pick(k,cx,cy,fromCap){if(DRbusy||!GAMES[k])return;
+ if(k==="ball"){try{const m=NET.games.ball,r=m&&m.check&&m.check(NET.ctx,{});if(r){SFX.lock();hsNote(r);return}}catch(e){}}
  if(!DR.on){if(PK.list.length>=DR.n){SFX.lock();hsNote(`اكتملت ${n(DR.n)} ألعاب. تقدر تغيّر العدد من فوق`);return}addGame(k,cx,cy);drPush();return}
  const st=drStep();if(st>=DSEQ.length){SFX.lock();return}if(PK.list.includes(k)){SFX.lock();hsNote(`«${GAMES[k].t}» مختارة من قبل`);return}const t=DSEQ[st];
  if(!fromCap){const c=drCap(t);if(c){SFX.lock();hsNote(`الاختيار لكابتن ${S.teams[t]} (${c.name}) من جهازه 👑`);return}}
@@ -3647,16 +3648,16 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r35">
-<link rel="stylesheet" href="css/arcade.css?v=r35">
-<script src="js/net.js?v=r35"></script>
-<script src="js/g_taste.js?v=r35"></script><script src="js/g_thief.js?v=r35"></script><script src="js/g_memo.js?v=r35"></script><script src="js/g_sync.js?v=r35"></script><script src="js/g_glass.js?v=r35"></script><script src="js/g_clip.js?v=r35"></script><script src="js/g_pen.js?v=r35"></script><script src="js/g_bet.js?v=r35"></script><script src="js/g_eng.js?v=r35"></script><script src="js/g_ltr.js?v=r35"></script><script src="js/g_ball.js?v=r35"></script>
-<script src="js/g_trivia.js?v=r35"></script>
-<script src="js/g_quiz.js?v=r35"></script>
-<script src="js/g_pasha.js?v=r35"></script>
-<script src="js/fx.js?v=r35"></script>
-<script src="js/g_race.js?v=r35"></script>
-<script src="js/g_words.js?v=r35"></script>
+<link rel="stylesheet" href="css/net.css?v=r36">
+<link rel="stylesheet" href="css/arcade.css?v=r36">
+<script src="js/net.js?v=r36"></script>
+<script src="js/g_taste.js?v=r36"></script><script src="js/g_thief.js?v=r36"></script><script src="js/g_memo.js?v=r36"></script><script src="js/g_sync.js?v=r36"></script><script src="js/g_glass.js?v=r36"></script><script src="js/g_clip.js?v=r36"></script><script src="js/g_pen.js?v=r36"></script><script src="js/g_bet.js?v=r36"></script><script src="js/g_eng.js?v=r36"></script><script src="js/g_ltr.js?v=r36"></script><script src="js/g_ball.js?v=r36"></script>
+<script src="js/g_trivia.js?v=r36"></script>
+<script src="js/g_quiz.js?v=r36"></script>
+<script src="js/g_pasha.js?v=r36"></script>
+<script src="js/fx.js?v=r36"></script>
+<script src="js/g_race.js?v=r36"></script>
+<script src="js/g_words.js?v=r36"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */

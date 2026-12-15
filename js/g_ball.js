@@ -124,8 +124,10 @@ N.reg({
  id:"ball",title:"تحدي الكرات",skin:"gx-ball",
  how:`2 ضد 2، ولكل لاعب كرة على ساحة ترابية مرتفعة. كل دور كل لاعب يختار <b>بالسر</b> من جواله اتجاه دفع كرته وقوته ويأكّد مرة وحدة، وما تتحرك أي كرة لين يأكّد الكل. بعد ما يثبّت الكل، الهوست يضغط «حرّك كل الكرات» فتنطلق الكرات كلها بنفس اللحظة وتتصادم بفيزياء حقيقية. اللي تطيح كرته برا الساحة يخرج، واللعب يكمل دور بعد دور لين تبقى <b>كرة وحدة</b>، وفريقها يفوز ويآخذ ${n(WIN)} نقطة.`,
  defaults:()=>({}),
- check(ctx){for(const t of[0,1]){const c=ctx.team(t).filter(p=>p.on).length;if(c!==2)return`${teamName(t)} لازم يكون فيه لاعبين اثنين متصلين بالضبط (الحين ${n(c)})`}return""},
- init(ctx){const pl=[];[0,1].forEach(t=>ctx.team(t).filter(p=>p.on).slice(0,2).forEach(p=>pl.push({pid:p.pid,nm:p.name,t})));
+ strict:true,
+ check(ctx){const c=[0,1].map(t=>Math.min(2,ctx.team(t).filter(p=>p.on).length));if(!c[0]||!c[1])return"تحدي الكرات يحتاج لاعب متصل على الأقل في كل فريق";
+  if(c[0]!==c[1])return`العدد غير متكافئ: ${teamName(0)} ${n(c[0])} ضد ${teamName(1)} ${n(c[1])}. تحدي الكرات يحتاج نفس العدد (1 ضد 1 أو 2 ضد 2)`;return""},
+ init(ctx){const pl=[];const k=Math.min(2,...[0,1].map(t=>ctx.team(t).filter(p=>p.on).length));[0,1].forEach(t=>ctx.team(t).filter(p=>p.on).slice(0,k).forEach(p=>pl.push({pid:p.pid,nm:p.name,t})));
   const G={pl};fresh(G,ctx.now());if(BALL.engine!=="basic")rapier().catch(()=>{});return G},
 
  view(G,who,ctx){const host=who.role==="host";const me=who.role==="player"?G.pl.findIndex(p=>p.pid===who.pid):-1;

@@ -187,7 +187,8 @@ function apTick(){if(!H.sv)return;const sv=H.sv;
  if(AP.intro&&now()>=AP.intro.at){const id=AP.intro.id,m=NET.games[id];if(!m||!apOn()){AP.intro=null;return}
   if(sv.game&&sv.game.id===id){AP.intro=null;NET.setBanner(null);return}
   const r=A.startGame(id,(H.ui.opt&&H.ui.opt.id===id)?H.ui.opt:(m.defaults?{id,...m.defaults(ctx)}:{id}));
-  if(typeof r==="string"){AP.fail++;AP.intro.at=now()+3000;NET.setBanner({k:"wait",gid:id,t:m.title,msg:r});if(AP.fail>15){AP.intro=null;NET.setBanner(null);try{X.pkSkipId&&X.pkSkipId(id)}catch(e){}}}
+  if(typeof r==="string"&&m.strict){AP.intro=null;NET.setBanner({k:"wait",gid:id,t:m.title,msg:r+" · تم تخطّي اللعبة"});setTimeout(()=>{try{if(H.bn&&H.bn.k==="wait"&&H.bn.gid===id)NET.setBanner(null);X.pkSkipId&&X.pkSkipId(id)}catch(e){}},3500)}
+   else if(typeof r==="string"){AP.fail++;AP.intro.at=now()+3000;NET.setBanner({k:"wait",gid:id,t:m.title,msg:r});if(AP.fail>15){AP.intro=null;NET.setBanner(null);try{X.pkSkipId&&X.pkSkipId(id)}catch(e){}}}
   else{AP.intro=null;NET.setBanner(null)}
   return}
  const g=sv.game,m=curMod();if(!g||!m||sv.paused||!apOn())return;
