@@ -76,3 +76,45 @@ body>header,body>.hdr{box-shadow:0 2px 0 #000,0 3px 0 var(--neon-p),0 0 24px #b0
 
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}#pxFx{display:none}}
 @media(max-width:560px){#pxFx{opacity:.35}}
+
+/* ===== صورة اللعبة تملأ شاشة التلفزيون ===== */
+#host.arc .dv-tv .gs{--gs:min(620px,calc(100vw - 2 * clamp(50px,9vw,80px) - 64px))!important}
+#host.arc .dv-tv .gs-v{height:calc(var(--gs) * .625 + 24px)!important}
+#host.arc .dv-tv .gs-i{top:12px!important}
+#host.arc .dv-tv .gs-i .gc{aspect-ratio:16/10!important}
+#host.arc .dv-tv .gs-i .gc .cap{padding:8px 12px}
+#host.arc .dv-tv .gs-i .gc h3{font-size:clamp(20px,3vw,30px)}
+#live.nx-draft .dv .gs{--gs:min(520px,calc(100vw - 2 * clamp(44px,11vw,64px) - 56px))}
+#live.nx-draft .dv-tv .gs-v{height:calc(var(--gs) * .625 + 24px)!important}
+#live.nx-draft .dv-tv .gs-i .gc{aspect-ratio:16/10!important}
+#live.nx-draft .dv-tv .gs-i{top:12px}
+
+/* ===== زر أركيد احترافي: أيقونة + عنوان + اسم اللعبة ===== */
+.btn.arcb{display:inline-grid!important;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;min-width:min(100%,420px);padding:10px 14px 10px 18px!important;border-radius:18px!important;
+ background:linear-gradient(180deg,#ff5a4a 0,#e2362a 48%,#b81c14 52%,#8e120c 100%)!important;border:3px solid #ffc2b4!important;color:#fff!important;text-shadow:2px 2px 0 #000;
+ box-shadow:0 0 0 3px #000,0 7px 0 3px #000,inset 0 3px 0 #ffffff55,inset 0 -4px 0 #0004,0 0 26px #e2362a88!important}
+.btn.arcb::before{display:none!important}
+.btn.arcb .ic{display:grid;place-items:center;width:52px;height:52px;border-radius:12px;background:#1a0606;border:3px solid #000;box-shadow:inset 0 0 0 2px #ff8a7a66;font-size:28px}
+.btn.arcb .tx{display:grid;gap:2px;text-align:start;line-height:1.25}
+.btn.arcb .tx b{font:clamp(19px,3.6vw,26px) var(--disp);font-weight:400}
+.btn.arcb .tx small{font:800 clamp(13px,2.6vw,16px) "Tajawal",sans-serif;color:#ffe7a8;text-shadow:1px 1px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26ch}
+.btn.arcb .pl{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c0,#ffd23f 45%,#c98a00);color:#3a1a00;font:26px "Px",monospace;text-shadow:none;border:3px solid #000;box-shadow:0 3px 0 #000}
+.btn.arcb:not(:disabled):hover{filter:brightness(1.1)!important;box-shadow:0 0 0 3px #000,0 7px 0 3px #000,inset 0 3px 0 #ffffff55,0 0 40px #ff5a4aaa!important}
+.btn.arcb:not(:disabled):active{transform:translateY(6px)!important;box-shadow:0 0 0 3px #000,0 1px 0 3px #000,inset 0 3px 0 #ffffff33!important}
+.btn.arcb:disabled{filter:grayscale(.6) brightness(.7)}
+
+/* ===== زر «اللعبة التالية» للهوست (يطلع وقت الجولة) ===== */
+.hnext{position:fixed;z-index:9980;left:16px;bottom:16px;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:16px;cursor:pointer;color:#fff;font:inherit;
+ background:linear-gradient(180deg,#5a4aff 0,#3a2ae0 48%,#2a1ab0 52%,#1a0e80 100%);border:3px solid #c8c0ff;
+ box-shadow:0 0 0 3px #000,0 6px 0 3px #000,inset 0 3px 0 #ffffff44,0 0 24px #6a5aff88;transition:transform .09s,box-shadow .09s,filter .2s}
+.hnext[hidden]{display:none}
+.hnext .ic{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#0a0626;border:3px solid #000;font-size:22px}
+.hnext .tx{display:grid;text-align:start;line-height:1.2}
+.hnext b{font:clamp(16px,3vw,20px) var(--disp);font-weight:400;text-shadow:2px 2px 0 #000}
+.hnext small{font-weight:800;font-size:12px;color:#d8d2ff}
+.hnext:hover{filter:brightness(1.12)}
+.hnext:active{transform:translateY(5px);box-shadow:0 0 0 3px #000,0 1px 0 3px #000}
+.hnext.arm{background:linear-gradient(180deg,#ffd23f 0,#f7a21b 50%,#c97a00 100%);border-color:#fff3b0;color:#2a1400;animation:armP .5s ease-in-out infinite alternate}
+.hnext.arm b{text-shadow:none}.hnext.arm small{color:#3a1a00}
+@keyframes armP{to{box-shadow:0 0 0 3px #000,0 6px 0 3px #000,0 0 34px #ffd23f}}
+@media(max-width:560px){.hnext{left:10px;bottom:10px;padding:6px 12px 6px 8px}.hnext .ic{width:34px;height:34px;font-size:18px}}

@@ -1617,7 +1617,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r27";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r28";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
@@ -1755,7 +1755,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r27"></script>
+<script src="js/content.js?v=r28"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -3038,12 +3038,22 @@ function hsAct(){const a=$("#gsAct");if(!a||!HS)return;const k=HS.center(),nt=a.
  if(!k||!GAMES[k]){a.innerHTML="";a.dataset.h="";return}
  if(DRbusy)h=`<span class="gs-wait" style="--tc:#ffd23f">🎲 القرعة تدور على الشريط…</span>`;
  else if(DR.on){const st=drStep();if(st<DSEQ.length){const t=DSEQ[st],c=drCap(t),tk=PK.list.includes(k);
-   h=c?`<span class="gs-wait" style="--tc:${TC[t]}">👑 ${esc(c.name)} (كابتن ${esc(S.teams[t])}) يختار من جهازه… وتشوف اختياره هنا أول بأول</span>`:`<button class="btn" type="button" data-gsgo${tk?" disabled":""}>${tk?`«${GAMES[k].t}» مختارة`:`اختار «${GAMES[k].t}» لـ ${esc(S.teams[t])} ✓`}</button>`}}
- else{const full=PK.list.length>=DR.n;h=`<button class="btn" type="button" data-gsgo${full?" disabled":""}>${full?`اكتملت ${n(DR.n)} ألعاب`:`أضف «${GAMES[k].t}» للجولة +`}</button>`}
+   h=c?`<span class="gs-wait" style="--tc:${TC[t]}">👑 ${esc(c.name)} (كابتن ${esc(S.teams[t])}) يختار من جهازه… وتشوف اختياره هنا أول بأول</span>`:`<button class="btn arcb" type="button" data-gsgo${tk?" disabled":""} style="--tc:${TC[t]}"><span class="ic">🎮</span><span class="tx"><b>${tk?"مختارة ✓":`اختار لـ ${esc(S.teams[t])}`}</b><small>${GAMES[k].t}</small></span><span class="pl">${tk?"✓":"✔"}</span></button>`}}
+ else{const full=PK.list.length>=DR.n;h=`<button class="btn arcb" type="button" data-gsgo${full?" disabled":""}><span class="ic">🎮</span><span class="tx"><b>${full?`اكتملت ${n(DR.n)} ألعاب`:"أضف للجولة"}</b><small>${GAMES[k].t}</small></span><span class="pl">${full?"✓":"+"}</span></button>`}
  if(nt)h=`<span class="gs-wait" style="--tc:#ff8cc0">${esc(nt)}</span>`+h;
  if(a.dataset.h!==h){a.innerHTML=h;a.dataset.h=h}}
 function hsNote(m){const a=$("#gsAct");if(!a)return;a.dataset.note=m;hsAct();clearTimeout(hsNote.t);hsNote.t=setTimeout(()=>{delete a.dataset.note;hsAct()},2800)}
 $("#gsAct").onclick=e=>{if(!e.target.closest("[data-gsgo]")||!HS)return;const el=HS.centerEl(),r=el?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};pick(HS.center(),r.left+r.width/2,r.top+r.height/2)};
+function hostNext(){if(PK.idx<0)return;const go=()=>{let c=0;const t=setInterval(()=>{const x=document.querySelector("#srNext");if(x){clearInterval(t);x.click()}else if(++c>60)clearInterval(t)},150)};
+ if(PK.done){go();return}
+ const id=PK.list[PK.idx],N=window.NET;let g=null;try{g=N&&N.H&&N.H.sv&&N.H.sv.game}catch(e){}
+ try{if(g&&g.id===id&&(N.H.sv.score[0]||N.H.sv.score[1])){N.A.approve()}else{if(g)N.A.endGame();try{N&&N.setBanner&&N.setBanner(null)}catch(e){}pkSkipId(id)}}catch(e){console.error(e);pkSkipId(id)}
+ go()}
+(function(){const b=document.createElement("button");b.type="button";b.id="hNext";b.className="hnext";b.hidden=true;b.innerHTML='<span class="ic">⏭</span><span class="tx"><b>اللعبة التالية</b><small>انتقل الحين</small></span>';document.body.append(b);let arm=0,tm=0;
+ const sm=()=>b.querySelector("small");
+ setInterval(()=>{const last=PK.idx>=PK.list.length-1&&PK.done;b.hidden=!(ISHOST&&PK.idx>=0&&PK.list.length&&!(last&&!document.querySelector("#srNext")));const t=last?"النتيجة النهائية":"انتقل الحين";if(!b.classList.contains("arm")&&sm().textContent!==t)sm().textContent=t},600);
+ b.onclick=()=>{if(Date.now()-arm>3000){arm=Date.now();b.classList.add("arm");sm().textContent="اضغط مرة ثانية للتأكيد";clearTimeout(tm);tm=setTimeout(()=>b.classList.remove("arm"),3000);try{SFX.click()}catch(e){}return}
+  arm=0;b.classList.remove("arm");try{SFX.add()}catch(e){}hostNext()}})();
 function hArc(){const W=document.querySelector("#host .hwrap");if(!W)return;
  if(!W._arc){W._arc=1;document.getElementById("host").classList.add("arc");
   const vs=document.createElement("div");vs.id="hVS";const emb=document.createElement("div");emb.className="dv-emb";emb.setAttribute("aria-hidden","true");emb.innerHTML="<i></i><b>ARCADE</b><i></i>";
@@ -3626,16 +3636,16 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r27">
-<link rel="stylesheet" href="css/arcade.css?v=r27">
-<script src="js/net.js?v=r27"></script>
-<script src="js/g_taste.js?v=r27"></script><script src="js/g_thief.js?v=r27"></script><script src="js/g_memo.js?v=r27"></script><script src="js/g_sync.js?v=r27"></script><script src="js/g_glass.js?v=r27"></script><script src="js/g_clip.js?v=r27"></script><script src="js/g_pen.js?v=r27"></script><script src="js/g_bet.js?v=r27"></script><script src="js/g_eng.js?v=r27"></script><script src="js/g_ltr.js?v=r27"></script><script src="js/g_ball.js?v=r27"></script>
-<script src="js/g_trivia.js?v=r27"></script>
-<script src="js/g_quiz.js?v=r27"></script>
-<script src="js/g_pasha.js?v=r27"></script>
-<script src="js/fx.js?v=r27"></script>
-<script src="js/g_race.js?v=r27"></script>
-<script src="js/g_words.js?v=r27"></script>
+<link rel="stylesheet" href="css/net.css?v=r28">
+<link rel="stylesheet" href="css/arcade.css?v=r28">
+<script src="js/net.js?v=r28"></script>
+<script src="js/g_taste.js?v=r28"></script><script src="js/g_thief.js?v=r28"></script><script src="js/g_memo.js?v=r28"></script><script src="js/g_sync.js?v=r28"></script><script src="js/g_glass.js?v=r28"></script><script src="js/g_clip.js?v=r28"></script><script src="js/g_pen.js?v=r28"></script><script src="js/g_bet.js?v=r28"></script><script src="js/g_eng.js?v=r28"></script><script src="js/g_ltr.js?v=r28"></script><script src="js/g_ball.js?v=r28"></script>
+<script src="js/g_trivia.js?v=r28"></script>
+<script src="js/g_quiz.js?v=r28"></script>
+<script src="js/g_pasha.js?v=r28"></script>
+<script src="js/fx.js?v=r28"></script>
+<script src="js/g_race.js?v=r28"></script>
+<script src="js/g_words.js?v=r28"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */
