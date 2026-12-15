@@ -28,13 +28,13 @@ function advanceRev(G,ctx){if(G.ph!=="rev")return"";if(G.rv.i>=REV.length-1){G.p
 
 N.reg({
  id:"memo",title:"خمّن لعبة البلايستيشن",skin:"gx-memo",
- how:"يشتغل مقطع من لعبة <b>بلايستيشن 2 أو 3</b> عند الكل بنفس اللحظة. بعد ما يخلص، لاعب من كل فريق يضغط <b>موافق</b>، وبعدها تطلع 3 أشرطة. كل لاعب يختار ويثبّت من جهازه بدون ما يشوف اختيار الثاني. الهوست يكشف الاختيارات ثم الإجابة الصحيحة. كل إجابة صح = نقطة.",
+ how:"يشتغل مقطع من لعبة <b>بلايستيشن</b> (من الجيل الأول للخامس) عند الكل بنفس اللحظة. بعد ما يخلص، لاعب من كل فريق يضغط <b>موافق</b>، وبعدها تطلع 3 أشرطة. كل لاعب يختار ويثبّت من جهازه بدون ما يشوف اختيار الثاني. الهوست يكشف الاختيارات ثم الإجابة الصحيحة. كل إجابة صح = نقطة.",
  defaults:()=>({n:6,pts:1}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${fmt(v)}</button>`).join("")}</div></div>`;
-  return seg("n",[3,6,9],"عدد المقاطع",v=>`${n(v)} مقاطع`)+seg("pts",[1,5,10],"نقاط الإجابة الصح",v=>n(v))+`<p class="muted nx-small">كل مقطع يلعبه لاعب من كل فريق، ويتبدّلون بالدور. تقدر تغيّر اللاعب من لوحة التحكم.</p>`},
+  return seg("n",[3,6,9,12],"عدد المقاطع",v=>`${n(v)} مقاطع`)+seg("pts",[1,5,10],"نقاط الإجابة الصح",v=>n(v))+`<p class="muted nx-small">كل مقطع يلعبه لاعب من كل فريق، ويتبدّلون بالدور. تقدر تغيّر اللاعب من لوحة التحكم.</p>`},
  check(ctx){for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;if(!Q().length)return"ما لقينا المقاطع";return""},
- init(ctx,o){const cnt=[3,6,9].includes(+o.n)?+o.n:6;
-  const qs=shuffle(Q()).slice(0,cnt).map(q=>{const ord=shuffle([0,1,2]);return{v:q.v,p:q.p,o:ord.map(i=>q.o[i]),a:ord.indexOf(q.a)}});
+ init(ctx,o){const cnt=[3,6,9,12].includes(+o.n)?+o.n:6;
+  const qs=(window.TFH_MR?window.TFH_MR.pick(Q(),cnt):shuffle(Q()).slice(0,cnt)).map(q=>{const ord=shuffle([0,1,2]);return{v:q.v,p:q.p,o:ord.map(i=>q.o[i]),a:ord.indexOf(q.a)}});
   const G={qs,rn:0,pts:[1,5,10].includes(+o.pts)?+o.pts:1,rot:[0,0],part:[null,null]};newQ(G,ctx);return G},
  view(G,who,ctx){
   const q=G.qs[G.rn],now=ctx.now();
@@ -93,7 +93,7 @@ N.reg({
   if(v.final){if(st.key!=="over"){st.key="over";stopVid(el);el.innerHTML=`<div class="mrx"><div class="act" style="text-align:center"><h3>انتهت اللعبة!</h3><p class="muted">النتيجة النهائية في اللوحة فوق. الهوست يعتمدها وينتقل للعبة الجاية.</p></div></div>`;api.sfx.win&&api.sfx.win()}return}
   const key="q"+v.rn;
   if(st.key!==key){st.key=key;stopVid(el);st.done=-1;st.cardsKey="";el._mrxPick=0;
-   el.innerHTML=`<div class="mrx"><div class="mrhd"><span class="k">مقطع ${n(v.rn+1)} من ${n(v.n)}</span><span class="k">${v.plat==="PS2"?"PlayStation 2":"PlayStation 3"}</span></div><div class="mrx-tvbox"></div><div class="mrx-board"></div><div class="mrx-cards"></div><div class="mrx-foot"></div></div>`}
+   el.innerHTML=`<div class="mrx"><div class="mrhd"><span class="k">مقطع ${n(v.rn+1)} من ${n(v.n)}</span><span class="k">${window.TFH_MR?window.TFH_MR.pl(v.plat):v.plat}</span></div><div class="mrx-tvbox"></div><div class="mrx-board"></div><div class="mrx-cards"></div><div class="mrx-foot"></div></div>`}
   paintTV(el,v,api,st);paintBoard(el,v,api);paintCards(el,v,api,st);paintFoot(el,v,api)}
 });
 

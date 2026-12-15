@@ -679,7 +679,7 @@ input[type=text]:focus{border-color:var(--amber);outline:none}
   <div class="top"><h2 class="mrlogo"><img src="img/g_memo2.webp" alt="مين يتذكرني؟"></h2><button class="btn ghost sm" id="mrReset" type="button" hidden>العب من جديد ↻</button></div>
   <div id="mrSetup" class="panel" style="max-width:760px">
     <h2>تذكّر اللعبة من المقطع</h2>
-    <p class="muted">يشتغل مقطع من لعبة بلايستيشن 2 أو 3، وبعده تطلع 3 أشرطة. الفريقين يتناوبون: كل مقطع دور فريق. اضغط على الشريط اللي تتوقعه مباشرة. الإجابة الصح = نقطة.</p>
+    <p class="muted">يشتغل مقطع من لعبة بلايستيشن (من الجيل الأول للخامس)، وبعده تطلع 3 أشرطة. الفريقين يتناوبون: كل مقطع دور فريق. اضغط على الشريط اللي تتوقعه مباشرة. الإجابة الصح = نقطة.</p>
     <div class="pfields"><div class="pf"><b>الفريق الأحمر</b><label for="mrA">اسم الفريق<input type="text" id="mrA" maxlength="24" dir="auto"></label></div><div class="pf"><b>الفريق الأزرق</b><label for="mrB">اسم الفريق<input type="text" id="mrB" maxlength="24" dir="auto"></label></div></div>
     <div class="blk"><b>عدد المقاطع</b><div class="seg2" id="mrN"></div></div>
     <button class="btn" id="mrStart" type="button">ابدأ اللعبة</button>
@@ -1613,7 +1613,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r19";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r20";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
@@ -1751,7 +1751,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r19"></script>
+<script src="js/content.js?v=r20"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -2902,18 +2902,33 @@ const MRQ=[
  {v:"m6",p:"PS3",o:[MRC("4a85a17c_0","Dark Souls"),MRC("4a85a17c_1","Dark Souls II"),MR_DEMON],a:1},
  {v:"m7",p:"PS3",o:[MRC("76c5794f_0","Resident Evil 5"),MRC("76c5794f_1","Resident Evil: Revelations 2"),MRC("76c5794f_2","Resident Evil: Revelations")],a:1},
  {v:"m8",p:"PS3",o:[MRC("4a85a17c_0","Dark Souls"),MR_DEMON,MRC("4a85a17c_1","Dark Souls II")],a:1},
- {v:"m9",p:"PS3",o:[MRC("70469dac_1","Call of Duty: Modern Warfare 3"),MRG("Battlefield 3","","PS3","linear-gradient(160deg,#c8a070,#4a3a2a 55%,#14100c)","radial-gradient(ellipse at 70% 30%,#ffb04a66,#0000 55%),linear-gradient(90deg,#0000 0 40%,#0006 60%,#0000)","#ffffff"),MRC("70469dac_2","Call of Duty: Black Ops II")],a:1}];
+ {v:"m9",p:"PS3",o:[MRC("70469dac_1","Call of Duty: Modern Warfare 3"),MRG("Battlefield 3","","PS3","linear-gradient(160deg,#c8a070,#4a3a2a 55%,#14100c)","radial-gradient(ellipse at 70% 30%,#ffb04a66,#0000 55%),linear-gradient(90deg,#0000 0 40%,#0006 60%,#0000)","#ffffff"),MRC("70469dac_2","Call of Duty: Black Ops II")],a:1},
+ {v:"m10",p:"PS2",o:[MRC("ps01_0","Project: Snowblind"),MRC("ps01_1","Killzone"),MRC("ps01_2","Black")],a:2},
+ {v:"m11",p:"PS2",o:[MRC("ps02_0","Need for Speed: Underground 2"),MRC("ps02_1","Midnight Club 3: DUB Edition"),MRC("ps02_2","Juiced")],a:0},
+ {v:"m12",p:"PS2",o:[MRC("ps03_0","God of War"),MRC("ps03_1","Devil May Cry 3"),MRC("ps03_2","Rygar: The Legendary Adventure")],a:2},
+ {v:"m13",p:"PS3",o:[MRC("ps04_0","Dead Space"),MRC("ps04_1","The Callisto Protocol"),MRC("ps04_2","Alien: Isolation")],a:0},
+ {v:"m14",p:"PS1",o:[MRC("ps05_0","Resident Evil 2"),MRC("ps05_1","Silent Hill"),MRC("ps05_2","Dino Crisis")],a:2},
+ {v:"m15",p:"PS2",o:[MRC("ps06_0","Onimusha 3: Demon Siege"),MRC("ps06_1","Genji: Dawn of the Samurai"),MRC("ps06_2","The Mark of Kri")],a:1},
+ {v:"m16",p:"PS2",o:[MRC("ps07_0","Silent Hill 3"),MRC("ps07_1","Haunting Ground"),MRC("ps07_2","Fatal Frame II")],a:0},
+ {v:"m17",p:"PS3",o:[MRC("ps08_0","Far Cry 4"),MRC("ps08_1","Far Cry 3"),MRC("ps08_2","Dead Island: Riptide")],a:0},
+ {v:"m18",p:"PS4",o:[MRC("ps09_0","Nioh"),MRC("ps09_1","Sekiro: Shadows Die Twice"),MRC("ps09_2","Ghost of Tsushima")],a:1},
+ {v:"m19",p:"PS2",o:[MRC("ps10_0","Beat Down: Fists of Vengeance"),MRC("ps10_1","Urban Reign"),MRC("ps10_2","Final Fight: Streetwise")],a:2},
+ {v:"m20",p:"PS3",o:[MRC("ps11_0","Prototype"),MRC("ps11_1","inFamous"),MRC("ps11_2","Prototype 2")],a:0},
+ {v:"m21",p:"PS5",o:[MRC("ps12_0","Steelrising"),MRC("ps12_1","Lies of P"),MRC("ps12_2","Lords of the Fallen")],a:0}];
+const MRPL=p=>({PS1:"PlayStation",PS2:"PlayStation 2",PS3:"PlayStation 3",PS4:"PlayStation 4",PS5:"PlayStation 5"}[p]||p);
+function mrPick(all,cnt){let seen=[];try{seen=JSON.parse(localStorage.getItem("tfh-mr-seen")||"[]")}catch(e){}const fresh=shuffle(all.filter(q=>!seen.includes(q.v))),old=shuffle(all.filter(q=>seen.includes(q.v)));const out=fresh.concat(old).slice(0,cnt);seen=seen.filter(v=>!out.some(q=>q.v===v)).concat(out.map(q=>q.v));if(seen.length>=all.length)seen=out.map(q=>q.v);try{localStorage.setItem("tfh-mr-seen",JSON.stringify(seen))}catch(e){}return shuffle(out)}
+window.TFH_MR={pick:mrPick,pl:MRPL};
 let MR={on:false},MRN=9;
 const mrv=()=>$("#mrVid");
 function mrStop(){const v=mrv();if(v){try{v.pause()}catch(e){}}}
 function mrCard(o,i){const art=o.img?`<img src="${o.img}" alt="${esc(o.t)}" loading="eager">`:`<div class="gen" style="--gbg:${o.gen.bg};--gfx:${o.gen.fx};--gtc:${o.gen.tc}"><div class="hd"><span>${o.gen.plat}</span><span style="font-size:9px;opacity:.7">PlayStation.Network</span></div><div class="bdy"><b>${esc(o.t)}</b></div></div>`;
  return `<div class="mrc" data-i="${i}"><div class="art">${art}</div><div></div><span class="ttl">${esc(o.t)}</span><span class="bd">${"ABC"[i]}</span></div>`}
-function newMr(){const qs=shuffle(MRQ).slice(0,MRN).map(q=>{const ord=shuffle([0,1,2]);return{v:q.v,p:q.p,o:ord.map(i=>q.o[i]),a:ord.indexOf(q.a)}});MR={on:true,qs,k:0,sc:[0,0],ph:"ready",pk:null}}
+function newMr(){const qs=mrPick(MRQ,MRN).map(q=>{const ord=shuffle([0,1,2]);return{v:q.v,p:q.p,o:ord.map(i=>q.o[i]),a:ord.indexOf(q.a)}});MR={on:true,qs,k:0,sc:[0,0],ph:"ready",pk:null}}
 function drawMr(){const y=MR;$("#mrSetup").hidden=y.on;$("#mrPlay").hidden=!y.on;$("#mrReset").hidden=!y.on;
- if(!y.on){$("#mrA").value=S.teams[0];$("#mrB").value=S.teams[1];$("#mrN").innerHTML=[3,6,9].map(v=>`<button type="button" data-n="${v}" aria-pressed="${MRN===v}">${n(v)} مقاطع</button>`).join("");return}
+ if(!y.on){$("#mrA").value=S.teams[0];$("#mrB").value=S.teams[1];$("#mrN").innerHTML=[3,6,9,12].map(v=>`<button type="button" data-n="${v}" aria-pressed="${MRN===v}">${n(v)} مقاطع</button>`).join("");return}
  $("#mrScore").innerHTML=scoreHTML(y.sc,-1);const A=$("#mrAct");
  if(y.ph==="end"){const[a,b]=y.sc;pkDone(a===b?-1:a>b?0:1);A.innerHTML=`<h3 style="font-size:clamp(36px,6vw,56px)">${a===b?"تعادل! انتهت اللعبة":"انتهت اللعبة! الفائز: "+name(a>b?0:1)}</h3><p class="muted"><span dir="ltr">${n(a)}</span> مقابل <span dir="ltr">${n(b)}</span></p><div class="row"><button class="btn" id="mrAgain" type="button">العبوا مرة ثانية</button><a class="btn ghost" href="#host">رجوع للألعاب</a></div>`;return}
- const q=y.qs[y.k],hd=`<div class="mrhd"><span class="k" style="border-color:${y.k%2?"#3b8bff":"#ff4d4d"};color:${y.k%2?"#8ac2ff":"#ff9a9a"}">دور ${name(y.k%2)}</span><span class="k">مقطع ${n(y.k+1)} من ${n(y.qs.length)}</span><span class="k">${q.p==="PS2"?"PlayStation 2":"PlayStation 3"}</span></div>`;
+ const q=y.qs[y.k],hd=`<div class="mrhd"><span class="k" style="border-color:${y.k%2?"#3b8bff":"#ff4d4d"};color:${y.k%2?"#8ac2ff":"#ff9a9a"}">دور ${name(y.k%2)}</span><span class="k">مقطع ${n(y.k+1)} من ${n(y.qs.length)}</span><span class="k">${MRPL(q.p)}</span></div>`;
  if(y.ph==="ready"||y.ph==="play"){A.innerHTML=`${hd}<div class="mrtv"><video id="mrVid" playsinline preload="auto" src="vid/${q.v}.mp4"></video><span class="mrrec">PLAY</span><div class="mrbar"><i id="mrBar"></i></div>${y.ph==="ready"?`<div class="mrov"><button class="mrplay" id="mrGo" type="button" aria-label="شغّل المقطع"></button><h3>ركّزوا… مين يتذكر هاللعبة؟</h3><p>بعد المقطع تطلع 3 خيارات</p></div>`:""}</div><div class="row" style="justify-content:center"><button class="btn ghost" id="mrSkip" type="button"${y.ph==="play"?"":" hidden"}>خلّص المقطع واعرض الخيارات</button></div>`;
   const v=mrv();v.ontimeupdate=()=>{const b=$("#mrBar");if(b&&v.duration)b.style.width=(v.currentTime/v.duration*100)+"%"};v.onended=()=>{if(MR.ph==="play"){MR.ph="pick";SFX.open&&SFX.open();drawMr()}};
   if(y.ph==="play"){v.play().catch(()=>{})}return}
@@ -2941,7 +2956,7 @@ let PK={list:[],own:[],x2:[],idx:-1,res:[],done:false,lk:{n:[2,2],used:[[],[]],t
 try{const p=JSON.parse(localStorage.getItem("ahbdha-pk")||"null");if(p&&Array.isArray(p.list))PK.list=p.list.filter(k=>GAMES[k])}catch(e){}
 const savePk=()=>{try{localStorage.setItem("ahbdha-pk",JSON.stringify({list:PK.list}))}catch(e){}};
 const GUIDE={
- memo:{who:["فريقين","ذاكرة ألعاب"],goal:"تذكّر اسم لعبة البلايستيشن من مقطع قصير.",steps:["يشتغل مقطع من لعبة بلايستيشن 2 أو 3.","بعد ما يخلص المقطع تطلع 3 أغلفة ألعاب: A وB وC.","الفريقين يتناوبون، كل مقطع دور فريق.","يضغطون على الشريط اللي يتوقعونه، وتطلع النتيجة على طول."],pts:"كل إجابة صح = نقطة وحدة.",ex:"يطلع مقطع صيد في الغرب الأمريكي، والخيارات Okami وShadow of the Colossus وGUN. فريقكم يختار GUN وهي الصح: +1."},
+ memo:{who:["فريقين","ذاكرة ألعاب"],goal:"تذكّر اسم لعبة البلايستيشن من مقطع قصير.",steps:["يشتغل مقطع من لعبة بلايستيشن (من الجيل الأول للخامس).","بعد ما يخلص المقطع تطلع 3 أغلفة ألعاب: A وB وC.","الفريقين يتناوبون، كل مقطع دور فريق.","يضغطون على الشريط اللي يتوقعونه، وتطلع النتيجة على طول."],pts:"كل إجابة صح = نقطة وحدة.",ex:"يطلع مقطع صيد في الغرب الأمريكي، والخيارات Okami وShadow of the Colossus وGUN. فريقكم يختار GUN وهي الصح: +1."},
  glass:{who:["فريقين","مخاطرة وتخمين"],goal:"اعبر جسر الزجاج لأبعد مسافة بدون ما تدوس لغم.",steps:["الجسر 3 ألواح بالعرض و8 صفوف لين خط النهاية.","الفريق الخصم يخبّي الألغام بالسر: كل لاعب يحط لغمين (3 أو 4 ألغام بالمجموع)، وما يصير لغمين في نفس الصف.","فريقك يمشي صف صف، ويختار لوح من الثلاثة في الصف اللي بعده.","إذا اللوح سليم تتقدم، وإذا فيه لغم ينكسر وتوقف مسافتكم.","بعدها تتبدّل الأدوار."],pts:"الفائز اللي يقطع صفوف أكثر. إذا الفريقين وصلوا خط النهاية أو وقفوا بنفس المسافة فهو تعادل.",ex:"<span style='color:#ff4d4d;font-weight:800'>فريق 1</span> حطوا 4 ألغام، و<span style='color:#3b8bff;font-weight:800'>فريق 2</span> مشوا لين الصف 5 وداسوا لغم. بعدها <span style='color:#ff4d4d;font-weight:800'>فريق 1</span> مشوا لين الصف 6 وانفجروا: يفوز <span style='color:#ff4d4d;font-weight:800'>فريق 1</span> لأن مسافتهم أبعد."}, quiz:{who:["فريقين","الكل يلعب"],goal:"جاوب أسئلتك صح وبسرعة، وساعد فريقك يجمع أكثر إجابات صحيحة.",steps:["الفريقين بنفس عدد اللاعبين، وكل لاعب ياخذ نفس عدد الأسئلة.","كل سؤال له 4 خيارات وعداد وقت يمشي.","اللاعبين يتناوبون: لاعب من الفريق الأحمر، بعده لاعب من الفريق الأزرق، وهكذا.","إذا خلص الوقت قبل ما تجاوب، تنحسب السؤال غلط."],pts:"كل إجابة صحيحة = 10 نقاط + بونص سرعة لين 10. الفائز: صاحب الإجابات الصحيحة الأكثر، وإذا تعادلوا الأسرع بمجموع الوقت.",ex:"كل فريق فيه 2 لاعبين و5 أسئلة لكل واحد. الفريق الأحمر جاب 8 صح من 10 بوقت 61 ثانية، والثاني 8 صح بوقت 54 ثانية: يفوز الفريق الأزرق لأنه أسرع."},
  race:{who:["فريقين","سرعة"],goal:"قل اسم الصورة قبل ما يخلص رصيد وقت فريقك.",steps:["كل فريق عنده رصيد وقت (30 ثانية مثلًا)، والهوست يختار الفئة: أعلام، عواصم، إيموجي أو صورك.","تطلع صورة ويبدأ وقت الفريق اللي عليه الدور ينقص.","إذا قلتوا الاسم صح، الهوست يضغط «صح» فيوقف وقتكم ويبدأ وقت الفريق الأزرق على صورة جديدة.","تقدرون تمرّرون الصورة، بس وقتكم يكمل ينقص."],pts:"ما فيه نقاط: أول فريق يخلص وقته يخسر، والثاني يفوز.",ex:"تطلع لكم صورة علم أخضر فيه سيف وكلمات، تقولون «السعودية» بعد 4 ثواني: وقتكم يوقف على 26 ثانية، ويبدأ وقت الفريق الأزرق على صورة برج إيفل."},
  trivia:{who:["فريقين","معلومات"],goal:"اعرف الجواب بأقل عدد تلميحات عشان تاخذ أكثر نقاط.",steps:["كل سؤال له فئة مكشوفة، مثل «دولة عربية».","السؤال يبدأ بـ100 نقطة، وتحته 10 تلميحات مخفية.","كل تلميح تفتحونه يخصم 10 نقاط.","عندكم 3 محاولات للإجابة، وبعدها يروح الدور."],pts:"تاخذون النقاط الباقية لحظة ما تجاوبون صح. مثلًا فتحتوا 3 تلميحات وجاوبتوا = 70 نقطة.",ex:"الفئة «دولة عربية». تفتحون تلميح: «فيها البتراء». تقولون «الأردن» صح من أول محاولة: تاخذون 90 نقطة."},
@@ -3593,13 +3608,13 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r19">
-<script src="js/net.js?v=r19"></script>
-<script src="js/g_taste.js?v=r19"></script><script src="js/g_thief.js?v=r19"></script><script src="js/g_memo.js?v=r19"></script><script src="js/g_sync.js?v=r19"></script><script src="js/g_glass.js?v=r19"></script><script src="js/g_clip.js?v=r19"></script><script src="js/g_pen.js?v=r19"></script><script src="js/g_bet.js?v=r19"></script><script src="js/g_eng.js?v=r19"></script><script src="js/g_ltr.js?v=r19"></script><script src="js/g_ball.js?v=r19"></script>
-<script src="js/g_trivia.js?v=r19"></script>
-<script src="js/g_quiz.js?v=r19"></script>
-<script src="js/g_race.js?v=r19"></script>
-<script src="js/g_words.js?v=r19"></script>
+<link rel="stylesheet" href="css/net.css?v=r20">
+<script src="js/net.js?v=r20"></script>
+<script src="js/g_taste.js?v=r20"></script><script src="js/g_thief.js?v=r20"></script><script src="js/g_memo.js?v=r20"></script><script src="js/g_sync.js?v=r20"></script><script src="js/g_glass.js?v=r20"></script><script src="js/g_clip.js?v=r20"></script><script src="js/g_pen.js?v=r20"></script><script src="js/g_bet.js?v=r20"></script><script src="js/g_eng.js?v=r20"></script><script src="js/g_ltr.js?v=r20"></script><script src="js/g_ball.js?v=r20"></script>
+<script src="js/g_trivia.js?v=r20"></script>
+<script src="js/g_quiz.js?v=r20"></script>
+<script src="js/g_race.js?v=r20"></script>
+<script src="js/g_words.js?v=r20"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */
