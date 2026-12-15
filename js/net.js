@@ -361,11 +361,11 @@ function liveEls(){const live=$("#live");if(!live)return null;let w=$("#nxLive")
 function clientRender0(){
  const E=liveEls();if(!E)return;const v=C.view;E.live.classList.toggle("nx-on",!!v);if(!v)return;
  const room=v.room,me=v.me,spec=me.sd==="s";
- E.live.classList.toggle("nx-g",!!room.gid);
+ E.live.classList.toggle("nx-g",!!room.gid);if(room.gid)E.live.classList.remove("nx-draft");
  /* team colour + name on header */
  const meEl=$("#lvMe");if(meEl){meEl.style.setProperty("--mc",spec?"#b9b3ff":TC[me.sd]);const s=meEl.querySelector("span");if(s)s.textContent=`${me.nm} · ${spec?"متفرج 👀":room.teams[me.sd]}`}
  /* scores */
- $("#nxSc").innerHTML=[0,1].map(t=>`<div class="t" style="--tc:${TC[t]}"><span>${esc(room.teams[t])}</span><b dir="ltr">${n(room.sc[t])}</b></div>`).join("");
+ $("#nxSc").innerHTML=[0,1].map(t=>`<div class="t" style="--tc:${TC[t]}"><i class="inv" aria-hidden="true"></i><span>${esc(room.teams[t])}</span><b dir="ltr">${n(room.sc[t])}</b></div>`).join("");
  /* perspective switch (spectators) */
  const P=$("#nxPersp");P.hidden=!spec||!room.gid;if(spec)P.innerHTML=`<span>تشاهد من منظور:</span>${[["n","العرض العام","#ffd23f"],[0,room.teams[0],TC[0]],[1,room.teams[1],TC[1]]].map(([k,t,c])=>`<button type="button" data-persp="${k}" aria-pressed="${String(C.persp)===String(k)}" style="--bc:${c}">${esc(t)}</button>`).join("")}`;
  $("#nxPause").hidden=!room.paused;

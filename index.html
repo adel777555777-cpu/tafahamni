@@ -1617,7 +1617,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r22";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r23";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
@@ -1755,7 +1755,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r22"></script>
+<script src="js/content.js?v=r23"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -3138,7 +3138,7 @@ function drPub(){if(!DR.on&&!PK.list.length)return null;return{on:!!DR.on,st:drS
  cap:[0,1].map(t=>{const c=drCap(t);return c?{pid:c.legacy?"":c.pid,nm:c.name}:null})}}
 /* players' screens: the same strip; only the captain of the team whose turn it is picks, everyone sees the picks and the draw live */
 function drView(el,dr,o){let V=el._dv;
- if(!V){el.innerHTML=`<div class="dv"><div class="dv-top"></div><div class="dv-gs"></div><div class="gs-act dv-act"></div><div class="dv-bot"></div></div>`;V=el._dv={el,dr:null,o:null,sp:"",pk:0,pkn:-1};
+ if(!V){el.innerHTML=`<div class="dv"><div class="dv-emb" aria-hidden="true"><i></i><b>ARCADE</b><i></i></div><div class="dv-top"></div><div class="dv-tvw"><div class="dv-tv"><div class="dv-gs"></div></div></div><div class="gs-act dv-act"></div><div class="dv-bot"></div></div>`;V=el._dv={el,dr:null,o:null,sp:"",pk:0,pkn:-1};
   V.S=GStrip(el.querySelector(".dv-gs"),{tile:pTile,onPick:k=>dvPick(V,k),onCenter:(k,sp)=>{gsTick(sp,k);dvAct(V)}});V.S.set(GORDER.filter(k=>GAMES[k]));
   el.querySelector(".dv-act").addEventListener("click",e=>{if(e.target.closest("[data-dvgo]"))dvPick(V,V.S.center())})}
  V.dr=dr;V.o=o;V.S.layout();
@@ -3147,26 +3147,26 @@ function drView(el,dr,o){let V=el._dv;
  const mc=(o.side===0||o.side===1)&&cap[o.side]&&o.isCap(cap[o.side]);
  let top=mc?'<div style="text-align:center"><span class="lvcap">👑 أنت كابتن فريقك</span></div>':"";
  if(!dr.on)top+=`<div class="turn" style="--tc:#b9b3ff">الهوست يختار المراحل</div>`;
- else if(!done){const per=seq.filter(x=>x===tt).length,k=seq.slice(0,st).filter(x=>x===tt).length,cp=cap[tt];top+=`<div class="turn" style="--tc:${TC[tt]}">دور ${esc(clip(teams[tt],20))} يختار (${n(k+1)} من ${n(per)})${cp?` · الكابتن ${esc(clip(cp.nm,16))}`:""}</div>`}
+ else if(!done){const per=seq.filter(x=>x===tt).length,k=seq.slice(0,st).filter(x=>x===tt).length,cp=cap[tt];top+=`<div class="turn tp" style="--tc:${TC[tt]}"><span class="tp-js" aria-hidden="true">🕹️</span><b>دور ${esc(clip(teams[tt],20))}</b><span class="tp-pill"><span class="tp-dots">${Array.from({length:per},(_,i)=>`<i class="${i<k?"d":i===k?"c":""}"></i>`).join("")}</span><span dir="rtl">(${n(k+1)}) من (${n(per)})</span></span>${cp?`<small>👑 الكابتن: ${esc(clip(cp.nm,16))}</small>`:""}</div>`}
  else top+=dr.sp||dr.busy?`<div class="turn" style="--tc:#ffd23f">🎲 القرعة تدور على الشريط…</div>`:picks.length>=N?`<div class="turn" style="--tc:#7cf06a">✅ المراحل جاهزة! استعدوا</div>`:`<div class="turn" style="--tc:#ffd23f">الفرق اختارت! الحين القرعة 🎲</div>`;
  const T=el.querySelector(".dv-top");if(T.dataset.h!==top){T.innerHTML=top;T.dataset.h=top}
  const sel=picks.map(x=>{const w=x.o,c=w===0||w===1?TC[w]:w==="r"?"#ffd23f":"#b9b3ff";return `<div style="--tc:${c}"><img src="${artSrc(x.k)}" alt=""><b>${esc(GAMES[x.k].t)}</b><small>${w===0||w===1?esc(clip(teams[w],16)):w==="r"?"🎲 قرعة":"الهوست"}</small></div>`}).join("");
  const slots=dr.on?Math.max(0,N-picks.length):0;
- const bot=`<h4>🎮 ألعاب الجولة${dr.on?` (${n(N)})`:""}</h4><div class="lvsel">${sel}${Array.from({length:slots},()=>'<div class="empty" style="--tc:#555"><i>?</i></div>').join("")}</div>`;
+ const tot=dr.on?N:picks.length,cur=picks.length;const bot=`<h4><i></i><span>ألعاب الجولة${dr.on?` (${n(N)})`:""}</span><i></i></h4><div class="dv-nums">${Array.from({length:tot},(_,i)=>`<span class="${i<cur?"d":i===cur?"c":""}">${n(i+1)}</span>`).join("")}</div><div class="lvsel">${sel}${Array.from({length:slots},()=>'<div class="empty" style="--tc:#555"><i>?</i></div>').join("")}</div>`;
  const B=el.querySelector(".dv-bot");if(B.dataset.h!==bot){B.innerHTML=bot;B.dataset.h=bot}
  dvAct(V);
  if(dr.sp&&dr.sp.id&&dr.sp.id!==V.sp&&GAMES[dr.sp.k]){V.sp=dr.sp.id;try{SFX.roll(.6)}catch(e){}V.S.spinTo(dr.sp.k,3200)}}
 function dvAct(V){const dr=V.dr,o=V.o;if(!dr)return;const a=V.el.querySelector(".dv-act"),k=V.S.center(),picks=Array.isArray(dr.picks)?dr.picks:[],st=dr.st|0,seq=Array.isArray(dr.seq)?dr.seq:DSEQ,done=st>=seq.length,tt=done?-1:seq[st],cap=Array.isArray(dr.cap)?dr.cap:[null,null];let h="";
  if(dr.sp||dr.busy)h=`<span class="gs-wait" style="--tc:#ffd23f">🎲 القرعة تدور…</span>`;
  else if(dr.on&&!done&&k&&GAMES[k]){const cp=cap[tt],mine=o.side===tt&&cp&&o.isCap(cp);
-  if(mine){const tk=picks.some(x=>x.k===k),pend=V.pk&&Date.now()-V.pk<5000&&V.pkn===picks.length;h=`<button class="btn" type="button" data-dvgo${tk||pend?" disabled":""}>${pend?"أرسلنا اختيارك…":tk?`«${esc(GAMES[k].t)}» مختارة`:`✓ اختار «${esc(GAMES[k].t)}» لفريقك`}</button>`}
+  if(mine){const tk=picks.some(x=>x.k===k),pend=V.pk&&Date.now()-V.pk<5000&&V.pkn===picks.length;h=`<button class="btn dv-go" type="button" data-dvgo${tk||pend?" disabled":""}><span class="pad" aria-hidden="true">🎮</span><span>${pend?"أرسلنا اختيارك…":tk?`«${esc(GAMES[k].t)}» مختارة`:`اختيار اللعبة`}</span></button>${!tk&&!pend?`<small class="dv-hint">«${esc(GAMES[k].t)}» لفريقك</small>`:""}`}
   else h=`<span class="gs-wait" style="--tc:${TC[tt]}">${o.side===tt?(cp?`👑 ${esc(clip(cp.nm,16))} يختار لفريقكم، تقدرون تتصفحون معه`:"بانتظار كابتن فريقكم يدخل"):`دور ${esc(clip(o.teams[tt],20))}… تصفّح الألعاب`}</span>`}
  if(a.dataset.h!==h){a.innerHTML=h;a.dataset.h=h}}
 function dvPick(V,k){const dr=V.dr,o=V.o;if(!dr||!dr.on||dr.sp||dr.busy||!GAMES[k])return;const st=dr.st|0,seq=Array.isArray(dr.seq)?dr.seq:DSEQ;if(st>=seq.length)return;const tt=seq[st],cp=(dr.cap||[])[tt];
  if(o.side!==tt||!cp||!o.isCap(cp)){SFX.lock();return}const picks=Array.isArray(dr.picks)?dr.picks:[];if(picks.some(x=>x.k===k)||(V.pk&&Date.now()-V.pk<5000&&V.pkn===picks.length)){SFX.lock();return}
  V.pk=Date.now();V.pkn=picks.length;SFX.add();o.send(k,st);dvAct(V);setTimeout(()=>dvAct(V),5100)}
 /* net engine hook: the player's stage shows the selection while no game is running */
-function drClient(St,room,me,send){const dr=room&&room.dr;if(!dr||dr.started||(!dr.on&&!(Array.isArray(dr.picks)&&dr.picks.length))){if(St._dvw){St._dvw=null;St.innerHTML=""}return false}
+function drClient(St,room,me,send){const dr=room&&room.dr;const LV=document.getElementById("live");if(!dr||dr.started||(!dr.on&&!(Array.isArray(dr.picks)&&dr.picks.length))){LV&&LV.classList.remove("nx-draft");if(St._dvw){St._dvw=null;St.innerHTML=""}return false}LV&&LV.classList.add("nx-draft");
  if(!St._dvw){St.innerHTML='<div class="lvdr"></div>';St._dvw=St.firstChild}
  drView(St._dvw,dr,{side:me.sd,teams:Array.isArray(room.teams)?room.teams:["الفريق الأحمر","الفريق الأزرق"],isCap:c=>!!c&&!!c.pid&&c.pid===me.pid,send:(k,st)=>send("dpick",{k,st})});return true}
 function resetGame(k){if(k==="clip"){cancelAnimationFrame(CPraf);const v=$("#cpVid");if(v)v.pause();S.cp.on=false}if(k==="thief"){stop();S.th.on=false}if(k==="pen")S.pn.on=false;if(k==="taste")S.ts.on=false;if(k==="sync")S.sy.on=false;if(k==="bet"){stop();S.bt.on=false}if(k==="trivia"){S.tr.on=false;S.tr.end=false}if(k==="words"){S.wd.on=false}if(k==="race"){RC.run=false;RC.phase="setup"}}
@@ -3613,14 +3613,14 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r22">
-<script src="js/net.js?v=r22"></script>
-<script src="js/g_taste.js?v=r22"></script><script src="js/g_thief.js?v=r22"></script><script src="js/g_memo.js?v=r22"></script><script src="js/g_sync.js?v=r22"></script><script src="js/g_glass.js?v=r22"></script><script src="js/g_clip.js?v=r22"></script><script src="js/g_pen.js?v=r22"></script><script src="js/g_bet.js?v=r22"></script><script src="js/g_eng.js?v=r22"></script><script src="js/g_ltr.js?v=r22"></script><script src="js/g_ball.js?v=r22"></script>
-<script src="js/g_trivia.js?v=r22"></script>
-<script src="js/g_quiz.js?v=r22"></script>
-<script src="js/g_pasha.js?v=r22"></script>
-<script src="js/g_race.js?v=r22"></script>
-<script src="js/g_words.js?v=r22"></script>
+<link rel="stylesheet" href="css/net.css?v=r23">
+<script src="js/net.js?v=r23"></script>
+<script src="js/g_taste.js?v=r23"></script><script src="js/g_thief.js?v=r23"></script><script src="js/g_memo.js?v=r23"></script><script src="js/g_sync.js?v=r23"></script><script src="js/g_glass.js?v=r23"></script><script src="js/g_clip.js?v=r23"></script><script src="js/g_pen.js?v=r23"></script><script src="js/g_bet.js?v=r23"></script><script src="js/g_eng.js?v=r23"></script><script src="js/g_ltr.js?v=r23"></script><script src="js/g_ball.js?v=r23"></script>
+<script src="js/g_trivia.js?v=r23"></script>
+<script src="js/g_quiz.js?v=r23"></script>
+<script src="js/g_pasha.js?v=r23"></script>
+<script src="js/g_race.js?v=r23"></script>
+<script src="js/g_words.js?v=r23"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */
