@@ -1,5 +1,5 @@
 /* =====================================================================
-   لعبة: المهندسيييون 🏗️
+   لعبة: المهندسون 🏗️
    تحدي هندسي سريع (5 مهمات إدراك ودقة، مستوحاة من أسلوب الاختبارات القصيرة):
    - قرعة مرئية متزامنة تختار لاعب واحد من كل فريق (عشوائية من جهاز الهوست).
    - اللاعبين المختارين يلعبون في نفس اللحظة نفس التحدي بنفس الشروط، كل واحد بنسخته.
@@ -49,12 +49,12 @@ function score(G,k,v){const c=G.ch[k];if(v==null)return{sc:0,txt:"خلص الو�
 /* ---------------------------------------------------------- server state */
 function newRound(G){G.ph="lobby";G.rid=N.rid(6);G.pick=[null,null];G.draw=null;G.t=null;G.ch=null;G.p=null;G.res=null;G.applied=null;G.abort=null;G.pz=0}
 function submit(G,t,v,ctx){const P=G.p[t];if(!P||P.done)return;const e=EV[P.ev];const r=score(G,e.k,v);P.res.push({k:e.k,v,sc:r.sc,txt:r.txt});P.ev++;P.cur=null;P.fl=0;
- if(P.ev>=EV.length){P.done=true;ctx.log(`${ctx.pname(G.pick[t])} خلص تحدي المهندسيييون (${teamName(t)})`,"act")}else{P.evAt=ctx.now()+GAP;P.dl=P.evAt+EV[P.ev].lim}}
+ if(P.ev>=EV.length){P.done=true;ctx.log(`${ctx.pname(G.pick[t])} خلص تحدي المهندسون (${teamName(t)})`,"act")}else{P.evAt=ctx.now()+GAP;P.dl=P.evAt+EV[P.ev].lim}}
 function finish(G,ctx){const tot=G.p.map(P=>P.res.reduce((a,r)=>a+r.sc,0));const w=tot[0]===tot[1]?-1:tot[0]>tot[1]?0:1;
  G.res={tot,w,sides:[0,1].map(t=>({nm:ctx.pname(G.pick[t]),res:G.p[t].res.map(r=>({k:r.k,sc:r.sc,txt:r.txt}))}))};
- if(w>=0&&ctx.add(w,G.P,`فاز بتحدي المهندسيييون (${n(tot[w])} مقابل ${n(tot[1-w])})`,`eng:${G.rid}`))G.applied=[w,G.P];
+ if(w>=0&&ctx.add(w,G.P,`فاز بتحدي المهندسون (${n(tot[w])} مقابل ${n(tot[1-w])})`,`eng:${G.rid}`))G.applied=[w,G.P];
  G.hist.push({rid:G.rid,rn:G.rn,nm:G.res.sides.map(s=>s.nm),tot,w});[0,1].forEach(t=>G.used[t].push(G.pick[t]));G.ph="res"}
-function halt(G,t,why,ctx){G.ph="halt";G.abort={t,why};ctx.log(`توقفت جولة المهندسيييون: ${why}`,"sys")}
+function halt(G,t,why,ctx){G.ph="halt";G.abort={t,why};ctx.log(`توقفت جولة المهندسون: ${why}`,"sys")}
 function shiftAll(G,d){if(G.draw)G.draw.at+=d;if(G.t)for(const k in G.t)G.t[k]+=d;if(G.p)G.p.forEach(P=>{if(P&&!P.done){P.evAt+=d;P.dl+=d;if(P.offAt)P.offAt+=d}})}
 function sideB(G,t,ctx){const P=G.p&&G.p[t];if(!P)return null;
  const b={t,pid:G.pick[t],nm:ctx.pname(G.pick[t]),ev:P.ev,evAt:P.evAt,dl:P.dl,done:P.done,off:!!P.offAt,offAt:P.offAt||0,cur:P.cur,res:P.res.map(r=>({k:r.k,sc:r.sc})),tot:P.res.reduce((a,r)=>a+r.sc,0)};
@@ -63,7 +63,7 @@ function sideB(G,t,ctx){const P=G.p&&G.p[t];if(!P)return null;
 function phaseText(G){const r=`الجولة ${n(G.rn+1)} من ${n(G.R)}`;return{lobby:`${r} · القرعة`,intro:`${r} · القرعة والاستعداد`,play:`${r} · التحدي شغّال`,res:`${r} · النتيجة`,halt:`${r} · متوقفة`,over:"انتهت اللعبة"}[G.ph]||r}
 
 N.reg({
- id:"eng",title:"المهندسيييون",skin:"gx-eng",
+ id:"eng",title:"المهندسون",skin:"gx-eng",
  how:"تحدي هندسي سريع من 5 مهمات (زاوية، عدّ براغي، قصّ لوح، مركز دائرة، نفس الطول). <b>القرعة</b> تختار لاعب واحد من كل فريق قدام الكل، والاثنين يلعبون <b>في نفس اللحظة</b> نفس التحدي. بقية كل فريق يشاهدون شاشة لاعبهم مباشرة. الأعلى نقاط (من 1000) ياخذ نقاط الجولة.",
  defaults:()=>({n:3,P:10}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
@@ -109,10 +109,10 @@ N.reg({
    const at=now+900,D=[4200,5400];
    G.draw={at,d:D,names,idx,S};G.pick=[0,1].map(s=>names[s][idx[s]].pid);G.ch=gen();
    G.t={dEnd:at+D[1]+1300};G.t.vsEnd=G.t.dEnd+3200;G.t.t0=G.t.vsEnd+3300;G.ph="intro";
-   ctx.log(`قرعة المهندسيييون: ${names[0][idx[0]].nm} ضد ${names[1][idx[1]].nm}`,"sys");return true}
+   ctx.log(`قرعة المهندسون: ${names[0][idx[0]].nm} ضد ${names[1][idx[1]].nm}`,"sys");return true}
   if(c==="next"&&G.ph==="res"){if(G.rn>=G.R-1){G.ph="over";return true}G.rn++;newRound(G);return true}
   if(c==="redo"){if(G.applied){ctx.add(G.applied[0],-G.applied[1],"إعادة الجولة: سحب نقاطها");G.hist=G.hist.filter(h=>h.rid!==G.rid);G.used.forEach((u,t)=>{const i=u.lastIndexOf(G.pick[t]);if(i>=0)u.splice(i,1)})}
-   if(G.ph==="over")G.rn=G.R-1;newRound(G);ctx.log("الهوست أعاد جولة المهندسيييون","sys");return true}
+   if(G.ph==="over")G.rn=G.R-1;newRound(G);ctx.log("الهوست أعاد جولة المهندسون","sys");return true}
   return false},
  tick(G,ctx){const now=ctx.now();
   if(G.ph==="intro"||G.ph==="play"){for(const t of [0,1]){const pid=G.pick[t];if(ctx.pside(pid)!==t){halt(G,t,`${ctx.pname(pid)} طلع من ${teamName(t)}`,ctx);return true}}}
@@ -171,7 +171,7 @@ function ptVal(k,svg,e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clie
 /* ============================================================ render */
 const sfx=(api,k)=>{try{const s=api&&api.sfx;s&&s[k]&&s[k]()}catch(e){}};
 const TASK={ang:c=>`ارسم زاوية <b class="eg-tg" dir="ltr">${n(c.T)}°</b> بالمسطرة البرتقالية`,cnt:()=>"البراغي تطلع <b>3 ثواني ونص</b> بس… عدّها!",cut:()=>"قصّ اللوح <b>نصين متساويين</b> بالمساحة",ctr:()=>"حط رجل البرجل في <b>مركز</b> القوس",len:()=>"خلّ العمود الأصفر <b>بنفس طول</b> المسطرة الزرقاء"};
-function head(v){return`<div class="eg-hd">${mascot(56)}<h3>المهندسيييون</h3>${TOOLS}<span class="eg-rn">${v.ph==="over"?"انتهت اللعبة":`الجولة ${n(v.rn+1)} من ${n(v.R)}`}</span></div>`}
+function head(v){return`<div class="eg-hd">${mascot(56)}<h3>المهندسون</h3>${TOOLS}<span class="eg-rn">${v.ph==="over"?"انتهت اللعبة":`الجولة ${n(v.rn+1)} من ${n(v.R)}`}</span></div>`}
 function render(el,v,api){
  if(!v||v.ph==null){el.innerHTML='<div class="eg"><p class="muted">…</p></div>';return}
  if(v.err){el.innerHTML='<div class="eg"><p class="muted">صار خطأ في عرض اللعبة</p></div>';return}
@@ -203,7 +203,7 @@ function lobbyHTML(v,api){return`<div class="eg-card eg-bpbg eg-lob"><div class=
 function introHTML(v,api){const D=v.draw;const me=v.me,pk=v.pk||[];
  const meLine=me&&(me.t===0||me.t===1)?(me.ctrl?`🎮 أنت اللي بتلعب عن ${esc(api.teamName(me.t))}! جهّز نفسك`:`👀 بتشاهد شاشة <b>${esc(pk[me.t].nm)}</b> مباشرة`):"";
  return`<div class="eg-pd"><div class="eg-ban">🎲 القرعة</div><div class="eg-reels">${[0,1].map(t=>`<div class="eg-reel" data-t="${t}" style="--tc:${TC[t]}"><h4>${esc(api.teamName(t))}</h4><ul>${D.names[t].map((x,i)=>`<li data-i="${i}">${esc(x.nm)}</li>`).join("")}</ul><div class="eg-won"></div></div>`).join("")}</div></div>
- <div class="eg-pv" hidden><div class="eg-card eg-bpbg eg-vs"><div class="eg-t">🏗️ المتنافسان في تحدي المهندسيييون</div><div class="eg-m"><b style="color:${TC[0]}">🔴 ${esc(pk[0].nm)}</b><span class="eg-x">VS</span><b style="color:${TC[1]}">${esc(pk[1].nm)} 🔵</b></div>${meLine?`<p class="eg-me">${meLine}</p>`:""}</div></div>
+ <div class="eg-pv" hidden><div class="eg-card eg-bpbg eg-vs"><div class="eg-t">🏗️ المتنافسان في تحدي المهندسون</div><div class="eg-m"><b style="color:${TC[0]}">🔴 ${esc(pk[0].nm)}</b><span class="eg-x">VS</span><b style="color:${TC[1]}">${esc(pk[1].nm)} 🔵</b></div>${meLine?`<p class="eg-me">${meLine}</p>`:""}</div></div>
  <div class="eg-pc" hidden><div class="eg-card eg-bpbg eg-c"><p class="eg-t">${meLine||"استعدوا…"}</p><div class="eg-cd"></div></div></div>`}
 function pubHTML(v,api){return`<div class="eg-pub"></div><p class="muted eg-c">شاشات اللاعبين تظهر لأعضاء فريقهم بس. هنا تتابعون التقدّم.</p>`}
 function pubInner(v,api){const pk=v.pk||[];return`<div class="eg-res">${[0,1].map(t=>{const p=(v.prog||[])[t]||{};return`<div class="eg-rc" style="--tc:${TC[t]}"><h4>${esc(api.teamName(t))}</h4><div class="eg-pn">🎮 ${esc((pk[t]||{}).nm||"")}</div><div class="eg-prg">${EV.map((e,i)=>`<i class="${p.done||i<p.ev?"eg-ok":i===p.ev?"eg-on":""}">${e.ic}</i>`).join("")}</div><p>${p.done?"✓ خلص":p.off?"⏸ منقطع (وقته موقوف)":`المهمة ${n((p.ev||0)+1)} من ${n(EV.length)}`}</p></div>`}).join("")}</div>`}
