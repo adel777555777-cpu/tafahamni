@@ -34,7 +34,7 @@ N.reg({
   return seg("n",[3,6,9,12],"عدد المقاطع",v=>`${n(v)} مقاطع`)+seg("pts",[1,5,10],"نقاط الإجابة الصح",v=>n(v))+`<p class="muted nx-small">كل مقطع يلعبه لاعب من كل فريق، ويتبدّلون بالدور. تقدر تغيّر اللاعب من لوحة التحكم.</p>`},
  check(ctx){for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;if(!Q().length)return"ما لقينا المقاطع";return""},
  init(ctx,o){const cnt=[3,6,9,12].includes(+o.n)?+o.n:6;
-  const qs=(window.TFH_MR?window.TFH_MR.pick(Q(),cnt):shuffle(Q()).slice(0,cnt)).map(q=>{const ord=shuffle([0,1,2]);return{v:q.v,p:q.p,o:ord.map(i=>q.o[i]),a:ord.indexOf(q.a)}});
+  const qs=(window.TFH_MR?window.TFH_MR.pick(Q(),cnt):shuffle(Q()).slice(0,cnt)).map(q=>{const ord=window.TFH_MR&&TFH_MR.ord?TFH_MR.ord(q.v):shuffle([0,1,2]);return{v:q.v,p:q.p,o:ord.map(i=>q.o[i]),a:ord.indexOf(q.a)}});
   const G={qs,rn:0,pts:[1,5,10].includes(+o.pts)?+o.pts:1,rot:[0,0],part:[null,null]};newQ(G,ctx);return G},
  view(G,who,ctx){
   const q=G.qs[G.rn],now=ctx.now();

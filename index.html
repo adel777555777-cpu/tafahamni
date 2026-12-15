@@ -1617,7 +1617,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r41";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r42";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
@@ -1755,7 +1755,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r41"></script>
+<script src="js/content.js?v=r42"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -2920,14 +2920,15 @@ const MRQ=[
  {v:"m20",p:"PS3",o:[MRC("ps11_0","Prototype"),MRC("ps11_1","inFamous"),MRC("ps11_2","Prototype 2")],a:0},
  {v:"m21",p:"PS5",o:[MRC("ps12_0","Steelrising"),MRC("ps12_1","Lies of P"),MRC("ps12_2","Lords of the Fallen")],a:0}];
 const MRPL=p=>({PS1:"PlayStation",PS2:"PlayStation 2",PS3:"PlayStation 3",PS4:"PlayStation 4",PS5:"PlayStation 5"}[p]||p);
-function mrPick(all,cnt){let seen=[];try{seen=JSON.parse(localStorage.getItem("tfh-mr-seen")||"[]")}catch(e){}const fresh=shuffle(all.filter(q=>!seen.includes(q.v))),old=shuffle(all.filter(q=>seen.includes(q.v)));const out=fresh.concat(old).slice(0,cnt);seen=seen.filter(v=>!out.some(q=>q.v===v)).concat(out.map(q=>q.v));if(seen.length>=all.length)seen=out.map(q=>q.v);try{localStorage.setItem("tfh-mr-seen",JSON.stringify(seen))}catch(e){}return shuffle(out)}
-window.TFH_MR={pick:mrPick,pl:MRPL};
+function mrPick(all,cnt){let seen=[];try{seen=JSON.parse(localStorage.getItem("tfh-mr-seen")||"[]")}catch(e){}const fresh=shuffle(all.filter(q=>!seen.includes(q.v))),old=shuffle(all.filter(q=>seen.includes(q.v)));const out=fresh.concat(old).slice(0,cnt);seen=seen.filter(v=>!out.some(q=>q.v===v)).concat(out.map(q=>q.v));if(seen.length>=all.length)seen=out.map(q=>q.v);try{localStorage.setItem("tfh-mr-seen",JSON.stringify(seen))}catch(e){}let r=shuffle(out),prev="";try{prev=localStorage.getItem("tfh-mr-last")||""}catch(e){}for(let k=0;k<10&&r.length>1&&r.map(q=>q.v).join()===prev;k++)r=shuffle(out);try{localStorage.setItem("tfh-mr-last",r.map(q=>q.v).join())}catch(e){}return r}
+function mrOrd(v){let m={};try{m=JSON.parse(localStorage.getItem("tfh-mr-ord")||"{}")}catch(e){}const last=m[v]||"";let o=shuffle([0,1,2]),k=0;while(o.join("")===last&&k++<10)o=shuffle([0,1,2]);m[v]=o.join("");try{localStorage.setItem("tfh-mr-ord",JSON.stringify(m))}catch(e){}return o}
+window.TFH_MR={pick:mrPick,pl:MRPL,ord:mrOrd};
 let MR={on:false},MRN=9;
 const mrv=()=>$("#mrVid");
 function mrStop(){const v=mrv();if(v){try{v.pause()}catch(e){}}}
 function mrCard(o,i){const art=o.img?`<img src="${o.img}" alt="${esc(o.t)}" loading="eager">`:`<div class="gen" style="--gbg:${o.gen.bg};--gfx:${o.gen.fx};--gtc:${o.gen.tc}"><div class="hd"><span>${o.gen.plat}</span><span style="font-size:9px;opacity:.7">PlayStation.Network</span></div><div class="bdy"><b>${esc(o.t)}</b></div></div>`;
  return `<div class="mrc" data-i="${i}"><div class="art">${art}</div><div></div><span class="ttl">${esc(o.t)}</span><span class="bd">${"ABC"[i]}</span></div>`}
-function newMr(){const qs=mrPick(MRQ,MRN).map(q=>{const ord=shuffle([0,1,2]);return{v:q.v,p:q.p,o:ord.map(i=>q.o[i]),a:ord.indexOf(q.a)}});MR={on:true,qs,k:0,sc:[0,0],ph:"ready",pk:null}}
+function newMr(){const qs=mrPick(MRQ,MRN).map(q=>{const ord=mrOrd(q.v);return{v:q.v,p:q.p,o:ord.map(i=>q.o[i]),a:ord.indexOf(q.a)}});MR={on:true,qs,k:0,sc:[0,0],ph:"ready",pk:null}}
 function drawMr(){const y=MR;$("#mrSetup").hidden=y.on;$("#mrPlay").hidden=!y.on;$("#mrReset").hidden=!y.on;
  if(!y.on){$("#mrA").value=S.teams[0];$("#mrB").value=S.teams[1];$("#mrN").innerHTML=[3,6,9,12].map(v=>`<button type="button" data-n="${v}" aria-pressed="${MRN===v}">${n(v)} مقاطع</button>`).join("");return}
  $("#mrScore").innerHTML=scoreHTML(y.sc,-1);const A=$("#mrAct");
@@ -3648,16 +3649,16 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r41">
-<link rel="stylesheet" href="css/arcade.css?v=r41">
-<script src="js/net.js?v=r41"></script>
-<script src="js/g_taste.js?v=r41"></script><script src="js/g_thief.js?v=r41"></script><script src="js/g_memo.js?v=r41"></script><script src="js/g_sync.js?v=r41"></script><script src="js/g_glass.js?v=r41"></script><script src="js/g_clip.js?v=r41"></script><script src="js/g_pen.js?v=r41"></script><script src="js/g_bet.js?v=r41"></script><script src="js/g_eng.js?v=r41"></script><script src="js/g_ltr.js?v=r41"></script><script src="js/g_ball.js?v=r41"></script>
-<script src="js/g_trivia.js?v=r41"></script>
-<script src="js/g_quiz.js?v=r41"></script>
-<script src="js/g_pasha.js?v=r41"></script>
-<script src="js/fx.js?v=r41"></script>
-<script src="js/g_race.js?v=r41"></script>
-<script src="js/g_words.js?v=r41"></script>
+<link rel="stylesheet" href="css/net.css?v=r42">
+<link rel="stylesheet" href="css/arcade.css?v=r42">
+<script src="js/net.js?v=r42"></script>
+<script src="js/g_taste.js?v=r42"></script><script src="js/g_thief.js?v=r42"></script><script src="js/g_memo.js?v=r42"></script><script src="js/g_sync.js?v=r42"></script><script src="js/g_glass.js?v=r42"></script><script src="js/g_clip.js?v=r42"></script><script src="js/g_pen.js?v=r42"></script><script src="js/g_bet.js?v=r42"></script><script src="js/g_eng.js?v=r42"></script><script src="js/g_ltr.js?v=r42"></script><script src="js/g_ball.js?v=r42"></script>
+<script src="js/g_trivia.js?v=r42"></script>
+<script src="js/g_quiz.js?v=r42"></script>
+<script src="js/g_pasha.js?v=r42"></script>
+<script src="js/fx.js?v=r42"></script>
+<script src="js/g_race.js?v=r42"></script>
+<script src="js/g_words.js?v=r42"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */
