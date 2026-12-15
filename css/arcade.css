@@ -290,3 +290,10 @@ body>header,body>.hdr{box-shadow:0 2px 0 #000,0 3px 0 var(--neon-p),0 0 24px #b0
 .abcd .qzx-b.no{filter:grayscale(.3)}
 .abcd .qzx-b.no::after{content:"✗";position:absolute;top:-12px;inset-inline-end:-10px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ff4d4d;color:#fff;font-weight:900;border:3px solid #000}
 .abcd .qzx-b.dim{opacity:.4;filter:grayscale(.6)}
+.qlv{padding:1px 8px;border:2px solid #000;font-size:12px}.qlv.e{background:#5fe07a;color:#08210d}.qlv.m{background:#ffd23f;color:#2a1a00}.qlv.h{background:#ff4d4d;color:#fff}
+.qzx-fin.iq>div{gap:4px}
+.qzx-fin.iq em{font-style:normal;color:#e8d8ff;font-weight:800;font-size:13px}
+.qzx-fin.iq b{font-size:clamp(30px,8vw,48px)}
+.qzx-fin.iq small b{font-size:15px;color:#7cf06a;text-shadow:none}
+.iqbar{width:90%;height:10px;background:#1a1530;border:2px solid #000}
+.iqbar i{display:block;height:100%;background:linear-gradient(90deg,var(--tc),#ffd23f)}
