@@ -1,0 +1,78 @@
+/* =====================================================================
+   طبقة الأركيد البصرية: نيون + بكسل + CRT
+   بصرية فقط: ما تغيّر أي وظيفة أو منطق.
+   ===================================================================== */
+:root{--neon-p:#b04bff;--neon-b:#3ee0ff;--gold:#ffd23f;--gold2:#f7a21b}
+
+/* خلفية داكنة: أسود + بنفسجي + كحلي */
+body{background:
+ radial-gradient(ellipse 80% 55% at 50% -10%,#3a1470aa,#0000 70%),
+ radial-gradient(ellipse 60% 50% at 100% 100%,#0b2a6a66,#0000 70%),
+ radial-gradient(ellipse 60% 50% at 0% 90%,#4a0a5a55,#0000 70%),
+ #07051a var(--pattern)!important;background-attachment:fixed!important}
+
+/* خطوط CRT خفيفة فوق الصفحة */
+body::after{content:"";position:fixed;inset:0;z-index:9990;pointer-events:none;
+ background:repeating-linear-gradient(#0000 0 2px,#0000000d 2px 3px);mix-blend-mode:multiply}
+@media(prefers-reduced-motion:no-preference){body::after{animation:crtF 6s steps(60) infinite}}
+@keyframes crtF{50%{opacity:.85}}
+
+/* جزيئات البكسل (canvas من fx.js) */
+#pxFx{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55}
+
+/* شريط التنقل: حافة نيون */
+header,.top-nav,nav{--_g:0}
+body>header,body>.hdr{box-shadow:0 2px 0 #000,0 3px 0 var(--neon-p),0 0 24px #b04bff55}
+
+/* العناوين: حدود سوداء وظلال ملونة */
+.view h2,.htitle h2,.gim h2,.final h2{text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,4px 5px 0 #ff3d86,0 0 22px #ff3d8655}
+
+/* الأزرار: ثلاثية الأبعاد + توهج + ضغط فعلي */
+.btn{position:relative;transition:transform .09s ease,box-shadow .09s ease,filter .2s!important}
+.btn:not(:disabled):hover{filter:brightness(1.1) saturate(1.15);box-shadow:0 6px 0 #0a0826,inset 0 -5px 0 #1f9a2a,inset 0 4px 0 #c6ffbd,0 0 22px #7cf06a88}
+.btn:not(:disabled):active{transform:translateY(5px)!important}
+.btn.ghost:not(:disabled):hover{box-shadow:0 0 0 2px var(--gold),0 0 18px #ffd23f66}
+.btn:focus-visible{outline:3px solid var(--neon-b);outline-offset:3px}
+.seg2 button,.gfil button,.nx-asb{transition:transform .09s,box-shadow .15s,background .15s}
+.seg2 button:not(:disabled):active,.gfil button:active,.nx-asb:active{transform:translateY(3px)}
+.seg2 button[aria-pressed="true"],.gfil button[aria-selected="true"]{box-shadow:0 0 0 2px #000,0 0 16px #ffd23f88}
+
+/* لوحات النقاط: إطار مضيء + نبض للفريق اللي عليه الدور */
+.lvsc .t,.nx-psc .t,.nx-sc .team,#hVS .t{transition:transform .25s,box-shadow .25s}
+.nx-sc .team.on,.lvsc .t.on{animation:turnGlow 1.6s ease-in-out infinite}
+@keyframes turnGlow{0%,100%{box-shadow:0 0 0 3px #000,0 0 10px var(--tc)}50%{box-shadow:0 0 0 3px #000,0 0 30px var(--tc),0 0 60px color-mix(in srgb,var(--tc) 40%,transparent)}}
+.fx-bump{animation:fxBump .7s cubic-bezier(.2,1.8,.4,1)!important;display:inline-block}
+@keyframes fxBump{0%{transform:scale(1)}35%{transform:scale(1.45);text-shadow:0 0 18px currentColor,0 0 4px #fff}100%{transform:scale(1)}}
+.fx-plus{position:fixed;z-index:9995;pointer-events:none;font:22px "Px",monospace;color:#7cf06a;text-shadow:2px 2px 0 #000,0 0 10px #7cf06a;animation:fxPlus 1s ease-out forwards}
+@keyframes fxPlus{to{transform:translateY(-46px);opacity:0}}
+
+/* شريط اختيار الألعاب: البطاقة الوسطى بارزة بإطار ذهبي متحرك، والجانبية أصغر وأخفت */
+.gs-i .gc{transition:transform .38s cubic-bezier(.18,.9,.24,1.12),filter .3s,box-shadow .3s,border-color .3s!important}
+.gs-i:not(.on) .gc{filter:brightness(.55) saturate(.7)}
+.gs-i.on .gc{border-color:var(--gold)!important;animation:goldRing 2.2s linear infinite}
+@keyframes goldRing{0%,100%{box-shadow:0 0 0 3px #000,0 0 0 7px #ffd23f55,0 0 26px #ffd23f88,8px 12px 0 3px #000}50%{box-shadow:0 0 0 3px #000,0 0 0 9px #ffd23f88,0 0 46px #ffd23fcc,8px 12px 0 3px #000}}
+.gs-ar{border-radius:12px!important;background:radial-gradient(circle at 40% 35%,#3a2a0a,#0a0606 70%)!important;box-shadow:0 0 0 3px #000,0 5px 0 3px #000,0 0 16px #ffd23f66!important;transition:transform .09s,box-shadow .09s,filter .2s!important}
+.gs-ar:hover{filter:brightness(1.3)}
+.gs-ar:active{transform:translateY(4px)!important;box-shadow:0 0 0 3px #000,0 1px 0 3px #000!important}
+/* داخل التلفزيون: تظهر الجانبية مختفية جزئيًا بدل ما تختفي تمامًا */
+#host.arc .dv-tv .gs-i:not(.on),#live.nx-draft .dv-tv .gs-i:not(.on){opacity:.28!important}
+#host.arc .dv-tv .gs-v{height:calc(var(--gs) * .625 + 34px)!important}
+#host.arc .dv-tv .gs-i{top:16px!important}
+
+/* البطاقات العامة: حواف نيون عند المرور أو اللمس */
+.gc.open:hover,.gc.open:focus-visible,.gc.open:active{border-color:var(--gold)}
+.card,.nx-card{box-shadow:0 0 0 3px #000,0 0 0 6px #2a1a6a,0 0 26px #b04bff33}
+
+/* إطار متحرك للعناصر المهمة */
+.lvnow,.psx-q,.drb{position:relative}
+@media(prefers-reduced-motion:no-preference){
+ .psx-q{animation:edgeHue 4s linear infinite}
+ @keyframes edgeHue{0%,100%{border-color:#6a4cff}50%{border-color:#3ee0ff}}
+}
+
+/* احتفال: جزيئات بكسل */
+.fx-px{position:fixed;z-index:9996;width:8px;height:8px;pointer-events:none;image-rendering:pixelated;animation:fxPx .9s cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes fxPx{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}#pxFx{display:none}}
+@media(max-width:560px){#pxFx{opacity:.35}}
