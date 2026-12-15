@@ -127,7 +127,7 @@ N.reg({
   else{const sp=v.ph==="spin"||v.ph==="rv";
    key=`q${v.qi}|${v.ph}|${v.can}|${v.mine}|${v.isPart}`;
    const card=(o,i)=>`<button type="button" class="psx-c" data-s="${i}" ${v.can?"":"tabindex=\"-1\""}><span class="psx-im"><img src="${esc(o.img)}" alt="" draggable="false"></span><span class="psx-nm" dir="ltr">${esc(o.n)}</span><span class="psx-sd">${i?"اليمين ▶":"◀ اليسار"}</span></button>`;
-   h=`<div class="psx">${logo}${sc}<div class="psx-top2"><span class="k">السؤال ${n(v.qi+1)} من ${n(v.n)}</span>${v.d?`<span class="k lv-${esc(v.d)}">${esc(v.d)}</span>`:""}<span class="psx-tm" dir="ltr"></span></div>
+   h=`<div class="psx"><div class="psx-top2"><span class="k">السؤال ${n(v.qi+1)} من ${n(v.n)}</span>${v.d?`<span class="k lv-${esc(v.d)}">${esc(v.d)}</span>`:""}<span class="psx-tm" dir="ltr"></span></div>
     <div class="psx-bar"><i></i></div><div class="psx-q">${esc(v.q)}</div>
     <div class="psx-st${v.can?" can":""}${v.mine!=null?" locked":""}${sp?" sp":""}" dir="ltr">${card(v.o[0],0)}<div class="psx-vs"><b>VS</b></div>${card(v.o[1],1)}</div>
     <div class="psx-foot">${v.can?`<button type="button" class="btn psx-ok" disabled>اختر يمين أو يسار</button>`:v.isPart&&v.mine!=null&&!sp?`<p class="psx-msg">أكّدت ✓ «${v.mine?"اليمين":"اليسار"}» · بانتظار الباقين…</p>`:!v.isPart&&!sp?`<p class="psx-msg muted">أنت متفرج بهالسؤال 👀</p>`:v.ph==="spin"?`<p class="psx-msg">🔍 نكشف الإجابة…</p>`:""}</div>
