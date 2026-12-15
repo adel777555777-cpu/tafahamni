@@ -1617,7 +1617,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r49";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r50";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  /* يفحص التحديث عند الفتح، وكل دقيقة، وكل ما يرجع الجوال للصفحة. ما يعيد التحميل لنفس النسخة أكثر من مرة */
  let busy=false;const go=nv=>{let tried="";try{tried=sessionStorage.getItem("tfh-vr-"+nv)||""}catch(e){}if(tried)return;
   let hostGame=false;try{hostGame=!!(window.NET&&NET.isHost&&NET.isHost()&&NET.H&&NET.H.sv&&NET.H.sv.game)}catch(e){}
@@ -1761,7 +1761,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r49"></script>
+<script src="js/content.js?v=r50"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -2983,7 +2983,7 @@ const GUIDE={
  eng:{who:["1 ضد 1","دقة ونظر"],goal:"كن أدق مهندس: زوايا وأطوال وقصّ ومراكز بالعين بدون قياس.",steps:["كل جولة تبدأ بقرعة تشوفها الشاشات كلها، وتختار لاعب واحد من كل فريق.","يطلع اسم المتنافسين، وبعدها عدّ تنازلي، ويبدأ الاثنين بنفس اللحظة.","5 مهمات: ارسم زاوية، عدّ البراغي اللي تطلع ثانيتين، قصّ اللوح نصين، حط البرجل في مركز القوس، وطابق طول العمود.","اللاعب المختار بس يتحكم، وفريقه يشاهد شاشته مباشرة، وما يشوفون شاشة الفريق الثاني."],pts:"كل مهمة عليها 200 نقطة حسب دقتك (المجموع 1000). الأعلى مجموع ياخذ نقاط الجولة (10 أو 20)، والتعادل ما ياخذ فيه أحد.",ex:"خالد من الأحمر وفهد من الأزرق. خالد رسم الزاوية 58° والمطلوب 60° (+180)، وفهد رسمها 70° (+100). بعد المهمات الخمس: خالد 742 وفهد 690، فيفوز الأحمر بنقاط الجولة."},
  ltr:{who:["فريقين","سرعة بديهة"],goal:"اكتبوا أكثر عدد من الكلمات اللي فيها حروف الجولة.",steps:["كل فريق لاعبين أو ثلاثة، وكل لاعب يكتب من جواله.","كل جولة تطلع 3 أو 4 حروف للكل بنفس اللحظة، وعندكم 30 ثانية.","الكلمة لازم يكون فيها حرف واحد على الأقل من الحروف، مو شرط تبدأ فيه.","بعد الوقت الهوست يقبل الكلمات أو يرفضها، وبعدها تنعرض الكلمات المقبولة بدون نقاط.","3 جولات، والجولة الثالثة نقاطها مضاعفة."],pts:"كل حرف مستهدف مختلف في الكلمة = 10 نقاط، وفي الجولة الثالثة 20. تكرار الحرف ما يزيد النقاط، والكلمة المكررة في نفس الفريق تنحسب مرة وحدة. النقاط مخفية لين النتائج النهائية.",ex:"الحروف م س ر: «مدرسة» فيها م ور وس = 30، «مسرح» فيها الثلاثة = 30، «سرير» فيها س ر = 20. ونفس الكلمات في الجولة الثالثة: 60 و60 و40."},
  ball:{who:["1 ضد 1 أو 2 ضد 2","تخطيط وفيزياء"],goal:"طيّحوا كرتين الفريق الخصم برا الساحة قبل ما يطيّحون كراتكم.",steps:["كل فريق لاعبين، ولكل لاعب كرة بلون فريقه، ويتحكم فيها من جواله.","كل دور: كل لاعب يختار بالسر اتجاه الدفع وقوته، ويضغط «أكّد». الأمر ما يتغير بعد التأكيد.","ما تتحرك أي كرة لين يأكّد كل اللاعبين اللي كراتهم باقية.","بعدها تتحرك الكرات الأربع مع بعض وتتصادم، وتنتظرون لين تستقر.","اللي تطيح كرته برا الساحة يخرج، والدور الجاي ينتظر الباقين بس."],pts:"الفريق اللي يطيّح كرتين الخصم يفوز ويآخذ 100 نقطة. إذا طاحت آخر كرتين متنافستين بنفس الدور: تعادل.",ex:"الأحمر يدفع كرته بقوة 90% على الأزرق، والأزرق الثاني يدفع كرته بقوة 40% عشان يصدّها. تصطدم الكرات، وكرة زرقاء تتدحرج لين تطيح من الحافة."}};
-const QUIP={quiz:["الحين بنعرف مين مخه يشتغل ومين جاي يكمل العدد!"],pen:["تكفى لا تشوتها عند الجمهور، ترى مو نهائي كأس العالم!"],glass:["امش بحذر، الفريق الثاني حلف ما يخليك توصل بالسلامة!"],race:["عندك 30 ثانية، لا تقعد نص الوقت تتذكر اسم الثلاجة!"],bet:["لا تتحمس وترفع الرقم، يمكن خويك يفشلك وأنت واثق فيه!"],ltr:["طلعوا الكلمات اللي تعرفونها، ولا تخترعون لغة جديدة من عندكم!"],eng:["فجأة الكل صار مهندس وهو ما يعرف يقيس طول غرفته!"],sync:["الحين بنشوف أنتم أخويا صدق ولا بس ترسلون لبعض مقاطع!"],clip:["لا تسوي فيها مخرج أفلام، توقع وش بيصير وخلنا نشوف آخرتها معك!"],pasha:["كلكم خبراء تقنية ما شاء الله، الحين نشوف مين الباشا ومين البطيخ!","يا اللي كل ما خرب جهاز قال فرمتوه، جاء وقت إثبات نفسك!"],thief:["اليوم السرقة مسموحة، بس لا تتحمس وتطبقها بعد ما تخلص اللعبة!"],memo:["كل الساعات اللي ضيعتها على الألعاب، خلها تنفعك اليوم!"],ball:["المطلوب تطلع خصمك من الملعب، مو تطلع نفسك وتفشل فريقك!"],words:["إذا خويك ما فهم تلميحاتك، لا تزعل منه، يمكن المشكلة في شرحك أنت!"],trivia:["كل تلميحة بعشر نقاط، لا تفتح اللوحة كلها وبعدين تقول كنت عارفها!"],taste:["تقول تعرف خويك من زمان؟ الحين بنشوف إذا تعرف حتى وش يحب ياكل!"]};
+const QUIP={quiz:["الحين بنعرف مين مخه يشتغل ومين جاي يكمل العدد!"],pen:["تكفى لا تشوتها عند الجمهور، ترى مو نهائي كأس العالم!"],glass:["امش بحذر، الفريق الثاني حلف ما يخليك توصل بالسلامة!"],race:["عندك 30 ثانية، لا تقعد نص الوقت تتذكر اسم الثلاجة!"],bet:["لا تتحمس وترفع الرقم، يمكن خويك يفشلك وأنت واثق فيه!"],ltr:["طلعوا الكلمات اللي تعرفونها، ولا تخترعون لغة جديدة من عندكم!"],eng:["فجأة الكل صار مهندس وهو ما يعرف يقيس طول غرفته!"],sync:["الحين بنشوف أنتم أخويا صدق ولا بس ترسلون لبعض مقاطع!"],clip:["لا تسوي فيها مخرج أفلام، توقع وش بيصير وخلنا نشوف آخرتها معك!"],pasha:["ايه مسوي فيها باشا البحرين، هاه! مستحيل تصير زيه وزي منغلته يوم يتمنغل!","يا اللي كل ما خرب جهاز قال فرمتوه، جاء وقت إثبات نفسك!"],thief:["اليوم السرقة مسموحة، بس لا تتحمس وتطبقها بعد ما تخلص اللعبة!"],memo:["كل الساعات اللي ضيعتها على الألعاب، خلها تنفعك اليوم!"],ball:["المطلوب تطلع خصمك من الملعب، مو تطلع نفسك وتفشل فريقك!"],words:["إذا خويك ما فهم تلميحاتك، لا تزعل منه، يمكن المشكلة في شرحك أنت!"],trivia:["كل تلميحة بعشر نقاط، لا تفتح اللوحة كلها وبعدين تقول كنت عارفها!"],taste:["تقول تعرف خويك من زمان؟ الحين بنشوف إذا تعرف حتى وش يحب ياكل!"]};
 const GTIME={quiz:"7 ثواني لكل سؤال",race:"30 ثانية رصيد لكل فريق",ltr:"30 ثانية لكل جولة",clip:"30 ثانية تفكير قبل الخيارات",bet:"وقت محدد بعد ما تنتهي المزايدة",pasha:"وقت محدد لكل سؤال، والأسرع ياخذ نقاط أكثر"};
 const RQ={tie:"واضح أنكم متفقين حتى على مستوى الأداء!",big:"يا جماعة، الفريق الثاني متصل معنا ولا طلع؟",close:"كانت قريبة، بس القريب ما يفوز يا حبيبي!",back:"أوه! صحصحوا الجماعة أخيرًا!",zero:"مشاركة شرفية، يعطيكم العافية وما قصرتوا!",dom:"يا جماعة ارحموهم شوي، تراهم جايين ينبسطون!",flip:"لحظة لحظة! وش صار؟ قبل شوي كنتم تطقطقون عليهم!",win:"مبروك! عندكم تصريح رسمي بالطقطقة لين المسابقة الجاية!"};
 function resQuip(i){const g=j=>stGain(j),gn=g(i),aft=pkPts(),bef=[aft[0]-gn[0],aft[1]-gn[1]],L=x=>x[0]===x[1]?-1:x[0]>x[1]?0:1,rw=L(gn),lb=L(bef),la=L(aft),d=Math.abs(gn[0]-gn[1]);
@@ -3660,16 +3660,16 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r49">
-<link rel="stylesheet" href="css/arcade.css?v=r49">
-<script src="js/net.js?v=r49"></script>
-<script src="js/g_taste.js?v=r49"></script><script src="js/g_thief.js?v=r49"></script><script src="js/g_memo.js?v=r49"></script><script src="js/g_sync.js?v=r49"></script><script src="js/g_glass.js?v=r49"></script><script src="js/g_clip.js?v=r49"></script><script src="js/g_pen.js?v=r49"></script><script src="js/g_bet.js?v=r49"></script><script src="js/g_eng.js?v=r49"></script><script src="js/g_ltr.js?v=r49"></script><script src="js/g_ball.js?v=r49"></script>
-<script src="js/g_trivia.js?v=r49"></script>
-<script src="js/g_quiz.js?v=r49"></script>
-<script src="js/g_pasha.js?v=r49"></script>
-<script src="js/fx.js?v=r49"></script>
-<script src="js/g_race.js?v=r49"></script>
-<script src="js/g_words.js?v=r49"></script>
+<link rel="stylesheet" href="css/net.css?v=r50">
+<link rel="stylesheet" href="css/arcade.css?v=r50">
+<script src="js/net.js?v=r50"></script>
+<script src="js/g_taste.js?v=r50"></script><script src="js/g_thief.js?v=r50"></script><script src="js/g_memo.js?v=r50"></script><script src="js/g_sync.js?v=r50"></script><script src="js/g_glass.js?v=r50"></script><script src="js/g_clip.js?v=r50"></script><script src="js/g_pen.js?v=r50"></script><script src="js/g_bet.js?v=r50"></script><script src="js/g_eng.js?v=r50"></script><script src="js/g_ltr.js?v=r50"></script><script src="js/g_ball.js?v=r50"></script>
+<script src="js/g_trivia.js?v=r50"></script>
+<script src="js/g_quiz.js?v=r50"></script>
+<script src="js/g_pasha.js?v=r50"></script>
+<script src="js/fx.js?v=r50"></script>
+<script src="js/g_race.js?v=r50"></script>
+<script src="js/g_words.js?v=r50"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */
