@@ -773,3 +773,6 @@ button.qzx-b{cursor:pointer}button.qzx-b:hover{border-color:#ffd23f}
 #host.arc .hsl.nw{animation:chipIn .5s cubic-bezier(.2,1.8,.4,1)}
 #host.arc #pkGo{justify-self:center;min-width:min(100%,320px);min-height:58px;font-size:20px;border-radius:14px}
 #host.arc .drs{margin-top:6px}
+#host.arc .harc-top{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px}
+#host.arc .harc-top #netSt{margin:0}
+#host.arc .htitle{margin-top:18px;padding-top:14px;border-top:2px dashed #ffffff22}
