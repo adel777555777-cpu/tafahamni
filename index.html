@@ -563,7 +563,7 @@ input[type=text]:focus{border-color:var(--amber);outline:none}
 <nav class="gdj" id="gdJump" aria-label="روح للعبة"></nav>
 <div class="gdl" id="gdList"></div>
 </section>
-<section id="quiz" class="view game-view" hidden aria-label="الكل يجاوب">
+<section id="quiz" class="view game-view" hidden aria-label="معركة العقول">
 <style>
 #quiz{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,14px)}
 .qzpl{display:grid;gap:8px}
@@ -595,7 +595,7 @@ input[type=text]:focus{border-color:var(--amber);outline:none}
 .qzres tr.t0 td:first-child{box-shadow:inset 5px 0 0 #ff4d4d}.qzres tr.t1 td:first-child{box-shadow:inset 5px 0 0 #3b8bff}
 @media(max-width:600px){.qzo{grid-template-columns:1fr}}
 </style>
-  <div class="top"><h2>الكل يجاوب</h2><button class="btn ghost sm" id="qzReset" type="button" hidden>العب من جديد ↻</button></div>
+  <div class="top"><h2>معركة العقول</h2><button class="btn ghost sm" id="qzReset" type="button" hidden>العب من جديد ↻</button></div>
   <div id="qzSetup" class="panel" style="max-width:820px">
     <h2>الكل يشارك بالتساوي</h2>
     <p class="muted"><b style="color:#ffd23f">تنلعب 2 ضد 2.</b> إذا الفريق فيه أكثر من لاعبين، القرعة تختار مين يشارك من كل فريق. كل لاعب ياخذ نفس عدد الأسئلة، وكل سؤال له 4 خيارات ووقت يمشي. بالنهاية الفريق اللي جاب إجابات صحيحة أكثر يفوز، وإذا تعادلوا يفوز الأسرع. وكل إجابة صحيحة تعطي 10 نقاط وفوقها بونص سرعة لين 10.</p>
@@ -1617,7 +1617,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r40";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r41";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
@@ -1755,7 +1755,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r40"></script>
+<script src="js/content.js?v=r41"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -2891,7 +2891,7 @@ const ART={
  thief:SV(BG("thief","#ffd23f","#f09a00")+`<path d="M40 210L84 118h232l44 92z" fill="#a8642c" stroke="${D0}" stroke-width="4"/><path d="M40 210h320v18H40z" fill="#6b3c18" stroke="${D0}" stroke-width="4"/>${[["🧸",130,150,52],["🚀",275,150,46],["🎲",196,176,28],["🦆",320,196,34],["🏆",200,140,38],["⚽",100,200,30]].map(([e,x,y,f])=>`<text x="${x}" y="${y}" font-size="${f}" text-anchor="middle">${e}</text>`).join("")}<g transform="translate(200 56)"><path d="M-92 -6q46-30 92 -8q46-22 92 8q-6 30-40 30q-26 0-52-16q-26 16-52 16q-34 0-40-30z" fill="${D0}"/><ellipse cx="-44" cy="2" rx="20" ry="11" fill="#ffd23f"/><ellipse cx="44" cy="2" rx="20" ry="11" fill="#ffd23f"/><circle cx="-40" cy="2" r="6" fill="${D0}"/><circle cx="48" cy="2" r="6" fill="${D0}"/></g><g transform="translate(332 120) rotate(14)"><path d="M-30 -18h48l12 18-12 18h-48z" fill="#fff7ea" stroke="${D0}" stroke-width="3"/><circle cx="16" r="4" fill="${D0}"/><text x="-8" y="8" text-anchor="middle" font-family="Lalezar,Tajawal" font-size="22" fill="#e0332c">50</text></g>`),
  clip:SV(BG("clip","#3fb6c4","#2a1f7a")+`<g transform="translate(196 132) rotate(-6)"><rect x="-120" y="-50" width="240" height="140" rx="14" fill="${D0}" stroke="#fff7ea" stroke-width="4"/><g transform="translate(0 -50) rotate(-14 -120 0)"><rect x="-120" y="-34" width="240" height="34" rx="6" fill="#fff7ea" stroke="${D0}" stroke-width="4"/>${[0,1,2,3,4,5].map(i=>`<path d="M${-112+i*40} -32l22 0-14 30h-22z" fill="${D0}"/>`).join("")}</g><circle cy="20" r="40" fill="#ff3d86" stroke="#fff7ea" stroke-width="5"/><path d="M-12 0l32 20-32 20z" fill="#fff7ea"/><rect x="-104" y="58" width="208" height="10" rx="5" fill="#ffffff22"/><rect x="-104" y="58" width="96" height="10" rx="5" fill="#ffd23f"/></g><g transform="translate(332 62) rotate(12)"><circle r="28" fill="#ffd23f" stroke="${D0}" stroke-width="4"/><text y="13" text-anchor="middle" font-family="Lalezar,Tajawal" font-size="38" fill="${D0}">؟</text></g>`),
  lock:SV(BG("lock","#2d2290","#0a0826")+`${[[-70,-10,"-14"],[0,0,"4"],[70,-8,"16"]].map(([x,y,r])=>`<g transform="translate(${200+x} ${130+y}) rotate(${r})"><rect x="-44" y="-60" width="88" height="120" rx="14" fill="#261d6e" stroke="#3ee0ff" stroke-width="3"/><circle r="18" fill="none" stroke="#3ee0ff44" stroke-width="6"/></g>`).join("")}`)};
-[...Object.keys(ART),"quiz","glass","memo"].forEach(k=>{ART[k]=`<img class="scene pxart" src="img/g_${k}.png?v=8" alt="" aria-hidden="true" loading="lazy">`});ART.sync=`<img class="scene" src="img/g_sync3.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 40%;image-rendering:auto">`;ART.bet=`<img class="scene" src="img/g_bet2.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 40%;image-rendering:auto">`;ART.ltr=`<img class="scene" src="img/g_ltr.svg" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;image-rendering:auto">`;ART.ball=`<img class="scene" src="img/g_ball.jpg" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 50%;image-rendering:auto">`;ART.thief=`<img class="scene" src="img/g_thief2.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.pasha=`<img class="scene" src="img/g_pasha.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 40%;image-rendering:auto">`;ART.eng=`<img class="scene" src="img/g_eng.svg" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;image-rendering:auto">`;ART.memo=`<img class="scene" src="img/g_memo2.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 30%;image-rendering:auto">`;
+[...Object.keys(ART),"quiz","glass","memo"].forEach(k=>{ART[k]=`<img class="scene pxart" src="img/g_${k}.png?v=8" alt="" aria-hidden="true" loading="lazy">`});ART.sync=`<img class="scene" src="img/g_sync3.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 40%;image-rendering:auto">`;ART.bet=`<img class="scene" src="img/g_bet2.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 40%;image-rendering:auto">`;ART.ltr=`<img class="scene" src="img/g_ltr.svg" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;image-rendering:auto">`;ART.ball=`<img class="scene" src="img/g_ball.jpg" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 50%;image-rendering:auto">`;ART.ltr=`<img class="scene" src="img/c_ltr.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.quiz=`<img class="scene" src="img/c_quiz.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.words=`<img class="scene" src="img/c_words.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.bet=`<img class="scene" src="img/c_bet.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.race=`<img class="scene" src="img/c_race.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.ball=`<img class="scene" src="img/c_ball.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.pen=`<img class="scene" src="img/c_pen.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.glass=`<img class="scene" src="img/c_glass.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.thief=`<img class="scene" src="img/g_thief2.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.pasha=`<img class="scene" src="img/g_pasha.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 40%;image-rendering:auto">`;ART.eng=`<img class="scene" src="img/g_eng.svg" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;image-rendering:auto">`;ART.memo=`<img class="scene" src="img/g_memo2.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 30%;image-rendering:auto">`;
 
 /* ===== memo: مين يتذكرني ===== */
 const MRC=(id,t)=>({img:`img/mr/${id}.webp`,t});
@@ -2955,7 +2955,7 @@ $("#mrAct").onclick=e=>{const y=MR;const cd=e.target.closest(".mrcards.pick .mrc
  if(t.id==="mrReplay"){y.ph="play";drawMr();return}
  if(t.id==="mrNext"){if(y.k>=y.qs.length-1)y.ph="end";else{y.k++;y.ph="ready";y.pk=null}drawMr();return}
  if(t.id==="mrAgain"){newMr();drawMr()}};
-const GAMES={pasha:{t:"مين الباشا فيكم؟",d:"سؤال تقني: يمين ولا يسار؟ الأسرع ياخذ أكثر"},memo:{t:"خمّن لعبة البلايستيشن",d:"مقطع من لعبة بلايستيشن: تذكّرها من 3 أغلفة"},glass:{t:"زراعة الألغام",d:"اعبر جسر الزجاج بدون ما تدوس لغم"},quiz:{t:"الكل يجاوب",d:"كل لاعب ياخذ أسئلته: الأصح والأسرع يفوز"},race:{t:"سباق الوقت",d:"صورة تطلع، وقل اسمها قبل ما يخلص وقتك"},trivia:{t:"لوحة الأسئلة",d:"10 تلميحات مخفية، وكل تلميح يخصم 10 نقاط"},words:{t:"خمّن الكلمة",d:"اثنين ضد اثنين: سهلة 10، متوسطة 25، صعبة 50"},bet:{t:"المزايدة على قدرة الزميل",d:"اثنين ضد اثنين: زايد على الرقم وخويك ينفّذ"},sync:{t:"نتفق أو نختلف",d:"اثنين ضد اثنين: مرة تتشابهون ومرة تختلفون"},taste:{t:"مين يفهم ذوقي؟",d:"اثنين ضد اثنين: وزّع البلوكات مثل خويك"},pen:{t:"ركلات الجزاء",d:"سدّد أو صد: 5 أماكن واختيار بالسر"},thief:{t:"إيش اللي انسرق؟",d:"احفظ الطاولة واكشف وش انسرق"},clip:{t:"توقع النهاية",d:"مقطع يوقف قبل النهاية: توقّع وراهن"},eng:{t:"المهندسيييون",d:"قرعة تختار لاعب من كل فريق: 5 مهمات هندسية بنفس اللحظة"},ltr:{t:"تحدي الحروف",d:"كوّن كلمات فيها حروف الجولة: 3 جولات والأخيرة ×2"},ball:{t:"تحدي الكرات",d:"ادفع كرتك بالسر وطيّح كرات الخصم برا الساحة"}};
+const GAMES={pasha:{t:"مين الباشا فيكم؟",d:"سؤال تقني: يمين ولا يسار؟ الأسرع ياخذ أكثر"},memo:{t:"خمّن لعبة البلايستيشن",d:"مقطع من لعبة بلايستيشن: تذكّرها من 3 أغلفة"},glass:{t:"زراعة الألغام",d:"اعبر جسر الزجاج بدون ما تدوس لغم"},quiz:{t:"معركة العقول",d:"كل لاعب ياخذ أسئلته: الأصح والأسرع يفوز"},race:{t:"سباق الوقت",d:"صورة تطلع، وقل اسمها قبل ما يخلص وقتك"},trivia:{t:"لوحة الأسئلة",d:"10 تلميحات مخفية، وكل تلميح يخصم 10 نقاط"},words:{t:"خمّن الكلمة",d:"اثنين ضد اثنين: سهلة 10، متوسطة 25، صعبة 50"},bet:{t:"المزايدة على قدرة الزميل",d:"اثنين ضد اثنين: زايد على الرقم وخويك ينفّذ"},sync:{t:"نتفق أو نختلف",d:"اثنين ضد اثنين: مرة تتشابهون ومرة تختلفون"},taste:{t:"مين يفهم ذوقي؟",d:"اثنين ضد اثنين: وزّع البلوكات مثل خويك"},pen:{t:"ركلات الجزاء",d:"سدّد أو صد: 5 أماكن واختيار بالسر"},thief:{t:"إيش اللي انسرق؟",d:"احفظ الطاولة واكشف وش انسرق"},clip:{t:"توقع النهاية",d:"مقطع يوقف قبل النهاية: توقّع وراهن"},eng:{t:"المهندسيييون",d:"قرعة تختار لاعب من كل فريق: 5 مهمات هندسية بنفس اللحظة"},ltr:{t:"تحدي الحروف",d:"كوّن كلمات فيها حروف الجولة: 3 جولات والأخيرة ×2"},ball:{t:"تحدي الكرات",d:"ادفع كرتك بالسر وطيّح كرات الخصم برا الساحة"}};
 let PK={list:[],own:[],x2:[],idx:-1,res:[],done:false,lk:{n:[2,2],used:[[],[]],tm:[],bonus:[0,0],log:[]}};
 try{const p=JSON.parse(localStorage.getItem("ahbdha-pk")||"null");if(p&&Array.isArray(p.list))PK.list=p.list.filter(k=>GAMES[k])}catch(e){}
 try{const r=JSON.parse(localStorage.getItem("tfh-run")||"null");if(r&&Array.isArray(r.list)&&r.idx>=0&&r.idx<r.list.length&&Date.now()-(r.at||0)<6*3600e3&&r.list.every(k=>GAMES[k])){PK.list=r.list;PK.own=r.own||[];PK.x2=r.x2||r.list.map(()=>1);PK.idx=r.idx;PK.res=r.res||[];PK.pts=r.pts||[];PK.raw=r.raw||[];PK.done=!!r.done;if(r.lk)PK.lk=Object.assign(PK.lk,r.lk)}}catch(e){}
@@ -3648,16 +3648,16 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r40">
-<link rel="stylesheet" href="css/arcade.css?v=r40">
-<script src="js/net.js?v=r40"></script>
-<script src="js/g_taste.js?v=r40"></script><script src="js/g_thief.js?v=r40"></script><script src="js/g_memo.js?v=r40"></script><script src="js/g_sync.js?v=r40"></script><script src="js/g_glass.js?v=r40"></script><script src="js/g_clip.js?v=r40"></script><script src="js/g_pen.js?v=r40"></script><script src="js/g_bet.js?v=r40"></script><script src="js/g_eng.js?v=r40"></script><script src="js/g_ltr.js?v=r40"></script><script src="js/g_ball.js?v=r40"></script>
-<script src="js/g_trivia.js?v=r40"></script>
-<script src="js/g_quiz.js?v=r40"></script>
-<script src="js/g_pasha.js?v=r40"></script>
-<script src="js/fx.js?v=r40"></script>
-<script src="js/g_race.js?v=r40"></script>
-<script src="js/g_words.js?v=r40"></script>
+<link rel="stylesheet" href="css/net.css?v=r41">
+<link rel="stylesheet" href="css/arcade.css?v=r41">
+<script src="js/net.js?v=r41"></script>
+<script src="js/g_taste.js?v=r41"></script><script src="js/g_thief.js?v=r41"></script><script src="js/g_memo.js?v=r41"></script><script src="js/g_sync.js?v=r41"></script><script src="js/g_glass.js?v=r41"></script><script src="js/g_clip.js?v=r41"></script><script src="js/g_pen.js?v=r41"></script><script src="js/g_bet.js?v=r41"></script><script src="js/g_eng.js?v=r41"></script><script src="js/g_ltr.js?v=r41"></script><script src="js/g_ball.js?v=r41"></script>
+<script src="js/g_trivia.js?v=r41"></script>
+<script src="js/g_quiz.js?v=r41"></script>
+<script src="js/g_pasha.js?v=r41"></script>
+<script src="js/fx.js?v=r41"></script>
+<script src="js/g_race.js?v=r41"></script>
+<script src="js/g_words.js?v=r41"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */

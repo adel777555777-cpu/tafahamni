@@ -1,5 +1,5 @@
 /* =====================================================================
-   الكل يجاوب (على أجهزة اللاعبين)
+   معركة العقول (على أجهزة اللاعبين)
    سؤال واحد يطلع للكل بنفس اللحظة، وكل لاعب يجاوب من جواله قبل ما يخلص الوقت.
    كل إجابة صحيحة = +10 لفريق صاحبها، والأسرع ياخذ +5 زيادة. اللعبة تمشي لحالها.
    ===================================================================== */
@@ -20,11 +20,11 @@ const REVMS=4500;
 function newQ(G,ctx){const it=G.qs[G.qi],raw=it.q;const order=shuffle([1,2,3,4]);G.cur={q:raw[0],o:order.map(i=>raw[i]),ok:order.indexOf(1),lv:it.lv};[0,1].forEach(t=>{const k=ctx.team(t).length;G.cap[t]+=LW[it.lv]*Math.max(1,k);G.qn[t]+=Math.max(1,k)});G.ans={};G.ph="q";G.at=ctx.now()+800;G.until=G.at+G.T*1000;G.fast=null}
 function players(ctx){return[0,1].flatMap(t=>ctx.team(t).map(p=>({pid:p.pid,t,nm:p.name,on:p.on})))}
 function finishQ(G,ctx){if(G.ph!=="q")return;const c=G.cur;let fastest=null;
- for(const pid in G.ans){const a=G.ans[pid];if(a.i===c.ok){const t=ctx.pside(pid);if(t!==0&&t!==1)continue;const w=LW[c.lv]||2,pp=5*w;G.iq[t]+=w;G.cr[t]++;G.tot[t]+=pp;ctx.add(t,pp,"الكل يجاوب",`qz:${G.gid}:${G.qi}:${pid}`);G.pc[pid]=(G.pc[pid]||0)+1;if(!fastest||a.ms<fastest.ms)fastest={pid,t,ms:a.ms}}}
+ for(const pid in G.ans){const a=G.ans[pid];if(a.i===c.ok){const t=ctx.pside(pid);if(t!==0&&t!==1)continue;const w=LW[c.lv]||2,pp=5*w;G.iq[t]+=w;G.cr[t]++;G.tot[t]+=pp;ctx.add(t,pp,"معركة العقول",`qz:${G.gid}:${G.qi}:${pid}`);G.pc[pid]=(G.pc[pid]||0)+1;if(!fastest||a.ms<fastest.ms)fastest={pid,t,ms:a.ms}}}
  if(fastest){G.tot[fastest.t]+=5;ctx.add(fastest.t,5,"أسرع إجابة",`qzf:${G.gid}:${G.qi}`);G.fast={nm:ctx.pname(fastest.pid),t:fastest.t,ms:fastest.ms}}
  G.ph="rv";G.rvAt=ctx.now();G.lastG=[G.tot[0]-(G.prevTot||[0,0])[0],G.tot[1]-(G.prevTot||[0,0])[1]];G.prevTot=G.tot.slice()}
 N.reg({
- id:"quiz",title:"الكل يجاوب",
+ id:"quiz",title:"معركة العقول",
  how:"<b>اختبار ذكاء جماعي:</b> مجموع ذكاء الفريق الأحمر ضد الأزرق. الأسئلة سهلة ومتوسطة وصعبة (أغلبها متوسطة). يطلع سؤال واحد للكل <b>بنفس اللحظة</b>، وكل لاعب يجاوب من جواله قبل ما يخلص الوقت. الوقت <b>7 ثواني بس</b>! كل إجابة صحيحة = <b>+10</b> لفريقك، و<b>أسرع إجابة صحيحة</b> تاخذ +5 زيادة. بعد كل سؤال تنكشف الإجابة ومين صاب، والأسئلة تمشي لحالها.",
  defaults:()=>({n:10,T:7}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
