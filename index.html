@@ -1617,7 +1617,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r24";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r25";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/const V="(r\d+)";window\.TFH_VER/);if(m&&m[1]!==V){let n=0;try{n=+sessionStorage.getItem("tfh-vr")||0}catch(e){}if(n<2){try{sessionStorage.setItem("tfh-vr",n+1)}catch(e){}location.replace(location.pathname+"?v="+m[1]+location.hash)}}}).catch(()=>{})})();
 /* ===== Relay room transport: hub-and-spoke over two public relays at once
    (PeerJS signalling server on port 443 + public MQTT brokers). No accounts, works on mobile data. ===== */
@@ -1755,7 +1755,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r24"></script>
+<script src="js/content.js?v=r25"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -3044,6 +3044,17 @@ function hsAct(){const a=$("#gsAct");if(!a||!HS)return;const k=HS.center(),nt=a.
  if(a.dataset.h!==h){a.innerHTML=h;a.dataset.h=h}}
 function hsNote(m){const a=$("#gsAct");if(!a)return;a.dataset.note=m;hsAct();clearTimeout(hsNote.t);hsNote.t=setTimeout(()=>{delete a.dataset.note;hsAct()},2800)}
 $("#gsAct").onclick=e=>{if(!e.target.closest("[data-gsgo]")||!HS)return;const el=HS.centerEl(),r=el?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};pick(HS.center(),r.left+r.width/2,r.top+r.height/2)};
+function hArc(){const W=document.querySelector("#host .hwrap");if(!W)return;
+ if(!W._arc){W._arc=1;document.getElementById("host").classList.add("arc");
+  const vs=document.createElement("div");vs.id="hVS";const emb=document.createElement("div");emb.className="dv-emb";emb.setAttribute("aria-hidden","true");emb.innerHTML="<i></i><b>ARCADE</b><i></i>";
+  const tt=W.querySelector(".htitle");tt.after(vs);vs.after(emb);
+  const gg=$("#gameGrid"),tw=document.createElement("div");tw.className="dv-tvw";tw.innerHTML='<div class="dv-tv"></div>';gg.before(tw);tw.firstChild.append(gg);
+  const cab=document.createElement("div");cab.className="hcab";cab.innerHTML='<h4><i></i><span id="hCabT"></span><i></i></h4><div class="dv-nums" id="hNums"></div>';
+  $("#gsAct").after(cab);cab.append($("#pkChips"));cab.append($("#pkGo"));setTimeout(()=>{try{HS&&HS.layout()}catch(e){}},50)}
+ let sc=[0,0];try{sc=pkPts()}catch(e){}
+ const vh=[0,1].map(t=>`<div class="t" style="--tc:${TC[t]}"><i class="inv"></i><span>${name(t)}</span><b dir="ltr">${n(sc[t])}</b></div>`).join("");const V=$("#hVS");if(V.dataset.h!==vh){V.innerHTML=vh;V.dataset.h=vh}
+ const NN=Math.max(DR.n||6,PK.list.length),c=PK.list.length;$("#hCabT").textContent=`ألعاب الجولة (${n(NN)})`;
+ $("#hNums").innerHTML=Array.from({length:NN},(_,i)=>`<span class="${i<c?"d":i===c?"c":""}">${n(i+1)}</span>`).join("")}
 function drawRooms(){
  $("#gFil").innerHTML=Object.entries(GCAT).map(([k,[t,l]])=>`<button type="button" role="tab" data-gf="${k}" aria-selected="${GF===k}">${t}<small>${n(l?l.length:GORDER.length)}</small></button>`).join("")+`<span class="gsp"></span>${DR.on?"":`<button type="button" class="gact" data-rnd>🎲 اختيار عشوائي</button>`}<button type="button" class="gact" data-clr${PK.list.length?"":" disabled"}>مسح المراحل</button>`;
  const keys=GORDER.filter(k=>GAMES[k]&&(!GCAT[GF][1]||GCAT[GF][1].includes(k)));
@@ -3053,7 +3064,8 @@ function drawRooms(){
   onCenter:(k,sp)=>{gsTick(sp,k);hsAct()}});
  if(HS.set(keys))pxArt($("#gameGrid"));HS.layout();
  gsMark(HS,PK.list,PK.own,DR.on,S.teams);hsAct();
- $("#pkChips").innerHTML=PK.list.length?PK.list.map((k,i)=>{const o=PK.own[i];return `<span class="chip${o===0?" o0":o===1?" o1":o==="r"?" or":""}" style="--ac:${GAC[k]}"><i>${n(i+1)}</i><img src="${(ART[k].match(/src="([^"]+)"/)||[])[1]||""}" alt="">${GAMES[k].t}${o===0||o===1?` <u>(${esc(S.teams[o])})</u>`:o==="r"?" <u>🎲</u>":""}<button type="button" data-rm="${i}" aria-label="شيل ${GAMES[k].t}">×</button></span>`}).join(""):'<span class="empty">اختر الألعاب من فوق، أو اضغط «اختيار عشوائي»</span>';
+ {const NN=Math.max(DR.n||6,PK.list.length);$("#pkChips").innerHTML=Array.from({length:NN},(_,i)=>{const k=PK.list[i];if(!k||!GAMES[k])return `<div class="hsl e"><em>${n(i+1)}</em><i>?</i></div>`;const o=PK.own[i],col=o===0||o===1?TC[o]:o==="r"?"#ffd23f":"#b9b3ff";return `<div class="hsl f" style="--tc:${col};--ac:${GAC[k]}"><em>${n(i+1)}</em><img src="${artSrc(k)}" alt=""><b>${GAMES[k].t}</b><small>${o===0||o===1?esc(S.teams[o]):o==="r"?"🎲 قرعة":"👑 الهوست"}</small><button type="button" data-rm="${i}" aria-label="شيل ${GAMES[k].t}">×</button></div>`}).join("")}
+ hArc();
  drDraw();
  $("#pkGo").disabled=!PK.list.length;$("#pkGo").textContent=PK.list.length?`ابدأ الجولة ▶ (${n(PK.list.length)} ${PK.list.length===1?"مرحلة":PK.list.length===2?"مرحلتين":"مراحل"})`:"ابدأ الجولة ▶";
 }
@@ -3103,6 +3115,7 @@ function drDraw(){const el=$("#drf");if(!el)return;const st=drStep(),done=st>=DS
   if(!done){const t=DSEQ[st],k=DSEQ.slice(0,st).filter(x=>x===t).length,c=drCap(t);h+=`<div class="drb" style="--tc:${TC[t]}"><h3>دور ${esc(S.teams[t])}: اختاروا لعبة (${n(k+1)} من ${n(2)})</h3><div class="pips">${DSEQ.map((x,i)=>`<i class="${i<st?"d":""}" style="--tc:${TC[x]}"></i>`).join("")}</div><span class="muted">${c?`الكابتن ${esc(c.name)} يحرّك الشريط ويختار من جهازه`:"حرّكوا الشريط، حطّوا اللعبة في النص واضغطوها"}</span></div>`}
   else if(rdone<rn)h+=`<div class="drb" style="--tc:#ffd23f"><h3>${DRbusy?"القرعة تدور… 🎲":"الفرق اختارت! باقي القرعة 🎲"}</h3><span>${n(rn-rdone)} من ${n(rn)} بالقرعة من الشريط</span>${DRbusy?"":`<button class="drw" type="button" id="drGo" style="margin:0">🎲 ابدأ القرعة</button>`}</div>`;
   else h+=`<div class="drb" style="--tc:#7cf06a"><h3>المراحل جاهزة! اضغط «ابدأ الجولة ▶»</h3><button class="btn ghost sm" type="button" id="drRe">اختيار من جديد</button></div>`}
+ if(!DR.on){const c=PK.list.length,N=DR.n;h+=`<div class="drb" style="--tc:#ffd23f"><h3>${c>=N?"المراحل جاهزة! اضغط «ابدأ الجولة ▶»":"الهوست يختار الألعاب"}</h3><div class="pips">${Array.from({length:N},(_,i)=>`<i class="${i<c?"d":""}" style="--tc:#ffd23f"></i>`).join("")}</div><span class="muted">(${n(Math.min(c+1,N))}) من (${n(N)})</span></div>`}
  el.innerHTML=h;const sbe=$("#drSt");if(sbe&&sbe.dataset.h!==sb){sbe.innerHTML=sb;sbe.dataset.h=sb}}
 let DRbusy=false;
 function pick(k,cx,cy,fromCap){if(DRbusy||!GAMES[k])return;
@@ -3130,7 +3143,7 @@ $("#drf").onclick=e=>{const m=e.target.closest("[data-dm]");if(m){const on=m.dat
  if(e.target.closest("#drRe")){if(DRbusy)return;PK.list=[];PK.own=[];savePk();drawRooms();drPush();return}
  if(e.target.closest("#drGo"))drRandom()};
 $("#drSt").onclick=$("#drf").onclick;
-function addGame(k,cx,cy,own){PK.list.push(k);PK.own[PK.list.length-1]=own===undefined?"h":own;savePk();SFX.add();drawRooms();document.querySelectorAll(`#gameGrid [data-card="${k}"]`).forEach(cd=>{cd.classList.remove("added");void cd.offsetWidth;cd.classList.add("added");setTimeout(()=>cd.classList.remove("added"),700)});const ch=document.querySelectorAll("#pkChips .chip");if(ch.length)ch[ch.length-1].classList.add("nw");const p=document.createElement("div");p.className="plusone";p.textContent="+1";p.style.left=cx+"px";p.style.top=cy+"px";document.body.appendChild(p);setTimeout(()=>p.remove(),950)}
+function addGame(k,cx,cy,own){PK.list.push(k);PK.own[PK.list.length-1]=own===undefined?"h":own;savePk();SFX.add();drawRooms();document.querySelectorAll(`#gameGrid [data-card="${k}"]`).forEach(cd=>{cd.classList.remove("added");void cd.offsetWidth;cd.classList.add("added");setTimeout(()=>cd.classList.remove("added"),700)});const ch=document.querySelectorAll("#pkChips .chip,#pkChips .hsl.f");if(ch.length)ch[ch.length-1].classList.add("nw");const p=document.createElement("div");p.className="plusone";p.textContent="+1";p.style.left=cx+"px";p.style.top=cy+"px";document.body.appendChild(p);setTimeout(()=>p.remove(),950)}
 function gInfo(k){const g=GUIDE[k],m=document.createElement("div");m.className="gim";m.innerHTML=`<div class="inf" role="dialog" aria-modal="true" aria-label="شرح ${GAMES[k].t}"><button class="x" type="button" aria-label="إغلاق">✕</button><h4>${GAMES[k].t}</h4><div class="tg">${g.who.map(w=>`<i>${w}</i>`).join("")}</div><p>🎯 ${g.goal}</p><ol>${g.steps.map(x=>`<li>${x}</li>`).join("")}</ol><p class="pt">${g.pts}</p><p style="padding:8px 10px;border:2px dashed #ff8cc0"><b style="color:#ff8cc0">مثال: </b>${g.ex}</p><div class="row"><button class="btn" type="button" data-madd="${k}">أضفها ▶</button><button class="btn ghost" type="button" data-mx>رجوع</button></div></div>`;document.body.appendChild(m);SFX.open();const close=()=>{m.remove();SFX.close()};m.onclick=e=>{if(e.target===m||e.target.closest(".x,[data-mx]"))return close();const ad=e.target.closest("[data-madd]");if(ad){const r=ad.getBoundingClientRect();close();pick(k,r.left+r.width/2,r.top)}};m.querySelector(".x").focus();m.addEventListener("keydown",e=>{if(e.key==="Escape")close()})}
 $("#pkChips").onclick=e=>{const b=e.target.closest("[data-rm]");if(!b||DRbusy)return;PK.list.splice(+b.dataset.rm,1);PK.own.splice(+b.dataset.rm,1);if(DR.on)drSync();savePk();drawRooms();drPush()};
 /* what every device gets about the game selection (nothing secret: picks are public) */
@@ -3613,14 +3626,14 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r24">
-<script src="js/net.js?v=r24"></script>
-<script src="js/g_taste.js?v=r24"></script><script src="js/g_thief.js?v=r24"></script><script src="js/g_memo.js?v=r24"></script><script src="js/g_sync.js?v=r24"></script><script src="js/g_glass.js?v=r24"></script><script src="js/g_clip.js?v=r24"></script><script src="js/g_pen.js?v=r24"></script><script src="js/g_bet.js?v=r24"></script><script src="js/g_eng.js?v=r24"></script><script src="js/g_ltr.js?v=r24"></script><script src="js/g_ball.js?v=r24"></script>
-<script src="js/g_trivia.js?v=r24"></script>
-<script src="js/g_quiz.js?v=r24"></script>
-<script src="js/g_pasha.js?v=r24"></script>
-<script src="js/g_race.js?v=r24"></script>
-<script src="js/g_words.js?v=r24"></script>
+<link rel="stylesheet" href="css/net.css?v=r25">
+<script src="js/net.js?v=r25"></script>
+<script src="js/g_taste.js?v=r25"></script><script src="js/g_thief.js?v=r25"></script><script src="js/g_memo.js?v=r25"></script><script src="js/g_sync.js?v=r25"></script><script src="js/g_glass.js?v=r25"></script><script src="js/g_clip.js?v=r25"></script><script src="js/g_pen.js?v=r25"></script><script src="js/g_bet.js?v=r25"></script><script src="js/g_eng.js?v=r25"></script><script src="js/g_ltr.js?v=r25"></script><script src="js/g_ball.js?v=r25"></script>
+<script src="js/g_trivia.js?v=r25"></script>
+<script src="js/g_quiz.js?v=r25"></script>
+<script src="js/g_pasha.js?v=r25"></script>
+<script src="js/g_race.js?v=r25"></script>
+<script src="js/g_words.js?v=r25"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */
