@@ -686,3 +686,13 @@ button.qzx-b{cursor:pointer}button.qzx-b:hover{border-color:#ffd23f}
 #live.nx-draft .dv-bot .lvsel>div.empty{opacity:1;border:3px dashed #666;background:#0e0c12}
 #live.nx-draft .dv-bot .lvsel>div.empty i{color:#888;font-size:clamp(26px,7vw,36px)}
 @media(min-width:760px){#live.nx-draft .dv-bot .lvsel{grid-template-columns:repeat(6,minmax(0,1fr))}}
+#live.nx-draft .lvdr{border:none;background:none;box-shadow:none;padding:0;margin:0}
+#live.nx-draft .dv-tvw{padding:0 clamp(44px,11vw,64px)}
+#live.nx-draft .dv .gs-l{left:calc(-1 * clamp(44px,11vw,64px) - 14px)}
+#live.nx-draft .dv .gs-r{right:calc(-1 * clamp(44px,11vw,64px) - 14px)}
+#live.nx-draft .dv .gs{--gs:clamp(200px,60vw,340px)}
+#live.nx-draft .dv-tv .gs-v{height:calc(var(--gs) * .625 + 84px)!important}
+#live.nx-draft .dv-tv .gs-i{top:12px}
+#live.nx-draft .dv-tv{padding:12px}
+#live.nx-draft #nxSc .t span{font-size:clamp(15px,4vw,19px)}
+#live.nx-draft #nxSc .t{padding:12px 12px}
