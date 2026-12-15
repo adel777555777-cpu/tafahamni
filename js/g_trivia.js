@@ -88,7 +88,7 @@ function scInit(el){const cv=el.querySelector("canvas");if(!cv)return;const W=Ma
 function scPos(el,e){const r=el.getBoundingClientRect(),s=el._sc;return[(e.clientX-r.left)/r.width*s.W,(e.clientY-r.top)/r.height*s.H]}
 function scDot(el,px,py){const s=el._sc,r=Math.max(2,Math.round(s.W/9));s.x.fillRect(Math.round(px-r),Math.round(py-r),r*2,r*2);s.cnt++}
 function bindT(el){if(el._trB)return;el._trB=1;
- const send=(t)=>{const s=t._sc;if(!s||s.sent)return;s.sent=true;const st=el._st;t.classList.add("gone");try{st.api.sfx.pop&&st.api.sfx.pop()}catch(e){}
+ const send=(t)=>{const s=t._sc;if(!s||s.sent)return;s.sent=true;const st=el._st;t.classList.add("gone","wait");setTimeout(()=>{if(t.isConnected&&t.classList.contains("wait")){t.classList.remove("gone","wait");s.sent=false;try{scInit(t)}catch(_){}}},4000);try{st.api.sfx.pop&&st.api.sfx.pop()}catch(e){}
   if(st.v.host)st.api.ctl("hint",+t.dataset.t);else st.api.send("open",+t.dataset.t)};
  el.addEventListener("pointerdown",e=>{const t=e.target.closest(".tl.sc");if(!t||!t._sc)return;e.preventDefault();try{t.setPointerCapture(e.pointerId)}catch(_){}t._down=true;t._moved=0;scDot(t,...scPos(t,e))});
  el.addEventListener("pointermove",e=>{const t=e.target.closest(".tl.sc");if(!t||!t._down||!t._sc)return;t._moved++;scDot(t,...scPos(t,e));if(t._sc.cnt>14)send(t)});
