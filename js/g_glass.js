@@ -11,9 +11,10 @@ const {esc,n,TC,teamName,sleep}=N;
 const GR=9,GC=3,SUS=2600;
 const GTC=["#ff6b6b","#6aa8ff"];
 
-function needOf(G){const out={};let left=GR;G.planters.forEach(p=>{const k=Math.min(2,left);out[p]=k;left-=k});return out}
+/* عدد الألغام = لغمين × عدد لاعبي الفريق الأكبر، عشان لو 2 ضد 1 ياخذ الواحد 4 ألغام مثل الفريق الثاني */
+function needOf(G){const out={};const P=G.planters.length;if(!P)return out;let total=Math.min(GR,2*Math.max(G.maxN||P,P));const base=Math.floor(total/P);let extra=total-base*P;G.planters.forEach(p=>{out[p]=base+(extra>0?1:0);if(extra>0)extra--});return out}
 function minesOf(G,pid){return Object.keys(G.mines).filter(k=>G.mines[k]===pid).map(Number)}
-function newRound(G,ctx){const R=G.rounds[G.r];G.ph="plant";G.mines={};G.mlk={};G.planters=ctx.team(R.p).map(p=>p.pid);G.walkers=[];G.steps=[];G.pend=null;G.pos=-1;G.col=1;G.dead=null;G.rvAll=false;G.ri=N.rid(6);G.applied=[]}
+function newRound(G,ctx){const R=G.rounds[G.r];G.ph="plant";G.mines={};G.mlk={};G.planters=ctx.team(R.p).map(p=>p.pid);G.maxN=Math.max(ctx.team(0).length,ctx.team(1).length);G.walkers=[];G.steps=[];G.pend=null;G.pos=-1;G.col=1;G.dead=null;G.rvAll=false;G.ri=N.rid(6);G.applied=[]}
 function chooser(G){if(!G.walkers.length)return null;return G.walkers[(G.steps.length+(G.turnOff||0))%G.walkers.length]}
 function phaseText(G){const R=G.rounds[G.r];if(!R)return"";const r=`الجولة ${n(G.r+1)} من ${n(G.rounds.length)}`;
  return{plant:`${r} · ${teamName(R.p)} يزرعون الألغام`,walk:`${r} · ${teamName(R.w)} يعبرون`,end:`${r} · انتهى العبور`,over:"انتهت اللعبة"}[G.ph]||""}
@@ -21,7 +22,7 @@ function finishRound(G,ctx,dist){const R=G.rounds[G.r];G.ph="end";G.dist[R.w]=di
 
 N.reg({
  id:"glass",title:"زراعة الألغام",skin:"gx-glass",
- how:"أرضية زجاج من <b>9 خطوط × 3 مربعات</b>. فريق يزرع الألغام بالسر من أجهزتهم: كل لاعب <b>لغمين</b>، ولغم واحد بس في كل خط. الفريق الثاني يعبر خط خط من أجهزتهم، والكل يشوف الحركة. إذا داسوا لغم ينفجر ويوقفون. كل خط يعبرونه = نقطة، وبعدها تتبدل الأدوار.",
+ how:"أرضية زجاج من <b>9 خطوط × 3 مربعات</b>. فريق يزرع الألغام بالسر من أجهزتهم: كل لاعب <b>لغمين</b> (ولو فريقكم أقل عدد، تاخذون نفس مجموع ألغام الفريق الثاني)، ولغم واحد بس في كل خط. الفريق الثاني يعبر خط خط من أجهزتهم، والكل يشوف الحركة. إذا داسوا لغم ينفجر ويوقفون. كل خط يعبرونه = نقطة، وبعدها تتبدل الأدوار.",
  defaults:()=>({first:0,pp:1}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${fmt(v)}</button>`).join("")}</div></div>`;
   return seg("first",[0,1],"مين يعبر أول؟",v=>esc(teamName(v)))+seg("pp",[1,10],"نقاط كل خط يعبرونه",v=>n(v))},
