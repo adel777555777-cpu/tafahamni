@@ -158,9 +158,11 @@ body>header,body>.hdr{box-shadow:0 2px 0 #000,0 3px 0 var(--neon-p),0 0 24px #b0
 .cin-dots{display:flex;gap:8px}
 .cin-dots i{width:14px;height:14px;border-radius:3px;background:#333;border:2px solid #000}
 .cin-dots i.d{background:#5fe07a}.cin-dots i.c{background:var(--ac);box-shadow:0 0 12px var(--ac)}
-.cin-cover{width:min(640px,88vw);aspect-ratio:16/10;border:5px solid var(--ac);border-radius:16px;overflow:hidden;background:#000;
+.cin-cover{width:fit-content;max-width:94vw;line-height:0;border:5px solid var(--ac);border-radius:16px;overflow:hidden;background:#000;
  box-shadow:0 0 0 4px #000,0 0 60px color-mix(in srgb,var(--ac) 70%,transparent),14px 16px 0 4px #000;animation:cinCover .6s cubic-bezier(.2,1.4,.4,1) both}
-.cin-cover img{width:100%;height:100%;object-fit:cover;display:block;animation:cinZoom 3.2s ease-out both}
+.cin-cover img{display:block;width:auto;height:auto;max-width:min(860px,94vw - 10px);max-height:48vh;object-fit:contain;animation:cinBreath 7s ease-in-out both}
+@keyframes cinBreath{0%{transform:scale(.97)}50%{transform:scale(1.02)}100%{transform:scale(1)}}
+.cin-cover.sm img{max-height:28vh}
 @keyframes cinCover{from{transform:scale(.6) rotate(-3deg);opacity:0}}
 @keyframes cinZoom{from{transform:scale(1)}to{transform:scale(1.18)}}
 @keyframes cinDrop{from{transform:translateY(-30px);opacity:0}}
@@ -300,3 +302,30 @@ body>header,body>.hdr{box-shadow:0 2px 0 #000,0 3px 0 var(--neon-p),0 0 24px #b0
 .trx-old .tl.sc.wait::after{content:"⏳ يفتح…";position:absolute;inset:0;display:grid;place-items:center;background:#2a1f7a;color:#ffd23f;font-weight:900;font-size:16px;z-index:2}
 .trx-old .tl.o{overflow:hidden;word-break:break-word}
 .trx-old .tl.sc.lock{cursor:not-allowed}
+
+/* ===== r49: 7-second intro (typed quip + timer bar), guide with ready count, results quip ===== */
+.cin-q{position:relative;max-width:min(860px,94vw);min-height:2.6em;padding:12px 20px;border-radius:16px;background:#0b0820e6;border:3px solid #fff;box-shadow:0 0 0 4px #000,8px 9px 0 3px #000;
+ font:clamp(20px,4.6vw,32px)/1.5 "Lalezar","Tajawal",system-ui,sans-serif;color:#fff;text-shadow:2px 2px 0 #000;animation:cinDrop .5s .35s both}
+.cin-q::before{content:"";position:absolute;top:-14px;inset-inline-start:40px;border:10px solid transparent;border-bottom:12px solid #fff;border-top:0}
+.cin-cur{display:inline-block;width:.5em;height:1em;margin-inline-start:4px;vertical-align:-.12em;background:var(--ac);animation:cinBlink .7s steps(1) infinite}
+.cin-q.done .cin-cur{animation-duration:1.2s}
+@keyframes cinBlink{50%{opacity:0}}
+.cin-bar{width:min(620px,86vw);height:18px;border:3px solid #fff;border-radius:4px;background:#000;box-shadow:0 0 0 3px #000;overflow:hidden;padding:2px}
+.cin-bar i{display:block;height:100%;width:100%;background:repeating-linear-gradient(90deg,var(--ac) 0 12px,color-mix(in srgb,var(--ac) 70%,#000) 12px 16px);transition:width .1s linear}
+.cin-bar.lo i{background:repeating-linear-gradient(90deg,#ff3d3d 0 12px,#a01818 12px 16px);animation:cinBlink .4s steps(1) infinite}
+.cin-rdy{margin:0;font:clamp(20px,5vw,30px) var(--disp);color:#7cf06a;text-shadow:2px 2px 0 #000}
+.gc-pts,.gc-tm{font-size:clamp(14px,3.6vw,16px)}
+.gc-ex{padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--ac) 10%,#0b0820);border:2px dashed var(--ac);text-align:start}
+.gc-ex b{color:var(--ac)}.gc-ex p{margin:4px 0 0;font-weight:700;line-height:1.7;font-size:clamp(13px,3.4vw,15px)}
+.gc-rdy{position:sticky;bottom:-20px;display:grid;gap:10px;justify-items:center;margin:4px -20px -20px;padding:12px 16px 16px;background:#0b0820;border-top:3px solid var(--ac);box-shadow:0 -10px 18px #0b0820}
+.gc-cnt{font:clamp(18px,4.4vw,24px) var(--disp);color:#fff}.gc-cnt b{color:var(--ac);font-family:"Px",monospace}
+.gc-pp{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.gc-pp span{padding:3px 10px;border-radius:999px;border:2px solid var(--tc);background:#000;color:#bbb;font-weight:800;font-size:13px;opacity:.7}
+.gc-pp span.ok{background:var(--tc);color:#fff;opacity:1;text-shadow:1px 1px 0 #000}
+.gc-wait{padding:12px 22px;border-radius:14px;background:#123b1a;border:3px solid #5fe07a;color:#c8ffcf;font:clamp(18px,4.4vw,22px) var(--disp)}
+.rs-q{display:flex;gap:10px;align-items:center;justify-content:center;margin:6px auto;max-width:620px;padding:10px 16px;border-radius:14px;background:#fff;color:#0a0826;border:3px solid #000;box-shadow:5px 6px 0 #000;
+ font:clamp(17px,4vw,22px)/1.5 "Lalezar","Tajawal",system-ui,sans-serif;animation:rsQ .6s 1.6s cubic-bezier(.2,1.6,.4,1) both}
+.rs-q span{font-size:1.3em}
+@keyframes rsQ{from{transform:scale(.3) rotate(-4deg);opacity:0}}
+.gcard{display:block}
+.gc-hero{aspect-ratio:auto;width:100%;height:min(30vh,300px,52vw)}

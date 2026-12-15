@@ -1617,7 +1617,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r48";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r49";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  /* يفحص التحديث عند الفتح، وكل دقيقة، وكل ما يرجع الجوال للصفحة. ما يعيد التحميل لنفس النسخة أكثر من مرة */
  let busy=false;const go=nv=>{let tried="";try{tried=sessionStorage.getItem("tfh-vr-"+nv)||""}catch(e){}if(tried)return;
   let hostGame=false;try{hostGame=!!(window.NET&&NET.isHost&&NET.isHost()&&NET.H&&NET.H.sv&&NET.H.sv.game)}catch(e){}
@@ -1761,7 +1761,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r48"></script>
+<script src="js/content.js?v=r49"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -2983,6 +2983,12 @@ const GUIDE={
  eng:{who:["1 ضد 1","دقة ونظر"],goal:"كن أدق مهندس: زوايا وأطوال وقصّ ومراكز بالعين بدون قياس.",steps:["كل جولة تبدأ بقرعة تشوفها الشاشات كلها، وتختار لاعب واحد من كل فريق.","يطلع اسم المتنافسين، وبعدها عدّ تنازلي، ويبدأ الاثنين بنفس اللحظة.","5 مهمات: ارسم زاوية، عدّ البراغي اللي تطلع ثانيتين، قصّ اللوح نصين، حط البرجل في مركز القوس، وطابق طول العمود.","اللاعب المختار بس يتحكم، وفريقه يشاهد شاشته مباشرة، وما يشوفون شاشة الفريق الثاني."],pts:"كل مهمة عليها 200 نقطة حسب دقتك (المجموع 1000). الأعلى مجموع ياخذ نقاط الجولة (10 أو 20)، والتعادل ما ياخذ فيه أحد.",ex:"خالد من الأحمر وفهد من الأزرق. خالد رسم الزاوية 58° والمطلوب 60° (+180)، وفهد رسمها 70° (+100). بعد المهمات الخمس: خالد 742 وفهد 690، فيفوز الأحمر بنقاط الجولة."},
  ltr:{who:["فريقين","سرعة بديهة"],goal:"اكتبوا أكثر عدد من الكلمات اللي فيها حروف الجولة.",steps:["كل فريق لاعبين أو ثلاثة، وكل لاعب يكتب من جواله.","كل جولة تطلع 3 أو 4 حروف للكل بنفس اللحظة، وعندكم 30 ثانية.","الكلمة لازم يكون فيها حرف واحد على الأقل من الحروف، مو شرط تبدأ فيه.","بعد الوقت الهوست يقبل الكلمات أو يرفضها، وبعدها تنعرض الكلمات المقبولة بدون نقاط.","3 جولات، والجولة الثالثة نقاطها مضاعفة."],pts:"كل حرف مستهدف مختلف في الكلمة = 10 نقاط، وفي الجولة الثالثة 20. تكرار الحرف ما يزيد النقاط، والكلمة المكررة في نفس الفريق تنحسب مرة وحدة. النقاط مخفية لين النتائج النهائية.",ex:"الحروف م س ر: «مدرسة» فيها م ور وس = 30، «مسرح» فيها الثلاثة = 30، «سرير» فيها س ر = 20. ونفس الكلمات في الجولة الثالثة: 60 و60 و40."},
  ball:{who:["1 ضد 1 أو 2 ضد 2","تخطيط وفيزياء"],goal:"طيّحوا كرتين الفريق الخصم برا الساحة قبل ما يطيّحون كراتكم.",steps:["كل فريق لاعبين، ولكل لاعب كرة بلون فريقه، ويتحكم فيها من جواله.","كل دور: كل لاعب يختار بالسر اتجاه الدفع وقوته، ويضغط «أكّد». الأمر ما يتغير بعد التأكيد.","ما تتحرك أي كرة لين يأكّد كل اللاعبين اللي كراتهم باقية.","بعدها تتحرك الكرات الأربع مع بعض وتتصادم، وتنتظرون لين تستقر.","اللي تطيح كرته برا الساحة يخرج، والدور الجاي ينتظر الباقين بس."],pts:"الفريق اللي يطيّح كرتين الخصم يفوز ويآخذ 100 نقطة. إذا طاحت آخر كرتين متنافستين بنفس الدور: تعادل.",ex:"الأحمر يدفع كرته بقوة 90% على الأزرق، والأزرق الثاني يدفع كرته بقوة 40% عشان يصدّها. تصطدم الكرات، وكرة زرقاء تتدحرج لين تطيح من الحافة."}};
+const QUIP={quiz:["الحين بنعرف مين مخه يشتغل ومين جاي يكمل العدد!"],pen:["تكفى لا تشوتها عند الجمهور، ترى مو نهائي كأس العالم!"],glass:["امش بحذر، الفريق الثاني حلف ما يخليك توصل بالسلامة!"],race:["عندك 30 ثانية، لا تقعد نص الوقت تتذكر اسم الثلاجة!"],bet:["لا تتحمس وترفع الرقم، يمكن خويك يفشلك وأنت واثق فيه!"],ltr:["طلعوا الكلمات اللي تعرفونها، ولا تخترعون لغة جديدة من عندكم!"],eng:["فجأة الكل صار مهندس وهو ما يعرف يقيس طول غرفته!"],sync:["الحين بنشوف أنتم أخويا صدق ولا بس ترسلون لبعض مقاطع!"],clip:["لا تسوي فيها مخرج أفلام، توقع وش بيصير وخلنا نشوف آخرتها معك!"],pasha:["كلكم خبراء تقنية ما شاء الله، الحين نشوف مين الباشا ومين البطيخ!","يا اللي كل ما خرب جهاز قال فرمتوه، جاء وقت إثبات نفسك!"],thief:["اليوم السرقة مسموحة، بس لا تتحمس وتطبقها بعد ما تخلص اللعبة!"],memo:["كل الساعات اللي ضيعتها على الألعاب، خلها تنفعك اليوم!"],ball:["المطلوب تطلع خصمك من الملعب، مو تطلع نفسك وتفشل فريقك!"],words:["إذا خويك ما فهم تلميحاتك، لا تزعل منه، يمكن المشكلة في شرحك أنت!"],trivia:["كل تلميحة بعشر نقاط، لا تفتح اللوحة كلها وبعدين تقول كنت عارفها!"],taste:["تقول تعرف خويك من زمان؟ الحين بنشوف إذا تعرف حتى وش يحب ياكل!"]};
+const GTIME={quiz:"7 ثواني لكل سؤال",race:"30 ثانية رصيد لكل فريق",ltr:"30 ثانية لكل جولة",clip:"30 ثانية تفكير قبل الخيارات",bet:"وقت محدد بعد ما تنتهي المزايدة",pasha:"وقت محدد لكل سؤال، والأسرع ياخذ نقاط أكثر"};
+const RQ={tie:"واضح أنكم متفقين حتى على مستوى الأداء!",big:"يا جماعة، الفريق الثاني متصل معنا ولا طلع؟",close:"كانت قريبة، بس القريب ما يفوز يا حبيبي!",back:"أوه! صحصحوا الجماعة أخيرًا!",zero:"مشاركة شرفية، يعطيكم العافية وما قصرتوا!",dom:"يا جماعة ارحموهم شوي، تراهم جايين ينبسطون!",flip:"لحظة لحظة! وش صار؟ قبل شوي كنتم تطقطقون عليهم!",win:"مبروك! عندكم تصريح رسمي بالطقطقة لين المسابقة الجاية!"};
+function resQuip(i){const g=j=>stGain(j),gn=g(i),aft=pkPts(),bef=[aft[0]-gn[0],aft[1]-gn[1]],L=x=>x[0]===x[1]?-1:x[0]>x[1]?0:1,rw=L(gn),lb=L(bef),la=L(aft),d=Math.abs(gn[0]-gn[1]);
+ if(!gn[0]&&!gn[1])return RQ.zero;if(rw<0)return RQ.tie;if(lb>=0&&la>=0&&lb!==la)return RQ.flip;if(!gn[0]||!gn[1])return RQ.zero;
+ if(i>=2&&[i,i-1,i-2].every(j=>L(g(j))===rw))return RQ.dom;if(lb===1-rw)return RQ.back;if(d>=40)return RQ.big;return RQ.close}
 const GAC={memo:"#6a8cff",glass:"#3ee0ff",quiz:"#9a6cff",race:"#ffc21a",trivia:"#3ee0a6",words:"#ff5a8a",bet:"#3ee0ff",sync:"#ff8cc0",taste:"#ffb347",pen:"#5fe07a",thief:"#ffd23f",clip:"#5ab8ff",eng:"#4aa3ff",ltr:"#ff8c3a",ball:"#c8925a",pasha:"#ffd23f"};
 const GORDER=["thief","pasha","memo","pen","glass","race","bet","trivia","words","quiz","ltr","clip","eng","ball","sync","taste"];
 const GCAT={all:["الكل",null],team:["الفريق كامل",["thief","pasha","memo","pen","glass","race","trivia","quiz","ltr"]],duo:["2 ضد 2",["bet","words","quiz","sync","taste","clip","eng","ball"]],brain:["معلومات وذاكرة",["pasha","memo","trivia","quiz","thief","words","ltr"]],luck:["حظ وتوقّع",["glass","pen","clip","bet","taste"]]};
@@ -3353,17 +3359,16 @@ function stageResult(){if(PK.idx<0||!PK.done||document.querySelector(".srov"))re
  const ov=document.createElement("div");ov.className="srov";const ld=after[0]===after[1]?-1:after[0]>after[1]?0:1;
  ov.innerHTML=`<div class="srbox"><span class="st" dir="ltr">STAGE ${n(i+1)} / ${n(PK.list.length)} CLEAR!</span><h2>${GAMES[PK.list[i]].t}${m>1?` <b class="x2b${m===3?" x3":""}">×${n(m)}</b>`:""}</h2><p style="font-size:22px;font-weight:800;margin:0">${w===0||w===1?"فاز "+name(w):w===-1?"تعادل!":"ما اكتملت"}</p><div class="gain" dir="ltr">${w===0||w===1?"+"+n(gn[w]):w===-1?"+"+n(gn[0])+" / +"+n(gn[1]):"+0"}</div>${[0,1].some(t=>tmu[t]>1)?`<p style="margin:0;font-weight:800">🍀 صندوق الحظ: ${[0,1].filter(t=>tmu[t]>1).map(t=>name(t)+" ×"+n(tmu[t])).join(" · ")}</p>`:""}
  <div class="tot">${[0,1].map(t=>`<div class="${ld===t?"lead":""}" style="--tc:${["#ff6b6b","#6aa8ff"][t]}"><span>${ld===t?"👑 ":""}${name(t)}</span><b dir="ltr" data-c="${t}">${n(before[t])}</b></div>`).join("")}</div><div class="tugw">${tugHTML(before)}</div>
- <div class="row" style="justify-content:center"><button class="btn" type="button" id="srNext">${last?"النتيجة النهائية 🏆":"المرحلة التالية: "+GAMES[PK.list[i+1]].t+" ▶"}</button><button class="btn ghost" type="button" id="srX">رجوع</button></div></div>`;
+ <div class="row" style="justify-content:center"><button class="btn" type="button" id="srNext">${last?"النتيجة النهائية 🏆":"المرحلة التالية ▶"}</button><button class="btn ghost" type="button" id="srX">رجوع</button></div></div>`;
  document.body.appendChild(ov);SFX.stage();
  setTimeout(()=>{const tw=ov.querySelector(".tugw");tw.innerHTML=tugHTML(before);requestAnimationFrame(()=>{tw.innerHTML=tugHTML(after);const tb=tw.querySelectorAll(".tb i");const sum=after[0]+after[1],a=sum?after[0]/sum*100:50;tb[0].style.width=(before[0]+before[1]?before[0]/(before[0]+before[1])*100:50)+"%";tb[1].style.width=(100-parseFloat(tb[0].style.width))+"%";requestAnimationFrame(()=>{tb[0].style.width=a+"%";tb[1].style.width=(100-a)+"%"})});
   [0,1].forEach(t=>{const el=ov.querySelector(`[data-c="${t}"]`),from=before[t],to=after[t];if(from===to)return;const t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/1200);el.textContent=n(Math.round(from+(to-from)*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f);else SFX.coin()};requestAnimationFrame(f)})},900);
  ov.querySelector("#srX").onclick=()=>{clearInterval(ov._t);ov.remove()};ov.querySelector("#srNext").onclick=()=>{clearInterval(ov._t);ov.remove();if(PK.idx<PK.list.length-1){PK.idx++;pkOpen()}else{location.hash="final";apFinal()}};
- /* everyone sees the stage result, then the next game starts by itself */
- try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){N.setBanner({k:"res",gid:PK.list[i],st:i+1,of:PK.list.length,t:GAMES[PK.list[i]].t,w,gain:gn,tot:after,next:last?"":GAMES[PK.list[i+1]].t,mul:m,until:Date.now()+12000})}}catch(e){}
- {let left=12;const nb=ov.querySelector("#srNext"),base=nb.textContent;ov._t=setInterval(()=>{left--;nb.textContent=`${base} (${n(left)})`;if(left<=0){clearInterval(ov._t);if(document.body.contains(ov))nb.click()}},1000)}
+ /* everyone sees the stage result; the host presses «المرحلة التالية» */
+ try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){N.setBanner({k:"res",gid:PK.list[i],st:i+1,of:PK.list.length,t:GAMES[PK.list[i]].t,w,gain:gn,tot:after,next:last?"":GAMES[PK.list[i+1]].t,mul:m,q:resQuip(i)})}}catch(e){}
  if(RT.role==="host")hostPush(true)}
-function apFinal(){try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){const w=pkPts();N.setBanner({k:"final",tot:w,w:w[0]===w[1]?-1:w[0]>w[1]?0:1,res:PK.list.map((k,i)=>({t:GAMES[k].t,w:PK.res[i],g:stGain(i)}))});PK.done=true;PK.idx=-1;saveRun()}}catch(e){}}
-function pkOpen(){resetGame(PK.list[PK.idx]);PK.done=false;saveRun();location.hash=PK.list[PK.idx];drawPk();try{const k=PK.list[PK.idx],N=window.NET;if(N&&N.isHost&&N.isHost()&&N.intro){const m=N.games[k];const leg=(()=>{try{return JSON.parse(localStorage.getItem("tfh-legacy-"+k)||"false")}catch(e){return false}})();N.intro(k,GAMES[k].t,(m&&m.how)||GAMES[k].d,!!m&&!leg,{st:PK.idx+1,of:PK.list.length,mul:PK.x2[PK.idx]||1})}}catch(e){console.error(e)}if((PK.x2[PK.idx]||1)>1){const mm=PK.x2[PK.idx];setTimeout(()=>flashBanner(`×${n(mm)} نقاط!`,mm===3?"هذي المرحلة نقاطها ثلاث أضعاف!":"هذي المرحلة نقاطها مضاعفة",mm===3?"#ffd23f":"#ff3d86"),350)}}
+function apFinal(){try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){const w=pkPts();N.setBanner({k:"final",tot:w,w:w[0]===w[1]?-1:w[0]>w[1]?0:1,q:w[0]===w[1]?RQ.tie:RQ.win,res:PK.list.map((k,i)=>({t:GAMES[k].t,w:PK.res[i],g:stGain(i)}))});PK.done=true;PK.idx=-1;saveRun()}}catch(e){}}
+function pkOpen(){resetGame(PK.list[PK.idx]);PK.done=false;saveRun();location.hash=PK.list[PK.idx];drawPk();try{const k=PK.list[PK.idx],N=window.NET;if(N&&N.isHost&&N.isHost()&&N.intro){const m=N.games[k];const leg=(()=>{try{return JSON.parse(localStorage.getItem("tfh-legacy-"+k)||"false")}catch(e){return false}})();N.intro(k,GAMES[k].t,(m&&m.how)||GAMES[k].d,!!m&&!leg,{st:PK.idx+1,of:PK.list.length,mul:PK.x2[PK.idx]||1,q:window.TFH.gquip(k)})}}catch(e){console.error(e)}if((PK.x2[PK.idx]||1)>1){const mm=PK.x2[PK.idx];setTimeout(()=>flashBanner(`×${n(mm)} نقاط!`,mm===3?"هذي المرحلة نقاطها ثلاث أضعاف!":"هذي المرحلة نقاطها مضاعفة",mm===3?"#ffd23f":"#ff3d86"),350)}}
 $("#pkGo").onclick=async()=>{if(!PK.list.length)return;if(PK.list.length<(DR.n||6)){try{hsNote(`اختاروا ${n(DR.n||6)} ألعاب كاملة قبل ما تبدأ المسابقة`)}catch(e){}return}PK.idx=0;PK.res=[];PK.pts=[];PK.raw=[];PK.x2=PK.list.map(()=>1);PK.lk={n:[0,0],used:[[],[]],tm:[],bonus:[0,0],log:[],by:[],gap:[]};pkPreload();pkOpen()};
 setTimeout(()=>{try{if(PK.idx<0||!ISHOST||!(window.NET&&NET.isHost&&NET.isHost()))return;if(PK.done){location.hash=PK.list[PK.idx];stageResult();return}let g=null;try{g=NET.H.sv&&NET.H.sv.game}catch(e){}if(g&&g.id===PK.list[PK.idx]){location.hash=PK.list[PK.idx];drawPk()}else pkOpen()}catch(e){console.error(e)}},5000);
 function pkPreload(){PK.list.forEach(k=>{const s0=artSrc(k);if(s0){const im=new Image();im.src=s0}})}
@@ -3647,7 +3652,7 @@ function tnFill(){const d=["الفريق الأحمر","الفريق الأزر�
 [0,1].forEach(i=>{const el=$("#tn"+i);if(!el)return;el.addEventListener("input",()=>{const d=["الفريق الأحمر","الفريق الأزرق"];S.teams[i]=el.value.trim()||d[i];save();drawRos();hostPush(true)})});
 tnFill();window.addEventListener("hashchange",()=>{if(location.hash==="#host")tnFill()});
 window.addEventListener("hashchange",route);
-window.TFH={S,SFX,RT,$,esc,HP,QB,WB,allCats,get RC(){return RC},gimg:k=>(ART[k]&&(ART[k].match(/src="([^"]+)"/)||[])[1])||"",gac:k=>GAC[k]||"#ffd23f",pkReplay:()=>pkReplay(),pkHome:()=>pkHome(),stagePts:()=>PK.list.map((k,i)=>({k,t:GAMES[k].t,g:stGain(i),done:!!(PK.pts||[])[i]})),gguide:k=>GUIDE[k]||null,gtitle:k=>(GAMES[k]||{}).t||"",TQ,TOYS,MRQ,mrCard,SCENES,RCLIPS,LET,sleep,shuffle,pkDone,pkDoneId,pkSkipId,drawRos,route,drawLive,get PK(){return PK},drPub,drPick,drClient,get DR(){return DR},get HS(){return HS},get DRbusy(){return DRbusy},GORDER,drawRooms,
+window.TFH={S,SFX,RT,$,esc,HP,QB,WB,allCats,get RC(){return RC},gimg:k=>(ART[k]&&(ART[k].match(/src="([^"]+)"/)||[])[1])||"",gac:k=>GAC[k]||"#ffd23f",gquip:k=>{const a=QUIP[k]||[];return a.length?a[Math.floor(Math.random()*a.length)]:""},gtime:k=>GTIME[k]||"",pkReplay:()=>pkReplay(),pkHome:()=>pkHome(),stagePts:()=>PK.list.map((k,i)=>({k,t:GAMES[k].t,g:stGain(i),done:!!(PK.pts||[])[i]})),gguide:k=>GUIDE[k]||null,gtitle:k=>(GAMES[k]||{}).t||"",TQ,TOYS,MRQ,mrCard,SCENES,RCLIPS,LET,sleep,shuffle,pkDone,pkDoneId,pkSkipId,drawRos,route,drawLive,get PK(){return PK},drPub,drPick,drClient,get DR(){return DR},get HS(){return HS},get DRbusy(){return DRbusy},GORDER,drawRooms,
 
  BQ,qrSVG,pen:{P3,ZN,ZP,KEEP,SND,load3D,initPen3D,attach3D,setTeams3D,pickView3D,play3D,placeZones,cine,loop3D}};
 window.claude?.hot?.snapshot?.(()=>({teams:S.teams,set:S.set,tr:S.tr,wd:S.wd}));
@@ -3655,16 +3660,16 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r48">
-<link rel="stylesheet" href="css/arcade.css?v=r48">
-<script src="js/net.js?v=r48"></script>
-<script src="js/g_taste.js?v=r48"></script><script src="js/g_thief.js?v=r48"></script><script src="js/g_memo.js?v=r48"></script><script src="js/g_sync.js?v=r48"></script><script src="js/g_glass.js?v=r48"></script><script src="js/g_clip.js?v=r48"></script><script src="js/g_pen.js?v=r48"></script><script src="js/g_bet.js?v=r48"></script><script src="js/g_eng.js?v=r48"></script><script src="js/g_ltr.js?v=r48"></script><script src="js/g_ball.js?v=r48"></script>
-<script src="js/g_trivia.js?v=r48"></script>
-<script src="js/g_quiz.js?v=r48"></script>
-<script src="js/g_pasha.js?v=r48"></script>
-<script src="js/fx.js?v=r48"></script>
-<script src="js/g_race.js?v=r48"></script>
-<script src="js/g_words.js?v=r48"></script>
+<link rel="stylesheet" href="css/net.css?v=r49">
+<link rel="stylesheet" href="css/arcade.css?v=r49">
+<script src="js/net.js?v=r49"></script>
+<script src="js/g_taste.js?v=r49"></script><script src="js/g_thief.js?v=r49"></script><script src="js/g_memo.js?v=r49"></script><script src="js/g_sync.js?v=r49"></script><script src="js/g_glass.js?v=r49"></script><script src="js/g_clip.js?v=r49"></script><script src="js/g_pen.js?v=r49"></script><script src="js/g_bet.js?v=r49"></script><script src="js/g_eng.js?v=r49"></script><script src="js/g_ltr.js?v=r49"></script><script src="js/g_ball.js?v=r49"></script>
+<script src="js/g_trivia.js?v=r49"></script>
+<script src="js/g_quiz.js?v=r49"></script>
+<script src="js/g_pasha.js?v=r49"></script>
+<script src="js/fx.js?v=r49"></script>
+<script src="js/g_race.js?v=r49"></script>
+<script src="js/g_words.js?v=r49"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */
