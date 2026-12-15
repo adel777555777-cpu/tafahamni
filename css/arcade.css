@@ -143,3 +143,87 @@ body>header,body>.hdr{box-shadow:0 2px 0 #000,0 3px 0 var(--neon-p),0 0 24px #b0
 .gc-ok:hover{filter:brightness(1.08)}
 .gc-ok:active{transform:translateY(6px);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 50%,#fff),0 1px 0 3px #000}
 .gc-note{color:#a9a3d8;font-weight:700}
+
+/* ===== تقديم اللعبة السينمائي (3 ثواني) ===== */
+.apov:has(.cin){padding:0;background:#000;backdrop-filter:none;animation:none!important}
+.apov:has(.cin)>.apx{display:none}
+.cin{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;background:#05030f;--ac:#ffd23f}
+.cin-bg{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(18px) brightness(.35) saturate(1.3);transform:scale(1.1)}
+.cin::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 30%,#000c 85%),repeating-linear-gradient(#0000 0 2px,#0003 2px 3px)}
+.cin-px{position:absolute;inset:0;pointer-events:none;z-index:1}
+.cin-px i{position:absolute;bottom:-10px;left:var(--x);width:calc(var(--s) * 4px);height:calc(var(--s) * 4px);background:var(--ac);box-shadow:0 0 8px var(--ac);animation:cinUp 2.6s linear var(--d) infinite}
+@keyframes cinUp{to{transform:translateY(-110vh);opacity:0}}
+.cin-in{position:relative;z-index:2;display:grid;justify-items:center;gap:clamp(8px,2vh,16px);padding:16px;text-align:center;width:min(760px,96vw)}
+.cin-stage{padding:6px 18px;border-radius:999px;background:#000b;border:2px solid var(--ac);color:#fff;font:clamp(15px,3.6vw,20px) var(--disp);box-shadow:0 0 16px color-mix(in srgb,var(--ac) 60%,transparent);animation:cinDrop .5s cubic-bezier(.2,1.5,.4,1) both}
+.cin-dots{display:flex;gap:8px}
+.cin-dots i{width:14px;height:14px;border-radius:3px;background:#333;border:2px solid #000}
+.cin-dots i.d{background:#5fe07a}.cin-dots i.c{background:var(--ac);box-shadow:0 0 12px var(--ac)}
+.cin-cover{width:min(640px,88vw);aspect-ratio:16/10;border:5px solid var(--ac);border-radius:16px;overflow:hidden;background:#000;
+ box-shadow:0 0 0 4px #000,0 0 60px color-mix(in srgb,var(--ac) 70%,transparent),14px 16px 0 4px #000;animation:cinCover .6s cubic-bezier(.2,1.4,.4,1) both}
+.cin-cover img{width:100%;height:100%;object-fit:cover;display:block;animation:cinZoom 3.2s ease-out both}
+@keyframes cinCover{from{transform:scale(.6) rotate(-3deg);opacity:0}}
+@keyframes cinZoom{from{transform:scale(1)}to{transform:scale(1.18)}}
+@keyframes cinDrop{from{transform:translateY(-30px);opacity:0}}
+.cin h2{margin:0;font:clamp(32px,8vw,64px) var(--disp);color:var(--ac);text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,6px 7px 0 #000,0 0 30px color-mix(in srgb,var(--ac) 60%,transparent);animation:cinDrop .5s .15s cubic-bezier(.2,1.5,.4,1) both}
+.cin-cd{display:grid;place-items:center;min-width:clamp(80px,18vw,120px);height:clamp(80px,18vw,120px);padding:0 10px;border-radius:18px;background:#000;border:4px solid #fff;color:#fff;font:clamp(44px,10vw,72px) "Px",monospace;box-shadow:0 0 0 4px #000,0 0 30px #fff8}
+.cin-cd.pop{animation:cinPop .45s cubic-bezier(.2,1.8,.4,1)}
+@keyframes cinPop{from{transform:scale(1.8);opacity:.2}}
+@media(max-height:620px){.cin-cover{width:min(460px,70vw)}}
+/* بطاقة الشرح عند بداية اللعبة */
+.apg{z-index:705}
+
+/* ===== شاشة النتائج بعد كل لعبة ===== */
+.apb-res3,.apb-fin2{width:min(680px,96vw);border-radius:20px;border-color:var(--wc);background:linear-gradient(#150f3a,#0a0720);box-shadow:0 0 0 4px #000,0 0 0 8px color-mix(in srgb,var(--wc) 35%,#000),0 0 50px color-mix(in srgb,var(--wc) 40%,transparent),12px 14px 0 6px #000;gap:10px}
+.apb-res3 h2,.apb-fin2 h2{margin:0;font:clamp(26px,6vw,40px) var(--disp);color:#fff;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,4px 5px 0 #ff3d86}
+.rs-teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rs-t{display:grid;gap:4px;justify-items:center;padding:10px 8px;border-radius:14px;border:3px solid var(--tc);background:#0b0820;box-shadow:0 0 0 2px #000,inset 0 0 18px color-mix(in srgb,var(--tc) 22%,transparent)}
+.rs-t.lead{box-shadow:0 0 0 2px #000,0 0 22px var(--tc)}
+.rs-nm{font:clamp(15px,3.6vw,20px) var(--disp);color:var(--tc)}
+.rs-gain{font:clamp(30px,7vw,46px) "Px",monospace;color:#7cf06a;text-shadow:3px 3px 0 #000,0 0 14px #7cf06a88;animation:rsPop .6s .5s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes rsPop{from{transform:scale(.3);opacity:0}}
+.rs-sub{color:#a9a3d8;font-weight:700;margin-top:-4px}
+.rs-row{display:flex;justify-content:space-between;width:100%;padding:4px 8px;border-radius:8px;background:#ffffff08;font-weight:700;font-size:14px}
+.rs-row b{font:16px "Px",monospace;color:#ddd}
+.rs-row.tot{background:color-mix(in srgb,var(--tc) 18%,#000)}
+.rs-row.tot b{font-size:22px;color:#fff;text-shadow:0 0 10px var(--tc)}
+.rs-lead{font-weight:800;font-size:clamp(16px,3.8vw,20px)}
+/* ===== برجين الفوز ===== */
+.tw{position:relative;display:grid;justify-items:center;padding:6px 0 0}
+.tw-cup{width:clamp(44px,10vw,64px);filter:drop-shadow(0 0 12px #ffd23f) drop-shadow(3px 3px 0 #000);animation:cupB 1.6s ease-in-out infinite}
+.cup8{display:block;width:100%;height:auto;image-rendering:pixelated}
+@keyframes cupB{50%{transform:translateY(-5px)}}
+.tw-cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,10vw,90px);width:min(420px,90%);border-bottom:6px solid #3a2a1a;box-shadow:0 6px 0 #000;padding:0 10px}
+.tw-col{display:grid;justify-items:center;gap:6px}
+.tw-slot{position:relative;width:100%;height:clamp(130px,24vh,220px);display:flex;align-items:flex-end;justify-content:center}
+.tw-b{position:relative;width:min(96px,80%);height:var(--h1);min-height:6px;animation:twGrow 1.6s .9s steps(14,end) both;
+ background:repeating-linear-gradient(0deg,#0006 0 2px,#0000 2px 16px),repeating-linear-gradient(90deg,#0004 0 2px,#0000 2px 24px),linear-gradient(90deg,color-mix(in srgb,var(--tc) 70%,#000),var(--tc) 40%,color-mix(in srgb,var(--tc) 65%,#fff) 55%,color-mix(in srgb,var(--tc) 70%,#000));
+ border:3px solid #000;border-bottom:0;box-shadow:0 0 18px color-mix(in srgb,var(--tc) 60%,transparent),inset 0 0 0 3px #ffffff22}
+@keyframes twGrow{from{height:var(--h0)}to{height:var(--h1)}}
+.tw-top{position:absolute;top:-12px;left:-6px;right:-6px;height:12px;background:repeating-linear-gradient(90deg,var(--tc) 0 12px,#0000 12px 20px);border-bottom:3px solid #000}
+.tw-v{position:absolute;top:-40px;left:50%;translate:-50% 0;font:clamp(16px,3.6vw,22px) "Px",monospace;color:#fff;text-shadow:2px 2px 0 #000,0 0 8px var(--tc);white-space:nowrap}
+.tw-nm{font-weight:800;color:var(--tc);font-size:clamp(13px,3vw,16px)}
+.tw-wcup{position:absolute;top:-92px;left:50%;translate:-50% 0;width:clamp(48px,10vw,64px);filter:drop-shadow(0 0 16px #ffd23f);animation:cupB 1.2s ease-in-out infinite,rsPop .6s 2.4s both}
+.tw.fin .tw-slot{height:clamp(150px,28vh,250px)}
+.tw.fin .tw-v{top:-36px}
+.tw-col.win .tw-b{box-shadow:0 0 30px var(--tc),0 0 60px color-mix(in srgb,var(--tc) 50%,transparent)}
+/* ===== شاشة الفوز النهائي ===== */
+.apb-fin2{position:relative;overflow:hidden auto}
+.rs-final{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rs-final>div{display:grid;justify-items:center;padding:8px;border-radius:12px;border:3px solid var(--tc);background:#0b0820}
+.rs-final>div.win{box-shadow:0 0 24px var(--tc)}
+.rs-final span{font:clamp(15px,3.6vw,20px) var(--disp);color:var(--tc)}
+.rs-final b{font:clamp(30px,7vw,46px) "Px",monospace;color:#fff;text-shadow:3px 3px 0 #000}
+.rs-tb{width:100%;border-collapse:collapse;font-weight:800;font-size:14px;box-shadow:4px 4px 0 #000;margin-top:16px}
+.rs-tb th{background:#2a1f7a;padding:7px;color:#ffd23f}
+.rs-tb td{padding:6px;background:#120d3a;border-top:2px solid #0a0826}
+.rs-tb td.hi{color:#7cf06a}
+.rs-tb tfoot td{background:#2a1f7a;color:#fff;font-size:16px}
+.rs-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.fw{position:absolute;inset:0;pointer-events:none;z-index:0}
+.fw span{position:absolute;left:var(--x);top:var(--y);width:0;height:0}
+.fw i{position:absolute;width:6px;height:6px;background:var(--c);box-shadow:0 0 6px var(--c);transform:rotate(var(--a)) translateY(0);animation:fwB 1.8s var(--d) ease-out infinite;opacity:0}
+@keyframes fwB{0%{transform:rotate(var(--a)) translateY(0);opacity:1}70%{opacity:1}100%{transform:rotate(var(--a)) translateY(-70px);opacity:0}}
+.apb-fin2>*:not(.fw){position:relative;z-index:1}
+@media(max-width:480px){.rs-row{font-size:12px}.rs-teams{gap:6px}}
+.apb-res3 .tw-slot{height:clamp(110px,20vh,180px)}
+.apb-res3 .tw-cup{margin-bottom:-6px}
