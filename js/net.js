@@ -420,8 +420,20 @@ NET.H=H;NET.C=C;NET.hnow=hnow;
 NET._t={onHello,onAct,flushHost,viewForCid,seal,unseal,derive,kpLoad};
 
 /* ===== session banners (game explanation, waiting, stage results, final) — shown on every device ===== */
+function guideCard(b){const id=b.gid,gi=X.gimg?X.gimg(id):"",ac=X.gac?X.gac(id):"#ffd23f",G=X.gguide(id);if(!G)return"";
+ const steps=(G.steps||[]).slice(0,4);
+ const top=b.k==="peek"?"الهوست يجهّز اللعبة":b.st?`المرحلة ${n(b.st)} من ${n(b.of)}`:"اللعبة الجاية";
+ return`<div class="gcard" style="--ac:${ac}" data-game="${esc(id)}">
+ <div class="gc-hero">${gi?`<img src="${esc(gi)}" alt="">`:""}<span class="gc-stage">${top}${b.mul>1?` · <b>×${n(b.mul)} نقاط</b>`:""}</span></div>
+ <div class="gc-body"><h2>${esc(b.t)}</h2>
+ ${(G.who||[]).length?`<div class="gc-who">${G.who.map(w=>`<span>${esc(w)}</span>`).join("")}</div>`:""}
+ ${G.goal?`<p class="gc-goal"><b>🎯 الهدف:</b> ${esc(G.goal)}</p>`:""}
+ <ol class="gc-steps">${steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+ <button type="button" class="gc-ok" data-apgot>فهمت ✓</button>
+ <small class="gc-note">${b.k==="peek"?"تبدأ أول ما يضغط الهوست":b.net?"تبدأ اللعبة تلقائيًا بعد شوي":"الهوست بيبدأها بعد شوي"}</small></div></div>`}
 function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||[teamName(0),teamName(1)];const left=b.until?Math.max(0,Math.ceil((b.until-nowMs)/1000)):0;
  const tc=t=>TC[t]||"#ffd23f";
+ if((b.k==="intro"||b.k==="peek")&&X.gguide){const g=guideCard(b);if(g)return g}
  if(b.k==="intro"){const gi=X.gimg?X.gimg(b.gid):"";return`<div class="apb apb-in"><span class="apk">${b.st?`المرحلة ${n(b.st)} من ${n(b.of)}`:"اللعبة الجاية"}${b.mul>1?` · <b style="color:#ff3d86">×${n(b.mul)} نقاط</b>`:""}</span>${b.of?`<div class="apdots">${Array.from({length:b.of},(_,i)=>`<i class="${i<b.st-1?"d":i===b.st-1?"c":""}"></i>`).join("")}</div>`:""}${gi?`<img class="apimg" src="${esc(gi)}" alt="">`:""}<h2>${esc(b.t)}</h2><div class="aph"><b>📖 طريقة اللعب</b><p>${esc(b.how)}</p></div>${b.net?`<div class="apc">تبدأ خلال <b dir="ltr" class="apcd">${n(left)}</b></div><div class="apbar"><i style="width:${Math.max(0,Math.min(100,left/15*100))}%"></i></div>`:`<div class="apc">الهوست بيبدأها بعد شوي</div>`}</div>`;}
  if(b.k==="peek"){const gi=X.gimg?X.gimg(b.gid):"";return`<div class="apb apb-in"><span class="apk">الهوست يجهّز اللعبة</span>${gi?`<img class="apimg" src="${esc(gi)}" alt="">`:""}<h2>${esc(b.t)}</h2><div class="aph"><b>📖 طريقة اللعب</b><p>${esc(b.how)}</p></div><div class="apc">استعدوا… تبدأ أول ما يضغط الهوست</div></div>`}
  if(b.k==="wait")return`<div class="apb"><span class="apk">نجهز اللعبة</span><h2>${esc(b.t)}</h2><p class="apw">⏳ ${esc(b.msg||"")}</p><p class="muted">تبدأ أول ما يكتمل العدد</p></div>`;
@@ -436,6 +448,7 @@ function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||[teamName(0),teamNa
   ${b.next?`<div class="apc">اللعبة الجاية: <b>${esc(b.next)}</b> · خلال <b dir="ltr" class="apcd">${n(left)}</b></div>`:`<div class="apc">النتيجة النهائية خلال <b dir="ltr" class="apcd">${n(left)}</b></div>`}</div>`}
  if(b.k==="final"){const w=b.w;return`<div class="apb apb-fin"><span class="apk blink">GAME OVER</span><h2>${w===0||w===1?`🏆 البطل: <span style="color:${tc(w)}">${esc(T[w])}</span>`:"🤝 تعادل!"}</h2><div class="aptot">${[0,1].map(t=>`<div style="--tc:${tc(t)}"><span>${esc(T[t])}</span><b dir="ltr">${n(b.tot?b.tot[t]:0)}</b></div>`).join("")}</div><ul class="apres">${(b.res||[]).map(r=>`<li><span>${esc(r.t)}</span><b style="color:${r.w===0||r.w===1?tc(r.w):"#ccc"}">${r.w===0||r.w===1?esc(T[r.w]):r.w===-1?"تعادل":"—"}</b></li>`).join("")}</ul></div>`}
  return""}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-apgot]");if(!g)return;const ov=g.closest(".apov");if(!ov)return;ov.dataset.closed=ov._key||"1";ov.hidden=true;try{SFX.click&&SFX.click()}catch(_){}});
 function bnShow(id,html,closable){let el=document.getElementById(id);if(!html){if(el)el.remove();return}
  if(!el){el=document.createElement("div");el.id=id;el.className="apov";document.body.appendChild(el)}
  const h=html+(closable?`<button type="button" class="apx" aria-label="سكّر">✕</button>`:"");if(el._h!==h){const first=!el._h||el._h.split("data-cu").length!==h.split("data-cu").length||!el.querySelector("[data-cu]");el._h=h;el.innerHTML=h;const x=el.querySelector(".apx");if(x)x.onclick=()=>{el.dataset.closed=el._key||"1";el.hidden=true};
