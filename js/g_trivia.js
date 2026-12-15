@@ -62,7 +62,7 @@ N.reg({
   const hint=v.canOpen?`<p class="scr-hint">${v.host?"اضغط أي مربع عشان تفك التلميح للمتسابقين":"اقشط أي مربع بإصبعك أو اضغطه"}، وكل تلميح ينفتح يخصم 10 نقاط</p>`:"";
   const tiles=`<div class="tiles">${v.hints.map(h=>h.o?`<div class="tl o${h.i===v.fresh&&!v.done?" new":""}"><i>${n(h.i+1)}</i><span>${esc(h.x)}</span></div>`
    :v.canOpen?`<div class="tl sc" data-t="${h.i}" tabindex="0" role="button" aria-label="افتح التلميح ${n(h.i+1)} (−10)"><canvas></canvas></div>`
-   :`<div class="tl c">?<small>${n(h.i+1)}</small></div>`).join("")}</div>`;
+   :`<div class="tl sc lock" data-t="${h.i}" title="التلميحات يفتحها الفريق اللي عليه الدور"><canvas></canvas></div>`).join("")}</div>`;
   const tries=`<div class="tries"><span>المحاولات</span>${[0,1,2].map(i=>`<i class="${i<v.tries?"":"x"}"></i>`).join("")}</div>`;
   const gs=v.gs.length?`<ul class="trx-gs">${v.gs.map(g=>`<li class="${g.ok?"ok":"no"}"><b>${esc(g.nm)}:</b> ${esc(g.x)} ${g.ok?"✓":"✗"}</li>`).join("")}</ul>`:"";
   const pend=v.pend&&!v.done?`<div class="trx-pend">⏳ ${v.host?"إجابة":"إجابة"} ${esc(v.pend.nm)}: <b>«${esc(v.pend.x)}»</b> ${v.host?"— احكم عليها من الأزرار":"· بانتظار حكم الهوست"}</div>`:"";
@@ -90,9 +90,9 @@ function scDot(el,px,py){const s=el._sc,r=Math.max(2,Math.round(s.W/9));s.x.fill
 function bindT(el){if(el._trB)return;el._trB=1;
  const send=(t)=>{const s=t._sc;if(!s||s.sent)return;s.sent=true;const st=el._st;t.classList.add("gone","wait");setTimeout(()=>{if(t.isConnected&&t.classList.contains("wait")){t.classList.remove("gone","wait");s.sent=false;try{scInit(t)}catch(_){}}},4000);try{st.api.sfx.pop&&st.api.sfx.pop()}catch(e){}
   if(st.v.host)st.api.ctl("hint",+t.dataset.t);else st.api.send("open",+t.dataset.t)};
- el.addEventListener("pointerdown",e=>{const t=e.target.closest(".tl.sc");if(!t||!t._sc)return;e.preventDefault();try{t.setPointerCapture(e.pointerId)}catch(_){}t._down=true;t._moved=0;scDot(t,...scPos(t,e))});
- el.addEventListener("pointermove",e=>{const t=e.target.closest(".tl.sc");if(!t||!t._down||!t._sc)return;t._moved++;scDot(t,...scPos(t,e));if(t._sc.cnt>14)send(t)});
- el.addEventListener("pointerup",e=>{const t=e.target.closest(".tl.sc");if(!t||!t._down)return;t._down=false;send(t)});
- el.addEventListener("keydown",e=>{const t=e.target.closest(".tl.sc");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();send(t)}});
+ el.addEventListener("pointerdown",e=>{const t=e.target.closest(".tl.sc:not(.lock)");if(!t||!t._sc)return;e.preventDefault();try{t.setPointerCapture(e.pointerId)}catch(_){}t._down=true;t._moved=0;scDot(t,...scPos(t,e))});
+ el.addEventListener("pointermove",e=>{const t=e.target.closest(".tl.sc:not(.lock)");if(!t||!t._down||!t._sc)return;t._moved++;scDot(t,...scPos(t,e));if(t._sc.cnt>14)send(t)});
+ el.addEventListener("pointerup",e=>{const t=e.target.closest(".tl.sc:not(.lock)");if(!t||!t._down)return;t._down=false;send(t)});
+ el.addEventListener("keydown",e=>{const t=e.target.closest(".tl.sc:not(.lock)");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();send(t)}});
  el.addEventListener("submit",e=>{const f=e.target.closest(".trx-f");if(!f)return;e.preventDefault();const st=el._st;const i=f.querySelector("input"),txt=i.value.trim();if(!txt)return;i.value="";st.api.send("ans",txt)})}
 })();

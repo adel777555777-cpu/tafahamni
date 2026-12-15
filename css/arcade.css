@@ -299,3 +299,4 @@ body>header,body>.hdr{box-shadow:0 2px 0 #000,0 3px 0 var(--neon-p),0 0 24px #b0
 .iqbar i{display:block;height:100%;background:linear-gradient(90deg,var(--tc),#ffd23f)}
 .trx-old .tl.sc.wait::after{content:"⏳ يفتح…";position:absolute;inset:0;display:grid;place-items:center;background:#2a1f7a;color:#ffd23f;font-weight:900;font-size:16px;z-index:2}
 .trx-old .tl.o{overflow:hidden;word-break:break-word}
+.trx-old .tl.sc.lock{cursor:not-allowed}
