@@ -1617,7 +1617,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r45";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r46";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  /* يفحص التحديث عند الفتح، وكل دقيقة، وكل ما يرجع الجوال للصفحة. ما يعيد التحميل لنفس النسخة أكثر من مرة */
  let busy=false;const go=nv=>{let tried="";try{tried=sessionStorage.getItem("tfh-vr-"+nv)||""}catch(e){}if(tried)return;
   let hostGame=false;try{hostGame=!!(window.NET&&NET.isHost&&NET.isHost()&&NET.H&&NET.H.sv&&NET.H.sv.game)}catch(e){}
@@ -1761,7 +1761,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r45"></script>
+<script src="js/content.js?v=r46"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -3655,16 +3655,16 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r45">
-<link rel="stylesheet" href="css/arcade.css?v=r45">
-<script src="js/net.js?v=r45"></script>
-<script src="js/g_taste.js?v=r45"></script><script src="js/g_thief.js?v=r45"></script><script src="js/g_memo.js?v=r45"></script><script src="js/g_sync.js?v=r45"></script><script src="js/g_glass.js?v=r45"></script><script src="js/g_clip.js?v=r45"></script><script src="js/g_pen.js?v=r45"></script><script src="js/g_bet.js?v=r45"></script><script src="js/g_eng.js?v=r45"></script><script src="js/g_ltr.js?v=r45"></script><script src="js/g_ball.js?v=r45"></script>
-<script src="js/g_trivia.js?v=r45"></script>
-<script src="js/g_quiz.js?v=r45"></script>
-<script src="js/g_pasha.js?v=r45"></script>
-<script src="js/fx.js?v=r45"></script>
-<script src="js/g_race.js?v=r45"></script>
-<script src="js/g_words.js?v=r45"></script>
+<link rel="stylesheet" href="css/net.css?v=r46">
+<link rel="stylesheet" href="css/arcade.css?v=r46">
+<script src="js/net.js?v=r46"></script>
+<script src="js/g_taste.js?v=r46"></script><script src="js/g_thief.js?v=r46"></script><script src="js/g_memo.js?v=r46"></script><script src="js/g_sync.js?v=r46"></script><script src="js/g_glass.js?v=r46"></script><script src="js/g_clip.js?v=r46"></script><script src="js/g_pen.js?v=r46"></script><script src="js/g_bet.js?v=r46"></script><script src="js/g_eng.js?v=r46"></script><script src="js/g_ltr.js?v=r46"></script><script src="js/g_ball.js?v=r46"></script>
+<script src="js/g_trivia.js?v=r46"></script>
+<script src="js/g_quiz.js?v=r46"></script>
+<script src="js/g_pasha.js?v=r46"></script>
+<script src="js/fx.js?v=r46"></script>
+<script src="js/g_race.js?v=r46"></script>
+<script src="js/g_words.js?v=r46"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */

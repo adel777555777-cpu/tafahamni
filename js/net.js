@@ -152,6 +152,8 @@ async function onAct(d){
  const p=sv.players[c.pid];if(!p){mark();return}
  const a=String(m.a||"");
  if(a==="ping"){mark();return}
+ /* اللاعب ضغط «فهمت» على شرح اللعبة */
+ if(a==="got"){const g=sv.game;if(g){g._got=g._got||{};g._got[p.pid]=1}mark();return}
  /* game selection on the players' devices (the strip): handled and validated by the page */
  if(a==="dpick"){let r;try{r=X.drPick?X.drPick({pid:p.pid,side:p.side,name:p.name},m.d||{}):"غير متاح"}catch(e){console.error(e);r="صار خطأ"}if(typeof r==="string")ctx.toast(p.pid,r);mark();return}
  const mod=curMod();if(!mod||!sv.game){mark();return}
@@ -194,11 +196,12 @@ function apTick(){if(!H.sv)return;const sv=H.sv;
  const g=sv.game,m=curMod();if(!g||!m||sv.paused||!apOn())return;
  const over=g.ph==="over"||g.ph==="end"||g.ph==="final";
  if(over){if(!AP.overAt)AP.overAt=now();if(now()-AP.overAt>(g.ph==="final"?16000:7000)){AP.overAt=0;A.approve()}return}AP.overAt=0;
+ if(g._st&&!g._ap1){const ps=Object.values(sv.players).filter(p=>(p.side===0||p.side===1)&&!p.manual&&pOnline(p.pid));const all=ps.every(p=>g._got&&g._got[p.pid]);if(!all&&now()-g._st<25000)return}
  let hv=null;try{hv=m.view(g,{role:"host"},ctx)}catch(e){return}
  const b=((hv&&hv.ctl)||[]).find(x=>x&&!x.ghost&&!x.off&&!x.manual&&!AP_SKIP.has(x.c));if(!b){AP.key="";return}
  const key=g.ph+"|"+b.c+"|"+JSON.stringify(b.d==null?"":b.d)+"|"+(g.rn!=null?g.rn:g.r!=null?g.r:"");
  if(AP.key!==key){AP.key=key;AP.t=now();return}
- if(now()-AP.t>=(AP_DWELL[b.c]||5000)){AP.key="";const r=A.ctl(b.c,b.d);if(typeof r==="string"&&r)ctx.log("تلقائي: "+r,"sys")}}
+ if(now()-AP.t>=(AP_DWELL[b.c]||5000)){AP.key="";g._ap1=1;const r=A.ctl(b.c,b.d);if(typeof r==="string"&&r)ctx.log("تلقائي: "+r,"sys")}}
 NET.apTick=apTick;
 function tickGame(){const m=curMod(),g=H.sv&&H.sv.game;if(!m||!g||!m.tick||H.sv.paused)return;try{if(m.tick(g,ctx))mark()}catch(e){console.error(e)}}
 
@@ -214,7 +217,7 @@ const A={
  startGame(id,opt){const m=NET.games[id];if(!m)return"اللعبة غير موجودة";const sv=H.sv;
   const chk=m.check?m.check(ctx,opt||{}):"";if(chk)return chk;
   if(H.bn&&(H.bn.k==="peek"||H.bn.k==="res"||H.bn.k==="final"))H.bn=null;
-  sv.game=m.init(ctx,opt||{});sv.game.id=id;sv.game._k=rid(6);sv.score=[0,0];sv.keys={};sv.paused=false;log(`بدأت لعبة «${m.title}»`,"sys");mark(true)},
+  sv.game=m.init(ctx,opt||{});sv.game.id=id;sv.game._k=rid(6);sv.game._st=now();sv.game._got={};sv.score=[0,0];sv.keys={};sv.paused=false;log(`بدأت لعبة «${m.title}»`,"sys");mark(true)},
  endGame(){const sv=H.sv;if(!sv.game)return;log("الهوست أنهى اللعبة","sys");sv.game=null;mark(true)},
  ctl(cmd,d){const m=curMod(),g=H.sv.game;if(!m||!g)return;if(H.sv.paused&&cmd!=="force")return"استأنف اللعب أول";let r;try{r=m.ctl(g,cmd,d,ctx)}catch(e){console.error(e);r="صار خطأ"}mark();return r},
  approve(){const sv=H.sv,g=sv.game;if(!g)return;const[a,b]=sv.score;const w=a===b?-1:a>b?0:1;sv.hist.push({id:g.id,t:(NET.games[g.id]||{}).title,sc:sv.score.slice(),w,at:now()});log(`اعتمد الهوست النتيجة: ${teamName(0)} ${n(a)} · ${n(b)} ${teamName(1)}`,"sys");
@@ -473,7 +476,7 @@ function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||[teamName(0),teamNa
   <table class="rs-tb"><thead><tr><th>#</th><th>اللعبة</th><th style="color:${tc(0)}">${esc(T[0])}</th><th style="color:${tc(1)}">${esc(T[1])}</th></tr></thead><tbody>${(b.res||[]).map((r,i)=>{const g=r.g||[0,0];return`<tr><td>${n(i+1)}</td><td>${esc(r.t)}</td><td class="${g[0]>g[1]?"hi":""}" dir="ltr">+${n(g[0])}</td><td class="${g[1]>g[0]?"hi":""}" dir="ltr">+${n(g[1])}</td></tr>`}).join("")}</tbody><tfoot><tr><td></td><td>المجموع</td><td dir="ltr">${n(tot[0])}</td><td dir="ltr">${n(tot[1])}</td></tr></tfoot></table>
   ${host?`<div class="rs-btns"><button type="button" class="btn" onclick="window.TFH&&TFH.pkReplay&&TFH.pkReplay()">↺ إعادة المسابقة</button><button type="button" class="btn ghost" onclick="window.TFH&&TFH.pkHome&&TFH.pkHome()">🏠 القائمة الرئيسية</button></div>`:`<div class="rs-btns"><button type="button" class="btn ghost" data-apgot>🏠 القائمة الرئيسية</button></div>`}</div>`}
  return""}
-document.addEventListener("click",e=>{const g=e.target.closest("[data-apgot]");if(!g)return;const ov=g.closest(".apov");if(!ov)return;ov.dataset.closed=ov._key||"1";ov.hidden=true;try{SFX.click&&SFX.click()}catch(_){}});
+document.addEventListener("click",e=>{const g=e.target.closest("[data-apgot]");if(!g)return;const ov=g.closest(".apov");if(!ov)return;if(ov.id==="apG"){try{send("got",1)}catch(_){}}ov.dataset.closed=ov._key||"1";ov.hidden=true;try{SFX.click&&SFX.click()}catch(_){}});
 function bnShow(id,html,closable){let el=document.getElementById(id);if(!html){if(el)el.remove();return}
  if(!el){el=document.createElement("div");el.id=id;el.className="apov";document.body.appendChild(el)}
  const h=html+(closable?`<button type="button" class="apx" aria-label="سكّر">✕</button>`:"");if(el._h!==h){const first=!el._h||el._h.split("data-cu").length!==h.split("data-cu").length||!el.querySelector("[data-cu]");el._h=h;el.innerHTML=h;const x=el.querySelector(".apx");if(x)x.onclick=()=>{el.dataset.closed=el._key||"1";el.hidden=true};
