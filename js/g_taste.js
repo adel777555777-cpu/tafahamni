@@ -1,13 +1,13 @@
 /* =====================================================================
    اللعبة الأولى: مين يفهم ذوقي؟
-   اللاعب الأول يوزّع 5 بلوكات على ذوقه بالسر، وزميله يتوقع التوزيع.
+   اللاعب الأول يوزّع 6 بلوكات (4 بالكثير في كل خيار) على ذوقه بالسر، وزميله يتوقع التوزيع.
    كل بلوك مطابق (بالعدد في كل خيار) = 10 نقاط. الكشف سينمائي يتحكم فيه الهوست.
    ===================================================================== */
 (function(){
 "use strict";
 const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName,sleep}=N;
-const K=5;
+const K=6,MAX=4;
 const EXTRA=[["ما هي رياضتك المفضلة","كرة القدم","السباحة","كرة السلة","التنس"]];
 const QS=()=>[...EXTRA,...(X.TQ||[])];
 const SEQ=[[1,"q"],[1,"lead"],[1,"follow"],[1,"cmp"],[1,"pts"],[0,"q"],[0,"lead"],[0,"follow"],[0,"cmp"],[0,"pts"],[-1,"final"]];
@@ -15,7 +15,7 @@ const ST=["q","lead","follow","cmp","pts"];
 const STEP_T={q:"اعرض السؤال",lead:"اعرض توزيع اللاعب الأول",follow:"اعرض توقع زميله",cmp:"قارن التوزيعين",pts:"اعرض النقاط",final:"اعرض المقارنة النهائية"};
 const DUR={q:2600,lead:3600,follow:3600,cmp:6200,pts:3200,final:6000};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const valid=d=>Array.isArray(d)&&d.length===4&&d.every(x=>Number.isInteger(x)&&x>=0&&x<=K)&&d.reduce((a,b)=>a+b,0)===K;
+const valid=d=>Array.isArray(d)&&d.length===4&&d.every(x=>Number.isInteger(x)&&x>=0&&x<=MAX)&&d.reduce((a,b)=>a+b,0)===K;
 const matchOf=(a,b)=>a.map((v,i)=>Math.min(v,b[i]));
 
 function pickPair(G,ctx,t){const ps=ctx.team(t).map(p=>p.pid);let [a,b]=G.pair[t]||[];if(!ps.includes(a))a=null;if(!ps.includes(b)||b===a)b=null;
@@ -34,7 +34,7 @@ function phaseText(G){if(G.ph==="ans")return`السؤال ${n(G.r+1)} من ${n(G
 
 N.reg({
  id:"taste",title:"مين يفهم ذوقي؟",skin:"gx-taste",
- how:"لكل فريق لاعبين: <b>الأول</b> يوزّع 5 بلوكات على ذوقه بالسر، و<b>الثاني</b> يتوقع توزيعه من جهازه. كل بلوك مطابق = 10 نقاط (من 50). ما ينكشف شي إلا لما يخلص الفريقين، والكشف أنت تتحكم فيه.",
+ how:"لكل فريق لاعبين: <b>الأول</b> يوزّع <b>6 بلوكات</b> على ذوقه بالسر (بالكثير <b>4</b> في الخيار الواحد)، و<b>الثاني</b> يتوقع توزيعه من جهازه. كل بلوك مطابق = 10 نقاط (من 60). ما ينكشف شي إلا لما يخلص الفريقين، والكشف أنت تتحكم فيه.",
  defaults:ctx=>({rounds:3,a0:"",b0:"",a1:"",b1:""}),
  setupHTML(o,ctx){const sel=(t,k,lab)=>{const ps=ctx.team(t);return`<label class="nx-sel" style="--tc:${TC[t]}"><span>${lab}</span><select data-opt="${k}${t}"><option value="">تلقائي</option>${ps.map(p=>`<option value="${esc(p.pid)}"${o[k+t]===p.pid?" selected":""}>${esc(p.name)}</option>`).join("")}</select></label>`};
   return`<div class="nx-opts"><b>عدد الأسئلة</b><div class="seg2">${[1,2,3,4,5].map(v=>`<button type="button" data-nx="opt" data-k="rounds" data-v="${v}" aria-pressed="${o.rounds===v}">${n(v)}</button>`).join("")}</div></div>
@@ -62,13 +62,13 @@ N.reg({
   /* players & spectators */
   if(who.role==="player"){const t=who.side,P=G.pair[t]||[];const role=P[0]===who.pid?"lead":P[1]===who.pid?"follow":"";base.myRole=role;base.myTeam=t;
    if(G.ph==="ans"&&role){const A=G.ans[t];
-    if(role==="lead")base.me=A.a?{m:"wait",mine:A.a,x:"ثبّت ذوقك بالسر ✓ ننتظر زميلك والفريق الثاني"}:{m:"edit",q:q[0],o:q.slice(1),x:"وزّع بلوكاتك الخمسة على ذوقك الحقيقي"};
+    if(role==="lead")base.me=A.a?{m:"wait",mine:A.a,x:"ثبّت ذوقك بالسر ✓ ننتظر زميلك والفريق الثاني"}:{m:"edit",q:q[0],o:q.slice(1),x:"وزّع بلوكاتك الست على ذوقك الحقيقي (4 بالكثير في كل خيار)"};
     else base.me=!A.a?{m:"hold",x:`${ctx.pname(P[0])} يحط ذوقه الآن… أول ما يثبّت يطلع لك السؤال`}:A.b?{m:"wait",mine:A.b,x:"ثبّت توقعك ✓ ننتظر الفريق الثاني"}:{m:"edit",q:q[0],o:q.slice(1),x:`توقّع كيف وزّع ${ctx.pname(P[0])} بلوكاته`}}}
   return base},
  act(G,who,a,d,ctx){
   if(a!=="lock")return"إجراء غير معروف";if(G.ph!=="ans")return"انتهى وقت الإجابة";
   const t=who.side;if(t!==0&&t!==1)return"المتفرج ما يقدر يجاوب";const P=G.pair[t],A=G.ans[t];
-  if(!valid(d))return`لازم تستخدم ${n(K)} بلوكات بالضبط`;
+  if(!valid(d))return`لازم تستخدم ${n(K)} بلوكات بالضبط، وبالكثير ${n(MAX)} في الخيار الواحد`;
   if(P[0]===who.pid){if(A.a)return"ثبّتت إجابتك من قبل";A.a=d.slice();ctx.log(`${who.name} ثبّت ذوقه (${teamName(t)})`,"act")}
   else if(P[1]===who.pid){if(!A.a)return"انتظر زميلك يثبّت أول";if(A.b)return"ثبّتت توقعك من قبل";A.b=d.slice();ctx.log(`${who.name} ثبّت توقعه (${teamName(t)})`,"act")}
   else return"مو دورك في هذا السؤال";
@@ -106,19 +106,19 @@ function waitInner(v,api){const me=v.me;let h;
  else if(me&&me.m==="hold")h=`<div class="tsx-wait"><div class="bob"><i></i><i></i><i></i><i></i></div><h3>${esc(me.x)}</h3><p class="muted">ما تقدر تشوف السؤال قبل دورك</p></div>`;
  else h=`<div class="tsx-wait"><div class="bob"><i></i><i></i><i></i><i></i></div><h3>${api.role==="spec"?"اللاعبين يجاوبون بالسر…":api.host?"اللاعبين يجاوبون من أجهزتهم…":"الدور على غيرك في هذا السؤال"}</h3><p class="muted">الإجابات سرية، وتنكشف كلها مع بعض بعد ما يخلص الفريقين</p></div>`;
  return h}
-function mini(a){if(!a)return"";return`<div class="tsx-mini">${a.map(x=>`<span>${Array.from({length:K},(_,i)=>`<i class="${i<x?"f":""}"></i>`).join("")}</span>`).join("")}</div><small class="muted">توزيعك (يشوفه غيرك وقت الكشف بس)</small>`}
+function mini(a){if(!a)return"";return`<div class="tsx-mini">${a.map(x=>`<span>${Array.from({length:MAX},(_,i)=>`<i class="${i<x?"f":""}"></i>`).join("")}</span>`).join("")}</div><small class="muted">توزيعك (يشوفه غيرك وقت الكشف بس)</small>`}
 function waitHTML(v,api){return`<div class="act tsx">${headK(v,api)}${waitInner(v,api)}${boardHTML(v)}</div>`}
 function editHTML(v,api){const me=v.me;
  return`<div class="act tsx tsx-ed">${headK(v,api)}<div class="bigq">${esc(me.q)}؟</div><h3>${esc(me.x)}</h3>
- <div class="tsx-tray">${Array.from({length:K},(_,i)=>`<i class="blk2 tb" data-tb="${i}" aria-hidden="true"></i>`).join("")}<small>اسحب البلوك على الخيار، أو اضغط على الخيار</small></div>
- <div class="opts">${me.o.map((o,i)=>`<div class="opt2" data-o="${i}"><h4>${esc(o)}</h4><div class="stack">${Array.from({length:K},(_,j)=>`<i class="blk2 e" data-j="${j}"></i>`).join("")}</div><b class="tsx-n" dir="ltr">0</b><div class="pm"><button type="button" data-d="${i}" data-s="1" aria-label="زد بلوك على ${esc(o)}">+</button><button type="button" data-d="${i}" data-s="-1" aria-label="أنقص بلوك من ${esc(o)}" disabled>−</button></div></div>`).join("")}</div>
+ <div class="tsx-tray">${Array.from({length:K},(_,i)=>`<i class="blk2 tb" data-tb="${i}" aria-hidden="true"></i>`).join("")}<small>اسحب البلوك على الخيار، أو اضغط على الخيار · بالكثير ${n(MAX)} في كل خيار</small></div>
+ <div class="opts">${me.o.map((o,i)=>`<div class="opt2" data-o="${i}"><h4>${esc(o)}</h4><div class="stack">${Array.from({length:MAX},(_,j)=>`<i class="blk2 e" data-j="${j}"></i>`).join("")}</div><b class="tsx-n" dir="ltr">0</b><div class="pm"><button type="button" data-d="${i}" data-s="1" aria-label="زد بلوك على ${esc(o)}">+</button><button type="button" data-d="${i}" data-s="-1" aria-label="أنقص بلوك من ${esc(o)}" disabled>−</button></div></div>`).join("")}</div>
  <div class="left">باقي ${n(K)} بلوكات</div><button class="btn" type="button" data-lock disabled>🔒 ثبّت ${v.myRole==="lead"?"ذوقي":"توقعي"}</button>${boardHTML(v)}</div>`}
 function bindEdit(el,v,api){el._st.api=api;el._st.edit=true;
  if(el._tsxB){edPaint(el);return}el._tsxB=1;
  const S=()=>el._st&&el._st.edit?el._st:null;
  const sum=()=>S().cur.reduce((a,b)=>a+b,0);
  const paint=()=>edPaint(el);
- const add=(i,dv,card)=>{const st=S();if(!st||st.locked)return;const api=st.api;const left=K-sum();if(dv>0&&!left){api.sfx.deny&&api.sfx.deny();if(card){card.classList.remove("shk");void card.offsetWidth;card.classList.add("shk")}return}if(dv<0&&!st.cur[i])return;st.cur[i]+=dv;dv>0?api.sfx.blkUp&&api.sfx.blkUp(st.cur[i]):api.sfx.blkDn&&api.sfx.blkDn();paint();
+ const add=(i,dv,card)=>{const st=S();if(!st||st.locked)return;const api=st.api;const left=K-sum();if(dv>0&&(!left||st.cur[i]>=MAX)){api.sfx.deny&&api.sfx.deny();if(card){card.classList.remove("shk");void card.offsetWidth;card.classList.add("shk")}return}if(dv<0&&!st.cur[i])return;st.cur[i]+=dv;dv>0?api.sfx.blkUp&&api.sfx.blkUp(st.cur[i]):api.sfx.blkDn&&api.sfx.blkDn();paint();
   if(dv>0&&card){const b=card.querySelectorAll(".stack .blk2")[st.cur[i]-1];if(b){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}}};
  el.addEventListener("click",e=>{const st=S();if(!st||st.drag||!e.target.closest(".tsx-ed"))return;const api=st.api;const b=e.target.closest("button[data-d]");if(b){add(+b.dataset.d,+b.dataset.s,b.closest(".opt2"));return}
   if(e.target.closest("[data-lock]")){if(sum()!==K||st.locked)return;st.locked=true;paint();api.sfx.lockIn&&api.sfx.lockIn();api.send("lock",st.cur.slice());
@@ -133,13 +133,13 @@ function bindEdit(el,v,api){el._st.api=api;el._st.edit=true;
   mv(e);addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)});
  paint()}
 function edPaint(el){const st=el._st;if(!st||!st.cur||!el.querySelector(".tsx-ed"))return;const sum=()=>st.cur.reduce((a,b)=>a+b,0);
- {const left=K-sum();el.querySelectorAll(".opt2").forEach((c,i)=>{c.querySelectorAll(".stack .blk2").forEach((b,j)=>b.classList.toggle("e",j>=st.cur[i]));c.querySelector(".tsx-n").textContent=n(st.cur[i]);c.querySelector('[data-s="1"]').disabled=!left;c.querySelector('[data-s="-1"]').disabled=!st.cur[i]});
+ {const left=K-sum();el.querySelectorAll(".opt2").forEach((c,i)=>{c.querySelectorAll(".stack .blk2").forEach((b,j)=>b.classList.toggle("e",j>=st.cur[i]));c.querySelector(".tsx-n").textContent=n(st.cur[i]);c.querySelector('[data-s="1"]').disabled=!left||st.cur[i]>=MAX;c.classList.toggle("full",st.cur[i]>=MAX);c.querySelector('[data-s="-1"]').disabled=!st.cur[i]});
   el.querySelectorAll(".tsx-tray .tb").forEach((b,i)=>b.classList.toggle("used",i<sum()));
-  el.querySelector(".left").textContent=left?`باقي ${n(left)} ${left===1?"بلوك":"بلوكات"} · مستخدم ${n(K-left)}`:"✓ وزّعت كل البلوكات الخمسة";
+  el.querySelector(".left").textContent=left?`باقي ${n(left)} ${left===1?"بلوك":"بلوكات"} · مستخدم ${n(K-left)}`:"✓ وزّعت البلوكات الست كلها";
   el.querySelector("[data-lock]").disabled=!!left||st.locked};}
 
 /* ---------------- cinematic reveal ---------------- */
-function stackDuo(o,i){return`<div class="opt2" data-o="${i}"><h4>${esc(o)}</h4><div class="duo"><div><div class="stack sa">${Array.from({length:K},()=>`<i class="blk2 e"></i>`).join("")}</div><small class="la"></small></div><div><div class="stack sb">${Array.from({length:K},()=>`<i class="blk2 e"></i>`).join("")}</div><small class="lb"></small></div></div><span class="match" style="visibility:hidden"></span></div>`}
+function stackDuo(o,i){return`<div class="opt2" data-o="${i}"><h4>${esc(o)}</h4><div class="duo"><div><div class="stack sa">${Array.from({length:MAX},()=>`<i class="blk2 e"></i>`).join("")}</div><small class="la"></small></div><div><div class="stack sb">${Array.from({length:MAX},()=>`<i class="blk2 e"></i>`).join("")}</div><small class="lb"></small></div></div><span class="match" style="visibility:hidden"></span></div>`}
 function renderReveal(el,v,api,st){const R=v.rev;
  if(R.s==="final"||v.final){const key="final:"+v.r;if(st.key!==key){st.key=key;el.innerHTML=finalHTML(v,api,false);if(api.now()-R.at<4000)burst(el,v,api)}return}
  const t=R.t,T=R.teams[t];const key=`rev:${v.r}:${t}`;
