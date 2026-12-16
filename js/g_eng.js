@@ -52,8 +52,11 @@ function submit(G,t,v,ctx){const P=G.p[t];if(!P||P.done)return;const e=EV[P.ev];
  if(P.ev>=EV.length){P.done=true;ctx.log(`${ctx.pname(G.pick[t])} خلص تحدي المهندسون (${teamName(t)})`,"act")}else{P.evAt=ctx.now()+GAP;P.dl=P.evAt+EV[P.ev].lim}}
 function finish(G,ctx){const tot=G.p.map(P=>P.res.reduce((a,r)=>a+r.sc,0));const w=tot[0]===tot[1]?-1:tot[0]>tot[1]?0:1;
  G.res={tot,w,sides:[0,1].map(t=>({nm:ctx.pname(G.pick[t]),res:G.p[t].res.map(r=>({k:r.k,sc:r.sc,txt:r.txt}))}))};
- if(w>=0&&ctx.add(w,G.P,`فاز بتحدي المهندسون (${n(tot[w])} مقابل ${n(tot[1-w])})`,`eng:${G.rid}`))G.applied=[w,G.P];
+ /* نظام النقاط المعتمد: الجولات تحدد الفائز فقط، ونقاط البطولة (30) تنحسب مرة وحدة في النهاية */
  G.hist.push({rid:G.rid,rn:G.rn,nm:G.res.sides.map(s=>s.nm),tot,w});[0,1].forEach(t=>G.used[t].push(G.pick[t]));G.ph="res"}
+function finalEng(G,ctx){const wins=[0,1].map(t=>G.hist.filter(h=>h.w===t).length),sum=[0,1].map(t=>G.hist.reduce((a,h)=>a+(+h.tot[t]||0),0));
+ const w=wins[0]!==wins[1]?(wins[0]>wins[1]?0:1):sum[0]!==sum[1]?(sum[0]>sum[1]?0:1):-1;G.fw={w,wins,sum};
+ if(w>=0&&ctx.add(w,30,`فاز بالمهندسون (${n(wins[w])} مقابل ${n(wins[1-w])} جولات)`,`eng:${G.fk}:fin`))G.finA=[w,30]}
 function halt(G,t,why,ctx){G.ph="halt";G.abort={t,why};ctx.log(`توقفت جولة المهندسون: ${why}`,"sys")}
 function shiftAll(G,d){if(G.draw)G.draw.at+=d;if(G.t)for(const k in G.t)G.t[k]+=d;if(G.p)G.p.forEach(P=>{if(P&&!P.done){P.evAt+=d;P.dl+=d;if(P.offAt)P.offAt+=d}})}
 function sideB(G,t,ctx){const P=G.p&&G.p[t];if(!P)return null;
@@ -64,12 +67,12 @@ function phaseText(G){const r=`الجولة ${n(G.rn+1)} من ${n(G.R)}`;return{
 
 N.reg({
  id:"eng",title:"المهندسون",skin:"gx-eng",
- how:"تحدي هندسي سريع من 5 مهمات (زاوية، عدّ براغي، قصّ لوح، مركز دائرة، نفس الطول). <b>القرعة</b> تختار لاعب واحد من كل فريق قدام الكل، والاثنين يلعبون <b>في نفس اللحظة</b> نفس التحدي. بقية كل فريق يشاهدون شاشة لاعبهم مباشرة. الأعلى نقاط (من 1000) ياخذ نقاط الجولة.",
- defaults:()=>({n:3,P:10}),
+ how:"تحدي هندسي سريع من 5 مهمات (زاوية، عدّ براغي، قصّ لوح، مركز دائرة، نفس الطول). <b>القرعة</b> تختار لاعب واحد من كل فريق قدام الكل، والاثنين يلعبون <b>في نفس اللحظة</b> نفس التحدي. بقية كل فريق يشاهدون شاشة لاعبهم مباشرة. الأعلى نقاط (من 1000) يفوز بالجولة، والفريق اللي يفوز بأكثر الجولات ياخذ <b>30</b> نقطة (الخاسر صفر).",
+ defaults:()=>({n:3}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
-  return seg("n",[1,3,5],"عدد الجولات",v=>v===1?"جولة وحدة":`${n(v)} جولات`)+seg("P",[10,20],"نقاط الفوز بالجولة",v=>n(v))+`<p class="muted nx-small">كل جولة فيها قرعة جديدة، واللي لعب ما يتكرر لين يلعب كل أعضاء فريقه.</p>`},
+  return seg("n",[1,3,5],"عدد الجولات",v=>v===1?"جولة وحدة":`${n(v)} جولات`)+`<p class="muted nx-small">الفريق اللي يفوز بأكثر الجولات ياخذ <b>30</b> نقطة، والخاسر صفر.</p>`+`<p class="muted nx-small">كل جولة فيها قرعة جديدة، واللي لعب ما يتكرر لين يلعب كل أعضاء فريقه.</p>`},
  check(ctx){for(const t of [0,1])if(!ctx.team(t).some(p=>p.on))return`${teamName(t)} يحتاج لاعب واحد متصل على الأقل`;return""},
- init(ctx,o){const G={R:[1,3,5].includes(+o.n)?+o.n:3,P:+o.P===20?20:10,rn:0,hist:[],used:[[],[]]};newRound(G);return G},
+ init(ctx,o){const G={R:[1,3,5].includes(+o.n)?+o.n:3,P:30,fk:N.rid(6),rn:0,hist:[],used:[[],[]]};newRound(G);return G},
  view(G,who,ctx){
   const host=who.role==="host",pub=who.role==="spec"&&who.side==="n";
   const t=who.role==="player"||(who.role==="spec"&&!pub)?who.side:null;
@@ -110,8 +113,8 @@ N.reg({
    G.draw={at,d:D,names,idx,S};G.pick=[0,1].map(s=>names[s][idx[s]].pid);G.ch=gen();
    G.t={dEnd:at+D[1]+1300};G.t.vsEnd=G.t.dEnd+3200;G.t.t0=G.t.vsEnd+3300;G.ph="intro";
    ctx.log(`قرعة المهندسون: ${names[0][idx[0]].nm} ضد ${names[1][idx[1]].nm}`,"sys");return true}
-  if(c==="next"&&G.ph==="res"){if(G.rn>=G.R-1){G.ph="over";return true}G.rn++;newRound(G);return true}
-  if(c==="redo"){if(G.applied){ctx.add(G.applied[0],-G.applied[1],"إعادة الجولة: سحب نقاطها");G.hist=G.hist.filter(h=>h.rid!==G.rid);G.used.forEach((u,t)=>{const i=u.lastIndexOf(G.pick[t]);if(i>=0)u.splice(i,1)})}
+  if(c==="next"&&G.ph==="res"){if(G.rn>=G.R-1){G.ph="over";finalEng(G,ctx);return true}G.rn++;newRound(G);return true}
+  if(c==="redo"){if(G.finA){ctx.add(G.finA[0],-G.finA[1],"إعادة الجولة: سحب نقاط الفوز");delete N.H.sv.keys[`eng:${G.fk}:fin`];G.finA=null;G.fw=null}if(G.applied||G.hist.some(h=>h.rid===G.rid)){if(G.applied)ctx.add(G.applied[0],-G.applied[1],"إعادة الجولة: سحب نقاطها");G.hist=G.hist.filter(h=>h.rid!==G.rid);G.used.forEach((u,t)=>{const i=u.lastIndexOf(G.pick[t]);if(i>=0)u.splice(i,1)})}
    if(G.ph==="over")G.rn=G.R-1;newRound(G);ctx.log("الهوست أعاد جولة المهندسون","sys");return true}
   return false},
  tick(G,ctx){const now=ctx.now();

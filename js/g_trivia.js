@@ -17,10 +17,10 @@ function openHint(G,ctx,i,by){const q=G.q,p=HP()[q.p];if(!p||!(i>=0&&i<p.h.lengt
 N.reg({
  id:"trivia",title:"لوحة الأسئلة",
  how:"كل سؤال له <b>فئة</b> مكشوفة و<b>10 تلميحات مخفية</b>. الفريق اللي عليه الدور يقشط أي تلميح من جواله، وكل تلميح ينفتح يخصم <b>10 نقاط</b> من الـ100 (والهوست يقدر يفك تلميح بعد). بعدها يكتبون الإجابة وتوصل للهوست، و<b>الهوست يحكم: صح أو غلط</b>. عندهم <b>3 محاولات</b>، وإذا صابوا ياخذون النقاط اللي باقية.",
- defaults:()=>({n:3}),
- setupHTML(o){return`<div class="nx-opts"><b>عدد الأسئلة لكل فريق</b><div class="seg2">${[2,3,4,5].map(v=>`<button type="button" data-nx="opt" data-k="n" data-v="${v}" aria-pressed="${String(o.n)===String(v)}">${n(v)}</button>`).join("")}</div></div>`},
+ defaults:()=>({n:2}),
+ setupHTML(o){return`<div class="nx-opts"><b>عدد الأسئلة</b><span>سؤالين لكل فريق، كل سؤال 100 نقطة ويخصم 10 مع كل تلميح</span></div>`},
  check(ctx){if(!HP().length)return"ما لقينا أسئلة";for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;return""},
- init(ctx,o){const per=[2,3,4,5].includes(+o.n)?+o.n:3;let idx=shuffle([...HP().keys()]);while(idx.length<per*2)idx=idx.concat(shuffle([...HP().keys()]));
+ init(ctx,o){const per=2;let idx=shuffle([...HP().keys()]);while(idx.length<per*2)idx=idx.concat(shuffle([...HP().keys()]));
   const G={qs:idx.slice(0,per*2),qi:0,first:Math.random()<.5?0:1,sc:[0,0],gid:N.rid(6)};newQ(G);return G},
  view(G,who,ctx){const q=G.q,p=HP()[q.p]||{c:"",h:[],a:""};const host=who.role==="host";
   const meT=who.role==="player"?who.side:null,play=G.ph==="play"&&!q.done;

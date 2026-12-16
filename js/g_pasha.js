@@ -65,20 +65,20 @@ function newQ(G,ctx){const raw=G.qs[G.qi];const sw=Math.random()<.5;const o=sw?[
 function startSpin(G,ctx){if(G.ph!=="q")return;G.ph="spin";G.spinAt=ctx.now()+350;
  const c=G.cur,ps=partList(G,ctx);const ok=ps.filter(p=>G.ans[p.pid]&&G.ans[p.pid].s===c.a).sort((x,y)=>G.ans[x.pid].ms-G.ans[y.pid].ms);
  const rank={};ok.forEach((p,i)=>rank[p.pid]=i);
- G.res=ps.map(p=>{const a=G.ans[p.pid];const r=rank[p.pid];return{pid:p.pid,nm:p.nm,t:p.t,s:a?a.s:null,ms:a?a.ms:null,ok:!!a&&a.s===c.a,rk:r==null?null:r+1,pts:r==null?0:(PTS[r]!=null?PTS[r]:1)}})
+ G.res=ps.map(p=>{const a=G.ans[p.pid];const r=rank[p.pid];return{pid:p.pid,nm:p.nm,t:p.t,s:a?a.s:null,ms:a?a.ms:null,ok:!!a&&a.s===c.a,rk:r==null?null:r+1,pts:r==null?0:5}})
   .sort((x,y)=>(y.ok-x.ok)||((x.ms==null)-(y.ms==null))||((x.ms||0)-(y.ms||0)));G.applied=false}
 function applyPts(G,ctx){if(G.applied||!G.res)return;G.applied=true;for(const r of G.res){if(r.pts>0){G.tot[r.t]+=r.pts;G.pp[r.pid]=(G.pp[r.pid]||0)+r.pts;ctx.add(r.t,r.pts,`مين الباشا: ${r.nm} (${r.rk===1?"الأسرع":"المركز "+r.rk})`,`psh:${G.gid}:${G.qi}:${r.pid}`)}}}
 
 N.reg({
  id:"pasha",title:"مين الباشا فيكم؟",
- how:"يطلع <b>سؤال تقني</b> وتحته خيارين بالصور: <b>يسار</b> و<b>يمين</b>. كل مشارك يختار من جهازه، ويقدر يغيّر رأيه قبل ما يضغط <b>«تأكيد الإجابة»</b>. بعدها يتحرك إطار مضيء بين الخيارين ويوقف على الصح. النقاط حسب السرعة بين اللي صابوا: <b>10 · 7 · 5 · 3 · 2 · 1</b>. يشارك نفس العدد من كل فريق.",
+ how:"يطلع <b>سؤال تقني</b> وتحته خيارين بالصور: <b>يسار</b> و<b>يمين</b>. كل مشارك يختار من جهازه، ويقدر يغيّر رأيه قبل ما يضغط <b>«تأكيد الإجابة»</b>. بعدها يتحرك إطار مضيء بين الخيارين ويوقف على الصح. <b>10 أسئلة</b> ويشارك الكل: كل إجابة صحيحة = <b>5</b> نقاط والخطأ صفر (أعلى شي 50 للاعب)، ونقاط كل لاعب تنجمع لفريقه. الترتيب بالسرعة للعرض بس. لازم يكون عدد لاعبي الفريقين متقارب.",
  defaults:()=>({n:10,T:0,lv:"all"}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
   const cu=getCustom().length;
-  return seg("n",[5,10,15,20],"عدد الأسئلة",v=>`${n(v)} أسئلة`)+seg("T",[0,10,15,20],"وقت كل سؤال",v=>v?`${n(v)} ثانية`:"حسب السؤال")+seg("lv",["all","سهل","متوسط","صعب"],"المستوى",v=>v==="all"?"الكل":v)
+  return`<div class="nx-opts"><b>عدد الأسئلة</b><span>10 أسئلة، كل إجابة صحيحة 5 نقاط</span></div>`+seg("T",[0,10,15,20],"وقت كل سؤال",v=>v?`${n(v)} ثانية`:"حسب السؤال")+seg("lv",["all","سهل","متوسط","صعب"],"المستوى",v=>v==="all"?"الكل":v)
    +`<div class="nx-opts"><b>الأسئلة</b><div class="seg2"><button type="button" class="psh-edbtn" data-psh="ed">✏️ إدارة الأسئلة${cu?` (${n(cu)} مضافة)`:""}</button></div></div>`},
  check(ctx){for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;if(!bank().length)return"ما فيه أسئلة";return""},
- init(ctx,o){const cnt=[5,10,15,20].includes(+o.n)?+o.n:10;const lv=["سهل","متوسط","صعب"].includes(o.lv)?o.lv:"all";
+ init(ctx,o){const cnt=10;const lv=["سهل","متوسط","صعب"].includes(o.lv)?o.lv:"all";
   let all=bank();if(lv!=="all"){const f=all.filter(q=>q.d===lv);if(f.length)all=f}
   const G={qs:pickQs(all,cnt),qi:0,Tfix:[10,15,20].includes(+o.T)?+o.T:0,tot:[0,0],pp:{},gid:N.rid(6),ph:"ready",parts:{}};autoParts(G,ctx);return G},
  view(G,who,ctx){const host=who.role==="host";if(G.ph==="ready")autoParts(G,ctx);
