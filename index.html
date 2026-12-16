@@ -178,7 +178,7 @@ section.game-view#glass{position:relative;isolation:isolate;min-height:calc(100v
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 <style>.pfields{display:none!important}.qzpl{display:none!important}</style>
-<link rel="stylesheet" href="css/home.css?v=r54">
+<link rel="stylesheet" href="css/home.css?v=r55">
 </head>
 <body>
 
@@ -1541,7 +1541,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r54";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r55";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  /* يفحص التحديث عند الفتح، وكل دقيقة، وكل ما يرجع الجوال للصفحة. ما يعيد التحميل لنفس النسخة أكثر من مرة */
  let busy=false;const go=nv=>{let tried="";try{tried=sessionStorage.getItem("tfh-vr-"+nv)||""}catch(e){}if(tried)return;
   let hostGame=false;try{hostGame=!!(window.NET&&NET.isHost&&NET.isHost()&&NET.H&&NET.H.sv&&NET.H.sv.game)}catch(e){}
@@ -1685,7 +1685,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r54"></script>
+<script src="js/content.js?v=r55"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -3136,7 +3136,10 @@ function resetGame(k){if(k==="clip"){cancelAnimationFrame(CPraf);const v=$("#cpV
 /* ===== round points, double stages, stage results ===== */
 /* كل لعبة لها سقف نقاط مستهدف = 100. نحوّل نقاط اللعبة الحقيقية لنفس المقياس (بدون مكافأة تلقائية للفائز) */
 const PREF={ball:100,race:100,pasha:100,quiz:100,trivia:150,words:120,bet:40,clip:60,eng:30,glass:8,memo:6,pen:5,sync:60,taste:200,thief:10,ltr:150};
-function normPts(id,raw){const R=PREF[id]||100;return[0,1].map(t=>{const v=+((raw||[])[t])||0;return v<=0?0:Math.min(100,Math.round(v*100/R))})}
+/* نظام النقاط المعتمد: هذي الألعاب تنحسب نقاطها الفعلية كما هي في البطولة (بدون سقف 100، بدون نسبة، بدون قص).
+   أي لعبة ثانية تبقى على نظامها الحالي. */
+const RAWPTS=new Set(["quiz","ltr","race","taste","eng","trivia","memo","ball","glass","pen","pasha"]);
+function normPts(id,raw){if(RAWPTS.has(id))return[0,1].map(t=>Math.max(0,Math.round(+((raw||[])[t])||0)));const R=PREF[id]||100;return[0,1].map(t=>{const v=+((raw||[])[t])||0;return v<=0?0:Math.min(100,Math.round(v*100/R))})}
 function saveRun(){try{localStorage.setItem("tfh-run",JSON.stringify({list:PK.list,own:PK.own,x2:PK.x2,idx:PK.idx,res:PK.res,pts:PK.pts||[],raw:PK.raw||[],done:PK.done,lk:PK.lk,at:Date.now()}))}catch(e){}}
 function pkPts_old(){const t=[PK.lk.bonus[0],PK.lk.bonus[1]];PK.res.forEach((r,i)=>{const m=PK.x2[i]||1,tm=PK.lk.tm[i]||[1,1];if(r===0||r===1)t[r]+=100*m*tm[r];else if(r===-1){t[0]+=50*m*tm[0];t[1]+=50*m*tm[1]}});return t}
 function pkPts(){const t=[PK.lk.bonus[0]||0,PK.lk.bonus[1]||0];PK.list.forEach((_,i)=>{const g=stGain(i);t[0]+=g[0];t[1]+=g[1]});return t}
@@ -3716,16 +3719,16 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r54">
-<link rel="stylesheet" href="css/arcade.css?v=r54">
-<script src="js/net.js?v=r54"></script>
-<script src="js/g_taste.js?v=r54"></script><script src="js/g_thief.js?v=r54"></script><script src="js/g_memo.js?v=r54"></script><script src="js/g_sync.js?v=r54"></script><script src="js/g_glass.js?v=r54"></script><script src="js/g_clip.js?v=r54"></script><script src="js/g_pen.js?v=r54"></script><script src="js/g_bet.js?v=r54"></script><script src="js/g_eng.js?v=r54"></script><script src="js/g_ltr.js?v=r54"></script><script src="js/g_ball.js?v=r54"></script>
-<script src="js/g_trivia.js?v=r54"></script>
-<script src="js/g_quiz.js?v=r54"></script>
-<script src="js/g_pasha.js?v=r54"></script>
-<script src="js/fx.js?v=r54"></script>
-<script src="js/g_race.js?v=r54"></script>
-<script src="js/g_words.js?v=r54"></script>
+<link rel="stylesheet" href="css/net.css?v=r55">
+<link rel="stylesheet" href="css/arcade.css?v=r55">
+<script src="js/net.js?v=r55"></script>
+<script src="js/g_taste.js?v=r55"></script><script src="js/g_thief.js?v=r55"></script><script src="js/g_memo.js?v=r55"></script><script src="js/g_sync.js?v=r55"></script><script src="js/g_glass.js?v=r55"></script><script src="js/g_clip.js?v=r55"></script><script src="js/g_pen.js?v=r55"></script><script src="js/g_bet.js?v=r55"></script><script src="js/g_eng.js?v=r55"></script><script src="js/g_ltr.js?v=r55"></script><script src="js/g_ball.js?v=r55"></script>
+<script src="js/g_trivia.js?v=r55"></script>
+<script src="js/g_quiz.js?v=r55"></script>
+<script src="js/g_pasha.js?v=r55"></script>
+<script src="js/fx.js?v=r55"></script>
+<script src="js/g_race.js?v=r55"></script>
+<script src="js/g_words.js?v=r55"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */
