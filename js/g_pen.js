@@ -32,11 +32,11 @@ function phaseText(G){const k=`الركلة ${n(kickNo(G))}`;
 N.reg({
  id:"pen",title:"ركلات الجزاء",skin:"gx-pen",
  how:"مسدد من فريق وحارس من الفريق الثاني، وكل واحد من جهازه. <b>المسدد يختار وين يسدّد ويثبّت أول</b> (الحارس ما يشوف اختياره)، بعدها <b>الحارس يختار وين يرتمي ويثبّت</b>. إذا نفس الاتجاه يصدّها، غير كذا هدف. الأدوار تتبادل بعد كل ركلة، والأفضل ٢ ضد ٢.",
- defaults:()=>({first:0,N:5,pp:1}),
+ defaults:()=>({first:0,N:5}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${fmt(v)}</button>`).join("")}</div></div>`;
-  return seg("first",[0,1],"مين يسدّد أول؟",v=>esc(teamName(v)))+seg("N",[3,5],"عدد الركلات لكل فريق (وبعدها ركلات ترجيحية إذا تعادلوا)",v=>n(v))+seg("pp",[1,10],"نقاط كل هدف",v=>n(v))},
+  return seg("first",[0,1],"مين يسدّد أول؟",v=>esc(teamName(v)))+seg("N",[3,5],"عدد الركلات لكل فريق (وبعدها ركلات ترجيحية إذا تعادلوا)",v=>n(v))+`<p class="muted nx-small">الفريق الفائز بالنتيجة النهائية ياخذ <b>50</b> نقطة، والخاسر صفر.</p>`},
  check(ctx){for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;return""},
- init(ctx,o){const f=+o.first?1:0;const G={N:+o.N===3?3:5,pp:+o.pp===10?10:1,sh:f,kicks:[]};newKick(G,ctx);return G},
+ init(ctx,o){const f=+o.first?1:0;const G={N:+o.N===3?3:5,pp:0,fk:N.rid(6),sh:f,kicks:[]};newKick(G,ctx);return G},
  view(G,who,ctx){const host=who.role==="host",sd=who.side,kp=1-G.sh;
   const base={ph:G.ph,ri:G.ri,N:G.N,pp:G.pp,sh:G.sh,kp,spid:G.spid,kpid:G.kpid,snm:ctx.pname(G.spid),knm:ctx.pname(G.kpid),slk:!!G.sz,klk:!!G.kz,
    kicks:G.kicks.map(k=>({t:k.t,g:k.g})),goals:goalsOf(G),phase:phaseText(G),turn:G.ph==="over"?undefined:G.sh};
@@ -67,16 +67,17 @@ N.reg({
   if(c==="swap"&&(G.ph==="sh"||G.ph==="kp")){const k=d==="k";if(!k&&(G.ph!=="sh"||G.sz))return"المسدد ثبّت خلاص";if(k&&G.kz)return"الحارس ثبّت خلاص";
    const t=k?1-G.sh:G.sh,L=pool(ctx,t);if(L.length<2)return"ما فيه لاعب ثاني";const cur=k?G.kpid:G.spid,nx=L[(L.indexOf(cur)+1)%L.length];
    if(k)G.kpid=nx;else G.spid=nx;ctx.log(`الهوست خلّى ${ctx.pname(nx)} ${k?"يحرس":"يسدّد"}`,"sys");return true}
-  if(c==="next"&&G.ph==="res"){if(isOver(G)){G.ph="over";const g=goalsOf(G);ctx.log(`انتهت الركلات: ${teamName(0)} ${g[0]} · ${g[1]} ${teamName(1)}`,"sys");return true}
+  if(c==="next"&&G.ph==="res"){if(isOver(G)){G.ph="over";const g=goalsOf(G);{const w=g[0]===g[1]?-1:g[0]>g[1]?0:1;if(w>=0&&ctx.add(w,50,`فاز بركلات الترجيح (${n(g[w])} – ${n(g[1-w])})`,`pn:${G.fk}:fin`))G.finA=[w,50]}ctx.log(`انتهت الركلات: ${teamName(0)} ${g[0]} · ${g[1]} ${teamName(1)}`,"sys");return true}
    G.sh=1-G.sh;newKick(G,ctx);return true}
-  if(c==="redo"){const was=G.ph;if((was==="res"||was==="over")&&G.kicks.length){const l=G.kicks.pop();(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة الركلة: سحب الهدف"));G.sh=l.t;const sp=l.sp,kp=l.kp;newKick(G,ctx);if(sp)G.spid=sp;if(kp)G.kpid=kp}
+  if(c==="redo"){const was=G.ph;if(G.finA){ctx.add(G.finA[0],-G.finA[1],"إعادة: سحب نقاط الفوز");delete N.H.sv.keys[`pn:${G.fk}:fin`];G.finA=null}if((was==="res"||was==="over")&&G.kicks.length){const l=G.kicks.pop();(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة الركلة: سحب الهدف"));G.sh=l.t;const sp=l.sp,kp=l.kp;newKick(G,ctx);if(sp)G.spid=sp;if(kp)G.kpid=kp}
    else{const sp=G.spid,kp=G.kpid;newKick(G,ctx);G.spid=sp;G.kpid=kp}
    ctx.log("الهوست أعاد الركلة","sys");return true}
   return""},
  onKick(G,pid,ctx){if(G.ph==="sh"&&pid===G.spid)pickRoles(G,ctx,"s");if((G.ph==="sh"||G.ph==="kp")&&pid===G.kpid)pickRoles(G,ctx,"k")},
  tick(G,ctx){const now=ctx.now();
   if(G.ph==="anim"&&G.shot&&now>=G.shot.at+RES){const goal=G.sz!==G.kz;G.kicks.push({t:G.sh,g:goal,sz:G.sz,kz:G.kz,sp:G.spid,kp:G.kpid});G.ph="res";
-   if(goal){if(ctx.add(G.sh,G.pp,`هدف: ${ctx.pname(G.spid)}`,`pn:${G.ri}`))G.applied=[[G.sh,G.pp]]}
+   /* نظام النقاط المعتمد: الأهداف تحدد الفائز فقط، والفائز بالنتيجة النهائية ياخذ 50 */
+   G.applied=[];
    ctx.log(goal?`⚽ هدف لـ ${teamName(G.sh)} (${ctx.pname(G.spid)})`:`🧤 ${ctx.pname(G.kpid)} صدّها لـ ${teamName(1-G.sh)}`,"sys");return true}
   /* a role holder who left the team before locking is replaced */
   if(G.ph==="sh"&&!G.sz&&!ctx.team(G.sh).some(p=>p.pid===G.spid)){pickRoles(G,ctx,"s");return true}
