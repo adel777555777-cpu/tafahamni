@@ -264,3 +264,151 @@ body.guest:not(.joined) header nav a[data-nav="host"]{display:flex!important}
 .pmc.me img{border-width:4px;box-shadow:0 0 0 2px #fff,0 0 18px var(--ac)}
 .pmc.me b{color:var(--yl)}
 @media (max-width:860px){.pk-h.sm{order:0}.nmbox{order:1}.jmsg2{order:2}.nxt{order:3}.tms{order:4}.pk-foot{order:5}}
+
+/* ================= player lobby (after joining, until the first game starts) ================= */
+body.plob-on header{display:none}
+body.plob-on #live>:not(.plob){visibility:hidden}
+.plob{position:fixed;inset:0;z-index:30;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-rows:repeat(4,max-content);align-content:start;gap:clamp(10px,1.6vh,18px);padding:10px clamp(10px,2.4vw,34px) 26px;color:#fff;font-family:"Tajawal",sans-serif;background:radial-gradient(ellipse at 50% 0%,#06394b 0%,var(--tq) 55%)}
+.plob[hidden]{display:none}
+.plob::before{content:"";position:fixed;left:0;right:0;bottom:0;height:20vh;z-index:-1;pointer-events:none;background:repeating-linear-gradient(90deg,#0000 0 calc(6.25% - 2px),#1ee8f52a calc(6.25% - 2px) 6.25%),repeating-linear-gradient(#0000 0 30px,#1ee8f52a 30px 32px);-webkit-mask:linear-gradient(#0000,#000 60%);mask:linear-gradient(#0000,#000 60%);transform:perspective(300px) rotateX(48deg);transform-origin:50% 100%}
+.plob>*{position:relative;z-index:1;max-width:1500px;width:100%;margin-inline:auto}
+/* top: room pill · sign · invite pill */
+.pl-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:12px;min-height:clamp(84px,14vh,130px)}
+.pl-sign{align-self:stretch;background:url(../img/ui/band_d.webp) center/cover no-repeat;-webkit-mask:radial-gradient(ellipse 50% 60% at 50% 45%,#000 70%,#0000);mask:radial-gradient(ellipse 50% 60% at 50% 45%,#000 70%,#0000)}
+.pl-pill{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.2vw,16px);min-height:54px;padding:6px clamp(14px,1.8vw,24px);font:clamp(17px,1.6vw,24px)/1.2 "Lalezar","Tajawal",sans-serif}
+.pl-pill .fr{--k:22px;--f:linear-gradient(#042a38,#021c27)}
+.pl-pill>*:not(.fr){position:relative;z-index:1}
+.pl-pill .sp{width:2px;align-self:stretch;margin:6px 0;background:var(--cy);opacity:.7}
+.pl-pill b{font:inherit;color:var(--yl);letter-spacing:1px;margin-inline-start:6px}
+.pl-pill button{display:flex;align-items:center;gap:8px;padding:4px 6px;border:0;background:none;color:#fff;font:inherit;cursor:pointer}
+.pl-pill button:hover{color:#bff9ff}
+.pl-pill svg{width:26px;height:26px;stroke:var(--yl);fill:none}
+.pl-inv button>svg circle{fill:none;stroke:var(--yl);stroke-width:2.2}
+.pl-room .dot{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7a0,#ffc400 60%,#b07800);box-shadow:0 0 10px #ffd21a;animation:blink 1s steps(2) infinite}
+.plob.ok .pl-room .dot{background:radial-gradient(circle at 35% 30%,#d8ffc8,#3fdc3f 55%,#138a13);box-shadow:0 0 12px #3fdc3f;animation:none}
+.k12b{font:900 15px/1 "Tajawal",sans-serif;color:#04303a;background:linear-gradient(#7af6ff,#1ccfdf);padding:6px 10px;border:2px solid #03313b;border-radius:7px;box-shadow:0 0 0 2px #1ee8f5aa,0 0 12px #1ee8f588}
+.pl-snd{width:52px;height:38px;justify-content:center;border-radius:8px!important;background:linear-gradient(#7af6ff,#19c8d8)!important;border:2px solid #03313b!important;box-shadow:0 0 0 2px #1ee8f5aa,0 0 12px #1ee8f588}
+.pl-snd svg{stroke:#04303a!important;width:26px!important}.pl-snd .spk{fill:#04303a;stroke:none}.pl-snd .mx{display:none}
+.pl-snd[aria-pressed=false] .wv{display:none}.pl-snd[aria-pressed=false] .mx{display:block}
+/* middle: red team · the games carousel · blue team */
+.pl-mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr) minmax(0,1fr);gap:clamp(10px,1.6vw,24px);align-items:stretch}
+.pl-team{position:relative;display:flex;flex-direction:column;padding:clamp(12px,1.4vw,20px);min-height:clamp(220px,34vh,340px);--c:var(--rd)}
+.pl-team.t1{--c:var(--bl)}
+.pl-team .fr{--c:inherit;--k:20px;--bw:4px}
+.pl-team.t0 .fr{--c:var(--rd);--f:linear-gradient(160deg,#4a0a16,#16030a 75%)}
+.pl-team.t1 .fr{--c:var(--bl);--f:linear-gradient(160deg,#0a2154,#030a20 75%)}
+.pl-team>*:not(.fr){position:relative;z-index:1}
+.pl-team h3{margin:0 0 10px;padding-bottom:10px;text-align:center;font:clamp(24px,2.6vw,38px)/1.1 "Lalezar","Tajawal",sans-serif;color:#fff;text-shadow:0 3px 0 #000;border-bottom:3px solid color-mix(in srgb,var(--c) 70%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-mem{flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:clamp(8px,1.2vw,18px)}
+.plm{position:relative;display:grid;justify-items:center;gap:6px;width:clamp(92px,9vw,150px);animation:slIn .45s cubic-bezier(.2,1.6,.4,1)}
+.plm .pa{position:relative;width:100%;aspect-ratio:1.1}
+.plm .pa img,.plm .pa>i:first-child{width:100%;height:100%;object-fit:cover;border-radius:14px;border:3px solid var(--ac);box-shadow:0 0 14px color-mix(in srgb,var(--ac) 60%,transparent);background:#021a24;display:grid;place-items:center;font-style:normal;font:900 30px "Tajawal";color:#9fb3c8}
+.plm .ok{position:absolute;bottom:-8px;inset-inline-start:-8px;width:clamp(30px,2.8vw,40px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#9dff8a,#2fbf2f 60%,#178a17);border:3px solid #062a06;box-shadow:0 0 12px #3fdc3f;transform:scale(0);transition:transform .35s cubic-bezier(.2,1.8,.4,1)}
+.plm .ok svg{width:60%;height:60%;fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+.plm.r .ok{transform:none}
+.plm>b{max-width:100%;padding:3px 14px;border-radius:30px;border:2px solid #ffffff55;background:#0008;font:clamp(16px,1.5vw,22px)/1.3 "Lalezar","Tajawal",sans-serif;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 #000}
+.plm.me>b{border-color:var(--yl);box-shadow:0 0 10px #ffd21a77}
+.plm em{font-style:normal;padding:1px 14px;border-radius:8px;background:linear-gradient(#ffe94a,#ffc400);color:#1b1000;font:clamp(14px,1.3vw,18px)/1.3 "Lalezar",sans-serif;box-shadow:0 3px 0 #8a5600}
+.plm .st{font:800 13px/1.3 "Tajawal",sans-serif;padding:3px 10px;border-radius:20px;background:#0006;border:2px solid #ffffff33;color:#c8d6e0}
+.plm .st.r{background:linear-gradient(#7cf06a,#2fb04a);border-color:#0a3a08;color:#062a06}
+.plm .st.go{border:2px solid #8a5600;background:linear-gradient(#ffe94a,#ffc400);color:#1b1000;cursor:pointer;animation:nxP 1.3s ease-in-out infinite}
+@media (min-width:761px){.plm .st{display:none!important}}
+.pl-mem .emp{margin:0;color:#ffffff88;font-weight:700;text-align:center}
+/* the carousel */
+.pl-show{position:relative;display:flex;flex-direction:column;padding:10px}
+.pl-show .fr{--k:20px;--bw:4px;--f:#021a24}
+.pl-show>*:not(.fr){position:relative;z-index:1}
+.pl-card{position:relative;flex:1;min-height:clamp(200px,32vh,360px);overflow:hidden;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);background:#021a24}
+.pl-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pl-card.in img{animation:cardIn .6s cubic-bezier(.2,1,.3,1)}
+@keyframes cardIn{from{transform:scale(1.12);filter:brightness(1.6) blur(2px);opacity:.3}}
+.pl-card .cap{position:absolute;left:0;right:0;bottom:0;padding:40px 16px 14px;text-align:center;background:linear-gradient(#0000,#000c 60%)}
+.pl-card .cap b{display:block;font:clamp(26px,3vw,46px)/1.15 "Lalezar","Tajawal",sans-serif;font-weight:400;color:#fff;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 0 20px var(--ac)}
+.pl-card .cap small{display:block;margin-top:2px;font:700 clamp(13px,1.1vw,16px)/1.4 "Tajawal",sans-serif;color:#e6f6ff}
+.pl-card .no{position:absolute;top:10px;inset-inline-start:10px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#fff27a,#ffcc00 55%,#e09a00);border:3px solid #3a2400;color:#1b1000;font:900 20px "Tajawal"}
+.pl-card .wait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:16px}
+.pl-card .wait b{font:clamp(22px,2.4vw,34px) "Lalezar","Tajawal",sans-serif;font-weight:400}.pl-card .wait small{color:#9fd8e2;font-weight:700}
+.spin{width:46px;height:46px;border-radius:50%;border:5px solid #1ee8f533;border-top-color:var(--cy);animation:spn 1s linear infinite}
+@keyframes spn{to{transform:rotate(360deg)}}
+.pl-ctl{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,30px);margin-top:10px}
+.pl-ar{display:grid;place-items:center;width:46px;height:40px;padding:0;border:2px solid #03313b;border-radius:9px;background:linear-gradient(#7af6ff,#19c8d8);box-shadow:0 0 12px #1ee8f588,inset 0 2px 0 #d2fdff;cursor:pointer;transition:transform .12s}
+.pl-ar svg{width:24px;height:24px;fill:none;stroke:#04303a;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.pl-ar:hover:not(:disabled){transform:scale(1.1)}.pl-ar:disabled{opacity:.4}
+.pl-info{display:flex;align-items:center;gap:10px;padding:6px 18px;border-radius:30px;border:3px solid var(--cy);background:#021a24;color:#fff;font:clamp(16px,1.5vw,21px)/1.2 "Lalezar","Tajawal",sans-serif;cursor:pointer;box-shadow:0 0 12px #1ee8f566}
+.pl-info i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid #fff;font:900 14px "Tajawal";font-style:normal}
+.pl-info:hover:not(:disabled){background:#06394b}
+.pl-dots{display:flex;justify-content:center;gap:8px;margin-top:8px;min-height:12px}
+.pl-dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--cy);transition:background .2s}.pl-dots i.on{background:var(--cy);box-shadow:0 0 8px var(--cy)}
+/* approved games */
+.pl-gh{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 8px;font:clamp(22px,2.2vw,32px)/1.2 "Lalezar","Tajawal",sans-serif;font-weight:400;text-shadow:0 2px 0 #000}
+.pl-gh::before,.pl-gh::after{content:"";flex:1;height:3px;background:var(--cy);box-shadow:0 0 8px var(--cy);opacity:.8}
+.pl-gh b{display:flex;align-items:center;gap:6px;font:900 clamp(20px,2vw,28px) "Tajawal"}.pl-gh b svg{width:28px;height:28px;fill:none;stroke:#3fdc3f;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+.pl-gg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.4vw,20px)}
+.plg{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;min-height:clamp(70px,9vh,96px);padding:8px 16px;border:0;background:none;color:#fff;cursor:pointer;transition:transform .2s cubic-bezier(.2,1.6,.4,1)}
+.plg .fr{--k:16px;--bw:3px;--f:#021a24}
+.plg>*:not(.fr){position:relative;z-index:1}
+.plg img{width:clamp(54px,5vw,76px);aspect-ratio:1;object-fit:cover;border-radius:10px;border:2px solid var(--ac)}
+.plg b{font:clamp(17px,1.6vw,24px)/1.2 "Lalezar","Tajawal",sans-serif;font-weight:400;text-shadow:0 2px 0 #000;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.plg .nb{position:absolute!important;top:-12px;inset-inline-start:-8px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#fff27a,#ffcc00 55%,#e09a00);border:3px solid #3a2400;color:#1b1000;font:900 17px "Tajawal";z-index:2!important}
+.plg:hover{transform:translateY(-4px)}
+.plg.on .fr{--c:var(--ac);filter:drop-shadow(0 0 6px var(--ac)) drop-shadow(0 0 18px var(--ac))}
+.plg.done{opacity:.55}
+.pl-gg .emp{grid-column:1/-1;margin:0;text-align:center;color:#ffffff88;font-weight:700}
+.pl-pg{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:10px;font:900 20px "Tajawal"}
+.pl-pg[hidden]{display:none}
+/* bottom: who is ready · I'm ready · switch team */
+.pl-bot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:clamp(10px,1.6vw,24px)}
+.pl-stat{justify-content:space-around}
+.pl-stat span{display:flex;align-items:center;gap:8px}.pl-stat svg{stroke:#fff}
+.pl-rc{display:grid!important;justify-items:center;gap:4px;font-size:.85em}
+.pl-rd{display:flex;gap:6px}.pl-rd i{width:16px;height:16px;border-radius:50%;border:2px solid var(--cy)}.pl-rd i.y{background:var(--cy);box-shadow:0 0 8px var(--cy)}
+.pl-ready,.pl-luck{position:relative;display:flex;align-items:center;justify-content:center;gap:18px;min-height:clamp(62px,7vh,84px);padding:0 20px;border:0;background:none;color:#1b1000;font:clamp(28px,3vw,44px)/1 "Lalezar","Tajawal",sans-serif;cursor:pointer;transition:transform .12s}
+.pl-ready .fr,.pl-luck .fr{--c:#fff29a;--bw:4px;--k:24px;--f:linear-gradient(#ffe94a 0%,#ffd000 48%,#f2b300 52%,#ffcc00 100%);filter:drop-shadow(0 5px 0 #8a5600) drop-shadow(0 0 14px #ffd21a99)}
+.pl-ready>*:not(.fr),.pl-luck>*:not(.fr){position:relative;z-index:1}
+.pl-ready svg{width:clamp(30px,3vw,44px);stroke:#1b1000}
+.pl-ready:not(.on){animation:nxP 1.3s ease-in-out infinite}
+.pl-ready.on .fr{--c:#d8ffc8;--f:linear-gradient(#9dff8a 0%,#4fdc4f 48%,#2fbf2f 52%,#3fd94a 100%);filter:drop-shadow(0 5px 0 #136a13) drop-shadow(0 0 16px #3fdc3f99)}
+.pl-ready.on{color:#062a06}.pl-ready.on svg{stroke:#062a06}
+.pl-ready.pop{animation:avPop .5s cubic-bezier(.2,1.8,.4,1)}
+.pl-ready[hidden]{display:none}
+.pl-luck{font-size:clamp(20px,2vw,28px)}.pl-luck[hidden]{display:none}
+.pl-bot:has(.pl-luck:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr)}
+.pl-toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;z-index:40;max-width:min(92vw,520px);padding:12px 20px;border-radius:14px;background:#03202c;border:2px solid var(--cy);box-shadow:0 0 20px #1ee8f588;font-weight:800;text-align:center;opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .2s,transform .3s cubic-bezier(.2,1.5,.4,1);overflow-wrap:anywhere}
+.pl-toast.on{opacity:1;transform:none}
+
+/* phones: columns side by side like the mobile design, ready button inside my card */
+@media (max-width:760px){
+ .plob{gap:10px;padding:0 8px 20px}
+ .pl-top{grid-template-columns:1fr 1fr;grid-template-areas:"sign sign" "room inv";gap:0 0;min-height:auto}
+ .pl-sign{grid-area:sign;height:clamp(100px,30vw,150px);background-image:url(../img/ui/band_m.webp);margin-inline:-8px;-webkit-mask:linear-gradient(#000 70%,#0000);mask:linear-gradient(#000 70%,#0000)}
+ .pl-room{grid-area:room;margin-inline-start:0}.pl-inv{grid-area:inv}
+ .pl-room .fr{--k:14px}.pl-inv .fr{--k:14px}
+ .pl-room,.pl-inv{min-height:48px;font-size:18px;padding:4px 10px}
+ .pl-room .k12b{position:absolute;top:-56px;inset-inline-start:2px}
+ .pl-snd{position:absolute!important;top:-60px;inset-inline-end:2px}
+ .pl-inv .sp{display:none}
+ .pl-mid{grid-template-columns:minmax(0,.72fr) minmax(0,1.3fr) minmax(0,.72fr);gap:6px}
+ .pl-team{padding:8px 6px;min-height:0}.pl-team .fr{--k:12px;--bw:3px}
+ .pl-team h3{font-size:clamp(17px,5vw,24px);margin-bottom:6px;padding-bottom:6px}
+ .pl-mem{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:12px}
+ .plm{width:100%}.plm .pa img{border-radius:10px}
+ .plm>b{font-size:15px;padding:2px 8px}
+ .plm em{display:none}
+ .plm:not(.me) .st:not(.r){display:inline-block}
+ .plm .st{font-size:12px;padding:2px 8px}
+ .pl-show{padding:6px}.pl-show .fr{--k:12px;--bw:3px}
+ .pl-card{min-height:clamp(260px,72vw,420px);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}
+ .pl-card .cap b{font-size:clamp(20px,5.6vw,28px)}.pl-card .cap small{display:none}
+ .pl-ctl{gap:5px}.pl-ar{width:32px;height:32px;flex:none}.pl-info{padding:4px 8px;font-size:13px;gap:4px;white-space:nowrap}.pl-info i{width:20px;height:20px;font-size:12px}
+ .pl-gh{font-size:20px}
+ .pl-gg{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ .plg{flex-direction:column;gap:4px;min-height:0;padding:12px 4px 8px}.plg .fr{--k:10px}
+ .plg img{width:72%}.plg b{font-size:clamp(13px,3.6vw,17px);text-align:center}
+ .plg .nb{width:28px;height:28px;font-size:14px;top:-8px;inset-inline-start:-4px}
+ .pl-bot{grid-template-columns:1fr 1fr;grid-template-areas:"ready ready" "luck luck" "stat sw"}
+ .pl-bot:has(.pl-luck:not([hidden])){grid-template-columns:1fr 1fr}
+ .pl-ready{grid-area:ready;display:none}.pl-luck{grid-area:luck}.pl-stat{grid-area:stat}.pl-sw{grid-area:sw}
+ .pl-stat .sp,.pl-stat .pl-rc{display:none!important}
+ .pl-stat,.pl-sw{min-height:48px;font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){.plob *{animation:none!important}}
