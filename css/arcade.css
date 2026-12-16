@@ -329,3 +329,6 @@ body>header,body>.hdr{box-shadow:0 2px 0 #000,0 3px 0 var(--neon-p),0 0 24px #b0
 @keyframes rsQ{from{transform:scale(.3) rotate(-4deg);opacity:0}}
 .gcard{display:block}
 .gc-hero{aspect-ratio:auto;width:100%;height:min(30vh,300px,52vw)}
+/* سباق الوقت: شريط الجولات الثلاث */
+.rc-rnd{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;padding:8px 14px;border:3px solid #000;background:#0d1b2a;box-shadow:3px 3px 0 #000;font-weight:800;font-size:clamp(14px,1.6vw,18px)}
+.rc-rnd b{font-size:1.15em}
