@@ -28,14 +28,14 @@ function advanceRev(G,ctx){if(G.ph!=="rev")return"";if(G.rv.i>=REV.length-1){G.p
 
 N.reg({
  id:"memo",title:"خمّن لعبة البلايستيشن",skin:"gx-memo",
- how:"يشتغل مقطع من لعبة <b>بلايستيشن</b> (من الجيل الأول للخامس) عند الكل بنفس اللحظة. بعد ما يخلص، لاعب من كل فريق يضغط <b>موافق</b>، وبعدها تطلع 3 أشرطة. كل لاعب يختار ويثبّت من جهازه بدون ما يشوف اختيار الثاني. الهوست يكشف الاختيارات ثم الإجابة الصحيحة. كل إجابة صح = نقطة.",
- defaults:()=>({n:6,pts:1}),
+ how:"يشتغل مقطع من لعبة <b>بلايستيشن</b> (من الجيل الأول للخامس) عند الكل بنفس اللحظة. بعد ما يخلص، لاعب من كل فريق يضغط <b>موافق</b>، وبعدها تطلع 3 أشرطة. كل لاعب يختار ويثبّت من جهازه بدون ما يشوف اختيار الثاني. الهوست يكشف الاختيارات ثم الإجابة الصحيحة. <b>5 أسئلة</b>، وكل إجابة صح = <b>10</b> نقاط لفريقها (أعلى شي 50)، والخطأ صفر.",
+ defaults:()=>({n:5,pts:10}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${fmt(v)}</button>`).join("")}</div></div>`;
-  return seg("n",[3,6,9,12],"عدد المقاطع",v=>`${n(v)} مقاطع`)+seg("pts",[1,5,10],"نقاط الإجابة الصح",v=>n(v))+`<p class="muted nx-small">كل مقطع يلعبه لاعب من كل فريق، ويتبدّلون بالدور. تقدر تغيّر اللاعب من لوحة التحكم.</p>`},
+  return`<div class="nx-opts"><b>عدد الأسئلة</b><span>5 مقاطع، كل إجابة صح 10 نقاط (أعلى شي 50 للفريق)</span></div>`+`<p class="muted nx-small">كل مقطع يلعبه لاعب من كل فريق، ويتبدّلون بالدور. تقدر تغيّر اللاعب من لوحة التحكم.</p>`},
  check(ctx){for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;if(!Q().length)return"ما لقينا المقاطع";return""},
- init(ctx,o){const cnt=[3,6,9,12].includes(+o.n)?+o.n:6;
+ init(ctx,o){const cnt=5;
   const qs=(window.TFH_MR?window.TFH_MR.pick(Q(),cnt):shuffle(Q()).slice(0,cnt)).map(q=>{const ord=window.TFH_MR&&TFH_MR.ord?TFH_MR.ord(q.v):shuffle([0,1,2]);return{v:q.v,p:q.p,o:ord.map(i=>q.o[i]),a:ord.indexOf(q.a)}});
-  const G={qs,rn:0,pts:[1,5,10].includes(+o.pts)?+o.pts:1,rot:[0,0],part:[null,null]};newQ(G,ctx);return G},
+  const G={qs,rn:0,pts:10,rot:[0,0],part:[null,null]};newQ(G,ctx);return G},
  view(G,who,ctx){
   const q=G.qs[G.rn],now=ctx.now();
   const role=who.role==="host"?"host":who.role==="spec"?(who.side==="n"?"pub":who.side):who.side;
