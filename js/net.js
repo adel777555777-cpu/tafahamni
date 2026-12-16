@@ -139,6 +139,8 @@ async function onHello(d){
   if(!p){p={pid:rid(8),name:clip(d.nm,16),side,ord:++sv.ord};sv.players[p.pid]=p;log(`${p.name} دخل ${side==="s"?"كمتفرج":"مع "+teamName(side)}`,"in")}
   else{const was=p.manual;p.manual=false;log(was?`${p.name} دخل مكانه المحجوز في ${sideName(p.side)}`:`${p.name} رجع للغرفة`,"in")}
   c=sv.cids[cid]={pid:p.pid,pub,seq:0,seen:0};SFX.add&&SFX.add()}
+ /* a player switched team from the lobby (only between games) */
+ if(d.swt&&d.swt!==c.swt&&(d.sd===0||d.sd===1)){c.swt=d.swt;const p=sv.players[c.pid];if(p&&p.side!==d.sd&&!sv.game){p.side=d.sd;log(`${p.name} انتقل إلى ${teamName(d.sd)}`,"in");mark(true)}}
  const wasOff=!pOnline(c.pid);c.seen=now();
  /* the device says which view it last put together: if it missed the latest (a piece was dropped), send it again */
  const behind=c.vs&&(d.vh!==sv.hs||!(+d.vs>=c.vs))&&now()-(c.vt||0)>3000;
@@ -333,7 +335,8 @@ async function clientInit(code,g){
  if(C.g===g)return;C.g=g;
  g.on("nk",m=>onHK(m.data));g.on("nv",m=>onNV(m.data));
  clearInterval(C.hi);C.hi=setInterval(()=>{hello();resend();clientStatus()},3500);hello()}
-function helloData(){return{code:C.code,cid:C.cid,pub:C.hk.pub,nm:C.nm,sd:C.sd,vh:C.hs,vs:C.s}}
+function helloData(){return{code:C.code,cid:C.cid,pub:C.hk.pub,nm:C.nm,sd:C.sd,vh:C.hs,vs:C.s,swt:C.swt||0}}
+NET.swapSide=sd=>{C.sd=sd;C.swt=Date.now();presenceSync()};
 /* guests cannot send events, so their hello and actions travel in presence; a heartbeat keeps it fresh so the host never marks them offline */
 function hello(){if(!C.g)return;C.hb=Date.now();C.g.emit("nh",helloData()).catch(()=>{});presenceSync()}
 async function onHK(d){if(!d||d.code!==C.code)return;C.hostAt=Date.now();if(d.pub!==C.hpub){C.hpub=d.pub;C.key=await derive(C.hk.kp&&C.hk.kp.privateKey,d.pub);hello();resend()}}
