@@ -10,7 +10,8 @@
 "use strict";
 const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName}=N;
-const R=5,BR=0.38,TH=0.85,FPS=30,Q=200,WIN=100;
+/* نظام النقاط المعتمد: آخر كرة باقية تكسب لفريقها 50 عن الجولة، والهوست يحدد جولتين أو ثلاث */
+const R=5,BR=0.38,TH=0.85,FPS=30,Q=200,WIN=50;
 const VMIN=0.5,VMAX=5.8;
 const RAD=Math.PI/180;
 const RAP_URL="https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js";
@@ -115,25 +116,26 @@ function finishMove(G,ctx){const M=G.mv;if(!M)return;const falls=[];
  G.mv=null;if(checkWin(G,ctx))return;G.k++;G.ord=[null,null,null,null];G.rdy=0;G.ph="aim"}
 function checkWin(G,ctx){const al=alive(G);if(al.length>1)return false;
  endMatch(G,ctx,al.length?tOf(al[0]):-1,al.length?`آخر كرة باقية: ${G.pl[al[0]].nm}`:"");return true}
-function endMatch(G,ctx,w,why){G.ph="end";G.mv=null;G.hz=0;G.res={w,at:ctx.now(),why,left:[alive(G,0).length,alive(G,1).length]};
- if(w>=0&&!G.applied){G.applied=1;ctx.add(w,WIN,"تحدي الكرات"+(why?` (${why})`:""),`ball:${G.gid}`)}
+function endMatch(G,ctx,w,why){G.ph="end";G.mv=null;G.hz=0;const ri=G.ri|0,RN=G.RN||1;G.rw=G.rw||[];G.rw[ri]=w;G.res={w,at:ctx.now(),why,left:[alive(G,0).length,alive(G,1).length],ri,RN,more:ri<RN-1,rw:G.rw.slice()};
+ if(w>=0&&!G.applied){G.applied=1;ctx.add(w,WIN,`تحدي الكرات · الجولة ${n(ri+1)}`+(why?` (${why})`:""),`ball:${G.mk||G.gid}:${ri}`)}
  ctx.log(w<0?"تحدي الكرات: تعادل":`تحدي الكرات: فاز ${teamName(w)}`,"sys")}
 const BALL={engine:"auto"};
 
 N.reg({
  id:"ball",title:"تحدي الكرات",skin:"gx-ball",
- how:`2 ضد 2، ولكل لاعب كرة على ساحة ترابية مرتفعة. كل دور كل لاعب يختار <b>بالسر</b> من جواله اتجاه دفع كرته وقوته ويأكّد مرة وحدة، وما تتحرك أي كرة لين يأكّد الكل. بعد ما يثبّت الكل، الهوست يضغط «حرّك كل الكرات» فتنطلق الكرات كلها بنفس اللحظة وتتصادم بفيزياء حقيقية. اللي تطيح كرته برا الساحة يخرج، واللعب يكمل دور بعد دور لين تبقى <b>كرة وحدة</b>، وفريقها يفوز ويآخذ ${n(WIN)} نقطة.`,
- defaults:()=>({}),
+ how:`2 ضد 2، ولكل لاعب كرة على ساحة ترابية مرتفعة. كل دور كل لاعب يختار <b>بالسر</b> من جواله اتجاه دفع كرته وقوته ويأكّد مرة وحدة، وما تتحرك أي كرة لين يأكّد الكل. بعد ما يثبّت الكل، الهوست يضغط «حرّك كل الكرات» فتنطلق الكرات كلها بنفس اللحظة وتتصادم بفيزياء حقيقية. اللي تطيح كرته برا الساحة يخرج، واللعب يكمل دور بعد دور لين تبقى <b>كرة وحدة</b>، وفريقها يفوز بالجولة ويآخذ ${n(WIN)} نقطة. الهوست يحدد <b>جولتين أو ثلاث</b>، وكل الجولات تنلعب.`,
+ defaults:()=>({rn:2}),
+ setupHTML(o){return`<div class="nx-opts"><b>عدد الجولات</b><div class="seg2">${[2,3].map(v=>`<button type="button" data-nx="opt" data-k="rn" data-v="${v}" aria-pressed="${String(o.rn||2)===String(v)}">${v===2?"جولتين (100)":"3 جولات (150)"}</button>`).join("")}</div></div>`},
  strict:true,
  check(ctx){const c=[0,1].map(t=>Math.min(2,ctx.team(t).filter(p=>p.on).length));if(!c[0]||!c[1])return"تحدي الكرات يحتاج لاعب متصل على الأقل في كل فريق";
   if(c[0]!==c[1])return`العدد غير متكافئ: ${teamName(0)} ${n(c[0])} ضد ${teamName(1)} ${n(c[1])}. تحدي الكرات يحتاج نفس العدد (1 ضد 1 أو 2 ضد 2)`;return""},
- init(ctx){const pl=[];const k=Math.min(2,...[0,1].map(t=>ctx.team(t).filter(p=>p.on).length));[0,1].forEach(t=>ctx.team(t).filter(p=>p.on).slice(0,k).forEach(p=>pl.push({pid:p.pid,nm:p.name,t})));
-  const G={pl};fresh(G,ctx.now());if(BALL.engine!=="basic")rapier().catch(()=>{});return G},
+ init(ctx,o){const pl=[];const k=Math.min(2,...[0,1].map(t=>ctx.team(t).filter(p=>p.on).length));[0,1].forEach(t=>ctx.team(t).filter(p=>p.on).slice(0,k).forEach(p=>pl.push({pid:p.pid,nm:p.name,t})));
+  const G={pl,RN:+(o&&o.rn)===3?3:2,ri:0,rw:[],mk:N.rid(6)};fresh(G,ctx.now());if(BALL.engine!=="basic")rapier().catch(()=>{});return G},
 
  view(G,who,ctx){const host=who.role==="host";const me=who.role==="player"?G.pl.findIndex(p=>p.pid===who.pid):-1;
   const v={gid:G.gid,ph:G.ph,k:G.k,hz:G.hz||0,t0:G.t0,me,role:host?"host":who.role==="spec"?(who.side==="n"?"pub":"spec"):"player",side:who.side,
    pl:G.pl.map((p,i)=>({nm:p.nm,t:p.t,on:ctx.online(p.pid),ok:!!G.ord[i],out:G.b[i].out?1:0})),b:G.b.map(b=>[b.x,b.z,b.out?1:0]),
-   phase:G.ph==="end"?"انتهت المباراة":`الدور ${n(G.k)}`};
+   phase:`الجولة ${n((G.ri|0)+1)} من ${n(G.RN||1)} · `+(G.ph==="end"?"انتهت الجولة":`الدور ${n(G.k)}`),ri:G.ri|0,RN:G.RN||1};
   if(me>=0&&G.ord[me]&&(G.ph==="aim"||G.ph==="calc"))v.mine={a:G.ord[me].a,p:G.ord[me].p};
   if(G.ph==="move"&&G.mv){const{end,...mv}=G.mv;v.mv=mv}
   if(G.ph==="end")v.res=G.res;
@@ -144,7 +146,7 @@ N.reg({
    if(G.ph==="intro")v.ctl=[hb];
    else if(G.ph==="aim"){const waitOn=pend.filter(i=>ctx.online(G.pl[i].pid));v.ctl=[{c:"run",t:waitOn.length?`🚀 حرّك كل الكرات (بانتظار ${n(waitOn.length)})`:pend.length?"🚀 حرّك كل الكرات (المنقطع ما يدفع)":"🚀 حرّك كل الكرات الحين",off:waitOn.length>0},hb];v.ctl.push({c:"stop",t:"⏹ أنهِ المباراة",ghost:true})}
    else if(G.ph==="move")v.ctl=[hb];
-   else if(G.ph==="end")v.ctl=[{c:"again",t:"🔁 مباراة جديدة"}];
+   else if(G.ph==="end")v.ctl=(G.ri|0)<(G.RN||1)-1?[{c:"again",t:`▶ ابدأ الجولة ${n((G.ri|0)+2)} من ${n(G.RN)}`}]:[];
    else v.ctl=[];
    v.secret=`<p>الأوامر سرية حتى عنك، وتنكشف للكل لحظة انطلاق الكرات.</p>${G.eng?`<p class="muted">محرك الفيزياء: ${G.eng==="rapier"?"Rapier":"المحرك الداخلي"}</p>`:""}`}
   return v},
@@ -167,7 +169,7 @@ N.reg({
   if(c==="run"&&G.ph==="aim"){const pend=alive(G).filter(i=>!G.ord[i]);if(pend.some(i=>ctx.online(G.pl[i].pid)))return"فيه لاعب متصل ما أكّد أمره للحين";if(G.hz)resume(G,now,ctx);
    pend.forEach(i=>ctx.log(`${G.pl[i].nm} منقطع، وكرته ما تندفع هالدور`,"sys"));startCalc(G,ctx);return true}
   if(c==="stop"&&(G.ph==="aim"||G.ph==="intro")){const a=[alive(G,0).length,alive(G,1).length];endMatch(G,ctx,a[0]===a[1]?-1:a[0]>a[1]?0:1,"أنهاها الهوست");return true}
-  if(c==="again"&&G.ph==="end"){fresh(G,now);return true}
+  if(c==="again"&&G.ph==="end"&&(G.ri|0)<(G.RN||1)-1){G.ri=(G.ri|0)+1;fresh(G,now);return true}
   if(c==="redo"){if(G.ph==="aim"){G.ord=[null,null,null,null];ctx.log("الهوست أعاد اختيار الأوامر لهالدور","sys");return true}return"إعادة الدور متاحة وقت اختيار الأوامر بس"}
   return false},
 
