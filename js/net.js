@@ -93,7 +93,7 @@ NET.ctx=ctx;
 function curMod(){const g=H.sv&&H.sv.game;return g?NET.games[g.id]:null}
 function whoOf(pid){const p=H.sv.players[pid];return{role:p.side==="s"?"spec":"player",pid,side:p.side,name:p.name}}
 function roomPub(){const sv=H.sv;return{code:sv.code,teams:[teamName(0),teamName(1)],
- ros:Object.values(sv.players).sort((a,b)=>a.ord-b.ord).map(p=>({pid:p.pid,nm:p.name,sd:p.side,on:pOnline(p.pid),mn:!!p.manual})),
+ ros:Object.values(sv.players).sort((a,b)=>a.ord-b.ord).map(p=>({pid:p.pid,nm:p.name,sd:p.side,on:pOnline(p.pid),mn:!!p.manual,av:p.av||"",rd:!!p.rdy&&!sv.game})),
  sc:sv.score.slice(),paused:!!sv.paused,bn:H.bn||null,gid:sv.game?sv.game.id:"",gk:sv.game?sv.game._k:"",gd:sv.game?!!sv.game._gd:false,gt:sv.game?(NET.games[sv.game.id]||{}).title||"":"",dr:sv.game||!X.drPub?null:(()=>{try{return X.drPub()}catch(e){return null}})()}}
 function gameView(who){const m=curMod(),g=H.sv.game;if(!m||!g)return null;try{return m.view(g,who,ctx)}catch(e){console.error(e);return{err:1}}}
 function viewForCid(cid){const sv=H.sv,c=sv.cids[cid];if(!c)return null;const p=sv.players[c.pid];if(!p)return{kicked:1};
@@ -140,7 +140,9 @@ async function onHello(d){
   else{const was=p.manual;p.manual=false;log(was?`${p.name} دخل مكانه المحجوز في ${sideName(p.side)}`:`${p.name} رجع للغرفة`,"in")}
   c=sv.cids[cid]={pid:p.pid,pub,seq:0,seen:0};SFX.add&&SFX.add()}
  /* a player switched team from the lobby (only between games) */
- if(d.swt&&d.swt!==c.swt&&(d.sd===0||d.sd===1)){c.swt=d.swt;const p=sv.players[c.pid];if(p&&p.side!==d.sd&&!sv.game){p.side=d.sd;log(`${p.name} انتقل إلى ${teamName(d.sd)}`,"in");mark(true)}}
+ if(d.swt&&d.swt!==c.swt&&(d.sd===0||d.sd===1)){c.swt=d.swt;const p=sv.players[c.pid];if(p&&p.side!==d.sd&&!sv.game){p.side=d.sd;p.rdy=false;log(`${p.name} انتقل إلى ${teamName(d.sd)}`,"in");mark(true)}}
+ /* the lobby: the player's character and «أنا جاهز» */
+ {const p=sv.players[c.pid];if(p){const av=typeof d.av==="string"?d.av.replace(/[^a-z]/g,"").slice(0,16):"",rd=!!d.rd;let ch=false;if(av!==(p.av||"")){p.av=av;ch=true}if(rd!==!!p.rdy){p.rdy=rd;ch=true}if(ch)mark(true)}}
  const wasOff=!pOnline(c.pid);c.seen=now();
  /* the device says which view it last put together: if it missed the latest (a piece was dropped), send it again */
  const behind=c.vs&&(d.vh!==sv.hs||!(+d.vs>=c.vs))&&now()-(c.vt||0)>3000;
@@ -335,8 +337,9 @@ async function clientInit(code,g){
  if(C.g===g)return;C.g=g;
  g.on("nk",m=>onHK(m.data));g.on("nv",m=>onNV(m.data));
  clearInterval(C.hi);C.hi=setInterval(()=>{hello();resend();clientStatus()},3500);hello()}
-function helloData(){return{code:C.code,cid:C.cid,pub:C.hk.pub,nm:C.nm,sd:C.sd,vh:C.hs,vs:C.s,swt:C.swt||0}}
-NET.swapSide=sd=>{C.sd=sd;C.swt=Date.now();presenceSync()};
+function helloData(){return{code:C.code,cid:C.cid,pub:C.hk.pub,nm:C.nm,sd:C.sd,vh:C.hs,vs:C.s,swt:C.swt||0,av:String(RT.av||"").slice(0,16),rd:C.rd||0}}
+NET.swapSide=sd=>{C.sd=sd;C.swt=Date.now();C.rd=0;presenceSync()};
+NET.setReady=on=>{const v=on?Date.now():0;if(!!v===!!C.rd)return;C.rd=v;hello()};
 /* guests cannot send events, so their hello and actions travel in presence; a heartbeat keeps it fresh so the host never marks them offline */
 function hello(){if(!C.g)return;C.hb=Date.now();C.g.emit("nh",helloData()).catch(()=>{});presenceSync()}
 async function onHK(d){if(!d||d.code!==C.code)return;C.hostAt=Date.now();if(d.pub!==C.hpub){C.hpub=d.pub;C.key=await derive(C.hk.kp&&C.hk.kp.privateKey,d.pub);hello();resend()}}
