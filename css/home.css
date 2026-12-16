@@ -411,4 +411,47 @@ body.plob-on #live>:not(.plob){visibility:hidden}
  .pl-stat .sp,.pl-stat .pl-rc{display:none!important}
  .pl-stat,.pl-sw{min-height:48px;font-size:17px}
 }
+
+/* team picking inside the lobby: whose turn, the captain's button, empty slots */
+.pl-turn{display:flex;justify-content:center;margin:0 0 8px}
+.pl-turn[hidden]{display:none}
+.pl-turn span{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;max-width:100%;padding:5px 16px;border-radius:30px;border:2px solid var(--tc);background:#021a24;box-shadow:0 0 12px color-mix(in srgb,var(--tc) 55%,transparent);font:800 clamp(12px,1.1vw,16px)/1.35 "Tajawal",sans-serif;text-align:center}
+.pl-turn b{font:clamp(16px,1.6vw,22px)/1.2 "Lalezar","Tajawal",sans-serif;font-weight:400;color:var(--tc);text-shadow:0 2px 0 #000}
+.pl-pickw{display:flex;justify-content:center;margin-top:10px}
+.pl-pickw[hidden]{display:none}
+.pl-go{max-width:100%;padding:10px 22px;border:3px solid #8a5600;border-radius:14px;background:linear-gradient(#ffe94a,#ffc400);color:#1b1000;font:clamp(17px,1.7vw,24px)/1.2 "Lalezar","Tajawal",sans-serif;box-shadow:0 5px 0 #8a5600,0 0 16px #ffd21a99;cursor:pointer;animation:nxP 1.3s ease-in-out infinite;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-go:disabled{animation:none;opacity:.6;cursor:default}
+.pl-card .tkn2{position:absolute;top:10px;inset-inline-end:10px;padding:4px 12px;border-radius:20px;background:var(--tc);border:2px solid #0009;color:#fff;font:900 14px/1.3 "Tajawal",sans-serif;text-shadow:0 1px 0 #000;box-shadow:0 0 12px var(--tc)}
+.plg[data-o] .fr{--c:var(--oc)}
+.plg.emp2{cursor:default}
+.plg.emp2 .fr{opacity:.55}
+.plg.emp2 .q{display:grid;place-items:center;width:clamp(54px,5vw,76px);aspect-ratio:1;border-radius:10px;border:2px dashed #1ee8f5aa;font:900 clamp(26px,2.6vw,38px) "Tajawal",sans-serif;font-style:normal;color:#1ee8f5;text-shadow:0 0 10px #1ee8f5}
+@media (max-width:760px){
+ .pl-turn{margin-bottom:6px}.pl-turn span{padding:4px 8px;font-size:11px}.pl-turn b{font-size:15px}
+ .pl-go{padding:8px 10px;font-size:15px;white-space:normal}
+ .plg.emp2 .q{width:72%}
+}
+
+/* r54: layout per the latest designs — red team on the left, blue on the right; everything fits a laptop screen */
+.pl-team.t1{order:-1}.pl-show{order:0}.pl-team.t0{order:1}
+.plm{align-content:start}
+.plob{gap:clamp(8px,1.3vh,18px)}
+.pl-top{min-height:clamp(70px,11vh,124px)}
+.pl-team{min-height:clamp(200px,30vh,340px)}
+.pl-card{min-height:clamp(170px,26vh,360px)}
+.plg{flex-direction:row-reverse;min-height:clamp(58px,8vh,96px);padding:6px 14px}
+.plg img,.plg.emp2 .q{width:clamp(46px,4.4vw,76px)}
+.pl-ready,.pl-luck{min-height:clamp(54px,6.6vh,84px)}
+@media (max-width:760px){
+ .plg{flex-direction:column}
+ .plg img,.plg.emp2 .q{width:72%}
+ /* one bar for room + invite, one bar for spectators + switch team (like the phone design) */
+ .pl-room .sp{display:none}
+ .pl-room .fr{inset-inline-end:-100%}.pl-inv .fr{display:none}
+ .pl-inv::before{content:"";position:absolute;inset-inline-start:0;top:12px;bottom:12px;width:2px;background:var(--cy);opacity:.7}
+ .pl-bot{column-gap:0}
+ .pl-stat .fr{inset-inline-end:-100%}.pl-sw .fr{display:none}
+ .pl-sw::before{content:"";position:absolute;inset-inline-start:0;top:12px;bottom:12px;width:2px;background:var(--cy);opacity:.7}
+}
+@media (max-width:420px){.pl-ctl{gap:3px}.pl-info{padding:3px 7px;font-size:12px;gap:3px}.pl-info i{width:17px;height:17px;font-size:11px;border-width:1.5px}.pl-ar{width:28px;height:30px}}
 @media (prefers-reduced-motion:reduce){.plob *{animation:none!important}}
