@@ -128,7 +128,7 @@ input#jCode.hs-cells{position:absolute;z-index:5;left:calc(var(--l)*1%);top:calc
 .avg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.4vw,18px)}
 .avt{position:relative;aspect-ratio:1.1;padding:0;border:0;background:none;cursor:pointer;animation:avIn .5s calc(var(--i)*55ms) cubic-bezier(.2,1.5,.4,1) backwards;transition:transform .2s cubic-bezier(.2,1.6,.4,1)}
 @keyframes avIn{from{opacity:0;transform:translateY(24px) scale(.8)}}
-.avt .fr{--k:16px;--bw:4px;--f:#021a24}
+.avt .fr{--k:16px;--bw:4px;--f:#021a24;--c:var(--ac,var(--cy));filter:drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 10px color-mix(in srgb,var(--c) 45%,transparent))}
 .avt img{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:cover;z-index:1;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px);box-shadow:inset 0 0 18px #000;transition:transform .25s,filter .25s}
 .avt .nm{position:absolute;z-index:3;bottom:8px;left:50%;translate:-50% 0;padding:2px 12px;border-radius:20px;background:#021a24e6;border:2px solid var(--cy);font:800 clamp(11px,1vw,14px)/1.4 "Tajawal",sans-serif;color:#fff;white-space:nowrap;opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s}
 .avt .ck{position:absolute;z-index:4;top:-12px;inset-inline-start:-12px;width:clamp(34px,3.4vw,52px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff27a,#ffcc00 55%,#e09a00);border:3px solid #3a2400;box-shadow:0 0 0 2px #ffe25a,0 0 16px #ffd21a,0 4px 0 #0008;display:grid;place-items:center;transform:scale(0) rotate(-40deg);transition:transform .35s cubic-bezier(.2,1.8,.4,1)}
@@ -138,9 +138,10 @@ input#jCode.hs-cells{position:absolute;z-index:5;left:calc(var(--l)*1%);top:calc
 .avt:hover img{transform:scale(1.06);filter:brightness(1.1)}
 .avt:hover .nm,.avt:focus-visible .nm,.avt[aria-checked=true] .nm{opacity:1;transform:none}
 .avt:focus-visible{outline:none}.avt:focus-visible .fr{--c:#fff}
+.avt .nm{border-color:var(--ac,var(--cy))}
 .avt[aria-checked=true]{transform:translateY(-4px) scale(1.03)}
-.avt[aria-checked=true] .fr{--c:var(--yl);--bw:5px;filter:drop-shadow(0 0 6px var(--yl)) drop-shadow(0 0 22px var(--yl)) drop-shadow(0 0 40px #ffb30088)}
-.avt[aria-checked=true] .nm{border-color:var(--yl);color:var(--yl)}
+.avt[aria-checked=true] .fr{--bw:6px;filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px var(--c)) drop-shadow(0 0 28px var(--c))}
+.avt[aria-checked=true] .nm{background:var(--ac);color:#0a0a0a;border-color:#fff}
 .avt[aria-checked=true] .ck{transform:none}
 .avt.pop{animation:avPop .5s cubic-bezier(.2,1.8,.4,1)}
 @keyframes avPop{0%{transform:scale(.85)}45%{transform:translateY(-10px) scale(1.1) rotate(-2deg)}100%{transform:translateY(-4px) scale(1.03)}}
@@ -241,3 +242,25 @@ input#jCode.hs-cells{position:absolute;z-index:5;left:calc(var(--l)*1%);top:calc
 @media(max-width:560px){body.guest header .brand .k12{display:inline-block!important}}
 body.guest:not(.joined) header nav a[data-nav="host"]{display:flex!important}
 @media(max-width:600px){header .brand .blg{display:none}header nav{overflow-x:auto}}
+
+/* a character another player holds: dimmed, locked, with the holder's name */
+.avt.tk{cursor:not-allowed}
+.avt.tk .fr{--c:#4a5560;filter:none}
+.avt.tk img{filter:grayscale(1) brightness(.4)}
+.avt.tk:hover{transform:none}.avt.tk:hover img{transform:none;filter:grayscale(1) brightness(.45)}
+.avt .tkn{position:absolute;z-index:3;inset:0;display:none;place-content:center;justify-items:center;gap:2px;text-align:center;padding:8px;color:#fff;font:800 clamp(11px,1.05vw,15px)/1.25 "Tajawal",sans-serif;text-shadow:0 2px 3px #000}
+.avt .tkn::before{content:"🔒";font-size:clamp(20px,2.4vw,32px)}
+.avt.tk .tkn{display:grid}.avt.tk .nm{display:none}
+.avt.no{animation:shk .4s}
+/* team boxes: each player as a character square with the name under it */
+.tmc .tb{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,.9vw,12px)}
+.tmc .mem{display:contents}
+.tmc .tsl{flex:1 1 100%}
+.tmc[aria-pressed=true] .tsl{display:none}
+.pmc{display:grid;justify-items:center;gap:4px;width:clamp(62px,6.4vw,92px);animation:slIn .45s cubic-bezier(.2,1.6,.4,1)}
+.pmc img,.pmc .pmx{width:100%;aspect-ratio:1.1;object-fit:cover;border-radius:10px;border:3px solid var(--ac);box-shadow:0 0 10px color-mix(in srgb,var(--ac) 70%,transparent);background:#021a24}
+.pmc .pmx{display:grid;place-items:center;font:900 26px "Tajawal";color:#9fb3c8;font-style:normal}
+.pmc b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:clamp(14px,1.4vw,19px)/1.2 "Lalezar","Tajawal",sans-serif;font-weight:400;color:#fff;text-shadow:0 2px 0 #000}
+.pmc.me img{border-width:4px;box-shadow:0 0 0 2px #fff,0 0 18px var(--ac)}
+.pmc.me b{color:var(--yl)}
+@media (max-width:860px){.pk-h.sm{order:0}.nmbox{order:1}.jmsg2{order:2}.nxt{order:3}.tms{order:4}.pk-foot{order:5}}
