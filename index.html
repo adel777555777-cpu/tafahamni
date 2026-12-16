@@ -178,7 +178,7 @@ section.game-view#glass{position:relative;isolation:isolate;min-height:calc(100v
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 <style>.pfields{display:none!important}.qzpl{display:none!important}</style>
-<link rel="stylesheet" href="css/home.css?v=r56">
+<link rel="stylesheet" href="css/home.css?v=r57">
 </head>
 <body>
 
@@ -1541,7 +1541,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r56";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r57";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  /* يفحص التحديث عند الفتح، وكل دقيقة، وكل ما يرجع الجوال للصفحة. ما يعيد التحميل لنفس النسخة أكثر من مرة */
  let busy=false;const go=nv=>{let tried="";try{tried=sessionStorage.getItem("tfh-vr-"+nv)||""}catch(e){}if(tried)return;
   let hostGame=false;try{hostGame=!!(window.NET&&NET.isHost&&NET.isHost()&&NET.H&&NET.H.sv&&NET.H.sv.game)}catch(e){}
@@ -1685,7 +1685,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r56"></script>
+<script src="js/content.js?v=r57"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -2822,6 +2822,9 @@ const ART={
  clip:SV(BG("clip","#3fb6c4","#2a1f7a")+`<g transform="translate(196 132) rotate(-6)"><rect x="-120" y="-50" width="240" height="140" rx="14" fill="${D0}" stroke="#fff7ea" stroke-width="4"/><g transform="translate(0 -50) rotate(-14 -120 0)"><rect x="-120" y="-34" width="240" height="34" rx="6" fill="#fff7ea" stroke="${D0}" stroke-width="4"/>${[0,1,2,3,4,5].map(i=>`<path d="M${-112+i*40} -32l22 0-14 30h-22z" fill="${D0}"/>`).join("")}</g><circle cy="20" r="40" fill="#ff3d86" stroke="#fff7ea" stroke-width="5"/><path d="M-12 0l32 20-32 20z" fill="#fff7ea"/><rect x="-104" y="58" width="208" height="10" rx="5" fill="#ffffff22"/><rect x="-104" y="58" width="96" height="10" rx="5" fill="#ffd23f"/></g><g transform="translate(332 62) rotate(12)"><circle r="28" fill="#ffd23f" stroke="${D0}" stroke-width="4"/><text y="13" text-anchor="middle" font-family="Lalezar,Tajawal" font-size="38" fill="${D0}">؟</text></g>`),
  lock:SV(BG("lock","#2d2290","#0a0826")+`${[[-70,-10,"-14"],[0,0,"4"],[70,-8,"16"]].map(([x,y,r])=>`<g transform="translate(${200+x} ${130+y}) rotate(${r})"><rect x="-44" y="-60" width="88" height="120" rx="14" fill="#261d6e" stroke="#3ee0ff" stroke-width="3"/><circle r="18" fill="none" stroke="#3ee0ff44" stroke-width="6"/></g>`).join("")}`)};
 [...Object.keys(ART),"quiz","glass","memo"].forEach(k=>{ART[k]=`<img class="scene pxart" src="img/g_${k}.png?v=8" alt="" aria-hidden="true" loading="lazy">`});ART.sync=`<img class="scene" src="img/g_sync3.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 40%;image-rendering:auto">`;ART.bet=`<img class="scene" src="img/g_bet2.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 40%;image-rendering:auto">`;ART.ltr=`<img class="scene" src="img/g_ltr.svg" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;image-rendering:auto">`;ART.ball=`<img class="scene" src="img/g_ball.jpg" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 50%;image-rendering:auto">`;ART.ltr=`<img class="scene" src="img/c_ltr.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.quiz=`<img class="scene" src="img/c_quiz.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.words=`<img class="scene" src="img/c_words.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.bet=`<img class="scene" src="img/c_bet.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.race=`<img class="scene" src="img/c_race.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.ball=`<img class="scene" src="img/c_ball.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.pen=`<img class="scene" src="img/c_pen.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.glass=`<img class="scene" src="img/c_glass.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.eng=`<img class="scene" src="img/c_eng.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.sync=`<img class="scene" src="img/c_sync.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.clip=`<img class="scene" src="img/c_clip.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.thief=`<img class="scene" src="img/g_thief2.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 45%;image-rendering:auto">`;ART.pasha=`<img class="scene" src="img/g_pasha.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 40%;image-rendering:auto">`;ART.eng=`<img class="scene" src="img/g_eng.svg" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;image-rendering:auto">`;ART.memo=`<img class="scene" src="img/g_memo2.webp" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 30%;image-rendering:auto">`;
+/* صور الألعاب الجديدة المعتمدة (تظهر عند الهوست واللاعبين وبين المراحل) */
+/* كل صورة جديدة تتبدّل تلقائيًا أول ما يكون ملفها موجود على الموقع، وإذا ما انرفعت تبقى الصورة القديمة */
+["eng","race","ltr","sync","bet","glass","clip","ball","quiz","thief"].forEach(k=>{const src=`img/g3_${k}.webp`,im=new Image();im.onload=()=>{if(im.naturalWidth>0){ART[k]=`<img class="scene" src="${src}" alt="" aria-hidden="true" loading="lazy" style="object-fit:cover;object-position:50% 50%;image-rendering:auto">`;try{window.dispatchEvent(new Event("tfh-art"))}catch(e){}}};im.src=src});
 
 /* ===== memo: مين يتذكرني ===== */
 const MRC=(id,t)=>({img:`img/mr/${id}.webp`,t});
@@ -3746,16 +3749,16 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r56">
-<link rel="stylesheet" href="css/arcade.css?v=r56">
-<script src="js/net.js?v=r56"></script>
-<script src="js/g_taste.js?v=r56"></script><script src="js/g_thief.js?v=r56"></script><script src="js/g_memo.js?v=r56"></script><script src="js/g_sync.js?v=r56"></script><script src="js/g_glass.js?v=r56"></script><script src="js/g_clip.js?v=r56"></script><script src="js/g_pen.js?v=r56"></script><script src="js/g_bet.js?v=r56"></script><script src="js/g_eng.js?v=r56"></script><script src="js/g_ltr.js?v=r56"></script><script src="js/g_ball.js?v=r56"></script>
-<script src="js/g_trivia.js?v=r56"></script>
-<script src="js/g_quiz.js?v=r56"></script>
-<script src="js/g_pasha.js?v=r56"></script>
-<script src="js/fx.js?v=r56"></script>
-<script src="js/g_race.js?v=r56"></script>
-<script src="js/g_words.js?v=r56"></script>
+<link rel="stylesheet" href="css/net.css?v=r57">
+<link rel="stylesheet" href="css/arcade.css?v=r57">
+<script src="js/net.js?v=r57"></script>
+<script src="js/g_taste.js?v=r57"></script><script src="js/g_thief.js?v=r57"></script><script src="js/g_memo.js?v=r57"></script><script src="js/g_sync.js?v=r57"></script><script src="js/g_glass.js?v=r57"></script><script src="js/g_clip.js?v=r57"></script><script src="js/g_pen.js?v=r57"></script><script src="js/g_bet.js?v=r57"></script><script src="js/g_eng.js?v=r57"></script><script src="js/g_ltr.js?v=r57"></script><script src="js/g_ball.js?v=r57"></script>
+<script src="js/g_trivia.js?v=r57"></script>
+<script src="js/g_quiz.js?v=r57"></script>
+<script src="js/g_pasha.js?v=r57"></script>
+<script src="js/fx.js?v=r57"></script>
+<script src="js/g_race.js?v=r57"></script>
+<script src="js/g_words.js?v=r57"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */
