@@ -35,12 +35,12 @@ function phaseText(G){if(G.ph==="ans")return`السؤال ${n(G.r+1)} من ${n(G
 N.reg({
  id:"taste",title:"مين يفهم ذوقي؟",skin:"gx-taste",
  how:"لكل فريق لاعبين: <b>الأول</b> يوزّع <b>6 بلوكات</b> على ذوقه بالسر (بالكثير <b>4</b> في الخيار الواحد)، و<b>الثاني</b> يتوقع توزيعه من جهازه. كل بلوك مطابق = 10 نقاط (من 60). ما ينكشف شي إلا لما يخلص الفريقين، والكشف أنت تتحكم فيه.",
- defaults:ctx=>({rounds:3,a0:"",b0:"",a1:"",b1:""}),
+ defaults:ctx=>({rounds:2,a0:"",b0:"",a1:"",b1:""}),
  setupHTML(o,ctx){const sel=(t,k,lab)=>{const ps=ctx.team(t);return`<label class="nx-sel" style="--tc:${TC[t]}"><span>${lab}</span><select data-opt="${k}${t}"><option value="">تلقائي</option>${ps.map(p=>`<option value="${esc(p.pid)}"${o[k+t]===p.pid?" selected":""}>${esc(p.name)}</option>`).join("")}</select></label>`};
-  return`<div class="nx-opts"><b>عدد الأسئلة</b><div class="seg2">${[1,2,3,4,5].map(v=>`<button type="button" data-nx="opt" data-k="rounds" data-v="${v}" aria-pressed="${o.rounds===v}">${n(v)}</button>`).join("")}</div></div>
+  return`<div class="nx-opts"><b>عدد الجولات</b><span>جولتين، وتتبدّل الأدوار في الثانية (كل بلوك مطابق 10، أعلى شي 60 للجولة و120 للعبة)</span></div>
   <div class="nx-pairs">${[1,0].map(t=>`<div class="nx-pair" style="--tc:${TC[t]}"><b>${esc(teamName(t))}</b>${sel(t,"a","اللاعب الأول (يحط ذوقه)")}${sel(t,"b","اللاعب الثاني (يتوقع)")}</div>`).join("")}</div><p class="muted nx-small">كل سؤال تتبدّل الأدوار تلقائيًا، وإذا الفريق ٣ أو ٤ تدور الأدوار على الكل، والباقين يتابعون من شاشاتهم.</p>`},
  check(ctx,o){for(const t of [0,1]){if(ctx.team(t).length<2)return`${teamName(t)} يحتاج لاعبين اثنين على الأقل`;if(o["a"+t]&&o["a"+t]===o["b"+t])return`اختار لاعبين مختلفين في ${teamName(t)}`}return""},
- init(ctx,o){const G={rounds:Math.max(1,Math.min(5,+o.rounds||3)),r:0,deck:shuffle(QS().map((_,i)=>i)),pair:{0:[o.a0||null,o.b0||null],1:[o.a1||null,o.b1||null]},added:{},auto:false};newRound(G,ctx);return G},
+ init(ctx,o){const G={rounds:2,r:0,deck:shuffle(QS().map((_,i)=>i)),pair:{0:[o.a0||null,o.b0||null],1:[o.a1||null,o.b1||null]},added:{},auto:false};newRound(G,ctx);return G},
  view(G,who,ctx){
   const q=QS()[G.q]||["؟","","","",""];
   const base={phase:phaseText(G),r:G.r,rounds:G.rounds,K,ph:G.ph,
