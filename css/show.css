@@ -155,3 +155,4 @@
 #tvShow.rm .pv.joy,#tvShow.rm .pv.idle,#tvShow.rm .tv-host img,#tvShow.rm .tv-host.cele,#tvShow.rm .lb-p.shake{animation:none!important}
 
 @media (max-width:700px){.tv-ctl{gap:8px;flex-wrap:nowrap}.tv-b{min-height:44px;padding:0 14px;font-size:15px}.tv-b:not(.pri) span{display:none}.tv-b:not(.pri){width:44px;padding:0;justify-content:center}.tv-cd{font-size:13px;padding:8px 10px}}
+#tvShow.dk .tv-host.fl img{transform:none}#tvShow.dk .tv-host.pl img{transform:scaleX(-1)}
