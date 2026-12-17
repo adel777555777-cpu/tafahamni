@@ -12,7 +12,7 @@ const LET=X.LET||["أ","ب","ج","د"];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const BETS=[10,20,30];
 const REV=["ra","rb","ba","bb","cont","res"];
-const REV_T={ra:"اعرض إجابة الأحمر",rb:"اعرض مراهنة الأحمر",ba:"اعرض إجابة الأزرق",bb:"اعرض مراهنة الأزرق",cont:"▶ كمّل المقطع للكل",res:"اعرض النتيجة والنقاط"};
+const REV_T={ra:"اعرض إجابة الأخضر",rb:"اعرض مراهنة الأحمر",ba:"اعرض إجابة الأزرق",bb:"اعرض مراهنة الأزرق",cont:"▶ كمّل المقطع للكل",res:"اعرض النتيجة والنقاط"};
 const DUR={ra:1600,rb:1600,ba:1600,bb:1600,res:2600};
 /* scene params that do not need the answer index to draw the part before the pause */
 const PRE_NO_O=new Set([1,2,3,4]);
