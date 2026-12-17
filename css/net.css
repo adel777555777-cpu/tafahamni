@@ -776,3 +776,26 @@ button.qzx-b{cursor:pointer}button.qzx-b:hover{border-color:#ffd23f}
 #host.arc .harc-top{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px}
 #host.arc .harc-top #netSt{margin:0}
 #host.arc .htitle{margin-top:18px;padding-top:14px;border-top:2px dashed #ffffff22}
+/* ===== تسلسل المسابقة: بداية 0–0، عداد المقدمة، نظام النقاط، التتويج ===== */
+.cin-n{display:inline-grid;place-items:center;min-width:56px;height:56px;margin:6px auto 0;padding:0 10px;border-radius:14px;border:3px solid var(--ac,#ffd23f);background:#0009;color:#fff;font:900 34px/1 "Tajawal",sans-serif;box-shadow:0 0 16px var(--ac,#ffd23f)}
+.apc .cin-n{display:inline;min-width:0;height:auto;margin:0;padding:0 4px;border:0;background:none;box-shadow:none;font-size:1.2em;color:#ffd23f}
+.cin-pi{margin:8px auto 0;max-width:min(640px,92vw);padding:8px 16px;border-radius:14px;border:2px solid #ffd23f88;background:#0008;color:#ffe58a;font:800 clamp(15px,2vw,20px)/1.5 "Tajawal",sans-serif;text-align:center}
+.apb-start{text-align:center}
+.st-board{display:flex;align-items:stretch;justify-content:center;gap:clamp(10px,2vw,24px);margin:14px 0;flex-wrap:wrap}
+.st-tm{flex:1 1 260px;max-width:420px;display:grid;justify-items:center;gap:8px;padding:16px;border:4px solid var(--tc);border-radius:18px;background:color-mix(in srgb,var(--tc) 14%,#0b1020);box-shadow:0 0 22px color-mix(in srgb,var(--tc) 50%,transparent)}
+.st-nm{font:clamp(22px,3vw,32px) "Lalezar","Tajawal",sans-serif;font-weight:400;color:var(--tc)}
+.st-sc{font:900 clamp(56px,9vw,96px)/1 "Tajawal",sans-serif;color:#fff;text-shadow:0 0 24px var(--tc);animation:stPop .8s cubic-bezier(.2,1.8,.4,1)}
+@keyframes stPop{from{transform:scale(.3);opacity:0}}
+.st-pl{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.st-p,.cr-p{display:grid;justify-items:center;gap:4px;width:clamp(64px,9vw,92px)}
+.st-p img,.st-p i,.cr-p img,.cr-p i{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:4px solid var(--ac);background:#021a24;box-shadow:0 0 14px var(--ac);display:grid;place-items:center;font-style:normal;font:900 26px "Tajawal";color:#9fb3c8}
+.st-p small,.cr-p small{max-width:100%;font:800 14px/1.3 "Tajawal",sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-vs{align-self:center;font:900 clamp(28px,4vw,44px) "Tajawal";color:#ffd23f;text-shadow:0 0 16px #ffd23f}
+.cr-pod{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:10px 0 4px}
+.cr-p img,.cr-p i{border-color:#ffd23f;box-shadow:0 0 0 3px #8a5600,0 0 22px #ffd23f;animation:crIn .7s var(--d) both cubic-bezier(.2,1.8,.4,1)}
+@keyframes crIn{from{transform:translateY(30px) scale(.4);opacity:0}}
+.st-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);flex-wrap:nowrap}
+.st-tm{min-width:0;max-width:none;padding:12px 8px}
+.st-p{width:clamp(46px,8vw,84px)}
+.st-p small{font-size:clamp(11px,1.6vw,14px)}
+.st-vs{font-size:clamp(20px,3.4vw,40px)}
