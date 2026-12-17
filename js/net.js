@@ -4,13 +4,13 @@
      ويحسب النقاط، ويحفظ المباراة في جهازه.
    - كل جهاز ياخذ "منظوره" الخاص فقط، مشفّر بمفتاح خاص فيه (ECDH + AES-GCM)،
      فالبيانات السرية ما توصل أصلًا للجهاز غير المصرّح له.
-   - المتفرج يستلم المنظور العام + منظور الأحمر + منظور الأزرق، والتبديل فوري.
+   - المتفرج يستلم المنظور العام + منظور الأخضر + منظور الأزرق، والتبديل فوري.
    ===================================================================== */
 (function(){
 "use strict";
 const X=window.TFH;if(!X){console.error("TFH missing");return}
 const {$,esc,SFX,RT}=X;
-const TC=["#ff4d4d","#3b8bff"];
+const TC=["#22d36b","#3b8bff"];
 const n=x=>String(x);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -18,7 +18,7 @@ const ALPH="abcdefghijkmnpqrstuvwxyz23456789";
 const rid=(k=10)=>{const a=crypto.getRandomValues(new Uint8Array(k));let s="";for(const x of a)s+=ALPH[x%32];return s};
 const clip=(x,k)=>String(x==null?"":x).replace(/[\u0000-\u001f​-‏‪-‮⁦-⁩]/g,"").trim().slice(0,k||40);
 const normName=s=>clip(s,16).replace(/\s+/g," ").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase();
-const teamName=i=>clip((X.S.teams||[])[i]||(i?"الفريق الأزرق":"الفريق الأحمر"),30);
+const teamName=i=>clip((X.S.teams||[])[i]||(i?"الفريق الأزرق":"الفريق الأخضر"),30);
 const sideName=s=>s==="s"?"المتفرجين":teamName(s);
 const deep=o=>JSON.parse(JSON.stringify(o));
 
@@ -529,11 +529,15 @@ setInterval(()=>{
   if(id&&!(H.bn&&H.bn.k==="peek"&&H.bn.gid===id)){const m=NET.games[id];NET.setBanner({k:"peek",gid:id,t:m.title,how:clip(stripTags(m.how),600)})}
   else if(!id&&H.bn&&H.bn.k==="peek")NET.setBanner(null)}
  /* host: intro/wait banners (stage results and the final page already have their own host screens) */
- if(RT.role==="host"&&H.sv){const b=H.bn;const show=b&&(b.k==="intro"||b.k==="guide"||b.k==="cd"||b.k==="wait"||b.k==="final"||(b.k==="res"&&document.querySelector(".srov")));const el=document.getElementById("apH");
+ if(RT.role==="host"&&H.sv){const b=H.bn;let sh=false;try{sh=!!(window.SHOW&&b&&(b.k==="final"||(b.k==="res"&&document.querySelector(".srov")))&&SHOW.sync(b,[teamName(0),teamName(1)],Date.now(),"host",null))}catch(e){}if(!sh)try{window.SHOW&&SHOW.active()&&SHOW.sync(null)}catch(e){}
+  const show=!sh&&b&&(b.k==="intro"||b.k==="guide"||b.k==="cd"||b.k==="wait"||b.k==="final"||(b.k==="res"&&document.querySelector(".srov")));const el=document.getElementById("apH");
   if(show){bnShow("apH",bnHTML(b,null,Date.now())+(b.k==="res"?`<button type="button" class="btn apnext" onclick="document.querySelector('#srNext')&&document.querySelector('#srNext').click()">${b.next?"▶ المرحلة التالية":"🏆 النتيجة النهائية"}</button>`:""),true);const e2=document.getElementById("apH");if(e2._key!==b.id8){e2._key=b.id8;e2.hidden=false}else if(e2.dataset.closed===b.id8)e2.hidden=true}else if(el)el.remove()}
  try{cinTick(RT.role==="host"?Date.now():hnow())}catch(e){}
  /* players */
  if(RT.role!=="host"&&C.view&&C.view.room){const b=C.view.room.bn;const el=document.getElementById("apP");
-  if(b&&location.hash==="#live"){bnShow("apP",bnHTML(b,C.view.room.teams,hnow()),b.k==="final");const e2=document.getElementById("apP");if(e2._key!==b.id8){e2._key=b.id8;e2.hidden=false;try{SFX.stage&&SFX.stage()}catch(e){}}else if(e2.dataset.closed===b.id8)e2.hidden=true}
+  /* شاشة النتائج والتتويج السينمائية (js/show.js) */
+  let sh=false;if(b&&location.hash==="#live"&&(b.k==="res"||b.k==="final"))try{sh=!!(window.SHOW&&SHOW.sync(b,C.view.room.teams,hnow(),"player",C.view.me))}catch(e){}
+  if(!sh)try{window.SHOW&&SHOW.active()&&SHOW.sync(null)}catch(e){}
+  if(sh){if(el)el.remove()}else if(b&&location.hash==="#live"){bnShow("apP",bnHTML(b,C.view.room.teams,hnow()),b.k==="final");const e2=document.getElementById("apP");if(e2._key!==b.id8){e2._key=b.id8;e2.hidden=false;try{SFX.stage&&SFX.stage()}catch(e){}}else if(e2.dataset.closed===b.id8)e2.hidden=true}
   else if(el)el.remove()}},500);
 })();
