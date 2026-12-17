@@ -96,7 +96,7 @@ function benched(p){const L=H.sv&&H.sv.lu;return !!(H.sv&&H.sv.game&&L&&(p.side=
 function whoOf(pid){const p=H.sv.players[pid];if(benched(p))return{role:"spec",pid,side:p.side,name:p.name,bench:true};return{role:p.side==="s"?"spec":"player",pid,side:p.side,name:p.name}}
 /* اللاعبين الحقيقيين: بالفريق، متصلين الحين، ومو محجوزين بالاسم بس */
 function realOf(side){return Object.values(H.sv.players).filter(p=>p.side===side&&!p.manual&&pOnline(p.pid)).sort((a,b)=>a.ord-b.ord)}
-const DRAW_MS=5200;
+const DRAW_MS=11000;
 /* يحدد مين يلعب: مباشرة، أو قرعة، أو اللعبة مقفلة (من جدول js/compat.js) */
 function prepLineup(id){const sv=H.sv,G=window.TFH_GPC;const A0=realOf(0),B0=realOf(1);
  const f=H.forceLu;if(f&&f.id===id&&[0,1].every(t=>f.lu[t].length&&f.lu[t].every(pid=>sv.players[pid]&&sv.players[pid].side===t&&pOnline(pid)))){return{st:f.st||"ok",lu:f.lu,label:f.label||"",keep:1}}
@@ -559,10 +559,24 @@ function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||[teamName(0),teamNa
  if(b.k==="start"){const pl=b.pl||[];return`<div class="apb apb-start"><span class="apk blink" dir="ltr">GET READY</span><h2>المسابقة بدأت!</h2><p class="muted">${n(b.of||0)} ألعاب · بالتوفيق للفريقين</p>
   <div class="st-board">${[0,1].map(t=>`<div class="st-tm" style="--tc:${tc(t)}"><b class="st-nm">${esc(T[t])}</b><span class="st-sc" dir="ltr">0</span><div class="st-pl">${pl.filter(x=>x.t===t).map(x=>`<span class="st-p" style="--ac:${x.c||tc(t)}">${x.src?`<img src="${esc(x.src)}" alt="">`:"<i>?</i>"}<small>${esc(x.nm)}</small></span>`).join("")||`<small class="muted">—</small>`}</div></div>`).join(`<span class="st-vs">VS</span>`)}</div>
   <div class="apc">أول لعبة خلال <b class="cin-n" dir="ltr" data-until="${b.until||0}">5</b></div></div>`}
- if(b.k==="draw"){const AVS=new Set(["tomato","pickle","potato","donut","fish","crab","olive","eggplant"]);const el0=Math.max(0,(nowMs-(b.t0||nowMs))/1000);
-  return`<div class="apb apb-draw"><span class="apk">🎲 القرعة${b.st?` · المرحلة ${n(b.st)} من ${n(b.of)}`:""}</span><h2>${esc(b.t)}</h2><p class="muted">مين يلعب ${esc(b.lb||"")}؟</p>
-  <div class="dr-cols">${(b.cols||[]).map(c=>`<div class="dr-col" style="--tc:${tc(c.t)}"><b class="dr-tn">${esc(T[c.t])}</b><div class="dr-ps">${c.ps.map((p,i)=>`<span class="dr-p${p.in?" in":" out"}" style="--d:${(1.2+i*.35).toFixed(2)}s">${AVS.has(p.av)?`<img src="img/ui/av_${p.av}.webp" alt="">`:`<i>${esc((p.nm||"?").slice(0,1))}</i>`}<small>${esc(p.nm)}</small><em>${p.in?"✓ يلعب":"بانتظار الدور"}</em></span>`).join("")}</div></div>`).join('<span class="dr-vs">VS</span>')}</div>
-  <div class="apc">اللعبة تبدأ خلال <b class="cin-n" dir="ltr" data-until="${b.until||0}">5</b></div></div>`}
+ if(b.k==="draw"){/* قرعة المواجهة: عجلة لكل فريق، السهم يلف ويوقف على اللي يمثل الفريق */
+  const AVS=new Set(["tomato","pickle","potato","donut","fish","crab","olive","eggplant"]);
+  const cols=(b.cols||[]).filter(c=>c.ps&&c.ps.some(p=>!p.in)&&c.ps.length>1);const use=cols.length?cols:(b.cols||[]).filter(c=>c.ps&&c.ps.length);
+  const wh=use.map((c,ci)=>{const N=c.ps.length,sl=360/N,base=tc(c.t);
+   const grad=c.ps.map((p,i)=>`var(--s${i%2}) ${(i*sl).toFixed(2)}deg ${((i+1)*sl).toFixed(2)}deg`).join(",");
+   const k=c.ps.filter(p=>p.in).length;
+   return`<div class="drw-w" data-i="${ci}" data-n="${N}" data-win="${c.ps.map((p,i)=>p.in?i:-1).filter(i=>i>=0).join(",")}" style="--tc:${base}">
+    <p class="drw-q">مين ${k>1?"بيمثلون":"بيمثل"} ${esc(T[c.t])}؟</p>
+    <div class="drw-d" style="--sl:${sl}deg;background:conic-gradient(from ${(-90-sl/2+(N===2?0:0)).toFixed(2)}deg,${grad})">
+     <i class="drw-hl" style="background:conic-gradient(from ${(-90-sl/2).toFixed(2)}deg,${c.ps.map((p,i)=>`${p.in?"rgba(255,255,255,.34)":"rgba(0,0,0,.42)"} ${(i*sl).toFixed(2)}deg ${((i+1)*sl).toFixed(2)}deg`).join(",")})"></i>
+     ${N>1?c.ps.map((p,i)=>`<i class="drw-ln" style="--a:${(-90-sl/2+i*sl).toFixed(2)}deg"></i>`).join(""):""}
+     ${c.ps.map((p,i)=>{const ang=(-180+i*sl)*Math.PI/180,r=N===1?0:N===2?.5:.56,x=50+Math.cos(ang)*r*50,y=50+Math.sin(ang)*r*50;
+      return`<div class="drw-p" data-k="${i}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--sz:${N<=2?1:N<=4?.78:N<=6?.62:.5}">${AVS.has(p.av)?`<img src="img/ui/av_${p.av}.webp" alt="">`:`<i>${esc((p.nm||"?").slice(0,1))}</i>`}<b>${esc(p.nm)}</b><span class="drw-sp" aria-hidden="true"></span></div>`}).join("")}
+     <div class="drw-ar" aria-hidden="true"><svg viewBox="0 0 120 70"><defs><linearGradient id="drwG${ci}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".45" stop-color="#ffcb2e"/><stop offset="1" stop-color="#c97a06"/></linearGradient></defs><path d="M6 22h62V6l46 29-46 29V48H6z" fill="url(#drwG${ci})" stroke="#7a4300" stroke-width="5" stroke-linejoin="round"/></svg></div>
+    </div></div>`}).join("");
+  return`<div class="drw" data-t0="${b.t0||0}" data-until="${b.until||0}" data-n="${use.length}" role="status" aria-live="polite">
+   <div class="drw-sc"><span class="drw-st">${esc(b.t||"")}${b.st?` · المرحلة ${n(b.st)} من ${n(b.of)}`:""}</span>${wh}
+   <div class="drw-cd">اللعبة تبدأ خلال <b class="cin-n" dir="ltr" data-until="${b.until||0}">10</b></div></div></div>`}
  if(b.k==="wait")return`<div class="apb"><span class="apk">نجهز اللعبة</span><h2>${esc(b.t)}</h2><p class="apw">⏳ ${esc(b.msg||"")}</p><p class="muted">تبدأ أول ما يكتمل العدد</p></div>`;
  if(b.k==="res"){const w=b.w,tot=b.tot||[0,0],gain=b.gain||[0,0],bef=[tot[0]-(gain[0]||0),tot[1]-(gain[1]||0)];
   const ld=tot[0]===tot[1]?-1:tot[0]>tot[1]?0:1,wc=ld===0||ld===1?tc(ld):"#ffd23f",rem=Math.max(0,(b.of||0)-(b.st||0)),ref=Math.max(100*(b.of||6),tot[0],tot[1],1);
@@ -591,6 +605,17 @@ function bnShow(id,html,closable){let el=document.getElementById(id);if(!html){i
  if(!el){el=document.createElement("div");el.id=id;el.className="apov";document.body.appendChild(el)}
  const h=html+(closable?`<button type="button" class="apx" aria-label="سكّر">✕</button>`:"");if(el._h!==h){const first=!el._h||el._h.split("data-cu").length!==h.split("data-cu").length||!el.querySelector("[data-cu]");el._h=h;el.innerHTML=h;const x=el.querySelector(".apx");if(x)x.onclick=()=>{el.dataset.closed=el._key||"1";el.hidden=true};
   if(el._cuKey!==(h.match(/STAGE [^<]*/)||[""])[0]){el._cuKey=(h.match(/STAGE [^<]*/)||[""])[0];el.querySelectorAll("[data-cu]").forEach(e=>{const[a0,b0]=e.dataset.cu.split("|").map(Number);if(a0===b0)return;const t0=Date.now();const f=()=>{const k=Math.min(1,(Date.now()-t0)/1400);e.textContent=String(Math.round(a0+(b0-a0)*(1-Math.pow(1-k,3))));if(k<1)setTimeout(f,30)};setTimeout(f,700)})}else el.querySelectorAll("[data-cu]").forEach(e=>{e.textContent=e.dataset.cu.split("|")[1]})}}
+/* قرعة المواجهة: كل عجلة تاخذ دورها (السهم يلف ويوقف على المختار)، كلها على ساعة الهوست عشان الكل يشوف نفس اللحظة */
+function drwFrame(){const el=document.querySelector(".apov:not([hidden]) .drw");if(!el){drwFrame.on=0;return}requestAnimationFrame(drwFrame);
+ const t=(RT.role==="host"?Date.now():hnow())-(+el.dataset.t0||0),ws=[...el.querySelectorAll(".drw-w")],n=ws.length||1,tot=(+el.dataset.until-+el.dataset.t0)||DRAW_MS,SEG=Math.max(3400,(tot-1600)/n),SPIN=Math.min(2900,SEG*.62);
+ ws.forEach((w,i)=>{const st=300+i*SEG,e=t-st,on=e>=0&&(e<SEG||i===n-1);w.classList.toggle("on",on);if(!on)return;
+  const N=+w.dataset.n,sl=360/N,win=w.dataset.win.split(",").filter(x=>x!=="").map(Number),tg=win.length?win[0]:0;
+  const target=(-180+tg*sl),turns=N>1?4:1,from=target-360*turns,k=Math.max(0,Math.min(1,e/SPIN)),ease=1-Math.pow(1-k,3.2),ang=from+(target-from)*ease;
+  w.querySelector(".drw-ar").style.transform=`translate(-50%,-50%) rotate(${ang.toFixed(1)}deg)`;
+  const cur=((Math.round(((ang+180)%360+360)%360/sl))%N+N)%N;
+  if(w._c!==cur&&k<1){w._c=cur;w.querySelectorAll(".drw-p").forEach((p,j)=>p.classList.toggle("hot",j===cur));try{SFX.tick&&SFX.tick()}catch(x){}}
+  const done=k>=1;if(done&&!w._d){w._d=1;w.classList.add("done");w.querySelectorAll(".drw-p").forEach((p,j)=>{p.classList.remove("hot");p.classList.toggle("win",win.includes(j));p.classList.toggle("out",!win.includes(j))});try{SFX.coin&&SFX.coin();SFX.sparkle&&SFX.sparkle()}catch(x){}}})}
+setInterval(()=>{if(!drwFrame.on&&document.querySelector(".apov:not([hidden]) .drw")){drwFrame.on=1;requestAnimationFrame(drwFrame)}},200);
 setInterval(()=>{
  /* players follow the host: opening a game page (outside an automatic session) shows that game to everyone */
  if(RT.role==="host"&&H.sv&&!H.sv.game&&!H.pend&&!apOn()&&!(H.bn&&(H.bn.k==="intro"||H.bn.k==="draw"||H.bn.k==="wait"||H.bn.k==="guide"||H.bn.k==="cd"||H.bn.k==="res"||H.bn.k==="final"||H.bn.k==="start"))){const id=curSec();

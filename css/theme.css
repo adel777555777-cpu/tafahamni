@@ -765,3 +765,48 @@ html.th-on .nx-stage [class*="-wait"]:not(span):not(b):not(i){border-radius:24px
 }
 
 @media(min-width:701px){body.nxp-on #tvShow{right:440px;transition:right .35s}}
+
+/* ===================== قرعة المواجهة (جوال + كمبيوتر) ===================== */
+.apov:has(.drw){padding:0;background:#041018;backdrop-filter:none}
+.drw{position:absolute;inset:0;overflow:hidden;color:#fff;font-family:Tajawal,system-ui,sans-serif;direction:rtl;--img:url(../img/ui/s_draw_d.webp);--ar:1.90024}
+.drw::before{content:"";position:absolute;inset:-30px;background:var(--img) center/cover;filter:blur(18px) brightness(.55);transform:scale(1.08)}
+.drw-sc{position:absolute;left:50%;top:50%;width:min(100vw,100dvh * var(--ar));aspect-ratio:var(--ar);transform:translate(-50%,-50%);background:var(--img) center/100% 100% no-repeat;container-type:inline-size;
+ --dx:50%;--dy:53.09%;--dw:32.4%;--dh:57.96%;--qy:17.34%;--qf:2.7cqw;--nf:2.9cqw}
+@media (max-aspect-ratio:10/11){
+ .drw{--img:url(../img/ui/s_draw_m.webp);--ar:.59211}
+ .drw-sc{--dy:47.93%;--dw:84.67%;--dh:48.09%;--qy:17.57%;--qf:6.4cqw;--nf:7cqw}}
+.drw-w{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}
+.drw-w.on{opacity:1;visibility:visible}
+.drw-q{position:absolute;left:50%;top:var(--qy);transform:translate(-50%,-50%);margin:0;white-space:nowrap;font:400 var(--qf)/1.2 Lalezar,Tajawal,sans-serif;color:#fff;
+ text-shadow:0 .12em 0 #000,0 0 .35em #000c,0 0 1em color-mix(in srgb,var(--tc) 60%,transparent)}
+.drw-w.on .drw-q{animation:drwQ .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes drwQ{from{opacity:0;transform:translate(-50%,-30%) scale(.85)}}
+.drw-d{position:absolute;left:var(--dx);top:var(--dy);width:var(--dw);height:var(--dh);transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;
+ --s0:color-mix(in srgb,var(--tc) 55%,#020a3a);--s1:color-mix(in srgb,var(--tc) 72%,#d8f6ff);box-shadow:inset 0 0 0 .4cqw #0006,inset 0 0 3cqw #0008}
+.drw-d::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,#ffffff10 0 3deg,transparent 3deg 9deg);pointer-events:none}
+.drw-hl{position:absolute;inset:0;border-radius:50%;opacity:0;transition:opacity .5s}
+.drw-w.done .drw-hl{opacity:1}
+.drw-ln{position:absolute;left:50%;top:0;width:.35cqw;height:50%;margin-left:-.175cqw;transform-origin:50% 100%;transform:rotate(var(--a));background:linear-gradient(#ffffffcc,#ffffff40);box-shadow:0 0 .6cqw #fff8}
+.drw-p{position:absolute;z-index:2;width:calc(40% * var(--sz));transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:.2em;transition:opacity .4s,filter .4s,transform .3s}
+.drw-p img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:22%;border:.35cqw solid #ffe27a;background:#0b1430;box-shadow:0 .5cqw 1cqw #000a,0 0 0 .25cqw #7a4300}
+.drw-p i{width:70%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#0006;border:.3cqw solid #fff;font:900 calc(var(--nf) * 1.4 * var(--sz)) Tajawal,sans-serif;font-style:normal}
+.drw-p b{font:400 calc(var(--nf) * var(--sz))/1.1 Lalezar,Tajawal,sans-serif;white-space:nowrap;max-width:150%;overflow:hidden;text-overflow:ellipsis;text-shadow:0 .1em 0 #000,0 0 .3em #000}
+.drw-p.hot{transform:translate(-50%,-50%) scale(1.08);filter:brightness(1.25) drop-shadow(0 0 1cqw #ffe27a)}
+.drw-p.win{z-index:3;animation:drwWin .7s cubic-bezier(.2,1.6,.4,1) both}
+.drw-p.win b{color:#ffe46b;text-shadow:0 .1em 0 #7a4600,0 0 .5em #ffb400}
+.drw-p.win img{border-color:#fff6c2;box-shadow:0 0 2cqw #ffd54a,0 0 0 .3cqw #ffb400}
+.drw-p.out{opacity:.45;filter:grayscale(.65)}
+@keyframes drwWin{0%{transform:translate(-50%,-50%) scale(1)}45%{transform:translate(-50%,-50%) scale(1.22)}100%{transform:translate(-50%,-50%) scale(1.1)}}
+.drw-sp{position:absolute;inset:-25%;pointer-events:none;opacity:0}
+.drw-p.win .drw-sp{opacity:1}
+.drw-sp::before,.drw-sp::after{content:"✦";position:absolute;color:#fff6c2;text-shadow:0 0 .4em #ffd54a;font-size:calc(var(--nf) * 1.2);animation:drwTw 1.4s ease-in-out infinite}
+.drw-sp::before{top:6%;right:8%}.drw-sp::after{bottom:16%;left:4%;font-size:calc(var(--nf) * .9);animation-delay:.6s}
+@keyframes drwTw{0%,100%{opacity:.2;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
+.drw-ar{position:absolute;left:50%;top:50%;z-index:4;width:24%;transform:translate(-50%,-50%);filter:drop-shadow(0 .4cqw .5cqw #000b);will-change:transform}
+.drw-ar svg{display:block;width:100%;height:auto}
+.drw-st{position:absolute;left:50%;bottom:9.5%;transform:translateX(-50%);z-index:5;font:800 1.15cqw Tajawal,sans-serif;color:#d8ecff;white-space:nowrap;text-shadow:0 1px 4px #000}
+.drw-cd{position:absolute;left:50%;bottom:3.2%;transform:translateX(-50%);z-index:5;padding:.5cqw 1.6cqw;border-radius:999px;background:#05101ccc;border:.2cqw solid #f2b733;box-shadow:0 0 1.2cqw #ffb43a66;font:800 1.4cqw Tajawal,sans-serif;white-space:nowrap}
+.drw-cd b{color:#ffd83d;font-size:1.3em;margin-inline-start:.3em}
+@media (max-aspect-ratio:10/11){.drw-st{font-size:3.2cqw;bottom:13%}.drw-cd{font-size:3.8cqw;bottom:6%;padding:1.2cqw 4cqw;border-width:.5cqw}}
+@media (prefers-reduced-motion:reduce){.drw-sp::before,.drw-sp::after,.drw-p.win,.drw-w.on .drw-q{animation:none}}
+@media not (max-aspect-ratio:10/11){.drw-st{left:auto;right:3%;transform:none;bottom:4%;font-size:1.3cqw}.drw-cd{left:3%;transform:none;bottom:3%}}
