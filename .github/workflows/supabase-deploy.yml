@@ -43,20 +43,26 @@ jobs:
           version: latest
 
       - name: 1. التحقق من الأسرار
+        id: chk
         run: |
           missing=""
           for k in SUPABASE_ACCESS_TOKEN PROJECT_REF SUPABASE_DB_PASSWORD ADMIN_PASSWORD; do
             if [ -z "${!k}" ]; then missing="$missing $k"; fi
           done
-          if [ -n "$missing" ]; then echo "::error::أسرار ناقصة في GitHub:$missing"; exit 1; fi
+          if [ -n "$missing" ]; then
+            echo "::notice::المحتوى التلقائي غير مفعّل بعد (أسرار ناقصة:$missing). تم التخطي بدون أخطاء."
+            echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           if [ ${#ADMIN_PASSWORD} -lt 10 ]; then echo "::error::ADMIN_PASSWORD لازم 10 أحرف أو أكثر"; exit 1; fi
 
       - name: 2. قاعدة البيانات والجدولة
+        if: steps.chk.outputs.skip != '1'
         run: |
           supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
           supabase db push --include-all --password "$SUPABASE_DB_PASSWORD"
 
       - name: 3. أسرار الدوال
+        if: steps.chk.outputs.skip != '1'
         run: |
           args=("ADMIN_PASSWORD=$ADMIN_PASSWORD")
           for k in YOUTUBE_API_KEY GEMINI_API_KEY GEMINI_MODEL TWITCH_CLIENT_ID TWITCH_CLIENT_SECRET RAWG_API_KEY; do
@@ -65,18 +71,21 @@ jobs:
           supabase secrets set --project-ref "$PROJECT_REF" "${args[@]}"
 
       - name: 4. رفع الدوال
+        if: steps.chk.outputs.skip != '1'
         run: |
           for f in harvest-games harvest-clips check-links admin; do
             supabase functions deploy "$f" --project-ref "$PROJECT_REF" --no-verify-jwt
           done
 
       - name: 5. تفعيل الجدولة
+        if: steps.chk.outputs.skip != '1'
         run: |
           sleep 5
           curl -fsS -X POST "https://$PROJECT_REF.supabase.co/functions/v1/admin" \
             -H "Content-Type: application/json" -d '{"action":"ping"}'
 
       - name: 6. ربط الموقع (js/auto-config.js)
+        if: steps.chk.outputs.skip != '1'
         continue-on-error: true
         run: |
           keys=$(supabase projects api-keys --project-ref "$PROJECT_REF" -o json)
