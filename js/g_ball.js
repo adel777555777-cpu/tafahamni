@@ -210,7 +210,9 @@ N.reg({
  tick(G,ctx){const now=ctx.now();
   if(G.ph==="calc"&&now-(G.calcAt||0)>12000){startCalc(G,ctx);return true}
   if(G.hz)return false;
-  if(G.ph==="intro"&&now>=G.t0){G.ph="aim";return true}
+  if(G.ph==="intro"&&now>=G.t0){G.ph="aim";G.adl=0;return true}
+   /* ما تعلق اللعبة: اللي ما أكّد أمره خلال 45 ثانية كرته ما تندفع هالدور */
+   if(G.ph==="aim"){if(!G.adl){G.adl=now+45000;return true}if(now>=G.adl){G.adl=0;alive(G).filter(i=>!G.ord[i]).forEach(i=>ctx.log(`خلص وقت ${G.pl[i].nm}: كرته ما تندفع هالدور`,"sys"));startCalc(G,ctx);return true}}else if(G.adl)G.adl=0;
   if(G.ph==="move"&&G.mv&&now>=G.mv.at+G.mv.dur+900){finishMove(G,ctx);return true}
   return false},
  onPause(G,v,ctx){const now=ctx.now();if(v){if(!G.hz&&["intro","aim","move"].includes(G.ph)){hold(G,now);G.hzE=1}}else if(G.hzE)resume(G,now,ctx)},

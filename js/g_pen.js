@@ -11,7 +11,7 @@ const N=window.NET,X=window.TFH;if(!N||!X||!X.pen)return;
 const {esc,n,TC,teamName,sleep}=N;
 const P=X.pen;
 const ZK=P.ZN.map(z=>z[0]),ZL=Object.fromEntries(P.ZN.map(z=>[z[0],z[1]])),ZXY=Object.fromEntries(P.ZN.map(z=>[z[0],[z[2],z[3]]]));
-const LEAD=900,RES=5800; /* the shot starts LEAD ms after both locks (same moment on every device); the server rules RES ms later */
+const LEAD=900,RES=5800,CHOOSE_MS=20000; /* the shot starts LEAD ms after both locks (same moment on every device); the server rules RES ms later */
 
 function goalsOf(G){return[0,1].map(t=>G.kicks.filter(k=>k.t===t&&k.g).length)}
 function countOf(G){return[0,1].map(t=>G.kicks.filter(k=>k.t===t).length)}
@@ -24,7 +24,7 @@ function pickRoles(G,ctx,only){const taken=G.kicks.filter(k=>k.t===G.sh).length;
  const S=pool(ctx,G.sh),K=pool(ctx,1-G.sh);
  if(only!=="k")G.spid=S.length?S[taken%S.length]:null;
  if(only!=="s")G.kpid=K.length?K[(taken+1)%K.length]:null}
-function newKick(G,ctx){G.ri=N.rid(6);G.sz=null;G.kz=null;G.shot=null;G.applied=[];G.ph="sh";pickRoles(G,ctx)}
+function newKick(G,ctx){G.ri=N.rid(6);G.cdl=0;G.sz=null;G.kz=null;G.shot=null;G.applied=[];G.ph="sh";pickRoles(G,ctx)}
 function kickNo(G){return G.kicks.length+(G.ph==="res"||G.ph==="over"?0:1)}
 function phaseText(G){const k=`الركلة ${n(kickNo(G))}`;
  return{sh:`${k} · ${teamName(G.sh)} يسدّدون`,kp:`${k} · حارس ${teamName(1-G.sh)} يختار`,anim:`${k} · التسديدة!`,res:`${k} · النتيجة`,over:"انتهت الركلات"}[G.ph]||""}
@@ -59,7 +59,7 @@ N.reg({
  act(G,who,a,d,ctx){const t=who.side;if(t!==0&&t!==1)return"المتفرج ما يقدر يلعب";
   if(a!=="lock")return"";const z=String(d||"");if(!ZK.includes(z))return"اختر اتجاه";
   if(G.ph==="sh"){if(who.pid!==G.spid)return who.pid===G.kpid?"انتظر لين المسدد يثبّت":"مو دورك";if(G.sz)return"ثبّت اختيارك";
-   G.sz=z;G.ph="kp";ctx.log(`${who.name} ثبّت تسديدته`,"act");return true}
+   G.sz=z;G.ph="kp";G.cdl=0;ctx.log(`${who.name} ثبّت تسديدته`,"act");return true}
   if(G.ph==="kp"){if(who.pid!==G.kpid)return who.pid===G.spid?"ثبّتت تسديدتك ✓":"مو دورك";if(G.kz)return"ثبّت اختيارك";
    G.kz=z;G.ph="anim";const r=()=>Math.round((Math.random()*2-1)*100)/100;G.shot={at:ctx.now()+LEAD,j:[r(),r(),r()]};ctx.log(`${who.name} ثبّت اتجاه الارتماء: التسديدة انطلقت`,"act");return true}
   return"مو وقت هذا الإجراء"},
@@ -75,6 +75,11 @@ N.reg({
   return""},
  onKick(G,pid,ctx){if(G.ph==="sh"&&pid===G.spid)pickRoles(G,ctx,"s");if((G.ph==="sh"||G.ph==="kp")&&pid===G.kpid)pickRoles(G,ctx,"k")},
  tick(G,ctx){const now=ctx.now();
+  /* ما تعلق اللعبة: المسدد أو الحارس ما اختار خلال 20 ثانية = اتجاه عشوائي */
+  if(G.ph==="sh"||G.ph==="kp"){if(!G.cdl){G.cdl=now+CHOOSE_MS;return true}
+   if(now>=G.cdl){const z=ZK[Math.floor(Math.random()*ZK.length)];G.cdl=0;
+    if(G.ph==="sh"){G.sz=z;G.ph="kp";ctx.log(`خلص وقت ${ctx.pname(G.spid)}: تسديدة عشوائية`,"sys")}
+    else{G.kz=z;G.ph="anim";const r=()=>Math.round((Math.random()*2-1)*100)/100;G.shot={at:now+LEAD,j:[r(),r(),r()]};ctx.log(`خلص وقت ${ctx.pname(G.kpid)}: ارتماء عشوائي`,"sys")}return true}}
   if(G.ph==="anim"&&G.shot&&now>=G.shot.at+RES){const goal=G.sz!==G.kz;G.kicks.push({t:G.sh,g:goal,sz:G.sz,kz:G.kz,sp:G.spid,kp:G.kpid});G.ph="res";
    /* نظام النقاط المعتمد: الأهداف تحدد الفائز فقط، والفائز بالنتيجة النهائية ياخذ 50 */
    G.applied=[];

@@ -82,7 +82,9 @@ N.reg({
   if(c==="nextq"){if(G.ph!=="fin")return"";if(G.r>=G.rounds-1){G.ph="over";G.auto=false;return true}G.r++;[0,1].forEach(t=>{const p=G.pair[t],L=ctx.team(t).map(x=>x.pid),i=L.indexOf(p[1]);G.pair[t]=i<0||L.length<2?[p[1],p[0]]:[p[1],L[(i+1)%L.length]]});newRound(G,ctx);return true}
   if(c==="redo"){/* restart current question: undo its points */const ad=G.added[G.r]||{};[0,1].forEach(t=>{if(ad[t]){ctx.add(t,-ad[t],"إعادة السؤال");delete N.H.sv.keys[`ts:${G.k}:${G.r}:${t}`]}});delete G.added[G.r];G.auto=false;newRound(G,ctx);ctx.log("الهوست أعاد السؤال","sys");return true}
   return""},
- tick(G,ctx){if(G.ph!=="rev"||!G.auto)return false;const s=step(G);const d=s?DUR[s[1]]:1500;if(ctx.now()-G.rv.at>d+900){advance(G,ctx);if(G.ph==="fin")G.auto=false;return true}return false},
+ tick(G,ctx){/* ما تعلق اللعبة: بعد دقيقتين ونص بدون ما يكمّلون، اللي ما ثبّت ينحسب له صفر ونكشف */
+  if(G.ph==="ans"){const now=ctx.now();if(!G.adl){G.adl=now+150000;return true}if(now>=G.adl){G.adl=0;[0,1].forEach(t=>{const A=G.ans[t];if(!A.a)A.a=[0,0,0,0];if(!A.b)A.b=[0,0,0,0]});ctx.log("خلص الوقت: اللي ما ثبّت انحسب له صفر","sys");G.ph="ready";return true}return false}else if(G.adl)G.adl=0;
+  if(G.ph!=="rev"||!G.auto)return false;const s=step(G);const d=s?DUR[s[1]]:1500;if(ctx.now()-G.rv.at>d+900){advance(G,ctx);if(G.ph==="fin")G.auto=false;return true}return false},
  onKick(G,pid,ctx){[0,1].forEach(t=>{if(G.ph==="ans"&&G.pair[t].includes(pid)&&!G.ans[t].a)pickPair(G,ctx,t)})},
 
  /* ---------------------------------------------------------- rendering */

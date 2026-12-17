@@ -14,8 +14,12 @@ const GTC=["#4fe88a","#6aa8ff"];
 
 /* عدد الألغام = لغمين × عدد لاعبي الفريق الأكبر، عشان لو 2 ضد 1 ياخذ الواحد 4 ألغام مثل الفريق الثاني */
 function needOf(G){const out={};const P=G.planters.length;if(!P)return out;let total=MINES;const base=Math.floor(total/P);let extra=total-base*P;G.planters.forEach(p=>{out[p]=base+(extra>0?1:0);if(extra>0)extra--});return out}
+const PLANT_MS=60000,STEP_MS=25000;
+function autoPlant(G){const need=needOf(G);const rowsUsed=new Set(Object.keys(G.mines).map(k=>Math.floor(k/GC)));
+ G.planters.forEach(pid=>{let have=minesOf(G,pid).length;const free=[...Array(GR).keys()].filter(r=>!rowsUsed.has(r));
+  while(have<(need[pid]||0)&&free.length){const r=free.splice(Math.floor(Math.random()*free.length),1)[0];rowsUsed.add(r);G.mines[r*GC+Math.floor(Math.random()*GC)]=pid;have++}G.mlk[pid]=true})}
 function minesOf(G,pid){return Object.keys(G.mines).filter(k=>G.mines[k]===pid).map(Number)}
-function newRound(G,ctx){const R=G.rounds[G.r];G.ph="plant";G.mines={};G.mlk={};G.planters=ctx.team(R.p).map(p=>p.pid);G.maxN=Math.max(ctx.team(0).length,ctx.team(1).length);G.walkers=[];G.steps=[];G.pend=null;G.pos=-1;G.col=1;G.dead=null;G.rvAll=false;G.ri=N.rid(6);G.applied=[]}
+function newRound(G,ctx){const R=G.rounds[G.r];G.ph="plant";G.mines={};G.mlk={};G.planters=ctx.team(R.p).map(p=>p.pid);G.maxN=Math.max(ctx.team(0).length,ctx.team(1).length);G.walkers=[];G.steps=[];G.pend=null;G.pos=-1;G.col=1;G.dead=null;G.rvAll=false;G.ri=N.rid(6);G.applied=[];G.pdl=0;G.wdl=0}
 function chooser(G){if(!G.walkers.length)return null;return G.walkers[(G.steps.length+(G.turnOff||0))%G.walkers.length]}
 function phaseText(G){const R=G.rounds[G.r];if(!R)return"";const r=`الجولة ${n(G.r+1)} من ${n(G.rounds.length)}`;
  return{plant:`${r} · ${teamName(R.p)} يزرعون الألغام`,walk:`${r} · ${teamName(R.w)} يعبرون`,end:`${r} · انتهى العبور`,over:"انتهت اللعبة"}[G.ph]||""}
@@ -69,15 +73,20 @@ N.reg({
   return"مو وقت هذا الإجراء"},
  ctl(G,c,d,ctx){const R=G.rounds[G.r];
   if((c==="walk"||c==="forcewalk")&&G.ph==="plant"){const tot=Object.keys(G.mines).length;if(!tot)return"ما فيه ألغام مزروعة";if(c==="walk"&&!G.planters.every(p=>G.mlk[p]))return"بانتظار كل الزرّاعين يثبّتون";
-   G.ph="walk";G.walkers=ctx.team(R.w).map(p=>p.pid);G.turnOff=0;ctx.log(`بدأ العبور: ${tot} ألغام`,"sys");return true}
+   G.ph="walk";G.walkers=ctx.team(R.w).map(p=>p.pid);G.turnOff=0;G.wdl=0;ctx.log(`بدأ العبور: ${tot} ألغام`,"sys");return true}
   if(c==="pass"&&G.ph==="walk"&&!G.pend&&G.walkers.length>1){G.turnOff=(G.turnOff||0)+1;return true}
   if(c==="revall"&&G.ph==="end"){G.rvAll=true;return true}
   if(c==="nextr"&&G.ph==="end"){if(G.r>=G.rounds.length-1){G.ph="over";return true}G.r++;newRound(G,ctx);return true}
   if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة الجولة: سحب نقاطها"));G.dist[R.w]=null;newRound(G,ctx);ctx.log("الهوست أعاد الجولة","sys");return true}
   return""},
  tick(G,ctx){const now=ctx.now();
-  if(G.ph==="plant"){const tp=G.rounds[G.r].p;const cur=ctx.team(tp).map(p=>p.pid);const add=cur.filter(p=>!G.planters.includes(p));if(add.length){G.planters.push(...add);return true}}
-  if(G.ph==="walk"&&G.pend&&now>=G.pend.at+SUS){const s=G.pend,k=s.r*GC+s.c,m=G.mines[k]!=null;G.pend=null;G.steps.push({r:s.r,c:s.c,m,pid:s.pid,at:now});
+  if(G.ph==="plant"){const tp=G.rounds[G.r].p;const cur=ctx.team(tp).map(p=>p.pid);const add=cur.filter(p=>!G.planters.includes(p));if(add.length){G.planters.push(...add);return true}
+   /* ما تعلق اللعبة: بعد دقيقة الألغام الناقصة تنزرع عشوائيًا ويبدأ العبور */
+   if(!G.pdl){G.pdl=now+PLANT_MS;return true}
+   if(now>=G.pdl){autoPlant(G);const R=G.rounds[G.r];G.ph="walk";G.walkers=ctx.team(R.w).map(p=>p.pid);G.turnOff=0;G.wdl=0;ctx.log(`خلص وقت الزراعة: كمّلنا الألغام الناقصة عشوائيًا وبدأ العبور (${n(Object.keys(G.mines).length)} ألغام)`,"sys");return true}}
+  /* اللي عليه الدور ما اختار خلال 25 ثانية: خطوة عشوائية عشان اللعبة تكمل */
+  if(G.ph==="walk"&&!G.pend){if(!G.wdl){G.wdl=now+STEP_MS;return true}if(now>=G.wdl){const pid=chooser(G);G.wdl=0;if(pid&&G.pos<GR-1){G.pend={r:G.pos+1,c:Math.floor(Math.random()*GC),pid,at:now,auto:1};ctx.log(`خلص وقت ${ctx.pname(pid)}: خطوة عشوائية`,"sys");return true}}}
+  if(G.ph==="walk"&&G.pend&&now>=G.pend.at+SUS){const s=G.pend,k=s.r*GC+s.c,m=G.mines[k]!=null;G.pend=null;G.wdl=0;G.steps.push({r:s.r,c:s.c,m,pid:s.pid,at:now});
    if(m){G.dead={r:s.r,c:s.c};finishRound(G,ctx,G.pos+1)}else{G.pos=s.r;G.col=s.c;if(s.r===GR-1)finishRound(G,ctx,GR)}return true}
   return false},
  render(el,v,api){

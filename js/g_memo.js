@@ -95,6 +95,10 @@ N.reg({
   return""},
  onPause(G,p,ctx){if(!G.vid)return;const now=ctx.now();if(p&&!G.vid.paused){G.vid={...G.vid,paused:true,off:Math.max(0,now-G.vid.at)}}else if(!p&&G.vid.paused&&G.ph==="play"){G.vid={...G.vid,paused:false,at:now-G.vid.off+300}}},
  tick(G,ctx){const now=ctx.now();let ch=false;const q=G.qs[G.rn];
+  /* ما تعلق اللعبة: الموافقة بعد المقطع 20 ثانية، والاختيار 40 ثانية، وبعدها تكمل تلقائيًا (اللي ما اختار ما ياخذ نقاط) */
+  if(G.ph==="ok"||G.ph==="pick"){const k=G.ph;if(G.wdk!==k){G.wdk=k;G.wdl=now+(k==="ok"?20000:40000);ch=true}
+   else if(now>=G.wdl){G.wdk="";if(k==="ok"){G.appr=[true,true];G.ph="pick";G.vid=null;ctx.log("بدأ الاختيار تلقائيًا","sys")}else{G.lk=[true,true];ctx.log("خلص وقت الاختيار: انقفلت الإجابات","sys")}return true}}
+  else if(G.wdk)G.wdk="";
   if(!G.dur&&DURS[q.v]>0){G.dur=DURS[q.v];ch=true}
   if(G.ph==="play"&&G.vid&&!G.vid.paused){const L=clipLen(G);if((L&&now>=G.vid.at+L*1000+250)||(!L&&DURS[q.v]===-1&&now>G.vid.at+60000)){G.ph="ok";G.vid={paused:true,off:L*1000};return true}}
   if(G.ph==="pick"&&G.vid&&G.vid.re){const L=clipLen(G);if(L&&now>G.vid.at+L*1000+500){G.vid=null;return true}}

@@ -95,6 +95,9 @@ N.reg({
   return""},
  onPause(G,p,ctx){const P=G.play;if(!P||P.done)return;const now=ctx.now();if(p&&!P.paused){G.play={...P,paused:true,t:Math.min(P.to,Math.max(P.from,P.from+(now-P.at)/1000)),was:1}}else if(!p&&P.paused&&P.was){G.play={at:now+300-(P.t-P.from)*1000,from:P.from,to:P.to}}},
  tick(G,ctx){const now=ctx.now(),P=G.play;if(srcOf(G).ps==null&&fixPause(srcOf(G)))return true;
+  /* ما تعلق اللعبة: الفريق اللي ما ثبّت خلال 45 ثانية ينقفل له اختيار عشوائي بأقل رهان */
+  if(G.ph==="pick"&&!(P&&P.re&&!P.paused)){if(!G.pdl){G.pdl=now+45000;return true}if(now>=G.pdl){G.pdl=0;let ch=false;[0,1].forEach(t=>{if(G.lk[t])return;const pk=G.pick[t];if(pk.o==null)pk.o=Math.floor(Math.random()*srcOf(G).opts.length);if(pk.b==null)pk.b=Math.min(...BETS);G.lk[t]=true;ch=true;ctx.log(`خلص وقت ${teamName(t)}: انقفل اختيار عشوائي بأقل رهان`,"sys")});if(ch)return true}}
+  else if(G.pdl)G.pdl=0;
   if(P&&!P.paused&&!P.done&&now>=P.at+(P.to-P.from)*1000+200){
    if(G.ph==="play"){G.ph="pick";G.play={paused:true,t:P.to,from:0,to:P.to};return true}
    if(G.ph==="pick"&&P.re){G.play={paused:true,t:P.to,from:0,to:P.to};return true}

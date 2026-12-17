@@ -31,7 +31,7 @@ function pickSit(G){const keys=G.cat==="mix"?["f","a","s"]:[G.cat];
  const pool=keys.flatMap(k=>(SIT[k]||[]).map((t,i)=>({id:k+i,t:sitText(t),k}))).filter(s=>!G.used.includes(s.id)&&(!G.sit||s.id!==G.sit.id));
  const all=pool.length?pool:keys.flatMap(k=>(SIT[k]||[]).map((t,i)=>({id:k+i,t:sitText(t),k})));
  return all[Math.floor(Math.random()*all.length)]||{id:"x",t:"ردة فعلك لما تكتشف إن الموقف خلص 😅",k:"f"}}
-function newRound(G){G.ph="setup";G.sit=pickSit(G);G.subs={};G.order=null;G.rank=[];G.res=null;G.at=0;G.until=0;G.lit=[]}
+function newRound(G){G.ph="setup";G.fdl=0;G.sit=pickSit(G);G.subs={};G.order=null;G.rank=[];G.res=null;G.at=0;G.until=0;G.lit=[]}
 function finishSub(G,ctx){if(G.ph!=="sub")return;const now=ctx.now();
  const subs=G.parts.filter(pid=>G.subs[pid]).map(pid=>({pid,u:G.subs[pid].u}));
  G.order=shuffle(subs).map((s,i)=>({l:LAB[i],u:s.u,pid:s.pid}));
@@ -56,9 +56,9 @@ N.reg({
  how:"الهوست يعرض <b>موقف</b> للكل، وكل مشارك يدوّر <b>ميم أو GIF</b> يعبّر عن ردة فعله (من مواقع الميمز أو من جواله) ويعتمده قبل ما يخلص الوقت. بعدها تنعرض الميمز <b>مخلوطة وبدون أسماء</b> (A B C D)، والهوست <b>لحاله</b> يرتبها من الأضحك للأقل بدون ما يعرف مين أرسل أي ميم. وبعد الاعتماد يبدأ حفل إعلان النتائج. النقاط: 🥇 <b>20</b> · 🥈 <b>10</b> · 🥉 <b>5</b> · الرابع 0، وتنجمع لفريق كل لاعب. الهوست ما يشارك بالميمز.",
  defaults:()=>({np:4,rounds:5,T:60,cat:"mix"}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
-  return seg("np",[3,4],"عدد المشاركين",v=>`${n(v)} لاعبين`)+seg("rounds",[3,5,7,10],"عدد الجولات",v=>`${n(v)} جولات`)+seg("T",[40,60,100],"وقت اختيار الميم",v=>`${n(v)} ثانية`)+seg("cat",Object.keys(CATS),"نوع المواقف",v=>CATS[v])},
- check(ctx){const on=online(ctx).length;if(on<3)return`تحتاج 3 لاعبين متصلين على الأقل (متصل الحين ${n(on)})`;return""},
- init(ctx,o){const np=+o.np===3?3:4;const G={np,R:[3,5,7,10].includes(+o.rounds)?+o.rounds:5,T:[40,60,100].includes(+o.T)?+o.T:60,cat:CATS[o.cat]?o.cat:"mix",
+  return seg("rounds",[3,5,7,10],"عدد الجولات",v=>`${n(v)} جولات`)+seg("T",[40,60,100],"وقت اختيار الميم",v=>`${n(v)} ثانية`)+seg("cat",Object.keys(CATS),"نوع المواقف",v=>CATS[v])},
+ check(ctx){const on=online(ctx).length;if(on<2)return`تحتاج لاعبين متصلين على الأقل (متصل الحين ${n(on)})`;return""},
+ init(ctx,o){const np=Math.min(4,Math.max(2,online(ctx).length));const G={np,R:[3,5,7,10].includes(+o.rounds)?+o.rounds:5,T:[40,60,100].includes(+o.T)?+o.T:60,cat:CATS[o.cat]?o.cat:"mix",
    parts:pickParts(ctx,np),round:0,tot:{},used:[],hist:[],subs:{},sit:null};newRound(G);return G},
 
  view(G,who,ctx){const host=who.role==="host",now=ctx.now();const part=who.role==="player"&&G.parts.includes(who.pid);
@@ -77,7 +77,7 @@ N.reg({
    const prev=G.prevOrder||[];v.board=standings(G,ctx).map((s,i)=>{const pi=prev.indexOf(s.pid);const g=G.res.find(x=>x.pid===s.pid);return{nm:s.nm,t:s.t,p:s.p,d:g?g.pts:0,mv:(pi<0||G.round<1)?0:pi-i,me:s.pid===who.pid}})}
   if(G.ph==="over")v.final=true;
   if(host){const c=[];
-   if(G.ph==="setup"){c.push({c:"go",t:"▶️ اعتماد وبدء الجولة",off:G.parts.length<3},{c:"change",t:"🔄 تغيير الموقف",ghost:true},{c:"random",t:"🎲 موقف عشوائي",ghost:true});[40,60,100].forEach(s=>c.push({c:"time",d:s,t:`${G.T===s?"⏱️ ":""}${n(s)} ثانية`,ghost:G.T!==s}))}
+   if(G.ph==="setup"){c.push({c:"go",t:"▶️ اعتماد وبدء الجولة",off:G.parts.length<2},{c:"change",t:"🔄 تغيير الموقف",ghost:true},{c:"random",t:"🎲 موقف عشوائي",ghost:true});[40,60,100].forEach(s=>c.push({c:"time",d:s,t:`${G.T===s?"⏱️ ":""}${n(s)} ثانية`,ghost:G.T!==s}))}
    if(G.ph==="sub")c.push({c:"end",t:"⏹ أنهِ الوقت الحين",ghost:true});
    if(G.ph==="few")c.push(G.order.length>=2?{c:"rank",t:"⚖️ رتّب الموجود"}:{c:"redo",t:"↺ أعد الجولة بدون نقاط"},{c:"redo",t:"↺ أعد الجولة",ghost:true});
    if(G.ph==="show")c.push({c:"skipshow",t:"⏭ للتحكيم مباشرة",ghost:true});
@@ -104,9 +104,9 @@ N.reg({
    if(c==="custom"){const t=String(d||"").replace(/\s+/g," ").trim().slice(0,200);if(t.length<5)return"اكتب الموقف (5 أحرف على الأقل)";G.sit={id:"c"+rid(),t,k:"c"};return true}
    if(c==="time"&&[40,60,100].includes(+d)){G.T=+d;return true}
    if(c==="cat"&&CATS[d]){G.cat=d;G.sit=pickSit(G);return true}
-   if(c==="tog"){const pid=String(d);if(G.parts.includes(pid)){if(G.parts.length<=3)return"لازم 3 مشاركين على الأقل";G.parts=G.parts.filter(x=>x!==pid);return true}
+   if(c==="tog"){const pid=String(d);if(G.parts.includes(pid)){if(G.parts.length<=2)return"لازم مشاركين اثنين على الأقل";G.parts=G.parts.filter(x=>x!==pid);return true}
     if(G.parts.length>=4)return"الحد 4 مشاركين";if(!online(ctx).some(p=>p.pid===pid))return"اللاعب غير متصل";G.parts.push(pid);return true}
-   if(c==="go"){if(G.parts.length<3)return"تحتاج 3 مشاركين";if(G.sit.id[0]!=="c")G.used.push(G.sit.id);G.subs={};G.ph="sub";G.at=now+CD;G.until=G.at+G.T*1000;G.lit=shuffle([...Array(G.parts.length).keys()]);ctx.log(`الجولة ${n(G.round+1)}: ${G.sit.t}`,"sys");return true}}
+   if(c==="go"){if(G.parts.length<2)return"تحتاج مشاركين اثنين على الأقل";if(G.sit.id[0]!=="c")G.used.push(G.sit.id);G.subs={};G.ph="sub";G.at=now+CD;G.until=G.at+G.T*1000;G.lit=shuffle([...Array(G.parts.length).keys()]);ctx.log(`الجولة ${n(G.round+1)}: ${G.sit.t}`,"sys");return true}}
   if(c==="end"&&G.ph==="sub"){finishSub(G,ctx);return true}
   if(c==="redo"){if(["rev","board","over"].includes(G.ph))return"النتائج انعتمدت، ما تقدر تعيد الجولة";const keep=G.sit;newRound(G);G.sit=keep;ctx.log("الهوست أعاد الجولة","sys");return true}
   if(c==="rank"&&G.ph==="few"&&G.order.length>=2){G.ph="rank";G.rank=[];return true}
@@ -124,6 +124,8 @@ N.reg({
   if(G.ph==="sub"&&now>G.until+1200){finishSub(G,ctx);return true}
   if(G.ph==="show"&&now>G.showAt+G.order.length*SHOW+GATHER){G.ph="rank";G.rank=[];return true}
   if(G.ph==="rev"&&now>G.revAt+revLen(G)){G.ph="board";return true}
+  /* ما وصل ميمين: إذا الهوست ما قرر خلال 25 ثانية تنتقل اللعبة للجولة الجاية بدون نقاط (عشان ما تعلق) */
+  if(G.ph==="few"&&(G.order||[]).length<2){if(!G.fdl){G.fdl=now+25000;return true}if(now>=G.fdl){G.fdl=0;ctx.log("ما وصلت ميمز كفاية: الجولة انلغت بدون نقاط","sys");if(G.round>=G.R-1){G.ph="over";return true}G.round++;newRound(G);return true}}
   return false},
 
  render(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bind(el);if(v&&(v.list||v.res)){const pk=v.rd+v.ph;if(st.pl!==pk){st.pl=pk;preloadAll(v)}}
@@ -188,7 +190,7 @@ function setupBody(v,api){
   <div class="mm-opt"><b>نوع المواقف</b><div class="mm-seg">${Object.entries(CATS).map(([k,t])=>`<button type="button" data-mm="ctl" data-c="cat" data-d="${k}" aria-pressed="${v.cat===k}">${t}</button>`).join("")}</div></div>
   <div class="mm-opt"><b>⏱️ وقت اختيار الميم</b><div class="mm-seg big">${[40,60,100].map(s=>`<button type="button" data-mm="ctl" data-c="time" data-d="${s}" aria-pressed="${v.T===s}">${n(s)} ثانية</button>`).join("")}</div></div>
   <div class="mm-opt"><b>المشاركين (3 أو 4)</b><div class="mm-seg">${(v.cands||[]).map(p=>`<button type="button" data-mm="ctl" data-c="tog" data-d="${esc(p.pid)}" aria-pressed="${p.in}" style="--tc:${TC[p.t]||"#b9b3ff"}">${p.in?"✅":"⬜"} ${esc(p.nm)}</button>`).join("")}</div></div>
-  <button type="button" class="mm-gold xl" data-mm="ctl" data-c="go"${v.parts.length<3?" disabled":""}>▶️ اعتماد وبدء الجولة</button></div>${miniBoard(v)}`}
+  <button type="button" class="mm-gold xl" data-mm="ctl" data-c="go"${v.parts.length<2?" disabled":""}>▶️ اعتماد وبدء الجولة</button></div>${miniBoard(v)}`}
 function miniBoard(v){if(!v.board||!v.board.some(b=>b.p))return"";return`<ol class="mm-mini">${v.board.map(b=>`<li style="--tc:${TC[b.t]||"#b9b3ff"}" class="${b.me?"me":""}"><b>${esc(b.nm)}</b><span dir="ltr">${n(b.p)}</span></li>`).join("")}</ol>`}
 
 /* ---- شاشة اللاعب: إضافة الميم ---- */
@@ -366,7 +368,7 @@ function bind(el){if(el._mmB)return;el._mmB=1;
  el.addEventListener("drop",async e=>{const d=e.target.closest(".mm-drop");const st=S();if(!d||!st)return;e.preventDefault();d.classList.remove("ov");
   const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f){if(canUpload())setPick(el,st,{file:f});else el.querySelector(".mm-err").textContent="الرفع من الجهاز يحتاج ربط Supabase";return}
   const u=await normUrl(e.dataTransfer.getData("text/uri-list")||e.dataTransfer.getData("text/plain"));if(u)setPick(el,st,{u})});
- document.addEventListener("paste",async e=>{const st=S();if(!el.isConnected||!st||!st.v||!st.v.can||e.target.closest&&e.target.closest("input,textarea"))return;
+ const pz=async e=>{if(!el.isConnected){document.removeEventListener("paste",pz);return}const st=S();if(!st||!st.v||!st.v.can||e.target.closest&&e.target.closest("input,textarea"))return;
   const it=[...(e.clipboardData&&e.clipboardData.items||[])];const im=it.find(x=>x.type.startsWith("image/"));
-  if(im&&canUpload()){setPick(el,st,{file:im.getAsFile()});return}const tx=e.clipboardData.getData("text");const u=await normUrl(tx);if(u)setPick(el,st,{u})})}
+  if(im&&canUpload()){setPick(el,st,{file:im.getAsFile()});return}const tx=e.clipboardData.getData("text");const u=await normUrl(tx);if(u)setPick(el,st,{u})};document.addEventListener("paste",pz)}
 })();
