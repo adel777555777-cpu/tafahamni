@@ -48,7 +48,31 @@ const BANK=[
 const LS="tfh-pasha-q",SEEN="tfh-pasha-seen";
 const getCustom=()=>{try{const a=JSON.parse(localStorage.getItem(LS)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}};
 const setCustom=a=>{try{localStorage.setItem(LS,JSON.stringify(a));return true}catch(e){alert("ما قدرنا نحفظ: المساحة امتلأت. جرّب صور أصغر.");return false}};
-const bank=()=>BANK.concat(getCustom());
+/* أسئلة متوسطة وصعبة إضافية (نفس صور المنتجات). السهل مستبعد من اللعبة. */
+const BANK2=[
+ {id:"m1",q:"أي كرت أقوى في الألعاب؟",L:["RX 7800 XT",I("da8308f3_0")],R:["RTX 4060",I("d01587dd_0")],a:0,d:"متوسط",ex:"RX 7800 XT من الفئة الأعلى، وأداؤه في الألعاب أعلى بفارق واضح من RTX 4060."},
+ {id:"m2",q:"أي كرت يدعم توليد الإطارات DLSS 3؟",L:["RTX 3080",I("a229ab6d_0")],R:["RTX 4070",I("d01587dd_1")],a:1,d:"متوسط",ex:"توليد الإطارات في DLSS 3 خاص بكروت RTX 40، والـ RTX 3080 ما يدعمه."},
+ {id:"m3",q:"أي آيفون فيه زر الإجراء (Action Button)؟",L:["iPhone 15",I("1d26eb85_1")],R:["iPhone 15 Pro",I("51ce3f62_1")],a:1,d:"متوسط",ex:"في سلسلة 15 زر الإجراء موجود في نسخ Pro بس، والآيفون 15 العادي بقي فيه زر الصامت."},
+ {id:"m4",q:"أي آيفون فيه معالج A16 Bionic؟",L:["iPhone 15",I("1d26eb85_1")],R:["iPhone 13",I("1d26eb85_0")],a:0,d:"متوسط",ex:"آيفون 15 العادي جا بمعالج A16 Bionic، وآيفون 13 بمعالج A15."},
+ {id:"m5",q:"أي معالج يشتغل مع ذاكرة DDR5 فقط؟",L:["Ryzen 7 7700X",I("90acb782_1")],R:["Ryzen 7 5700X",I("e354def5_0")],a:0,d:"متوسط",ex:"Ryzen 7000 على منصة AM5 تدعم DDR5 بس، وRyzen 5000 على AM4 تدعم DDR4."},
+ {id:"m6",q:"أي دقة يسمونها QHD أو 2K؟",L:["2560 × 1440",I("978944fd_1")],R:["3840 × 2160",I("978944fd_0")],a:0,d:"متوسط",ex:"2560×1440 هي QHD (تُسمى تجاريًا 2K)، و3840×2160 هي 4K."},
+ {id:"m7",q:"أي كرت توصي الشركة له بمزود طاقة أكبر؟",L:["RTX 4080",I("20212e0b_1")],R:["RTX 4070",I("d01587dd_1")],a:0,d:"متوسط",ex:"NVIDIA توصي بمزود 750 واط للـ RTX 4080 و650 واط للـ RTX 4070."},
+ {id:"m8",q:"أي ذاكرة تشتغل مع لوحات AM5؟",L:["DDR4",I("5e2a0c06_0")],R:["DDR5",I("5e2a0c06_1")],a:1,d:"متوسط",ex:"منصة AM5 تدعم DDR5 فقط."},
+ {id:"m9",q:"أي آيفون نزل بمنفذ Lightning؟",L:["iPhone 14 Pro",I("27ac2649_1")],R:["iPhone 16",I("f6f50896_1")],a:0,d:"متوسط",ex:"آيفون 14 Pro بمنفذ Lightning، والتحول لـ USB-C بدأ من سلسلة 15."},
+ {id:"m10",q:"أي منفذ يقدر ينقل الصورة والبيانات والشحن بكيبل واحد؟",L:["HDMI",I("b1f98adf_0")],R:["USB 3.2 (Type-C)",I("d88d5085_1")],a:1,d:"متوسط",ex:"منفذ Type-C يقدر يجمع الصورة والبيانات والشحن (إذا الجهاز يدعم ذلك)، وHDMI للصورة والصوت بس."},
+ {id:"h1",q:"أي كرت أقوى في الأداء الخام بالألعاب؟",L:["RTX 3080",I("a229ab6d_0")],R:["RTX 4060",I("d01587dd_0")],a:0,d:"صعب",ex:"رغم إن RTX 4060 أحدث، الـ RTX 3080 أقوى منه بوضوح في الأداء الخام."},
+ {id:"h2",q:"أي آيفون فيه معالج مصنوع بدقة 3 نانومتر؟",L:["iPhone 15",I("1d26eb85_1")],R:["iPhone 15 Pro",I("51ce3f62_1")],a:1,d:"صعب",ex:"آيفون 15 Pro بمعالج A17 Pro بدقة 3 نانومتر، والآيفون 15 بمعالج A16 بدقة 4 نانومتر."},
+ {id:"h3",q:"أي معالج ما فيه كرت شاشة مدمج؟",L:["Core i5-12400F",I("e354def5_1")],R:["Ryzen 7 7700X",I("90acb782_1")],a:0,d:"صعب",ex:"حرف F في معالجات إنتل يعني بدون رسومات مدمجة، وRyzen 7000 فيها رسومات مدمجة بسيطة."},
+ {id:"h4",q:"أي معالج عدد أنويته أكثر؟",L:["Intel Core i7-13700K",I("90acb782_0")],R:["Ryzen 7 7700X",I("90acb782_1")],a:0,d:"صعب",ex:"i7-13700K فيه 16 نواة (8 أداء + 8 كفاءة)، وRyzen 7 7700X فيه 8 أنوية."},
+ {id:"h5",q:"أي معالج ما يدعم ذاكرة DDR5؟",L:["Ryzen 7 5700X",I("e354def5_0")],R:["Core i5-12400F",I("e354def5_1")],a:0,d:"صعب",ex:"Ryzen 7 5700X على منصة AM4 ويدعم DDR4 بس، والـ i5-12400F يدعم DDR4 وDDR5."},
+ {id:"h6",q:"أي آيفون شاشته تدعم 120Hz (ProMotion)؟",L:["iPhone 15",I("1d26eb85_1")],R:["iPhone 14 Pro",I("27ac2649_1")],a:1,d:"صعب",ex:"آيفون 14 Pro فيه ProMotion بتردد 120Hz، والآيفون 15 العادي شاشته 60Hz."},
+ {id:"h7",q:"أي كرت يدعم DisplayPort 2.1؟",L:["RX 7800 XT",I("da8308f3_0")],R:["RTX 4090",I("977e0cdd_0")],a:0,d:"صعب",ex:"كروت AMD RX 7000 تدعم DisplayPort 2.1، وكروت RTX 40 تدعم DisplayPort 1.4a."},
+ {id:"h8",q:"أي معالج مصنوع بدقة 3 نانومتر؟",L:["A16 Bionic",I("177f53e2_1")],R:["A17 Pro",I("57b9dc90_0")],a:1,d:"صعب",ex:"A17 Pro أول معالج من آبل بدقة 3 نانومتر، وA16 بدقة 4 نانومتر."}
+];
+/* تصحيح تصنيف أسئلة كانت مصنفة سهلة وهي فعليًا متوسطة */
+const RECL={b9:"متوسط",b24:"متوسط"};
+const MH=q=>q.d==="متوسط"||q.d==="صعب";
+const bank=()=>BANK.concat(BANK2,getCustom()).map(q=>RECL[q.id]?Object.assign({},q,{d:RECL[q.id]}):q).filter(MH);
 function pickQs(all,cnt){let seen=[];try{seen=JSON.parse(localStorage.getItem(SEEN)||"[]")}catch(e){}
  const fresh=shuffle(all.filter(q=>!seen.includes(q.id))),old=shuffle(all.filter(q=>seen.includes(q.id)));const out=fresh.concat(old).slice(0,cnt);
  seen=seen.filter(id=>!out.some(q=>q.id===id)).concat(out.map(q=>q.id));if(seen.length>=all.length)seen=out.map(q=>q.id);try{localStorage.setItem(SEEN,JSON.stringify(seen))}catch(e){}return shuffle(out)}
@@ -71,16 +95,18 @@ function applyPts(G,ctx){if(G.applied||!G.res)return;G.applied=true;for(const r 
 
 N.reg({
  id:"pasha",title:"مين الباشا فيكم؟",
- how:"يطلع <b>سؤال تقني</b> وتحته خيارين بالصور: <b>يسار</b> و<b>يمين</b>. كل مشارك يختار من جهازه، ويقدر يغيّر رأيه قبل ما يضغط <b>«تأكيد الإجابة»</b>. بعدها يتحرك إطار مضيء بين الخيارين ويوقف على الصح. <b>10 أسئلة</b> ويشارك الكل: كل إجابة صحيحة = <b>5</b> نقاط والخطأ صفر (أعلى شي 50 للاعب)، ونقاط كل لاعب تنجمع لفريقه. الترتيب بالسرعة للعرض بس. لازم يكون عدد لاعبي الفريقين متقارب.",
+ how:"يطلع <b>سؤال تقني</b> وتحته خيارين بالصور: <b>يسار</b> و<b>يمين</b>. كل مشارك يختار من جهازه، ويقدر يغيّر رأيه قبل ما يضغط <b>«تأكيد الإجابة»</b>. بعدها يتحرك إطار مضيء بين الخيارين ويوقف على الصح. <b>10 أسئلة</b> بدون أسئلة سهلة: <b>نصها متوسطة ونصها صعبة</b>، وما تتكرر، ومكان الإجابة الصحيحة (يمين أو يسار) عشوائي. يشارك الكل: كل إجابة صحيحة = <b>5</b> نقاط والخطأ صفر (أعلى شي 50 للاعب)، ونقاط كل لاعب تنجمع لفريقه. الترتيب بالسرعة للعرض بس. لازم يكون عدد لاعبي الفريقين متقارب.",
  defaults:()=>({n:10,T:0,lv:"all"}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
   const cu=getCustom().length;
-  return`<div class="nx-opts"><b>عدد الأسئلة</b><span>10 أسئلة، كل إجابة صحيحة 5 نقاط</span></div>`+seg("T",[0,10,15,20],"وقت كل سؤال",v=>v?`${n(v)} ثانية`:"حسب السؤال")+seg("lv",["all","سهل","متوسط","صعب"],"المستوى",v=>v==="all"?"الكل":v)
+  return`<div class="nx-opts"><b>عدد الأسئلة</b><span>10 أسئلة، كل إجابة صحيحة 5 نقاط</span></div>`+seg("T",[0,10,15,20],"وقت كل سؤال",v=>v?`${n(v)} ثانية`:"حسب السؤال")+seg("lv",["all","متوسط","صعب"],"المستوى",v=>v==="all"?"متوسط + صعب":v)
    +`<div class="nx-opts"><b>الأسئلة</b><div class="seg2"><button type="button" class="psh-edbtn" data-psh="ed">✏️ إدارة الأسئلة${cu?` (${n(cu)} مضافة)`:""}</button></div></div>`},
  check(ctx){for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;if(!bank().length)return"ما فيه أسئلة";return""},
- init(ctx,o){const cnt=10;const lv=["سهل","متوسط","صعب"].includes(o.lv)?o.lv:"all";
-  let all=bank();if(lv!=="all"){const f=all.filter(q=>q.d===lv);if(f.length)all=f}
-  const G={qs:pickQs(all,cnt),qi:0,Tfix:[10,15,20].includes(+o.T)?+o.T:0,tot:[0,0],pp:{},gid:N.rid(6),ph:"ready",parts:{}};autoParts(G,ctx);return G},
+ init(ctx,o){const cnt=10;const lv=["متوسط","صعب"].includes(o.lv)?o.lv:"all";
+  let all=bank(),qs;if(lv!=="all"){const f=all.filter(q=>q.d===lv);qs=pickQs(f.length>=cnt?f:all,cnt)}
+  else{/* 50% متوسط و50% صعب، بدون أسئلة سهلة أبدًا، وبدون تكرار داخل المباراة */const nh=Math.round(cnt/2);const hq=pickQs(all.filter(q=>q.d==="صعب"),nh),mq=pickQs(all.filter(q=>q.d==="متوسط"&&!hq.includes(q)),cnt-hq.length);qs=hq.concat(mq);if(qs.length<cnt)qs=qs.concat(pickQs(all.filter(q=>!qs.includes(q)),cnt-qs.length));qs=shuffle(qs)}
+  /* موقع الإجابة الصحيحة عشوائي (يمين/يسار) */qs=qs.map(q=>Math.random()<.5?Object.assign({},q,{L:q.R,R:q.L,a:1-q.a}):q);
+  const G={qs,qi:0,Tfix:[10,15,20].includes(+o.T)?+o.T:0,tot:[0,0],pp:{},gid:N.rid(6),ph:"ready",parts:{}};autoParts(G,ctx);return G},
  view(G,who,ctx){const host=who.role==="host";if(G.ph==="ready")autoParts(G,ctx);
   const v={ph:G.ph,qi:G.qi,n:G.qs.length,tot:G.tot.slice()};
   const isPart=who.role==="player"&&!!G.parts[who.pid];v.isPart=isPart;
