@@ -69,6 +69,7 @@ N.reg({
    if(R<2){G.ph="rend";G.lw=w}else{const c=[0,1].map(t=>G.rw.filter(x=>x===t).length);G.ph="over";G.w=c[0]===c[1]?-1:c[0]>c[1]?0:1}return true}
   return false},
  render(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bindR(el);
+  if(api.role!=="host"){rcn(el,v,api,st);return}
   if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
   const T=api.teamName;const clk=t=>`<div class="clock2${v.turn===t&&v.ph==="play"?" on":""}" data-c="${t}" style="--tc:${TC[t]}"><div class="nm" style="color:${TC[t]}">${esc(T(t))}</div><div class="tm" dir="ltr">0</div><div class="bar2"><i></i></div><div class="st">${v.final?(v.w===t?"فاز 🏆":"خلص الوقت"):v.turn===t?(v.ph==="play"?(v.hz?"⏸ متوقف":"الوقت يمشي"):"دوركم"):"بانتظار دوركم"}</div></div>`;
   let pic,sel="";const p=v.pic||{};
@@ -95,6 +96,56 @@ N.reg({
    if(v.ph==="reveal"&&v.rv){const r=v.rv.go-api.now();const c=el.querySelector(".rc-cd");if(c){const lab=r>CD_MS?"":r>2000?"3":r>1000?"2":r>0?"1":"انطلق!";if(c.textContent!==lab){c.textContent=lab;c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop");try{const f=api.sfx&&(lab==="انطلق!"?api.sfx.start:lab?api.sfx.tick:null);f&&f()}catch(e){}}}}};
   paint();pp();if((v.ph==="play"&&!v.hz)||v.ph==="pick"||v.ph==="reveal")st.ti=setInterval(()=>{paint();pp()},100)}
 });
+/* ---------- واجهة اللاعبين (تصميم سباق الوقت) ---------- */
+const AVK=k=>/^[a-z]+$/.test(k||"")?`img/ui/av_${k}.webp`:"img/ui/av_potato.webp";
+const TL=["#3dff8a","#3ed8ff"];
+function rcRoom(){try{return(N.C&&N.C.view&&N.C.view.room)||{}}catch(e){return{}}}
+function mmss(ms){const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function gaugeSVG(t){let seg="";for(let i=0;i<10;i++){const a0=Math.PI*(1-i/10)-.035,a1=Math.PI*(1-(i+1)/10)+.035,R=78,r=56,P=(a,rr)=>`${(100+Math.cos(a)*rr).toFixed(2)} ${(100-Math.sin(a)*rr).toFixed(2)}`;
+  seg+=`<path class="sg" d="M${P(a0,R)} A${R} ${R} 0 0 1 ${P(a1,R)} L${P(a1,r)} A${r} ${r} 0 0 0 ${P(a0,r)}Z"/>`}
+ return`<svg class="rcn-gs" viewBox="0 0 200 116" aria-hidden="true"><path class="rim" d="M14 100 A86 86 0 0 1 186 100"/><path class="ed e" d="M14 100 A86 86 0 0 1 26 57"/><path class="ed f" d="M174 57 A86 86 0 0 1 186 100"/>${seg}
+ <g class="fuel" transform="translate(91 54)"><rect x="0" y="0" width="12" height="18" rx="2"/><rect class="w" x="2.5" y="3" width="7" height="5" rx="1"/><path d="M12 5 h3 a2 2 0 0 1 2 2 v8 a1.6 1.6 0 0 0 3.2 0 v-9 l-3 -3" fill="none" stroke-width="2"/><rect x="-1.5" y="17" width="15" height="3" rx="1"/></g>
+ <text class="lb" x="18" y="114">E</text><text class="lb" x="182" y="114" text-anchor="end">F</text>
+ <g class="nd"><path d="M100 100 L97 96 L100 26 L103 96Z"/></g><circle class="hub" cx="100" cy="100" r="8"/><circle class="hub2" cx="100" cy="100" r="3.5"/></svg>`}
+const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><rect x="6.5" y="5.5" width="4" height="13" rx="1"/><rect x="13.5" y="5.5" width="4" height="13" rx="1"/></svg>';
+function rcn(el,v,api,st){clearInterval(st.ti);
+ if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';st.key=null;return}
+ const T=api.teamName,room=rcRoom(),ros=room.ros||[],me=api.me;const p=v.pic||{};const ok=v.ok||[0,0];
+ const team=t=>ros.filter(x=>x.sd===t);
+ const cur=t=>{const L=team(t);return L.length?L[(ok[t]|0)%L.length]:null};
+ const rws=[0,1].map(t=>(v.rw||[]).filter(x=>x===t).length);
+ const run=t=>v.ph==="play"&&!v.hz&&v.turn===t;
+ const catNm=v.ph==="pick"?"اختيار الفئة":v.final?"انتهى السباق 🏁":v.ph==="rend"?`نهاية الجولة ${n((v.R|0)+1)}`:v.rv?v.rv.nm:p.cat?p.cat:"تجهيز السباق";
+ const pill=(x,t)=>x?`<div class="rcn-pill${x.pid===me?" me":""}${x.on===false?" off":""}"><b>${esc(x.nm||"")}</b>${x.pid===me?'<em>أنت</em>':""}<span class="sep"></span><img src="${AVK(x.av)}" alt=""></div>`:`<div class="rcn-pill emp"><b>${esc(T(t))}</b></div>`;
+ const waits=t=>{const c=cur(t);const L=team(t).filter(x=>!c||x.pid!==c.pid);return L.map(x=>`<div class="rcn-wt${x.pid===me?" me":""}${x.on===false?" off":""}"><i class="lb">بانتظار الدور</i><img src="${AVK(x.av)}" alt=""><b class="nm">${esc(x.nm||"")}${x.pid===me?" (أنت)":""}</b></div>`).join("")};
+ const picH=()=>`${p.ask?`<span class="rcn-ask">${esc(p.ask)}</span>`:""}<div class="rcn-pic">${p.svg?`<svg viewBox="0 0 300 200" role="img">${p.svg}</svg>`:p.emo?`<span class="emo">${esc(p.emo)}</span>`:`<img src="${esc(p.src)}" alt="صورة السؤال">`}</div>${p.nm?`<div class="rcn-ans">${esc(p.nm)}</div>`:""}${v.hz?`<div class="rcn-hz">${PAUSE}<b>إيقاف مؤقت</b></div>`:""}`;
+ const cardH=t=>{if(v.final)return`<div class="rcn-msg"><span class="big">${v.w===t?"🏆":v.w===-1?"🤝":"⌛"}</span><b>${v.w===t?"فاز بالسباق":v.w===-1?"تعادل":"خلص الوقت"}</b></div>`;
+  if(v.ph==="play"&&v.turn===t)return picH();
+  if(v.ph==="play")return`<div class="rcn-msg"><span class="ic">${PAUSE}</span><b>بانتظار الدور</b><span class="sub">عرفوا <b dir="ltr">${n(ok[t]|0)}</b> ${(ok[t]|0)===1?"صورة":"صور"}</span></div>`;
+  return`<div class="rcn-msg dim"><span class="ic">${PLAY}</span><b>${v.ph==="rend"&&(v.rw||[])[v.R]===t?"فاز بالجولة":"جاهز"}</b></div>`};
+ let ov="";
+ if(v.ph==="pick"&&v.pk){const P=v.pk,bt=P.me;ov=`<div class="rcn-ov"><span class="rcn-ovk">الجولة ${n((v.R|0)+1)} من 3 · اختيار الفئة</span><b style="color:${TL[P.by]}">${P.me?"🎯 أنت القائد! اختر فئة الجولة":P.mine?`القائد ${esc(P.cap)} يختار الفئة…`:`${esc(T(P.by))} يختار الفئة…`}</b>
+  <div class="rcn-opts">${P.opts.map(o=>`<button type="button" class="rcn-op" data-rcpk="${esc(o.id)}"${bt?"":" disabled"}>${esc(o.nm)}</button>`).join("")}</div><div class="rcn-pt"><i></i></div><span class="rcn-ps" dir="ltr"></span></div>`}
+ else if(v.ph==="reveal"&&v.rv)ov=`<div class="rcn-ov rv"><span class="rcn-ovk">${esc(T(v.rv.by))} ${v.rv.how==="auto"?"(اختيار تلقائي)":"اختار"}</span><b class="rcn-cn">${esc(v.rv.nm)}</b><span class="rcn-cd" dir="ltr"></span><span class="rcn-ovk">يبدأ <b style="color:${TL[v.turn]}">${esc(T(v.turn))}</b></span></div>`;
+ else if(v.ph==="ready")ov=`<div class="rcn-ov"><span class="rcn-ovk">السباق على وشك يبدأ</span><b style="color:${TL[v.nextBy]}">${esc(T(v.nextBy))} يختار الفئة أول</b><span class="rcn-ovk">الفرق تتناوب على اختيار الفئة كل جولة · الهوست يبدأ</span></div>`;
+ else if(v.ph==="rend"){const w=(v.rw||[])[v.R];ov=`<div class="rcn-ov"><span class="rcn-ovk">انتهت الجولة ${n(v.R+1)} من 3</span><b style="color:${TL[w]}">فاز ${esc(T(w))} بالجولة · <span dir="ltr">+50</span></b><span class="rcn-ovk">الجولة الجاية يبدأها الهوست</span></div>`}
+ else if(v.final)ov=`<div class="rcn-ov fin"><span class="rcn-ovk">انتهى السباق</span><b style="color:${v.w>=0?TL[v.w]:"#ffd23f"}">${v.w>=0?`الفائز: ${esc(T(v.w))} 🏆`:"تعادل!"}</b></div>`;
+ const foot=v.ph==="play"?`<p class="rcn-who" style="--tc:${TL[v.turn]}">${v.hz?"⏸ الوقت متوقف":v.mine?"🎯 دوركم! قولوا الاسم بصوت عالي":"يجاوب الحين: <b>"+esc(T(v.turn))+"</b>"}</p>${v.gs.length?`<ul class="rcn-gl">${v.gs.map(g=>`<li class="${g.ok?"ok":"no"}"><b>${esc(g.nm)}:</b> ${esc(g.x)} ${g.ok?"✓":"✗"}</li>`).join("")}</ul>`:""}`:"";
+ const rd=`<div class="rcn-rd">${[1,0].map(t=>`<span class="dots t${t}" style="--tc:${TL[t]}">${[0,1,2].map(i=>`<i${i<rws[t]?' class="on"':""}></i>`).join("")}</span>`).join(`<b>الجولة ${n(Math.min(3,(v.R|0)+1))} من 3</b>`)}</div>`;
+ const sec=t=>{const c=cur(t);return`<section class="rcn-tm t${t}${run(t)?" run":""}${v.ph==="play"&&v.turn===t?" on":""}" style="--tc:${TC[t]};--tl:${TL[t]}">
+  <div class="rcn-gauge" data-c="${t}"><span class="rcn-gn">${esc(T(t))}</span>${gaugeSVG(t)}<div class="rcn-tb"><span class="pp">${run(t)?PLAY:PAUSE}</span><b class="tm" dir="ltr">00:00</b></div></div>
+  <div class="rcn-card"><i class="burst" aria-hidden="true"></i><div class="rcn-in">${cardH(t)}</div></div>
+  ${pill(c,t)}<div class="rcn-wl">${waits(t)}</div></section>`};
+ const h=`<div class="rcn ph-${v.ph}${ov?" has-ov":""}"><div class="rcn-hd"><img class="rcn-logo" src="img/th/logo_race.webp" alt="سباق الوقت"><div class="rcn-ban"><i class="wg l"></i><div class="rcn-bf"><b>${v.ph==="play"||v.ph==="reveal"?`الفئة: ${esc(catNm)}`:esc(catNm)}</b></div><i class="wg r"></i></div>${rd}</div>
+ <div class="rcn-g">${sec(0)}${sec(1)}${ov}</div>${foot}</div>`;
+ const key=JSON.stringify([h.length,v.ph,v.hz,v.turn,p.k,p.nm,v.gs,v.final,v.R,v.rw,v.pk&&v.pk.opts,v.rv&&v.rv.nm,ros.map(x=>[x.pid,x.nm,x.sd,x.av,x.on]),ok]);
+ if(st.key!==key){st.key=key;el.innerHTML=h}
+ st.base={t:v.t.slice(),local:api.now()};
+ const paint=()=>{if(!el.isConnected){clearInterval(st.ti);return}const b=st.base,dt=api.now()-b.local;[0,1].forEach(t=>{const g=el.querySelector(`.rcn-gauge[data-c="${t}"]`);if(!g)return;let ms=b.t[t];if(run(t))ms=Math.max(0,ms-dt);const f=Math.max(0,Math.min(1,ms/v.T));
+  g.querySelector(".tm").textContent=mmss(ms);const lit=ms>0?Math.ceil(f*10-1e-6):0;g.querySelectorAll(".sg").forEach((s,i)=>s.classList.toggle("on",i<lit));g.querySelector(".nd").style.transform=`rotate(${(-90+180*f).toFixed(1)}deg)`;g.classList.toggle("low",ms<=5000&&ms>0);g.classList.toggle("out",ms<=0)})};
+ const pp=()=>{if(v.ph==="pick"&&v.pk){const r=Math.max(0,v.pk.dl-api.now());const b=el.querySelector(".rcn-pt i");if(b)b.style.width=(r/150)+"%";const s=el.querySelector(".rcn-ps");if(s)s.textContent=Math.ceil(r/1000)+"s"}
+  if(v.ph==="reveal"&&v.rv){const r=v.rv.go-api.now();const c=el.querySelector(".rcn-cd");if(c){const lab=r>CD_MS?"":r>2000?"3":r>1000?"2":r>0?"1":"انطلق!";if(c.textContent!==lab){c.textContent=lab;c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop");try{const f=api.sfx&&(lab==="انطلق!"?api.sfx.start:lab?api.sfx.tick:null);f&&f()}catch(e){}}}}};
+ paint();pp();if(run(v.turn)||v.ph==="pick"||v.ph==="reveal")st.ti=setInterval(()=>{paint();pp()},100)}
 function right(G,ctx){if(G.hz){G.hz=0}G.ok[G.turn]++;ctx.log(`${teamName(G.turn)} عرفوا الصورة ✓`,"act");G.turn=1-G.turn;G.last=ctx.now();nextPic(G)}
 function bindR(el){if(el._rcB)return;el._rcB=1;
  el.addEventListener("submit",e=>{const f=e.target.closest('[data-rc]');if(!f)return;e.preventDefault();const st=el._st;if(!st||!st.v||!st.v.can)return;const i=f.querySelector("input");const x=i.value.trim();if(!x)return;i.value="";st.api.send("ans",x)});
