@@ -13,19 +13,30 @@ const {esc,n,TC,teamName,sleep}=N;
 const TOYS=()=>X.TOYS||[];
 const PTS={L:50,M:25,S:7},SZN={L:"كبير",M:"وسط",S:"صغير"},RAD={L:9.5,M:6,S:3.6};
 
+/* مستويات الصعوبة: أنواع، إجمالي القطع، مدة الحفظ، إعادة توزيع بعد السرقة، وتصغير القطع لتتسع الطاولة */
+const LVL=[{t:5,n:12,L:2,M:2,S:1,sec:10,re:0,sc:1},{t:6,n:18,L:2,M:2,S:2,sec:8,re:0,sc:.9},{t:8,n:24,L:2,M:3,S:3,sec:7,re:1,sc:.8},{t:10,n:30,L:2,M:4,S:4,sec:5,re:1,sc:.72}];
+const TT=G=>(G&&G.ext)||TOYS();
+const memoT=G=>G.T||LVL[(G.lv||1)-1].sec;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const REV=["orig","stolen","left","acc","hit","pts"];
 const REV_T={orig:"اعرض الطاولة الأصلية",stolen:"اكشف الأغراض المسروقة",left:"اعرض الطاولة بعد السرقة",acc:"اعرض اتهامات الحرّاس",hit:"اعرض الصح والغلط",pts:"احسب النقاط"};
 const DUR={orig:2600,stolen:3200,left:2600,acc:3000,hit:3400,pts:4200};
 
-function layout(ids){const T=TOYS(),pos={},placed=[];const order=ids.slice().sort((a,b)=>"LMS".indexOf(T[a][2])-"LMS".indexOf(T[b][2]));
- for(const i of order){const r=RAD[T[i][2]];let best=null,bd=-Infinity;for(let k=0;k<80;k++){const y=14+Math.random()*80,inset=9*(1-y/100)+r*.6,x=inset+3+Math.random()*(100-2*inset-6);let md=1e9;for(const q of placed){const dx=(q.x-x)*1.9,dy=(q.y-y);md=Math.min(md,Math.hypot(dx,dy)-(q.r+r)*1.9)}if(md>0){best={x,y};break}if(md>bd){bd=md;best={x,y}}}
-  pos[i]={x:+best.x.toFixed(1),y:+best.y.toFixed(1),r:Math.round((Math.random()-.5)*50)};placed.push({...best,r})}return pos}
-function newRound(G){const T=TOYS();G.thief=(G.first+G.rn)%2;const pick=(z,k)=>shuffle(T.map((t,i)=>i).filter(i=>T[i][2]===z)).slice(0,k);
- G.items=shuffle([...pick("L",5),...pick("M",7),...pick("S",8)]);G.pos=layout(G.items);G.sel=[];G.stolen=null;G.acc=[];G.accL=null;G.pool=null;G.led=null;G.ph="memo0";G.rv={i:-1,at:0};G.tm=null;G.ri=N.rid(6);G.applied=[];G.pos2=null}
+function layout(ids,G){const T=TT(G),sc=LVL[((G&&G.lv)||1)-1].sc,pos={},placed=[];const order=ids.slice().sort((a,b)=>"LMS".indexOf(T[a][2])-"LMS".indexOf(T[b][2]));
+ for(const i of order){const r=RAD[T[i][2]]*sc;let best=null,bd=-Infinity;for(let k=0;k<80;k++){const y=14+Math.random()*80,inset=9*(1-y/100)+r*.6,x=inset+3+Math.random()*(100-2*inset-6);let md=1e9;for(const q of placed){const dx=(q.x-x)*1.9,dy=(q.y-y);md=Math.min(md,Math.hypot(dx,dy)-(q.r+r)*1.9)}if(md>0){best={x,y};break}if(md>bd){bd=md;best={x,y}}}
+  pos[i]={x:+best.x.toFixed(1),y:+best.y.toFixed(1),r:Math.round((Math.random()-.5)*50),s:sc};placed.push({...best,r})}return pos}
+/* نظام تكرار العناصر: كل نوع له 2 إلى 5 نسخ متطابقة موزعة على الطاولة */
+function newRound(G){const B=TOYS();G.thief=(G.first+G.rn)%2;
+ G.lv=G.lvSet>0?G.lvSet:Math.min(4,1+Math.floor(G.rn/2));const L=LVL[G.lv-1];
+ const pick=(z,k)=>shuffle(B.map((t,i)=>i).filter(i=>B[i][2]===z)).slice(0,k);
+ const types=shuffle([...pick("L",L.L),...pick("M",L.M),...pick("S",L.S)]),cnt=types.map(()=>2);let rest=L.n-2*types.length,g=0;
+ while(rest>0&&g++<999){const j=Math.floor(Math.random()*types.length),cap=B[types[j]][2]==="L"?3:5;if(cnt[j]<cap){cnt[j]++;rest--}}
+ const ext=B.slice(),items=[];G.kind={};
+ types.forEach((k,j)=>{for(let c=0;c<cnt[j];c++){let id=k;if(c>0){ext.push(B[k]);id=ext.length-1}items.push(id);G.kind[id]=k}});
+ G.ext=ext;G.items=shuffle(items);G.pos=layout(G.items,G);G.sel=[];G.stolen=null;G.acc=[];G.accL=null;G.pool=null;G.led=null;G.ph="memo0";G.rv={i:-1,at:0};G.tm=null;G.ri=N.rid(6);G.applied=[];G.pos2=null}
 function toSteal(G){G.ph="steal";G.tm=null;G.pos2=JSON.parse(JSON.stringify(G.pos))}
 function clampPos(x,y){y=Math.max(12,Math.min(96,+y||50));const inset=9*(1-y/100)+2;x=Math.max(inset+2,Math.min(100-inset-2,+x||50));return{x:+x.toFixed(1),y:+y.toFixed(1)}}
-function score(G,ctx){const T=TOYS(),th=G.thief,gd=1-th,led=[];
+function score(G,ctx){const T=TT(G),th=G.thief,gd=1-th,led=[];
  G.stolen.forEach(i=>{const t=T[i],p=PTS[t[2]];if(G.accL.includes(i))led.push({t:gd,p,x:`${teamName(gd)} كشفوا ${t[1]}`,i});else led.push({t:th,p,x:`${teamName(th)} هربوا بـ${t[1]}`,i})});
  G.accL.filter(i=>!G.stolen.includes(i)).forEach(i=>{const t=T[i],p=PTS[t[2]];led.push({t:gd,p:-p,x:`${teamName(gd)} اتهموا غلط بـ${t[1]}`,i});led.push({t:th,p,x:`${teamName(th)} ياخذون نقاط الاتهام الغلط`,i})});
  return led}
@@ -39,21 +50,21 @@ function advanceRev(G,ctx){if(G.ph!=="rev")return"";if(G.rv.i>=REV.length-1){G.p
 
 N.reg({
  id:"thief",title:"إيش اللي انسرق؟",skin:"gx-thief",
- how:"فريق <b>الحرّاس</b> يحفظ الطاولة، وفريق <b>الحرامية</b> ما يشوفها. بعدها الحرامية يسرقون من أجهزتهم (لين غرضين أو ولا شي) والحرّاس ما يدرون. بعدين الحرّاس يتهمون. الكبير 50 · الوسط 25 · الصغير 7. المسروق اللي ما انكشف للحرامية، واللي انكشف للحرّاس، والاتهام الغلط ينخصم من الحرّاس ويروح للحرامية.",
- defaults:()=>({T:15,rounds:1,first:0,mx:2}),
+ how:"فريق <b>الحرّاس</b> يحفظ الطاولة، وفريق <b>الحرامية</b> ما يشوفها. الأغراض مكررة (من نسختين لخمس نسخ من كل نوع)، والحرامية يسرقون من أجهزتهم <b>نسخة وحدة بالكثير من كل نوع</b> (لين غرضين أو ولا شي)، فيبقى من المسروق نسخة على الطاولة. بعدين الحرّاس يتهمون من خيارات <b>كلها موجودة على الطاولة</b>، فلازم يتذكرون العدد مو بس الشكل. الكبير 50 · الوسط 25 · الصغير 7. المسروق اللي ما انكشف للحرامية، واللي انكشف للحرّاس، والاتهام الغلط ينخصم من الحرّاس ويروح للحرامية.",
+ defaults:()=>({T:0,lv:0,rounds:1,first:0,mx:2}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${fmt(v)}</button>`).join("")}</div></div>`;
-  return seg("T",[10,15,20,30,45],"وقت الحفظ للحرّاس",v=>`${n(v)} ثانية`)+seg("rounds",[1,2,3],"عدد مرات السرقة لكل فريق",v=>n(v))+seg("mx",[2,3,4],"أقصى عدد للسرقة والاتهام",v=>n(v))+seg("first",[0,1],"مين يسرق أول؟",v=>esc(teamName(v)))},
+  return seg("lv",[0,1,2,3,4],"مستوى الصعوبة",v=>v?`المستوى ${n(v)}`:"يزيد تدريجيًا")+seg("T",[0,10,15,20,30,45],"وقت الحفظ للحرّاس",v=>v?`${n(v)} ثانية`:"حسب المستوى")+seg("rounds",[1,2,3],"عدد مرات السرقة لكل فريق",v=>n(v))+seg("mx",[2,3,4],"أقصى عدد للسرقة والاتهام",v=>n(v))+seg("first",[0,1],"مين يسرق أول؟",v=>esc(teamName(v)))},
  check(ctx){for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;if(!TOYS().length)return"ما لقينا الأغراض";return""},
- init(ctx,o){const G={T:+o.T||15,rounds:Math.max(1,Math.min(3,+o.rounds||1)),first:+o.first?1:0,mx:[2,3,4].includes(+o.mx)?+o.mx:2,rn:0,auto:false};newRound(G);return G},
+ init(ctx,o){const G={T:[10,15,20,30,45].includes(+o.T)?+o.T:0,lvSet:[1,2,3,4].includes(+o.lv)?+o.lv:0,rounds:Math.max(1,Math.min(3,+o.rounds||1)),first:+o.first?1:0,mx:[2,3,4].includes(+o.mx)?+o.mx:2,rn:0,auto:false};newRound(G);return G},
  view(G,who,ctx){
-  const T=TOYS(),th=G.thief,gd=1-th,now=ctx.now();
+  const T=TT(G),th=G.thief,gd=1-th,now=ctx.now();
   const base={mx:G.mx,phase:phaseText(G),ph:G.ph,rn:G.rn,rounds:G.rounds,thief:th,guard:gd,turn:G.ph==="steal"?th:G.ph==="memo"||G.ph==="acc"?gd:undefined};
   const items=G.items.map(i=>({i,e:T[i][0],nm:T[i][1],z:T[i][2],p:G.pos[i]}));
   const moved=ex=>items.filter(x=>!ex.includes(x.i)).map(x=>({...x,p:(G.pos2&&G.pos2[x.i])||x.p}));
   const after=()=>moved(G.stolen);
   if(G.ph==="memo"&&G.tm)base.tm=G.tm.paused?{paused:true,left:G.tm.left}:{end:G.tm.end};
   /* reveal (public) */
-  if(G.ph==="rev"||G.ph==="fin"||G.ph==="over"){const s=G.ph==="rev"?G.rv.i:REV.length-1;base.rev={i:s,at:G.rv.at,s:REV[s],items:items.map(x=>({...x,p2:(G.pos2&&G.pos2[x.i])||x.p})),pool:s>=3?G.accL.filter(i=>!G.items.includes(i)).map(i=>({i,e:T[i][0],nm:T[i][1],z:T[i][2]})):[],stolen:s>=1?G.stolen:null,acc:s>=3?G.accL:null,led:s>=5?G.led:null,auto:G.auto};base.last=G.rn>=G.rounds*2-1;if(G.ph==="over")base.final=true}
+  if(G.ph==="rev"||G.ph==="fin"||G.ph==="over"){const s=G.ph==="rev"?G.rv.i:REV.length-1;base.rev={i:s,at:G.rv.at,s:REV[s],items:items.map(x=>({...x,p2:(G.pos2&&G.pos2[x.i])||x.p})),pool:s>=3?G.accL.filter(i=>!G.items.includes(i)).map(i=>({i,e:T[i][0],nm:T[i][1],z:T[i][2]})):[],stolen:s>=1?G.stolen:null,cmp:s>=1&&G.kind?Object.fromEntries(G.stolen.map(i=>{const k=G.kind[i],b=G.items.filter(x=>G.kind[x]===k).length;return[i,[b,b-1]]})):null,acc:s>=3?G.accL:null,led:s>=5?G.led:null,auto:G.auto};base.last=G.rn>=G.rounds*2-1;if(G.ph==="over")base.final=true}
   const role=who.role==="host"?"host":who.role==="spec"?(who.side==="n"?"pub":who.side===th?"th":"gd"):who.side===th?"th":"gd";
   base.role=role;
   if(G.ph==="memo0"){if(role==="host")base.table=items;base.screen=role==="gd"?"ready":role==="th"?"eyes":role==="host"?"memo":"wait"}
@@ -71,7 +82,7 @@ N.reg({
    if(G.accL)sec.push(`الاتهام: <b>${G.accL.length?G.accL.map(i=>esc(T[i][1])).join("، "):"ما اتهموا أحد"}</b>`);
    base.secret=sec.length?sec.map(s=>`<p>${s}</p>`).join(""):"";
    const nx=G.rv.i+1<REV.length?REV[G.rv.i+1]:null;
-   base.ctl=G.ph==="memo0"?[{c:"memo",t:`▶ ابدأ الحفظ (${n(G.T)} ثانية)`}]
+   base.ctl=G.ph==="memo0"?[{c:"memo",t:`▶ ابدأ الحفظ (${n(memoT(G))} ثانية · المستوى ${n(G.lv||1)})`}]
     :G.ph==="memo"?[{c:"plus",t:"+10 ثواني",ghost:true},{c:"endmemo",t:"⏭ أنهِ الحفظ وابدأ السرقة"}]
     :G.ph==="steal"?[{c:"forcesteal",t:"⏭ أنهِ السرقة باختيارهم الحالي",ghost:true}]
     :G.ph==="acc"?[{c:"forceacc",t:"⏭ أنهِ الاتهام باختيارهم الحالي",ghost:true}]
@@ -79,17 +90,17 @@ N.reg({
     :G.ph==="fin"?[{c:"nextr",t:base.last?"🏁 اعرض النتيجة النهائية":"⏭ الجولة التالية (تتبادل الأدوار)"}]:[]}
   return base},
  act(G,who,a,d,ctx){
-  const t=who.side,T=TOYS();if(t!==0&&t!==1)return"المتفرج ما يقدر يلعب";
+  const t=who.side,T=TT(G);if(t!==0&&t!==1)return"المتفرج ما يقدر يلعب";
   if(G.ph==="steal"){if(t!==G.thief)return"مو دوركم: الحرامية بس يسرقون";
-   if(a==="sel"){const i=+d;if(!G.items.includes(i))return"";if(G.sel.includes(i))G.sel=G.sel.filter(x=>x!==i);else{if(G.sel.length>=G.mx)return`تقدرون تسرقون ${n(G.mx)} أغراض بالكثير`;G.sel.push(i)}return true}
-   if(a==="mv"){const i=+(d&&d.i);if(!G.items.includes(i)||G.sel.includes(i))return"";const p=clampPos(d.x,d.y);G.pos2[i]={x:p.x,y:p.y,r:G.pos[i].r};return true}
+   if(a==="sel"){const i=+d;if(!G.items.includes(i))return"";if(G.sel.includes(i))G.sel=G.sel.filter(x=>x!==i);else{if(G.sel.length>=G.mx)return`تقدرون تسرقون ${n(G.mx)} أغراض بالكثير`;if(G.kind&&G.sel.some(x=>G.kind[x]===G.kind[i]))return"تقدرون تسرقون نسخة وحدة بس من كل نوع";G.sel.push(i)}return true}
+   if(a==="mv"){const i=+(d&&d.i);if(!G.items.includes(i)||G.sel.includes(i))return"";const p=clampPos(d.x,d.y);G.pos2[i]={x:p.x,y:p.y,r:G.pos[i].r,s:G.pos[i].s};return true}
    if(a==="lock"){finishSteal(G,ctx);ctx.log(`${who.name} ثبّت السرقة (${n(G.stolen.length)} ${G.stolen.length===1?"غرض":"أغراض"})`,"act");return true}}
   if(G.ph==="acc"){if(t===G.thief)return"مو دوركم: الحرّاس بس يتهمون";
    if(a==="sel"){const i=+d;if(!G.pool.includes(i))return"";if(G.acc.includes(i))G.acc=G.acc.filter(x=>x!==i);else{if(G.acc.length>=G.mx)return`تقدرون تتهمون ${n(G.mx)} أغراض بالكثير`;G.acc.push(i)}return true}
    if(a==="lock"){G.accL=G.acc.slice();ctx.log(`${who.name} ثبّت الاتهام (${n(G.accL.length)})`,"act");G.ph="rev";G.rv={i:-1,at:0};return true}}
   return"مو وقت هذا الإجراء"},
  ctl(G,c,d,ctx){const now=ctx.now();
-  if(c==="memo"&&G.ph==="memo0"){G.ph="memo";G.tm={end:now+G.T*1000};return true}
+  if(c==="memo"&&G.ph==="memo0"){G.ph="memo";G.tm={end:now+memoT(G)*1000};return true}
   if(c==="plus"&&G.ph==="memo"&&G.tm){if(G.tm.paused)G.tm.left+=10000;else G.tm.end+=10000;return true}
   if(c==="endmemo"&&G.ph==="memo"){toSteal(G);return true}
   if(c==="forcesteal"&&G.ph==="steal"){finishSteal(G,ctx);ctx.log("الهوست أنهى السرقة","sys");return true}
@@ -112,14 +123,24 @@ N.reg({
   if(st.key!==key){st.key=key;el.innerHTML=shell(v,api);}
   paint(el,v,api)}
 });
-function finishSteal(G,ctx){const T=TOYS();G.stolen=G.sel.slice();G.sel=[];
- const others=shuffle(G.items.filter(i=>!G.stolen.includes(i))).slice(0,Math.max(4,6-G.stolen.length)),dec=shuffle(T.map((t,i)=>i).filter(i=>!G.items.includes(i))).slice(0,1);
- G.pool=shuffle([...G.stolen,...others,...dec]);G.acc=[];G.ph="acc"}
+/* بعد السرقة: كل خيارات الاتهام موجودة على الطاولة (المسروق باقي منه نسخة على الأقل)،
+   فما ينفع الاستبعاد بالنظر. الخيارات الغلط من أنواع ما تغيّر عددها. */
+function finishSteal(G,ctx){G.stolen=G.sel.slice();G.sel=[];
+ const left=G.items.filter(i=>!G.stolen.includes(i)),stK=new Set(G.stolen.map(i=>G.kind[i])),byK={};
+ left.forEach(i=>{const k=G.kind[i];if(!stK.has(k))(byK[k]=byK[k]||[]).push(i)});
+ const reps=shuffle(Object.values(byK).map(a=>a[Math.floor(Math.random()*a.length)])),nOpt=Math.min(6,Math.max(4,G.stolen.length+3));
+ G.pool=shuffle([...G.stolen,...reps.slice(0,nOpt-G.stolen.length)]);
+ /* تحقق قبل العرض: كل خيار نوعه موجود بعد السرقة */
+ const leftK=new Set(left.map(i=>G.kind[i]));if(!G.pool.every(i=>leftK.has(G.kind[i])))G.pool=shuffle([...G.stolen.filter(i=>leftK.has(G.kind[i])),...reps.slice(0,3)]);
+ /* إخفاء فراغ مكان المسروق: إزاحة خفيفة بالمستويين 1-2، وإعادة توزيع كاملة بالمستويين 3-4 */
+ const L=LVL[(G.lv||1)-1];if(L.re){const np=layout(left,G);left.forEach(i=>{G.pos2[i]=np[i]})}
+ else left.forEach(i=>{const p=G.pos2[i]||G.pos[i],c=clampPos(p.x+(Math.random()-.5)*7,p.y+(Math.random()-.5)*5);G.pos2[i]={...p,...c}});
+ G.acc=[];G.ph="acc"}
 
 /* ---------------- rendering ---------------- */
 function tableHTML(items,o={}){const sorted=items.slice().sort((a,b)=>a.p.y-b.p.y);
  return`<div class="stage3"><div class="table">${'<div class="tt"></div><div class="edge"></div>'}${sorted.map((x,z)=>{const cls=["toy2",x.z];if(o.click)cls.push("pick","drag");if(o.sel&&o.sel.includes(x.i))cls.push("sel");if(o.ghost&&o.ghost.includes(x.i))cls.push("ghost");if(o.hot&&o.hot.includes(x.i))cls.push("hot");
-  const d=.78+.22*x.p.y/100;return`<span class="${cls.join(" ")}" data-t="${x.i}" ${o.click?`role="button" tabindex="0" aria-pressed="${!!(o.sel&&o.sel.includes(x.i))}"`:'role="img"'} aria-label="${esc(x.nm)}" style="left:${x.p.x}%;top:${x.p.y}%;transform:rotate(${x.p.r}deg) scale(${d});z-index:${z+1}">${x.e}${o.tags===false?"":`<b class="tag ${x.z}" style="transform:rotate(${-x.p.r+8}deg)">${n(PTS[x.z])}</b>`}</span>`}).join("")}${o.marks?sorted.filter(x=>o.marks[x.i]).map(x=>`<i class="thx-mk ${o.marks[x.i]} ${x.z}" style="left:${x.p.x}%;top:${x.p.y}%"></i>`).join(""):""}</div></div>`}
+  const d=(.78+.22*x.p.y/100)*(x.p.s||1);return`<span class="${cls.join(" ")}" data-t="${x.i}" ${o.click?`role="button" tabindex="0" aria-pressed="${!!(o.sel&&o.sel.includes(x.i))}"`:'role="img"'} aria-label="${esc(x.nm)}" style="left:${x.p.x}%;top:${x.p.y}%;transform:rotate(${x.p.r}deg) scale(${d});z-index:${z+1}">${x.e}${o.tags===false?"":`<b class="tag ${x.z}" style="transform:rotate(${-x.p.r+8}deg)">${n(PTS[x.z])}</b>`}</span>`}).join("")}${o.marks?sorted.filter(x=>o.marks[x.i]).map(x=>`<i class="thx-mk ${o.marks[x.i]} ${x.z}" style="left:${x.p.x}%;top:${x.p.y}%"></i>`).join(""):""}</div></div>`}
 function hud(t,extra){return`<div class="roomhud"><b>${t}</b>${extra||'<div class="sizes"><span>كبير 50</span><span>وسط 25</span><span>صغير 7</span></div>'}</div>`}
 function eyes(v,api,txt,sub){return`<div class="room thx-cover"><div class="thx-eyes" aria-hidden="true">🙈</div><h3>${txt}</h3><p class="muted">${sub||""}</p></div>`}
 function head(v,api){const me=api.role==="player"?(api.side===v.thief?`أنتم <b style="color:${TC[v.thief]}">الحرامية</b> 🦹`:`أنتم <b style="color:${TC[v.guard]}">الحرّاس</b> 👮`):`الحرامية: <b style="color:${TC[v.thief]}">${esc(api.teamName(v.thief))}</b> · الحرّاس: <b style="color:${TC[v.guard]}">${esc(api.teamName(v.guard))}</b>`;
@@ -168,7 +189,7 @@ async function revStep(el,v,api,s,anim){const R=v.rev,S=api.sfx||{},st=el._st;co
  const stale=()=>!el.isConnected||st.done>s||st.key!==`rev:${v.rn}`;
  const lab=["الطاولة الأصلية","المسروقات","بعد السرقة","الاتهامات","الصح والغلط","النقاط"][s];step.textContent=lab;
  const stolen=R.stolen||[],acc=R.acc||[],marks={},it=i=>itemOf(R,i),I2=R.items.map(x=>({...x,p:x.p2||x.p}));
- const chip=(i,cls)=>{const x=it(i);return`<span class="thx-it ${cls}" data-i="${i}"><i>${x.e}</i>${esc(x.nm)} · ${n(PTS[x.z]||0)}</span>`};
+ const chip=(i,cls)=>{const x=it(i),c=R.cmp&&R.cmp[i];return`<span class="thx-it ${cls}" data-i="${i}"><i>${x.e}</i>${esc(x.nm)} · ${n(PTS[x.z]||0)}${c&&cls.indexOf("st")===0?` <small class="thx-cmp">كان ${n(c[0])} · صار ${n(c[1])}</small>`:""}</span>`};
  if(s===0){tb.innerHTML=tableHTML(R.items);if(anim){tb.classList.remove("in");void tb.offsetWidth;tb.classList.add("in");S.open&&S.open()}return}
  if(s===1){tb.innerHTML=tableHTML(R.items,{hot:stolen});if(anim){S.roll&&S.roll(.8);await sleep(900);if(stale())return}
   el.querySelector(".thx-s1").innerHTML=stolen.length?`<b>انسرق:</b>${stolen.map(i=>chip(i,"st"+(anim?" sus1":""))).join("")}`:`<b class="thx-none${anim?" sus1":""}">ما سرقوا ولا شي! 😇</b>`;
