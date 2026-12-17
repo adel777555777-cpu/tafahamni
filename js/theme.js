@@ -35,7 +35,7 @@ const T={
   steps:["الفريقان بنفس العدد، ولكل لاعب نفس عدد الأسئلة.","يتناوب الفريقان، ويبدأ لاعب من الفريق الأخضر.","اختر من 4 إجابات قبل ما يخلص الوقت.","إذا انتهى الوقت بدون إجابة، ينحسب السؤال غلط."],tag:"جاوب صح وبسرعة عشان تكسب نقاط إضافية!"},
  /* بقية الألعاب: نفس الأسلوب بخلفيات مناسبة */
  ball:{bg:"arena",ic:"⚽"},bet:{bg:"casino",ic:"🎲"},eng:{bg:"tech",ic:"📐"},pen:{bg:"arena",ic:"🥅"},
- race:{bg:"arcade",ic:"⏱️"},thief:{bg:"museum",ic:"💎"},trivia:{bg:"palace",ic:"❓"},words:{bg:"arcade",ic:"🔤"},
+ race:{bg:"stadium",ic:"⏱️",own:"all"},thief:{bg:"museum",ic:"💎"},trivia:{bg:"palace",ic:"❓"},words:{bg:"arcade",ic:"🔤"},
  /* ألعاب لها تصميمها الخاص داخل الساحة: نستخدم شعارها ورسمتها، وما نكرر عناصرها */
  meme:{bg:"palace",ic:"😂",hero:"img/g_meme.webp",logo:"img/meme_logo.webp",own:"logo"},
  khl:{bg:"palace",ic:"👑",hero:"img/g_khl.webp",logo:"img/kh_logo.webp",own:"all"}
