@@ -14,6 +14,24 @@ const {esc,n,TC,teamName}=N;
 const R=5,BR=0.38,TH=0.85,FPS=30,Q=200,WIN=50;
 const VMIN=0.5,VMAX=5.8;
 const RAD=Math.PI/180;
+/* إعدادات الساحة والفيزياء في مكان واحد (تقلص الساحة، الفتحات، الارتداد) */
+const CFG={
+ area:[1,.85,.70,.50,.35,.20], /* المساحة الباقية: البداية ثم بعد كل مرحلة تقلص */
+ sh0:300,shd:1600,             /* ms من الانطلاق: متى يبدأ التقلص وكم يطول (حركة سلسة) */
+ hOpen:600,                    /* ms من الانطلاق: متى تنفتح الفتحة الجديدة اللي انحذّر منها */
+ hr:[0.5,0.78],                /* نصف قطر الفتحات */
+ hArea:0.14,                   /* أقصى مساحة للفتحات من الساحة (عشان تبقى مسارات) */
+ eb:0.6                        /* الارتداد بين الكرات (أقل = ما ترتد بزيادة) */
+};
+const rOf=i=>R*Math.sqrt(CFG.area[Math.max(0,Math.min(CFG.area.length-1,i))]);
+const stIdx=(G,k)=>G.sh?Math.floor(Math.max(0,k)/G.sh):0;
+const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
+/* the floor radius t ms after the launch, and what (if anything) is missing under a point */
+const curR=(A,t)=>A.rc+(A.rn-A.rc)*ease((t-CFG.sh0)/CFG.shd);
+function gap(A,x,z,t){const rr=curR(A,t);if(Math.hypot(x,z)>rr)return{o:1,rr};for(const H of A.hs||[]){if(H.k0===A.k&&t<CFG.hOpen)continue;if(Math.hypot(x-H.x,z-H.z)<H.r-0.04)return{h:H}}return null}
+/* after a ball has dropped: keep it clear of the arena's side, or inside the hole it fell in (so it never sinks into the wall) */
+function keepOut(f,x,z){if(!f)return null;if(f.o){const h=Math.hypot(x,z),m=f.rr+BR*0.98;if(h<m&&h>1e-6)return[x/h*m,z/h*m];return null}
+ const H=f.h,dx=x-H.x,dz=z-H.z,d=Math.hypot(dx,dz),m=Math.max(0,H.r-BR*0.92);if(d>m){if(d<1e-6)return[H.x,H.z];return[H.x+dx/d*m,H.z+dz/d*m]}return null}
 const RAP_URL="https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js";
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js";
 /* start: all four 2.9 m from the centre; the blues are the reds turned half a circle (nobody starts better placed) */
@@ -39,39 +57,39 @@ function rapier(){if(RAPP)return RAPP;if(RAPfail&&Date.now()-RAPfail<30000)retur
  RAPP=import(RAP_URL).then(async m=>{const r=m.default&&m.default.init?m.default:m;await r.init();return r});
  RAPP.catch(()=>{RAPP=null;RAPfail=Date.now()});return RAPP}
 /* Rapier: a fixed cylinder (the arena) and four dynamic balls of equal size and mass */
-const RP={ld:0.25,ad:0.05,roll:1.6,fb:0.4,fg:0.9,eb:0.88,eg:0.05};
-function rapEngine(RAP,B,O){const w=new RAP.World({x:0,y:-9.81,z:0});w.timestep=1/120;
+const RP={ld:0.25,ad:0.05,roll:1.6,fb:0.4,fg:0.9,eb:CFG.eb,eg:0.05};
+const GB=0x00020003,GN=0x00020002,GG=0x00010002;
+function rapEngine(RAP,B,O,Ar){const w=new RAP.World({x:0,y:-9.81,z:0});w.timestep=1/120;let T=0;const fl=[],cl=[];
  const g=w.createRigidBody(RAP.RigidBodyDesc.fixed().setTranslation(0,-TH/2,0));
- w.createCollider(RAP.ColliderDesc.cylinder(TH/2,R).setFriction(RP.fg).setRestitution(RP.eg),g);
+ w.createCollider(RAP.ColliderDesc.cylinder(TH/2,R).setFriction(RP.fg).setRestitution(RP.eg).setCollisionGroups(GG),g);
  const bd=B.map((b,i)=>{if(b[2])return null;
   const rb=w.createRigidBody(RAP.RigidBodyDesc.dynamic().setTranslation(b[0],BR,b[1]).setLinearDamping(RP.ld).setAngularDamping(RP.ad).setCcdEnabled(true));
-  w.createCollider(RAP.ColliderDesc.ball(BR).setDensity(1).setFriction(RP.fb).setRestitution(RP.eb),rb);
+  cl[i]=w.createCollider(RAP.ColliderDesc.ball(BR).setDensity(1).setFriction(RP.fb).setRestitution(RP.eb).setCollisionGroups(GB),rb);
   const o=O[i];if(o){const v=spd(o.p),[dx,dz]=dirOf(o.a),vx=dx*v,vz=dz*v;rb.setLinvel({x:vx,y:0,z:vz},true);rb.setAngvel({x:vz/BR,y:0,z:-vx/BR},true)}
   return rb});
  return{dt:1/120,pos:i=>{const t=bd[i].translation();return[t.x,t.y,t.z]},vel:i=>{const v=bd[i].linvel();return[v.x,v.y,v.z]},
-  step:()=>{/* rolling resistance on the dirt (Rapier has none): slow the ball and keep it rolling, not sliding */
-   for(const rb of bd){if(!rb)continue;const t=rb.translation();if(t.y>BR+0.012||Math.hypot(t.x,t.z)>R)continue;const v=rb.linvel(),s=Math.hypot(v.x,v.z);if(s<1e-6)continue;const k=Math.max(0,s-RP.roll/120)/s;const vx=v.x*k,vz=v.z*k;rb.setLinvel({x:vx,y:v.y,z:vz},true);rb.setAngvel({x:vz/BR,y:rb.angvel().y,z:-vx/BR},true)}
-   w.step()},remove:i=>{w.removeRigidBody(bd[i]);bd[i]=null},halt:i=>{bd[i].setLinvel({x:0,y:0,z:0},true);bd[i].setAngvel({x:0,y:0,z:0},true)},free:()=>w.free()}}
-/* built-in engine (used only if Rapier cannot load): spheres, gravity, rolling resistance, elastic impulses, the arena's rim */
-const BP={roll:1.6,drag:0.25,eb:0.88};
-function basicEngine(B,O){const dt=1/240;const bs=B.map(b=>b[2]?null:{x:b[0],y:BR,z:b[1],vx:0,vy:0,vz:0});
+  step:()=>{T+=1000/120;
+   /* the floor under each ball: gone past the (shrinking) edge or over an open hole, and once a ball has dropped it never stands again */
+   bd.forEach((rb,i)=>{if(!rb)return;const t=rb.translation();if(!fl[i]){const f=gap(Ar,t.x,t.z,T);if(f){if(cl[i].collisionGroups()!==GN)cl[i].setCollisionGroups(GN);if(t.y<BR-0.03)fl[i]=f}else if(cl[i].collisionGroups()!==GB)cl[i].setCollisionGroups(GB)}
+    else if(t.y>-TH-0.3){const k=keepOut(fl[i],t.x,t.z);if(k)rb.setTranslation({x:k[0],y:t.y,z:k[1]},true)}});
+   for(const rb of bd){if(!rb)continue;const t=rb.translation();if(t.y>BR+0.012||gap(Ar,t.x,t.z,T))continue;const v=rb.linvel(),s=Math.hypot(v.x,v.z);if(s<1e-6)continue;const k=Math.max(0,s-RP.roll/120)/s;const vx=v.x*k,vz=v.z*k;rb.setLinvel({x:vx,y:v.y,z:vz},true);rb.setAngvel({x:vz/BR,y:rb.angvel().y,z:-vx/BR},true)}
+   w.step()},t:()=>T,remove:i=>{w.removeRigidBody(bd[i]);bd[i]=null},halt:i=>{bd[i].setLinvel({x:0,y:0,z:0},true);bd[i].setAngvel({x:0,y:0,z:0},true)},free:()=>w.free()}}
+/* built-in engine (used only if Rapier cannot load): spheres, gravity, rolling resistance, impulses, the same floor rules */
+const BP={roll:1.6,drag:0.25,eb:CFG.eb};
+function basicEngine(B,O,Ar){const dt=1/240;let T=0;const bs=B.map(b=>b[2]?null:{x:b[0],y:BR,z:b[1],vx:0,vy:0,vz:0,fl:null});
  O.forEach((o,i)=>{if(!o||!bs[i])return;const v=spd(o.p),[dx,dz]=dirOf(o.a);bs[i].vx=dx*v;bs[i].vz=dz*v});
- const sup=b=>b.y<=BR+0.003&&b.y>BR*0.5&&Math.hypot(b.x,b.z)<=R;
- function step(){
-  for(const b of bs){if(!b)continue;
-   if(sup(b)){const s=Math.hypot(b.vx,b.vz);if(s>0){const dc=(BP.roll+BP.drag*s)*dt;if(s<=dc){b.vx=0;b.vz=0}else{const k=(s-dc)/s;b.vx*=k;b.vz*=k}}if(b.vy<0)b.vy=0}
+ function step(){T+=dt*1000;
+  for(const b of bs){if(!b)continue;const f=b.fl?b.fl:gap(Ar,b.x,b.z,T);if(f&&!b.fl&&b.y<BR-0.03)b.fl=f;
+   if(!f&&b.y<=BR+0.003){const s=Math.hypot(b.vx,b.vz);if(s>0){const dc=(BP.roll+BP.drag*s)*dt;if(s<=dc){b.vx=0;b.vz=0}else{const k=(s-dc)/s;b.vx*=k;b.vz*=k}}if(b.vy<0)b.vy=0}
    else b.vy-=9.81*dt;
-   b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt}
+   b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
+   if(b.fl&&b.y>-TH-0.3){const k=keepOut(b.fl,b.x,b.z);if(k){b.x=k[0];b.z=k[1]}}}
   for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=bs[i],c=bs[j];if(!a||!c)continue;
    const dx=a.x-c.x,dy=a.y-c.y,dz=a.z-c.z,d=Math.hypot(dx,dy,dz);if(d>=2*BR||d<1e-9)continue;
    const nx=dx/d,ny=dy/d,nz=dz/d,pen=(2*BR-d)/2;a.x+=nx*pen;a.y+=ny*pen;a.z+=nz*pen;c.x-=nx*pen;c.y-=ny*pen;c.z-=nz*pen;
    const vr=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny+(a.vz-c.vz)*nz;if(vr<0){const J=-(1+BP.eb)*vr/2;a.vx+=J*nx;a.vy+=J*ny;a.vz+=J*nz;c.vx-=J*nx;c.vy-=J*ny;c.vz-=J*nz}}
-  for(const b of bs){if(!b)continue;const h=Math.hypot(b.x,b.z);
-   if(h<=R&&b.y<BR&&b.y>-BR*0.6){b.y=BR;if(b.vy<0)b.vy=0}
-   if(h>1e-6){const qx=b.x/h*R,qz=b.z/h*R,nx=b.x-qx,ny=b.y,nz=b.z-qz,d=Math.hypot(nx,ny,nz);/* the rim edge */
-    if(d<BR&&d>1e-6&&!(h<=R&&b.y>=BR-1e-4)){const k=(BR-d)/d;b.x+=nx*k;b.y+=ny*k;b.z+=nz*k;const ux=nx/d,uy=ny/d,uz=nz/d,vn=b.vx*ux+b.vy*uy+b.vz*uz;if(vn<0){b.vx-=1.2*vn*ux;b.vy-=1.2*vn*uy;b.vz-=1.2*vn*uz}}
-    if(b.y<0&&b.y>-TH&&h>R&&h<R+BR){const k=(R+BR)/h;b.x*=k;b.z*=k;const vr=(b.vx*b.x+b.vz*b.z)/(R+BR);if(vr<0){b.vx-=1.2*vr*b.x/(R+BR);b.vz-=1.2*vr*b.z/(R+BR)}}}}}
- return{dt,pos:i=>[bs[i].x,bs[i].y,bs[i].z],vel:i=>[bs[i].vx,bs[i].vy,bs[i].vz],step,remove:i=>{bs[i]=null},halt:i=>{const b=bs[i];b.vx=b.vy=b.vz=0},free(){}}}
+  for(const b of bs){if(!b||b.fl)continue;if(!gap(Ar,b.x,b.z,T)&&b.y<BR&&b.y>BR-0.03){b.y=BR;if(b.vy<0)b.vy=0}}}
+ return{dt,t:()=>T,pos:i=>[bs[i].x,bs[i].y,bs[i].z],vel:i=>[bs[i].vx,bs[i].vy,bs[i].vz],step,remove:i=>{bs[i]=null},halt:i=>{const b=bs[i];b.vx=b.vy=b.vz=0},free(){}}}
 /* runs either engine to rest, records the path at 30 fps, collisions and falls */
 function drive(E,B){const dt=E.dt,per=Math.round(1/(FPS*dt));const S=B.map(b=>({on:!b[2],out:0,gone:!!b[2],fz:null}));
  const live=i=>S[i].on&&!S[i].gone;const fr=[],ev=[],touch=new Set();
@@ -85,35 +103,48 @@ function drive(E,B){const dt=E.dt,per=Math.round(1/(FPS*dt));const S=B.map(b=>({
   for(let i=0;i<4;i++){if(!live(i))continue;const p=E.pos(i);
    if(!S[i].out&&p[1]<-BR*1.2){S[i].out=1;ev.push({t:ms,k:"f",i,x:+p[0].toFixed(2),z:+p[2].toFixed(2)})}
    if(S[i].out){if(p[1]<-7){S[i].gone=1;S[i].fz=p;E.remove(i)}else moving=true;continue}
-   const v=E.vel(i),s=Math.hypot(v[0],v[1],v[2]);if(s>0.045||p[1]<BR-0.02||Math.hypot(p[0],p[2])>R)moving=true;else if(s>0)E.halt(i)}
+   const v=E.vel(i),s=Math.hypot(v[0],v[1],v[2]);if(s>0.045||p[1]<BR-0.02)moving=true;else if(s>0)E.halt(i)}
   pv=[0,1,2,3].map(i=>live(i)?E.vel(i):[0,0,0]);
   if(step%per===0)snap();
-  if(!moving){if(++still>=10)break}else still=0}
+  if(!moving&&E.t()>=CFG.sh0+CFG.shd+250){if(++still>=10)break}else still=0}
  if(step%per!==0)snap();
  const end=B.map((b,i)=>{if(b[2])return[b[0],b[1],1];if(S[i].out)return[b[0],b[1],1];const p=E.pos(i);return[Math.round(p[0]*Q)/Q,Math.round(p[2]*Q)/Q,0]});
  const mask=B.map(b=>b[2]?0:1);
  return{nf:fr.length,fr:enc(fr,mask),m:mask,ev,end}}
-function simulate(B,O,RAP){if(RAP){const E=rapEngine(RAP,B,O);try{return{...drive(E,B),eng:"rapier"}}finally{E.free()}}return{...drive(basicEngine(B,O),B),eng:"basic"}}
+function simulate(B,O,RAP,Ar){Ar=Ar||{rc:R,rn:R,hs:[],k:1};if(RAP){const E=rapEngine(RAP,B,O,Ar);try{return{...drive(E,B),eng:"rapier"}}finally{E.free()}}return{...drive(basicEngine(B,O,Ar),B),eng:"basic"}}
 
 /* ------------------------------------------------ game state (host = the server) */
 const alive=(G,t)=>[0,1,2,3].filter(i=>!G.b[i].out&&(t==null||tOf(i)===t));
-function fresh(G,now){G.gid=N.rid(6);G.k=1;G.ph="intro";G.t0=now+3500;G.b=SP.map(([x,z])=>({x,z,out:0,ok:0}));G.ord=[null,null,null,null];G.mv=null;G.res=null;G.hz=0;G.hzE=0;G.kq=[];G.applied=0;G.ctok="";G.eng=""}
+function fresh(G,now){G.gid=N.rid(6);G.k=1;G.ph="intro";G.t0=now+3500;G.b=SP.map(([x,z])=>({x,z,out:0,ok:0}));G.ord=[null,null,null,null];G.mv=null;G.res=null;G.hz=0;G.hzE=0;G.kq=[];G.applied=0;G.ctok="";G.eng="";G.hs=[];G.hT={};prepTurn(G)}
+/* before each turn: how far the floor shrinks with this move, and the holes (2 at the start, 3–4 in the middle, 1–2 at the end) */
+function prepTurn(G){const k=G.k;G.rc=+rOf(stIdx(G,k-1)).toFixed(3);G.rn=+rOf(stIdx(G,k)).toFixed(3);
+ let hs=(G.hs||[]).filter(h=>Math.hypot(h.x,h.z)+h.r<=G.rn-0.15);if(!G.ho){G.hs=[];return}
+ const ph=k<=2?"a":k<=4?"m":"e";G.hT=G.hT||{};if(!G.hT[ph])G.hT[ph]=ph==="a"?2:ph==="m"?3+(Math.random()<.5?1:0):1+(Math.random()<.5?1:0);const tgt=G.hT[ph];
+ while(hs.length>tgt)hs.splice(Math.floor(Math.random()*hs.length),1);
+ const bs=G.b.filter(b=>!b.out);let tries=0;
+ while(hs.length<tgt&&tries<600){tries++;const r=CFG.hr[0]+Math.random()*(CFG.hr[1]-CFG.hr[0]),lim=G.rn-r-0.45;if(lim<0.4)break;
+  const a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*lim,x=Math.cos(a)*d,z=Math.sin(a)*d;
+  if(bs.some(b=>Math.hypot(b.x-x,b.z-z)<r+BR+0.6))continue;if(SP.some(([sx,sz])=>k===1&&Math.hypot(sx-x,sz-z)<r+BR+0.6))continue;
+  if(hs.some(h=>Math.hypot(h.x-x,h.z-z)<h.r+r+1.0))continue;if(hs.reduce((s,h)=>s+h.r*h.r,0)+r*r>CFG.hArea*G.rn*G.rn)continue;
+  hs.push({x:+x.toFixed(2),z:+z.toFixed(2),r:+r.toFixed(2),k0:k})}
+ G.hs=hs}
+const arOf=G=>({rc:G.rc,rn:G.rn,hs:(G.hs||[]).map(h=>({...h})),k:G.k});
 function hold(G,now){if(!G.hz)G.hz=now}
 function resume(G,now,ctx){if(!G.hz)return;const d=now-G.hz;G.hz=0;G.hzE=0;if(G.ph==="intro")G.t0+=d;else if(G.ph==="move"&&G.mv)G.mv.at+=d;else if(G.ph==="aim")maybeRun(G,ctx)}
 function maybeRun(G,ctx){if(G.ph!=="aim"||G.hz)return false;const al=alive(G);if(al.length&&al.every(i=>G.ord[i])&&!G.rdy){G.rdy=1;ctx.log(`تحدي الكرات · الدور ${n(G.k)}: الكل ثبّت أمره، بانتظار الهوست يحرّك الكرات`,"sys")}return false}
-function startCalc(G,ctx){G.ph="calc";G.calcAt=ctx.now();const tok=G.ctok=N.rid(6);const O=G.ord.map((o,i)=>o&&!G.b[i].out?{a:o.a,p:o.p}:null);const B=G.b.map(b=>[b.x,b.z,b.out?1:0]);
+function startCalc(G,ctx){G.ph="calc";G.calcAt=ctx.now();const tok=G.ctok=N.rid(6);const O=G.ord.map((o,i)=>o&&!G.b[i].out?{a:o.a,p:o.p}:null);const B=G.b.map(b=>[b.x,b.z,b.out?1:0]);const Ar=arOf(G);
  const done=r=>{if(G.ctok!==tok||G.ph!=="calc")return;const now=ctx.now();
-  G.mv={k:G.k,at:now+1600,nf:r.nf,dur:Math.round((r.nf-1)*1000/FPS),fr:r.fr,m:r.m,ev:r.ev,ord:O,end:r.end,eng:r.eng};G.eng=r.eng;G.ph="move";
+  G.mv={k:G.k,at:now+1600,nf:r.nf,dur:Math.round((r.nf-1)*1000/FPS),fr:r.fr,m:r.m,ev:r.ev,ord:O,end:r.end,eng:r.eng,ar:Ar};G.eng=r.eng;G.ph="move";
   ctx.log(`تحدي الكرات · الدور ${n(G.k)}: اكتملت الأوامر وانطلقت الكرات`,"sys");ctx.save()};
- const basic=()=>{try{done(simulate(B,O,null))}catch(e){console.error(e)}};
+ const basic=()=>{try{done(simulate(B,O,null,Ar))}catch(e){console.error(e)}};
  if(BALL.engine==="basic")return basic();
  let fin=false;const to=setTimeout(()=>{if(!fin){fin=true;basic()}},7000);
- rapier().then(RAP=>{if(fin)return;fin=true;clearTimeout(to);let r;try{r=simulate(B,O,RAP)}catch(e){console.warn("rapier",e);return basic()}done(r)},()=>{if(fin)return;fin=true;clearTimeout(to);basic()})}
+ rapier().then(RAP=>{if(fin)return;fin=true;clearTimeout(to);let r;try{r=simulate(B,O,RAP,Ar)}catch(e){console.warn("rapier",e);return basic()}done(r)},()=>{if(fin)return;fin=true;clearTimeout(to);basic()})}
 function finishMove(G,ctx){const M=G.mv;if(!M)return;const falls=[];
  M.end.forEach((e,i)=>{const b=G.b[i];if(b.out)return;b.x=e[0];b.z=e[1];if(e[2]){b.out=1;b.ok=G.k;falls.push(i)}});
  (G.kq||[]).forEach(i=>{if(!G.b[i].out){G.b[i].out=1;G.b[i].ok=G.k}});G.kq=[];
- falls.forEach(i=>ctx.log(`💥 كرة ${G.pl[i].nm} (${teamName(tOf(i))}) طاحت برا الساحة`,"sys"));
- G.mv=null;if(checkWin(G,ctx))return;G.k++;G.ord=[null,null,null,null];G.rdy=0;G.ph="aim"}
+ falls.forEach(i=>ctx.log(`💥 كرة ${G.pl[i].nm} (${teamName(tOf(i))}) طاحت`,"sys"));
+ G.mv=null;if(checkWin(G,ctx))return;G.k++;prepTurn(G);G.ord=[null,null,null,null];G.rdy=0;G.ph="aim"}
 function checkWin(G,ctx){const al=alive(G);if(al.length>1)return false;
  endMatch(G,ctx,al.length?tOf(al[0]):-1,al.length?`آخر كرة باقية: ${G.pl[al[0]].nm}`:"");return true}
 function endMatch(G,ctx,w,why){G.ph="end";G.mv=null;G.hz=0;const ri=G.ri|0,RN=G.RN||1;G.rw=G.rw||[];G.rw[ri]=w;G.res={w,at:ctx.now(),why,left:[alive(G,0).length,alive(G,1).length],ri,RN,more:ri<RN-1,rw:G.rw.slice()};
@@ -123,19 +154,20 @@ const BALL={engine:"auto"};
 
 N.reg({
  id:"ball",title:"تحدي الكرات",skin:"gx-ball",
- how:`2 ضد 2، ولكل لاعب كرة على ساحة ترابية مرتفعة. كل دور كل لاعب يختار <b>بالسر</b> من جواله اتجاه دفع كرته وقوته ويأكّد مرة وحدة، وما تتحرك أي كرة لين يأكّد الكل. بعد ما يثبّت الكل، الهوست يضغط «حرّك كل الكرات» فتنطلق الكرات كلها بنفس اللحظة وتتصادم بفيزياء حقيقية. اللي تطيح كرته برا الساحة يخرج، واللعب يكمل دور بعد دور لين تبقى <b>كرة وحدة</b>، وفريقها يفوز بالجولة ويآخذ ${n(WIN)} نقطة. الهوست يحدد <b>جولتين أو ثلاث</b>، وكل الجولات تنلعب.`,
- defaults:()=>({rn:2}),
- setupHTML(o){return`<div class="nx-opts"><b>عدد الجولات</b><div class="seg2">${[2,3].map(v=>`<button type="button" data-nx="opt" data-k="rn" data-v="${v}" aria-pressed="${String(o.rn||2)===String(v)}">${v===2?"جولتين (100)":"3 جولات (150)"}</button>`).join("")}</div></div>`},
+ how:`2 ضد 2، ولكل لاعب كرة على ساحة ترابية مرتفعة. كل دور كل لاعب يختار <b>بالسر</b> من جواله اتجاه دفع كرته وقوته ويأكّد مرة وحدة، وما تتحرك أي كرة لين يأكّد الكل. بعد ما يثبّت الكل، الهوست يضغط «حرّك كل الكرات» فتنطلق الكرات كلها بنفس اللحظة وتتصادم بفيزياء حقيقية. اللي تطيح كرته برا الساحة يخرج، واللعب يكمل دور بعد دور لين تبقى <b>كرة وحدة</b>، وفريقها يفوز بالجولة ويآخذ ${n(WIN)} نقطة. الهوست يحدد <b>جولتين أو ثلاث</b>، وكل الجولات تنلعب. <b>الساحة تتقلص</b> مع كل دور (100% ثم 85، 70، 50، 35، 20%) والمنطقة اللي بتختفي تتلوّن <b>أحمر</b> قبلها، وفيه <b>فتحات</b> في الأرض (2 بالبداية، 3–4 بالنص، 1–2 بالنهاية) تنحذّر منها بدائرة صفراء قبل ما تنفتح. اللي تطيح كرته من الحافة أو في فتحة يخرج.`,
+ defaults:()=>({rn:2,sh:1,ho:1}),
+ setupHTML(o){const seg=(k,vals,lab,fmt,def)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k]==null?def:o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
+  return seg("rn",[2,3],"عدد الجولات",v=>v===2?"جولتين (100)":"3 جولات (150)",2)+seg("sh",[1,2,0],"تقلص الساحة",v=>v===1?"كل دور":v===2?"كل دورين":"بدون تقلص",1)+seg("ho",[1,0],"فتحات الأرض",v=>v?"مع فتحات":"بدون فتحات",1)},
  strict:true,
  check(ctx){const c=[0,1].map(t=>Math.min(2,ctx.team(t).filter(p=>p.on).length));if(!c[0]||!c[1])return"تحدي الكرات يحتاج لاعب متصل على الأقل في كل فريق";
   if(c[0]!==c[1])return`العدد غير متكافئ: ${teamName(0)} ${n(c[0])} ضد ${teamName(1)} ${n(c[1])}. تحدي الكرات يحتاج نفس العدد (1 ضد 1 أو 2 ضد 2)`;return""},
  init(ctx,o){const pl=[];const k=Math.min(2,...[0,1].map(t=>ctx.team(t).filter(p=>p.on).length));[0,1].forEach(t=>ctx.team(t).filter(p=>p.on).slice(0,k).forEach(p=>pl.push({pid:p.pid,nm:p.name,t})));
-  const G={pl,RN:+(o&&o.rn)===3?3:2,ri:0,rw:[],mk:N.rid(6)};fresh(G,ctx.now());if(BALL.engine!=="basic")rapier().catch(()=>{});return G},
+  const G={pl,RN:+(o&&o.rn)===3?3:2,ri:0,rw:[],mk:N.rid(6),sh:o&&[0,1,2].includes(+o.sh)?+o.sh:1,ho:o&&+o.ho===0?0:1};fresh(G,ctx.now());if(BALL.engine!=="basic")rapier().catch(()=>{});return G},
 
  view(G,who,ctx){const host=who.role==="host";const me=who.role==="player"?G.pl.findIndex(p=>p.pid===who.pid):-1;
   const v={gid:G.gid,ph:G.ph,k:G.k,hz:G.hz||0,t0:G.t0,me,role:host?"host":who.role==="spec"?(who.side==="n"?"pub":"spec"):"player",side:who.side,
    pl:G.pl.map((p,i)=>({nm:p.nm,t:p.t,on:ctx.online(p.pid),ok:!!G.ord[i],out:G.b[i].out?1:0})),b:G.b.map(b=>[b.x,b.z,b.out?1:0]),
-   phase:`الجولة ${n((G.ri|0)+1)} من ${n(G.RN||1)} · `+(G.ph==="end"?"انتهت الجولة":`الدور ${n(G.k)}`),ri:G.ri|0,RN:G.RN||1};
+   phase:`الجولة ${n((G.ri|0)+1)} من ${n(G.RN||1)} · `+(G.ph==="end"?"انتهت الجولة":`الدور ${n(G.k)}`),ri:G.ri|0,RN:G.RN||1,ar:G.ph==="move"&&G.mv&&G.mv.ar?G.mv.ar:arOf(G)};
   if(me>=0&&G.ord[me]&&(G.ph==="aim"||G.ph==="calc"))v.mine={a:G.ord[me].a,p:G.ord[me].p};
   if(G.ph==="move"&&G.mv){const{end,...mv}=G.mv;v.mv=mv}
   if(G.ph==="end")v.res=G.res;
@@ -202,12 +234,12 @@ function render(el,v,api){
  update(el,st,v,api);st.dirty=true;
  if(!st.raf)st.raf=requestAnimationFrame(()=>frame(el))}
 function gone(st){if(st.A){try{st.A.dispose();st.A.renderer.forceContextLoss()}catch(e){}}st.A=null;st.arrows=null;if(st.ro)st.ro.disconnect();st.ro=null}
-function shell(v){return`<div class="ob"><div class="ob-hd"><h3>تحدي الكرات</h3><span class="ob-k"></span></div><div class="ob-pls"></div>
+function shell(v){return`<div class="ob"><div class="ob-hd"><h3>تحدي الكرات</h3><span class="ob-k"></span></div><div class="ob-pls"></div><div class="ob-warn" aria-live="polite"></div>
  <div class="ob-view"><canvas aria-label="الساحة والكرات"></canvas><div class="ob-lbls"></div><div class="ob-msg"></div><div class="ob-ld">جاري تحميل الساحة…</div></div>
  <div class="ob-ctl"></div></div>`}
 /* --- 3D scene (Three.js + the arena module), loaded only when this game opens --- */
 async function boot(el,st){const cv=el.querySelector(".ob-view canvas");
- try{await loadScript(THREE_URL);await loadScript("js/ball3d.js");if(!window.THREE||!window.BallArena)throw new Error("libs");
+ try{await loadScript(THREE_URL);await loadScript("js/ball3d.js?v="+(typeof V!=="undefined"?V:"1"));if(!window.THREE||!window.BallArena)throw new Error("libs");
   const A=await BallArena.create(THREE,cv,{base:"tex/ball_",fx:0.9,fy:0.86,layout:SP});if(el._ob!==st||!cv.isConnected){A.dispose();return}
   st.A=A;st.arrows=[0,1,2,3].map(i=>mkArrow(A,tOf(i)));st.ro=new ResizeObserver(()=>{A.resize();st.dirty=true});st.ro.observe(cv);
   const ld=el.querySelector(".ob-ld");if(ld)ld.remove();st.dirty=true}
@@ -228,6 +260,13 @@ function positions(st,v,now){
    const fe=M.ev.find(e=>e.k==="f"&&e.i===i);if(p[1]<-6||(fe&&t>fe.t+1800))return null;return p})}}
  return v.b.map(b=>b[2]?null:[b[0],BR,b[1]])}
 
+/* --- the floor as every screen should draw it right now (same rule the host's physics used) --- */
+function arenaView(v,now){const A=v.ar;if(!A)return{r:R,red:null,holes:[],pulse:.45,wp:.8};const q=(Math.sin(now/170)+1)/2,qs=Math.round(q*8)/8;let r=A.rc,red=null,holes;
+ if(v.ph==="move"&&v.mv){const t=now-v.mv.at;r=t<0?A.rc:curR(A,t);if(A.rn<A.rc-0.01&&r>A.rn+0.02)red=[A.rn,r];holes=(A.hs||[]).map(h=>({...h,open:h.k0<A.k||t>=CFG.hOpen}))}
+ else if(v.ph==="end"){r=A.rn;holes=(A.hs||[]).filter(h=>h.k0<=A.k).map(h=>({...h,open:true}))}
+ else{if(A.rn<A.rc-0.01)red=[A.rn,A.rc];holes=(A.hs||[]).map(h=>({...h,open:h.k0<A.k}))}
+ return{r,red,holes,pulse:.22+.4*qs,wp:.4+.55*qs}}
+const aliveN=v=>v.pl.filter(p=>!p.out).length;
 /* --- per-frame loop --- */
 function frame(el){const st=el._ob;if(!st)return;if(!el.isConnected){st.raf=0;gone(st);return}st.raf=requestAnimationFrame(()=>frame(el));
  const v=st.v,api=st.api;if(!v||!api)return;if(el.offsetParent===null)return;const now=v.hz||api.now();
@@ -240,7 +279,11 @@ function frame(el){const st=el._ob;if(!st)return;if(!el.isConnected){st.raf=0;go
   /* sounds and flashes follow the host's events, in time */
   const ek=v.mv.k+"|"+v.mv.at;if(st.evK!==ek){st.evK=ek;st.evI=0;while(st.evI<v.mv.ev.length&&v.mv.ev[st.evI].t<t-250)st.evI++;st.launched=t>200}
   if(!st.launched&&t>=0){st.launched=true;sfx(api,"roll",Math.min(2.4,v.mv.dur/1000))}
-  while(st.evI<v.mv.ev.length&&v.mv.ev[st.evI].t<=t){const e=v.mv.ev[st.evI++];if(e.k==="h"){sfx(api,e.s>=4?"hit":"lock")}else if(e.k==="f"){sfx(api,"no");const p=v.pl[e.i];st.flash={x:`💥 كرة ${esc(p.nm)} طاحت برا الساحة`,c:TC[p.t],until:Date.now()+2200}}}}
+  while(st.evI<v.mv.ev.length&&v.mv.ev[st.evI].t<=t){const e=v.mv.ev[st.evI++];if(e.k==="h"){sfx(api,e.s>=4?"hit":"lock");if(e.s>=3.2)shake(el)}else if(e.k==="f"){sfx(api,"no");const p=v.pl[e.i];st.flash={x:`💥 كرة ${esc(p.nm)} طاحت`,c:TC[p.t],until:Date.now()+2200}}}}
+ /* a new turn: warn about the floor, and mark the last duel */
+ if(v.ph==="aim"){const tk=v.gid+"|"+v.k;if(st.tk!==tk){st.tk=tk;const A=v.ar||{};const w=(A.rn<A.rc-0.01)||(A.hs||[]).some(h=>h.k0===A.k);if(w&&v.k>0)sfx(api,"lock");if(aliveN(v)===2){st.f2=Date.now()+2600;sfx(api,"stage")}}}
+ if(st.f2&&Date.now()<st.f2&&!msg)msg='<b class="sm f2">⚔️ المواجهة الأخيرة!</b>';
+ {const vw=el.querySelector(".ob-view");if(vw){const f2=aliveN(v)===2&&v.ph!=="end";if(vw.classList.contains("fin2")!==f2)vw.classList.toggle("fin2",f2)}}
  if(st.flash&&Date.now()<st.flash.until&&!msg)msg=`<b class="sm fl" style="--tc:${st.flash.c}">${st.flash.x}</b>`;
  if(v.ph==="end"&&v.res)msg=endMsg(st,v,api);
  if(v.hz&&v.ph!=="end")msg='<b class="sm">⏸ متوقف مؤقتًا</b>';
@@ -249,14 +292,17 @@ function frame(el){const st=el._ob;if(!st)return;if(!el.isConnected){st.raf=0;go
  const aiming=canAim(st,v);const cvx=el.querySelector(".ob-view canvas");if(cvx){const ta=aiming?"none":"pan-y";if(cvx.style.touchAction!==ta)cvx.style.touchAction=ta}
  if(st.sent&&!st.sent.re&&Date.now()-st.sent.at>5100){st.sent.re=1;update(el,st,v,api)}
  /* scene */
- if(st.A){const A=st.A;let ch=st.dirty;
+ const AV=arenaView(v,now);
+ if(st.A){const A=st.A;let ch=st.dirty;if(A.setArena&&A.setArena(AV))ch=true;
   P.forEach((p,i)=>{const b=A.balls[i];if(!p){if(b.visible){b.visible=false;ch=true}return}
-   const y=p[1]+(Math.hypot(p[0],p[2])<R*0.97&&p[1]>BR-0.05?A.heightAt(p[0],p[2]):0);
+   const y=p[1]+(Math.hypot(p[0],p[2])<AV.r*0.97&&p[1]>BR-0.05?A.heightAt(p[0],p[2]):0);
    const lp=st.lp[i];if(lp){const dx=p[0]-lp[0],dz=p[2]-lp[2],d=Math.hypot(dx,dz);if(d>1e-4&&d<2){const q=new A.THREE.Quaternion().setFromAxisAngle(new A.THREE.Vector3(dz/d,0,-dx/d),d/BR);b.quaternion.premultiply(q);ch=true}}
    st.lp[i]=p;if(!b.visible||b.position.x!==p[0]||b.position.y!==y||b.position.z!==p[2]){b.visible=true;b.position.set(p[0],y,p[2]);ch=true}});
+  if(A.setMarker){const mp=v.role==="player"&&v.me>=0&&P[v.me]&&P[v.me][1]>BR-0.05&&v.ph!=="end"?P[v.me]:null;if(A.setMarker(mp))ch=true}
   const ak=arrowState(st,v,now,P,aiming);if(ak!==st.ak){st.ak=ak;ch=true}
   if(ch){A.render();labels(el,st,v,P);st.dirty=false}}
- else if(st.flat){flat(el,st,v,P,now,aiming)}}
+ else if(st.flat){flat(el,st,v,P,now,aiming,AV)}}
+function shake(el){const vw=el.querySelector(".ob-view");if(!vw)return;vw.classList.remove("shk");void vw.offsetWidth;vw.classList.add("shk");clearTimeout(vw._sk);vw._sk=setTimeout(()=>vw.classList.remove("shk"),420)}
 function arrowState(st,v,now,P,aiming){let k="";
  for(let i=0;i<4;i++){let a=0,p=0,op=0;
   if(v.ph==="move"&&v.mv){const t=now-v.mv.at,o=v.mv.ord[i];if(o&&t<350){a=o.a/10;p=o.p;op=t<0?0.85:0.85*(1-t/350)}}
@@ -276,9 +322,11 @@ function endMsg(st,v,api){const r=v.res;const k=v.gid+"|"+r.at;if(st.endK!==k){s
  const ns=v.pl.filter(p=>p.t===r.w).map(p=>esc(p.nm)).join(" و");
  return`<div class="ob-win" style="--tc:${TC[r.w]}"><b>🏆 فاز ${esc(api.teamName(r.w))}!</b><small>${ns}${r.left?` · الكرات الباقية: ${n(r.left[r.w])}`:""}</small></div><div class="ob-conf" aria-hidden="true">${Array.from({length:28},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%7)*.2}s;--c:${["#ffd23f","#ff4d4d","#3b8bff","#ffffff","#ff8cc0"][i%5]}"></i>`).join("")}</div>`}
 /* 2D fallback if the device cannot draw 3D: same state, seen from above */
-function flat(el,st,v,P,now,aiming){const cv=el.querySelector(".ob-view canvas");if(!cv)return;const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,window.devicePixelRatio||1);if(cv.width!==Math.round(w*dp)){cv.width=Math.round(w*dp);cv.height=Math.round(h*dp)}
+function flat(el,st,v,P,now,aiming,AV){const cv=el.querySelector(".ob-view canvas");if(!cv)return;const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(2,window.devicePixelRatio||1);if(cv.width!==Math.round(w*dp)){cv.width=Math.round(w*dp);cv.height=Math.round(h*dp)}
  const x=cv.getContext("2d");x.setTransform(dp,0,0,dp,0,0);x.fillStyle="#000";x.fillRect(0,0,w,h);const s=Math.min(w,h)/(2*R+1.6),cx=w/2,cy=h/2;st.fs={s,cx,cy};
- x.fillStyle="#8a6f52";x.beginPath();x.arc(cx,cy,R*s,0,7);x.fill();x.strokeStyle="rgba(236,232,222,.8)";x.lineWidth=2;[0.835,0.345].forEach(k=>{x.beginPath();x.arc(cx,cy,R*k*s,0,7);x.stroke()});
+ const ar=AV.r;x.fillStyle="#8a6f52";x.beginPath();x.arc(cx,cy,ar*s,0,7);x.fill();x.strokeStyle="rgba(236,232,222,.8)";x.lineWidth=2;[0.835,0.345].forEach(k=>{x.beginPath();x.arc(cx,cy,ar*k*s,0,7);x.stroke()});
+ if(AV.red){x.fillStyle=`rgba(255,42,42,${AV.pulse})`;x.beginPath();x.arc(cx,cy,AV.red[1]*s,0,7);x.arc(cx,cy,AV.red[0]*s,0,7,true);x.fill()}
+ AV.holes.forEach(h=>{x.beginPath();x.arc(cx+h.x*s,cy+h.z*s,h.r*s,0,7);if(h.open){x.fillStyle="#050302";x.fill();x.strokeStyle="#ffb020";x.lineWidth=3;x.stroke()}else{x.fillStyle=`rgba(255,225,74,${AV.wp*0.2})`;x.fill();x.strokeStyle=`rgba(255,225,74,${AV.wp})`;x.lineWidth=3;x.setLineDash([6,5]);x.stroke();x.setLineDash([])}});
  P.forEach((p,i)=>{if(!p)return;const sc=p[1]<0?Math.max(0.2,1+p[1]/6):1;x.fillStyle=tOf(i)?"#1f45f0":"#e01414";x.beginPath();x.arc(cx+p[0]*s,cy+p[2]*s,BR*s*sc,0,7);x.fill()});
  if(aiming&&P[v.me]){const p=P[v.me],[dx,dz]=dirOf(st.aim.a*10),L=(BR+0.45+2.9*st.aim.p/100)*s;x.strokeStyle=tOf(v.me)?"#8fb0ff":"#ff9a9a";x.lineWidth=4;x.beginPath();x.moveTo(cx+p[0]*s,cy+p[2]*s);x.lineTo(cx+p[0]*s+dx*L,cy+p[2]*s+dz*L);x.stroke()}}
 
@@ -286,7 +334,9 @@ function flat(el,st,v,P,now,aiming){const cv=el.querySelector(".ob-view canvas")
 function put(el,sel,h){const e=el.querySelector(sel);if(e&&e._h!==h){e._h=h;e.innerHTML=h}return e}
 function update(el,st,v,api){
  const al=[0,1].map(t=>v.pl.filter(p=>p.t===t&&!p.out).length);
- put(el,".ob-k",`<b>${v.ph==="end"?"انتهت المباراة":`الدور ${n(v.k)}`}</b><span style="color:${TC[0]}">● ${n(al[0])}</span><span style="color:${TC[1]}">● ${n(al[1])}</span>`);
+ put(el,".ob-k",`<b>${v.ph==="end"?"انتهت المباراة":`الدور ${n(v.k)}`}</b><span class="ob-left">الباقين: <b>${n(al[0]+al[1])}</b></span><span style="color:${TC[0]}">● ${n(al[0])}</span><span style="color:${TC[1]}">● ${n(al[1])}</span>`);
+ {const A=v.ar||{};const W=[];if(v.ph==="aim"||v.ph==="intro"||v.ph==="calc"){if(A.rn<A.rc-0.01)W.push(["r",`🟥 الساحة بتتقلص مع هالحركة (${n(Math.round(A.rn*A.rn/(R*R)*100))}% من حجمها الأصلي): المنطقة الحمراء بتختفي، لا توقف فيها`]);const nh=(A.hs||[]).filter(h=>h.k0===A.k).length;if(nh)W.push(["y",`🟡 ${nh>1?n(nh)+" فتحات جديدة بتنفتح":"فتحة جديدة بتنفتح"} مكان الدائرة الصفراء أول ما تتحرك الكرات`]);if((A.hs||[]).some(h=>h.k0<A.k))W.push(["b","⚫ الدوائر السوداء فتحات: اللي تطيح فيها كرته يخرج"])}
+  put(el,".ob-warn",W.map(x=>`<p class="${x[0]}">${x[1]}</p>`).join(""))}
  put(el,".ob-pls",v.pl.map((p,i)=>{const s=p.out?"خرج 💥":v.ph==="aim"?(p.ok?"أكّد ✓":"يختار…"):v.ph==="intro"?"جاهز":"";return`<span class="ob-pc${p.out?" out":""}${i===v.me?" me":""}" style="--tc:${TC[p.t]}"><i></i><b>${esc(p.nm)}${i===v.me&&v.role==="player"?" (أنت)":""}</b>${s?`<em class="${p.ok?"ok":""}">${s}</em>`:""}${p.on?"":'<small>📴</small>'}</span>`}).join(""));
  /* controls */
  const me=v.me>=0&&v.role==="player"?v.pl[v.me]:null;let ck,html;
@@ -354,6 +404,13 @@ const CSS=`
 .ob-win b{font-size:clamp(34px,7vw,62px)!important}.ob-win small{font-size:16px;color:#fff!important}.ob-win.tie{background:#261d6e}
 .ob-conf{position:absolute;inset:0;overflow:hidden}.ob-conf i{position:absolute;top:-12px;left:var(--x);width:9px;height:14px;background:var(--c);animation:obFall 2.8s var(--d) infinite linear}
 .ob-ctl:empty{display:none}
+.ob-warn{display:grid;gap:4px}.ob-warn:empty{display:none}.ob-warn p{margin:0;background:#2a0d12;border:2px solid #ff4d4d;padding:6px 10px;font-weight:800;font-size:14px;color:#ffd9d9;animation:obPop .4s}
+.ob-warn p.y{background:#2a250d;border-color:#ffe14a;color:#fff6c8}.ob-warn p.b{background:#15103f;border-color:#3b3480;color:#cfd4ff}
+.ob-left{font-weight:800;color:#cfd4ff}.ob-left b{color:#fff}
+.ob-view.shk{animation:obShk .4s}
+.ob-view.fin2{box-shadow:0 0 0 3px #ff4d4d,0 0 24px #ff4d4d99,4px 4px 0 #000}
+.ob-msg b.f2{color:#ffd23f;border:2px solid #ff4d4d;animation:obPop .6s}
+@keyframes obShk{20%{transform:translate(-5px,2px)}40%{transform:translate(4px,-3px)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,-1px)}}
 .ob-note{margin:0;text-align:center;font-weight:800;background:#15103f;border:3px solid #3b3480;padding:12px}.ob-note.ok{border-color:#5fe07a}.ob-note small{color:#cfd4ff}
 .ob-aim{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;background:#15103f;border:3px solid #c8925a;box-shadow:4px 4px 0 #000;padding:12px}
 .ob-joy{width:clamp(130px,34vw,160px);aspect-ratio:1;touch-action:none;cursor:crosshair;border-radius:50%;outline-offset:4px}
@@ -374,5 +431,5 @@ const CSS=`
 @media(prefers-reduced-motion:reduce){.ob-msg b.cd,.ob-win{animation:none}.ob-conf{display:none}}
 `;
 if(!document.getElementById("obCss")){const s=document.createElement("style");s.id="obCss";s.textContent=CSS;document.head.appendChild(s)}
-N.ballTest={SP,R,BR,TH,enc,dec,drive,basicEngine,rapEngine,rapier,simulate,spd,dirOf,RP,BP,BALL,positions};
+N.ballTest={SP,R,BR,TH,enc,dec,drive,basicEngine,rapEngine,rapier,simulate,spd,dirOf,RP,BP,BALL,positions,CFG,rOf,curR,gap,prepTurn,arOf};
 })();
