@@ -8,6 +8,7 @@
    ===================================================================== */
 (function(){
 "use strict";
+const ASK=(m,f)=>{if(window.thAsk)window.thAsk(m,f);else if(confirm(m))f()};
 const X=window.TFH;if(!X){console.error("TFH missing");return}
 const {$,esc,SFX,RT}=X;
 const TC=["#22d36b","#3b8bff"];
@@ -74,7 +75,7 @@ const ONLINE_MS=13000;
 function svNew(code){return{v:3,code,hs:rid(8),s:0,players:{},ord:0,cids:{},banned:{},score:[0,0],log:[],keys:{},hist:[],game:null,paused:false}}
 function svSave(){if(!H.sv)return;try{localStorage.setItem("tfh-sv-"+H.code,JSON.stringify(H.sv))}catch(e){}}
 function pOnline(pid){const sv=H.sv;if(!sv)return false;for(const c in sv.cids){const x=sv.cids[c];if(x.pid===pid&&now()-(x.seen||0)<ONLINE_MS)return true}return false}
-function playersOf(side){const sv=H.sv;return Object.values(sv.players).filter(p=>p.side===side).sort((a,b)=>a.ord-b.ord).map(p=>({pid:p.pid,name:p.name,on:pOnline(p.pid),manual:!!p.manual}))}
+function playersOf(side){const sv=H.sv;return Object.values(sv.players).filter(p=>p.side===side).sort((a,b)=>a.ord-b.ord).map(p=>({pid:p.pid,name:p.name,on:pOnline(p.pid),manual:!!p.manual,av:p.av||""}))}
 function log(txt,kind){const sv=H.sv;if(!sv)return;sv.log.push({t:now(),x:clip(txt,140),k:kind||""});if(sv.log.length>160)sv.log.splice(0,sv.log.length-160)}
 function mark(full){H.dirty=true;if(full)H.full=true;if(!H.pt)H.pt=setTimeout(()=>{H.pt=0;flushHost()},40)}
 /* ctx handed to game modules (server side) */
@@ -311,10 +312,10 @@ function bindArena(A0){if(A0._b)return;A0._b=1;
   if(k==="as"){H.ui.as=b.dataset.k;SFX.click&&SFX.click();return hostRender()}
   if(k==="pts")return A.pts(+b.dataset.t,+b.dataset.v);
   if(k==="move"){const s=b.dataset.s;return A.move(b.dataset.p,s==="s"?"s":+s)}
-  if(k==="kick"){const p=H.sv.players[b.dataset.p];if(p&&confirm(`تطرد ${p.name} من الغرفة؟`))A.kick(b.dataset.p);return}
+  if(k==="kick"){const p=H.sv.players[b.dataset.p];if(p)ASK(`تطرد ${p.name} من الغرفة؟`,()=>A.kick(b.dataset.p));return}
   if(k==="start"){r=A.startGame(curSec(),H.ui.opt);if(typeof r==="string")flash(r);return}
-  if(k==="end"){if(confirm("تلغي اللعبة الحالية بدون اعتماد النتيجة؟"))A.endGame();return}
-  if(k==="approve"){if(confirm("تعتمد النتيجة الحالية وتنهي اللعبة؟"))A.approve();return}
+  if(k==="end"){ASK("تلغي اللعبة الحالية بدون اعتماد النتيجة؟",()=>A.endGame());return}
+  if(k==="approve"){ASK("تعتمد النتيجة الحالية وتنهي اللعبة؟",()=>A.approve());return}
   if(k==="ctl"){let d=null;try{d=b.dataset.d?JSON.parse(b.dataset.d):null}catch(e){}r=A.ctl(b.dataset.c,d);if(typeof r==="string")flash(r);return}
   if(k==="opt"){const o=H.ui.opt;let v=b.dataset.v;try{v=JSON.parse(v)}catch(e){}o[b.dataset.k]=v;return hostRender()}});
  A0.addEventListener("change",e=>{const s=e.target.closest("select[data-opt]");if(s){let v=s.value;try{v=JSON.parse(v)}catch(x){}H.ui.opt[s.dataset.opt]=v;hostRender()}});
@@ -324,7 +325,7 @@ function bindArena(A0){if(A0._b)return;A0._b=1;
 document.addEventListener("submit",e=>{const f=e.target;if(!f.matches||!f.matches("#rmRos .nx-add"))return;e.preventDefault();const i=f.querySelector("input");const r=A.addManual(i.value,+f.dataset.s);if(typeof r==="string")flash(r);else{i.value="";X.drawRos&&X.drawRos()}});
 document.addEventListener("click",e=>{const b=e.target.closest("#rmRos [data-nx]");if(!b)return;const k=b.dataset.nx;
  if(k==="move"){const s=b.dataset.s;A.move(b.dataset.p,s==="s"?"s":+s);X.drawRos&&X.drawRos()}
- if(k==="kick"){const p=H.sv.players[b.dataset.p];if(p&&confirm(`تطرد ${p.name} من الغرفة؟`)){A.kick(b.dataset.p);X.drawRos&&X.drawRos()}}});
+ if(k==="kick"){const p=H.sv.players[b.dataset.p];if(p)ASK(`تطرد ${p.name} من الغرفة؟`,()=>{A.kick(b.dataset.p);X.drawRos&&X.drawRos()})}});
 
 /* ============================================================ CLIENT */
 const C={code:"",cid:"",hk:null,hpub:"",key:null,seq:0,hs:"",s:0,view:null,persp:LS.get("tfh-persp","n"),off:null,offs:[],pend:[],g:null,nm:"",sd:null,hostAt:0,lastToast:""};

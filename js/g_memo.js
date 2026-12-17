@@ -81,10 +81,10 @@ N.reg({
   if(a==="lock"){if(G.ph!=="pick")return"";if(G.lk[t])return"ثبّتت من قبل";if(G.sel[t]==null)return"اختر شريط أول";G.lk[t]=true;ctx.log(`${who.name} ثبّت إجابته (${teamName(t)})`,"act");return true}
   return"مو وقت هذا الإجراء"},
  ctl(G,c,d,ctx){const now=ctx.now(),q=G.qs[G.rn];
-  if(c==="play"&&G.ph==="ready"){G.ph="play";G.vid={at:now+600};if(!q.y)ensureDur(q.v);return true}
+  if(c==="play"&&G.ph==="ready"){G.ph="play";G.vid={at:now+(q.y?1800:600)};if(!q.y)ensureDur(q.v);return true}
   if(c==="broken")return swapBroken(G,ctx,d);
   if(c==="report"){window.TFH_AUTO&&q.q&&TFH_AUTO.reportMenu("mr",q.q);return true}
-  if(c==="replay"&&(G.ph==="play"||G.ph==="ok"||G.ph==="pick")){G.vid={at:now+600,re:G.ph==="pick"};if(G.ph!=="pick"){G.ph="play";G.appr=[false,false]}return true}
+  if(c==="replay"&&(G.ph==="play"||G.ph==="ok"||G.ph==="pick")){G.vid={at:now+(q.y?1800:600),re:G.ph==="pick"};if(G.ph!=="pick"){G.ph="play";G.appr=[false,false]}return true}
   if(c==="endvid"&&G.ph==="play"){G.ph="ok";G.vid={paused:true,off:clipLen(G)*1000};ctx.log("الهوست أنهى المقطع","sys");return true}
   if(c==="swap"){const t=+d;if(t!==0&&t!==1||G.lk[t]||G.ph==="rev"||G.ph==="fin")return"";const team=ctx.team(t);if(team.length<2)return`${teamName(t)} فيه لاعب واحد بس`;const i=team.findIndex(p=>p.pid===G.part[t]);G.part[t]=team[(i+1)%team.length].pid;G.rot[t]=(i+1)%team.length;G.appr[t]=false;G.sel[t]=null;return true}
   if(c==="reveal"&&G.ph==="pick"){if(!(G.lk[0]&&G.lk[1]))return"لازم اللاعبين الاثنين يثبّتون أول";G.ph="rev";G.vid=null;G.rv={i:-1,at:now};return advanceRev(G,ctx)}
@@ -120,12 +120,13 @@ function paintYT(el,v,api,st,box){const V=v.vid;
  if(!tv||tv.dataset.v!==V.v||!tv.classList.contains("ytm")){stopVid(el);box.innerHTML=`<div class="mrtv ytm" data-v="${esc(V.v)}"><div class="ytph"></div><div class="mrov mrx-ov" hidden></div><button type="button" class="mrx-snd" hidden>🔊 شغّل الصوت</button></div>`;tv=box.querySelector(".mrtv")}
  const live=!V.idle&&!V.paused,ov=tv.querySelector(".mrx-ov");
  if(live&&(!el._yt||!el._yt.isConnected)){const b=document.createElement("div");b.className="ytbox";tv.insertBefore(b,tv.firstChild);
-  const P=el._yt=TFH_YT.mount(b,{id:V.y.id,s:V.y.s,e:V.y.e});
+  const P=el._yt=TFH_YT.mount(b,{id:V.y.id,s:V.y.s,e:V.y.e,pre:2.5});
   P.onerror=()=>{if(el._brk===V.v)return;el._brk=V.v;const cur=el._st&&el._st.v;if(window.TFH_AUTO&&cur&&cur.qid)TFH_AUTO.report("mr",cur.qid,"broken");api.host?api.ctl("broken",V.v):api.send("broken",V.v)}}
  if(!live){ytKill(el);const b=tv.querySelector(".ytbox");if(b)b.remove()}
  const sync=()=>{const cur=el._st&&el._st.v&&el._st.v.vid,vd=el._yt;if(!cur||!vd||!vd.isConnected){clearInterval(el._vi);return}
   if(cur.idle||cur.paused){if(!vd.paused)vd.pause();return}
-  const tgt=(api.now()-cur.at)/1000;if(tgt<0){if(!vd.paused)vd.pause();return}
+  /* قبل البداية بشوي يشتغل التمهيد عشان عنوان يوتيوب يختفي قبل المقطع */
+  const tgt=(api.now()-cur.at)/1000;if(tgt<-vd.pre){if(!vd.paused)vd.pause();return}
   if(tgt>=vd.duration){if(!vd.paused)vd.pause();return}
   if(Math.abs(vd.currentTime-tgt)>.8){vd.currentTime=tgt}
   if(vd.paused){vd.play().catch(()=>{if(!vd.muted){vd.muted=true;const s=tv.querySelector(".mrx-snd");if(s)s.hidden=false;vd.play().catch(()=>{})}})}};

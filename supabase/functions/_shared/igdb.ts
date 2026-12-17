@@ -1,5 +1,6 @@
 // IGDB: المصدر الأساسي للألعاب والأغلفة والألعاب المشابهة
 // https://api-docs.igdb.com/  (4 طلبات بالثانية كحد أقصى)
+import { key } from "./keys.ts";
 import { fetchT, sleep } from "./util.ts";
 
 export const PLAT_ID: Record<string, number> = { PS1: 7, PS2: 8, PS3: 9, PS4: 48 };
@@ -31,7 +32,7 @@ const dropped = new Set<string>();
 
 async function getToken(): Promise<string> {
   if (token && token.exp > Date.now() + 60_000) return token.v;
-  const id = Deno.env.get("TWITCH_CLIENT_ID"), secret = Deno.env.get("TWITCH_CLIENT_SECRET");
+  const id = key("TWITCH_CLIENT_ID"), secret = key("TWITCH_CLIENT_SECRET");
   if (!id || !secret) throw new Error("TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET missing");
   const u = `https://id.twitch.tv/oauth2/token?client_id=${encodeURIComponent(id)}` +
     `&client_secret=${encodeURIComponent(secret)}&grant_type=client_credentials`;
@@ -50,7 +51,7 @@ async function raw(endpoint: string, body: string): Promise<{ status: number; te
     const r = await fetchT(`https://api.igdb.com/v4/${endpoint}`, {
       method: "POST",
       headers: {
-        "Client-ID": Deno.env.get("TWITCH_CLIENT_ID") || "",
+        "Client-ID": key("TWITCH_CLIENT_ID") || "",
         "Authorization": `Bearer ${await getToken()}`,
         "Accept": "application/json",
       },

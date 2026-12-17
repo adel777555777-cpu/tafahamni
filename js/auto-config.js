@@ -9,5 +9,7 @@
    ===================================================================== */
 window.TFH_AUTO_CFG = {
   url: "",   // مثال: "https://abcdefghijkl.supabase.co"
-  key: ""    // مثال: "sb_publishable_..."
+  key: "",   // مثال: "sb_publishable_..."
+  tenorKey: "",  // اختياري (ميمها): بحث GIF داخل اللعبة من Tenor
+  giphyKey: ""   // اختياري (ميمها): أو من GIPHY
 };

@@ -1,6 +1,7 @@
 // الاتصال بقاعدة البيانات + الإعدادات + السجل + حدود الاستهلاك
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { safeEqual } from "./util.ts";
+import { key, setDbKeys } from "./keys.ts";
 
 export type DB = SupabaseClient;
 
@@ -49,9 +50,19 @@ export async function quota(sb: DB, service: string, units: number, limit: numbe
   return data === true;
 }
 
-/** الدوال تشتغل من الجدولة فقط: تتحقق من كلمة سر الجدولة */
+/** يقرا المفاتيح المحفوظة من لوحة التحكم + يسجّل رابط المشروع للجدولة */
+export async function loadKeys(sb: DB) {
+  const { data } = await sb.from("app_secrets").select("key,value");
+  setDbKeys((data || []) as any);
+  const url = Deno.env.get("SUPABASE_URL");
+  if (url && !(data || []).some((r: any) => r.key === "project_url" && r.value === url)) {
+    await sb.from("app_secrets").upsert({ key: "project_url", value: url, updated_at: new Date().toISOString() });
+  }
+}
+
+/** الدوال تشتغل من الجدولة أو من لوحة التحكم بكلمة سر الجدولة */
 export function authorized(req: Request): boolean {
-  const secret = Deno.env.get("CRON_SECRET") || "";
+  const secret = key("CRON_SECRET");
   const got = req.headers.get("x-cron-secret") ||
     (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   return safeEqual(got, secret);
@@ -61,9 +72,10 @@ declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
 /** يرد على الطلب فوراً ويكمل الشغل في الخلفية */
 export function serveJob(name: string, run: (sb: DB, log: Log) => Promise<unknown>) {
-  Deno.serve((req) => {
-    if (!authorized(req)) return new Response("unauthorized", { status: 401 });
+  Deno.serve(async (req) => {
     const sb = db();
+    await loadKeys(sb);
+    if (!authorized(req)) return new Response("unauthorized", { status: 401 });
     const log = new Log(sb, name);
     const job = run(sb, log).catch((e) => log.error(String(e?.message || e)));
     if (typeof EdgeRuntime !== "undefined" && EdgeRuntime?.waitUntil) {
@@ -76,6 +88,15 @@ export function serveJob(name: string, run: (sb: DB, log: Log) => Promise<unknow
       headers: { "Content-Type": "application/json" },
     }));
   });
+}
+
+/** جدول الجلب: يومي، أو أسبوعي بيوم محدد (بتوقيت الرياض). الطلبات الإضافية من اللوحة تتجاوزه */
+export function scheduledNow(st: Settings, boost: number): boolean {
+  if (boost > 0) return true;
+  if (st.auto_enabled === false) return false;
+  if (st.schedule !== "weekly") return true;
+  const riyadh = new Date(Date.now() + 3 * 3600_000);
+  return riyadh.getUTCDay() === num(st.schedule_day, 5);
 }
 
 export const num = (v: unknown, d: number) => (typeof v === "number" && isFinite(v) ? v : d);

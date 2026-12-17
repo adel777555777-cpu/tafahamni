@@ -38,7 +38,8 @@ function addMr(rows){const have=new Set(X.MRQ.map(q=>q.v));let n=0;
  return n}
 function addClips(rows){const have=new Set(X.RCLIPS.map(c=>c.id));let n=0;
  for(const r of rows||[]){const id="ya"+r.id;if(have.has(id))continue;
-  const s=+r.start_s,ps=+r.pause_s-s,e=+r.end_s-s;if(!(ps>0&&e>ps))continue;
+  /* نوقف قبل الوقت المحدد بربع ثانية احتياط عشان ما يبان أول الحدث */
+  const s=+r.start_s,ps=Math.max(4,+r.pause_s-s-.25),e=+r.end_s-s;if(!(ps>0&&e>ps))continue;
   const opts=shuffle([r.correct,...(r.wrong||[])].map(String));
   X.RCLIPS.push({id,kind:"yta",title:String(r.title_ar||"مقطع"),yid:r.video_id,start:s,pause:ps,end:e,think:30,opts,o:opts.indexOf(String(r.correct)),q:r.id,orient:r.orientation==="portrait"?"portrait":"landscape",auto:true});
   have.add(id);n++}

@@ -5,6 +5,8 @@
    ontimeupdate / onended / onerror
    - الوقت نسبي: 0 = بداية المقطع المختار (s)، والمدة = e - s
    - limit: يوقف بالضبط عند هالثانية (للوقفة قبل النهاية)
+   - pre: ثواني تمهيد قبل المقطع (وقت سالب). يوتيوب يعرض عنوان الفيديو
+     أول ما يبدأ التشغيل ثم يخفيه، فالتمهيد يخلي العنوان يختفي قبل اللحظة المهمة
    - ما نغطي المشغل بأي عنصر وهو شغّال (شروط يوتيوب)
    https://developers.google.com/youtube/iframe_api_reference
    ===================================================================== */
@@ -26,7 +28,7 @@ function loadAPI(){
 const PLAYING=1,BUFFERING=3,ENDED=0;
 
 function mount(host,o){
- const s=+o.s||0,len=Math.max(1,(+o.e||s+12)-s);
+ const s=+o.s||0,len=Math.max(1,(+o.e||s+12)-s),lo=-Math.min(Math.max(0,+o.pre||0),s);
  const box=document.createElement("div");box.className="ytp-host";
  const slot=document.createElement("div");box.appendChild(slot);
  host.appendChild(box);
@@ -42,16 +44,17 @@ function mount(host,o){
   get ended(){return ended},
   get muted(){return muted},
   set muted(v){muted=!!v;if(ready){try{v?P.mute():P.unMute()}catch(_){}}},
+  get pre(){return -lo},
   get currentTime(){
    if(seekTo!=null&&performance.now()-seekAt<700)return seekTo;
    seekTo=null;
-   if(!ready)return 0;
+   if(!ready)return lo;
    let t=0;try{t=P.getCurrentTime()-s}catch(_){}
-   return Math.max(0,Math.min(len,t))},
-  set currentTime(v){v=Math.max(0,Math.min(len,+v||0));seekTo=v;seekAt=performance.now();if(v<A.limit-.05)ended=false;
+   return Math.max(lo,Math.min(len,t))},
+  set currentTime(v){v=Math.max(lo,Math.min(len,+v||0));seekTo=v;seekAt=performance.now();if(v<A.limit-.05)ended=false;
    if(ready){try{P.seekTo(s+v,true)}catch(_){}}schedule()},
   play(){want=true;ended=false;
-   if(A.currentTime>=A.limit-.05&&A.limit>=len-.05)A.currentTime=0;
+   if(A.currentTime>=A.limit-.05&&A.limit>=len-.05)A.currentTime=lo;
    if(ready){try{muted?P.mute():P.unMute();P.playVideo()}catch(_){}}
    return new Promise((res,rej)=>{const t0=performance.now();
     const chk=()=>{if(dead||!want)return res();
@@ -88,10 +91,10 @@ function mount(host,o){
   P=new YT.Player(slot,{
    host:"https://www.youtube-nocookie.com",
    videoId:o.id,width:"100%",height:"100%",
-   playerVars:{autoplay:want?1:0,mute:muted?1:0,start:Math.floor(s),controls:0,disablekb:1,fs:0,rel:0,playsinline:1,iv_load_policy:3,cc_load_policy:0,...(origin?{origin}:{})},
+   playerVars:{autoplay:want?1:0,mute:muted?1:0,start:Math.floor(s+lo),controls:0,disablekb:1,fs:0,rel:0,playsinline:1,iv_load_policy:3,cc_load_policy:0,...(origin?{origin}:{})},
    events:{
     onReady(){if(dead)return;ready=true;
-     try{muted?P.mute():P.unMute();P.seekTo(s+(seekTo!=null?seekTo:0),true);want?P.playVideo():P.pauseVideo()}catch(_){}
+     try{muted?P.mute():P.unMute();P.seekTo(s+(seekTo!=null?seekTo:lo),true);want?P.playVideo():P.pauseVideo()}catch(_){}
      poll=setInterval(tick,50)},
     onStateChange(e){if(dead)return;if(e.data===PLAYING){schedule();try{A.onplaying&&A.onplaying()}catch(_){}}else clearTimeout(stopT)},
     onError(e){fail(e&&e.data)}}})
