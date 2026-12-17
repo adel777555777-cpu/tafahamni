@@ -187,9 +187,9 @@ const AP_SKIP=new Set(["hold","again","redo","oral","run","stop","swap","skip","
 const AP_DWELL={next:8000,nextq:8000,nextr:8000,nextc:8000,fin:8000,ok:6000,reveal:2500,play:3500,start:3500,go:3500,memo:3500,draw:3500,walk:2500,hold:5000,endmemo:999999};
 const stripTags=h=>String(h||"").replace(/<br\s*\/?>/g," ").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
 function apOn(){try{const PK=X.PK;return !!(PK&&PK.idx>=0&&!PK.done)}catch(e){return false}}
-NET.setBanner=b=>{H.bn=b?Object.assign({id8:rid(4)},b):null;mark(true)};
-const INTRO_MS=7000,GUIDE_MAX=90000,CD_MS=3000;
-NET.intro=(id,title,how,isNet,meta)=>{meta=meta||{};const t0=now();NET.setBanner({k:"intro",gid:id,t:clip(title,40),q:clip(meta.q||"",160),t0,until:t0+INTRO_MS,net:!!isNet,st:meta.st,of:meta.of,mul:meta.mul});AP.intro={id,at:t0+INTRO_MS,ph:"intro",net:!!isNet,t:clip(title,40),st:meta.st,of:meta.of,mul:meta.mul};AP.force=0;AP.fail=0};
+NET.setBanner=b=>{/* شاشات النتيجة والبداية والتتويج توقف أي مقدمة لعبة شغالة عشان ما تغطيها */if(b&&(b.k==="res"||b.k==="final"||b.k==="start"))AP.intro=null;H.bn=b?Object.assign({id8:rid(4)},b):null;mark(true)};
+const INTRO_MS=10000,GUIDE_MAX=90000,CD_MS=3000;
+NET.intro=(id,title,how,isNet,meta)=>{meta=meta||{};const t0=now();NET.setBanner({k:"intro",gid:id,t:clip(title,40),q:clip(meta.q||"",160),pi:clip(meta.pi||"",90),t0,until:t0+INTRO_MS,net:!!isNet,st:meta.st,of:meta.of,mul:meta.mul});AP.intro={id,at:t0+INTRO_MS,ph:"intro",net:!!isNet,t:clip(title,40),st:meta.st,of:meta.of,mul:meta.mul};AP.force=0;AP.fail=0};
 /* who must press «فهمت»: players in the two teams who are online on their phones */
 function rdPlayers(){return Object.values(H.sv.players).filter(p=>(p.side===0||p.side===1)&&!p.manual&&pOnline(p.pid))}
 function guideStep(){const I=AP.intro,b=H.bn;if(!b||b.k!=="guide")return;const ps=rdPlayers(),rd=b.rd||(b.rd=[]);
@@ -452,13 +452,14 @@ function cinHTML(b){const id=b.gid,gi=X.gimg?X.gimg(id):"",ac=X.gac?X.gac(id):"#
  ${b.of?`<div class="cin-dots">${Array.from({length:b.of},(_,i)=>`<i class="${i<b.st-1?"d":i===b.st-1?"c":""}"></i>`).join("")}</div>`:""}
  <div class="cin-cover${b.k==="cd"?" sm":""}">${gi?`<img src="${esc(gi)}" alt="">`:""}</div><h2>${esc(b.t)}</h2>
  ${b.k==="cd"?`<p class="cin-rdy">استعدوا… اللعبة بتبدأ!</p><div class="cin-cd" dir="ltr" data-until="${b.until||0}">3</div>`
- :`${b.q?`<div class="cin-q"><span class="cin-qt" data-t0="${b.t0||0}" data-q="${esc(b.q)}"></span><i class="cin-cur"></i></div>`:""}<div class="cin-bar" data-t0="${b.t0||0}" data-until="${b.until||0}"><i></i></div>`}</div></div>`}
+ :`<div class="cin-n" dir="ltr" data-until="${b.until||0}">10</div>${b.pi?`<div class="cin-pi">🏅 ${esc(b.pi)}</div>`:""}${b.q?`<div class="cin-q"><span class="cin-qt" data-t0="${b.t0||0}" data-q="${esc(b.q)}"></span><i class="cin-cur"></i></div>`:""}<div class="cin-bar" data-t0="${b.t0||0}" data-until="${b.until||0}"><i></i></div>`}</div></div>`}
 let cinLast="";function atari(f,d,v){try{const A=atari.c||(atari.c=new (window.AudioContext||window.webkitAudioContext)());const o=A.createOscillator(),g=A.createGain();o.type="square";o.frequency.value=f;g.gain.value=v||.06;o.connect(g);g.connect(A.destination);const t0=A.currentTime;g.gain.setValueAtTime(v||.06,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+(d||.12));o.start(t0);o.stop(t0+(d||.12)+.02)}catch(e){}}
 function cinTick(nowMs){document.querySelectorAll(".cin-cd[data-until]").forEach(el=>{const u=+el.dataset.until;if(!u)return;const left=Math.max(0,u-nowMs),k=left>0?Math.ceil(left/1000):0,txt=k>0?String(k):"GO!";
  if(el.textContent!==txt){el.textContent=txt;el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");const key=u+":"+txt;if(cinLast!==key){cinLast=key;k>0?atari(440+ (3-k)*110,.12):(atari(880,.08),setTimeout(()=>atari(1320,.22,.07),90))}}})}
 /* typed quip, 7-second bar and Atari jingles — driven by the host clock so every device is in step */
 let fxQ={fan:0,res:"",fin:""};
 setInterval(()=>{const t=RT.role==="host"?Date.now():hnow();
+ document.querySelectorAll(".cin-n[data-until]").forEach(el=>{const u=+el.dataset.until;if(!u)return;const v=String(Math.max(0,Math.ceil((u-t)/1000)));if(el.textContent!==v)el.textContent=v});
  document.querySelectorAll(".cin-bar[data-until]").forEach(el=>{const t0=+el.dataset.t0,u=+el.dataset.until;if(!u)return;const k=Math.max(0,Math.min(1,(u-t)/Math.max(1,u-t0)));el.firstElementChild.style.width=(k*100).toFixed(1)+"%";el.classList.toggle("lo",u-t<2500);
   if(fxQ.fan!==t0&&t-t0<4000){fxQ.fan=t0;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>atari(f,i===3?.35:.11,.07),i*120))}});
  document.querySelectorAll(".cin-qt[data-q]").forEach(el=>{const q=Array.from(el.dataset.q),t0=+el.dataset.t0,c=Math.max(0,Math.min(q.length,Math.floor((t-t0-900)/48)));if(el._c===c)return;const pc=el._c||0;el._c=c;el.textContent=q.slice(0,c).join("");el.parentElement.classList.toggle("done",c>=q.length);if(c>pc&&c<q.length&&c%2===0&&t-t0<9000)atari(180+(c*37)%160,.025,.02)});
@@ -490,6 +491,10 @@ function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||[teamName(0),teamNa
  if(b.k==="peek"&&X.gguide){const g=guideCard(b);if(g)return g}
  if(b.k==="intro"){const gi=X.gimg?X.gimg(b.gid):"";return`<div class="apb apb-in"><span class="apk">${b.st?`المرحلة ${n(b.st)} من ${n(b.of)}`:"اللعبة الجاية"}${b.mul>1?` · <b style="color:#ff3d86">×${n(b.mul)} نقاط</b>`:""}</span>${b.of?`<div class="apdots">${Array.from({length:b.of},(_,i)=>`<i class="${i<b.st-1?"d":i===b.st-1?"c":""}"></i>`).join("")}</div>`:""}${gi?`<img class="apimg" src="${esc(gi)}" alt="">`:""}<h2>${esc(b.t)}</h2><div class="aph"><b>📖 طريقة اللعب</b><p>${esc(b.how)}</p></div>${b.net?`<div class="apc">تبدأ خلال <b dir="ltr" class="apcd">${n(left)}</b></div><div class="apbar"><i style="width:${Math.max(0,Math.min(100,left/15*100))}%"></i></div>`:`<div class="apc">الهوست بيبدأها بعد شوي</div>`}</div>`;}
  if(b.k==="peek"){const gi=X.gimg?X.gimg(b.gid):"";return`<div class="apb apb-in"><span class="apk">الهوست يجهّز اللعبة</span>${gi?`<img class="apimg" src="${esc(gi)}" alt="">`:""}<h2>${esc(b.t)}</h2><div class="aph"><b>📖 طريقة اللعب</b><p>${esc(b.how)}</p></div><div class="apc">استعدوا… تبدأ أول ما يضغط الهوست</div></div>`}
+ /* بداية المسابقة: النتيجة صفر مقابل صفر والفريقين بشخصياتهم */
+ if(b.k==="start"){const pl=b.pl||[];return`<div class="apb apb-start"><span class="apk blink" dir="ltr">GET READY</span><h2>المسابقة بدأت!</h2><p class="muted">${n(b.of||0)} ألعاب · بالتوفيق للفريقين</p>
+  <div class="st-board">${[0,1].map(t=>`<div class="st-tm" style="--tc:${tc(t)}"><b class="st-nm">${esc(T[t])}</b><span class="st-sc" dir="ltr">0</span><div class="st-pl">${pl.filter(x=>x.t===t).map(x=>`<span class="st-p" style="--ac:${x.c||tc(t)}">${x.src?`<img src="${esc(x.src)}" alt="">`:"<i>?</i>"}<small>${esc(x.nm)}</small></span>`).join("")||`<small class="muted">—</small>`}</div></div>`).join(`<span class="st-vs">VS</span>`)}</div>
+  <div class="apc">أول لعبة خلال <b class="cin-n" dir="ltr" data-until="${b.until||0}">5</b></div></div>`}
  if(b.k==="wait")return`<div class="apb"><span class="apk">نجهز اللعبة</span><h2>${esc(b.t)}</h2><p class="apw">⏳ ${esc(b.msg||"")}</p><p class="muted">تبدأ أول ما يكتمل العدد</p></div>`;
  if(b.k==="res"){const w=b.w,tot=b.tot||[0,0],gain=b.gain||[0,0],bef=[tot[0]-(gain[0]||0),tot[1]-(gain[1]||0)];
   const ld=tot[0]===tot[1]?-1:tot[0]>tot[1]?0:1,wc=ld===0||ld===1?tc(ld):"#ffd23f",rem=Math.max(0,(b.of||0)-(b.st||0)),ref=Math.max(100*(b.of||6),tot[0],tot[1],1);
@@ -502,10 +507,10 @@ function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||[teamName(0),teamNa
   ${towersHTML(T,bef,tot,ref,{cup:true})}
   <div class="rs-lead">${ld<0?"🤝 متعادلين حتى الحين":`👑 المتصدر: <b style="color:${wc}">${esc(T[ld])}</b> بفارق <b dir="ltr">${n(Math.abs(tot[0]-tot[1]))}</b>`}</div>
   ${b.q?`<div class="rs-q"><span>💬</span> ${esc(b.q)}</div>`:""}
-  <div class="apc">${rem?`باقي <b>${n(rem)}</b> ${rem===1?"لعبة":rem===2?"لعبتين":"ألعاب"} · الجاية: <b>${esc(b.next||"")}</b>`:"خلصت الألعاب! النتيجة النهائية جاية…"}</div></div>`}
+  <div class="apc">${rem?`باقي <b>${n(rem)}</b> ${rem===1?"لعبة":rem===2?"لعبتين":"ألعاب"} · الجاية: <b>${esc(b.next||"")}</b>`:"خلصت الألعاب! النتيجة النهائية جاية…"}${b.until?` · التالي خلال <b class="cin-n" dir="ltr" data-until="${b.until}"></b>`:""}</div></div>`}
  if(b.k==="final"){const w=b.w,tot=b.tot||[0,0],ref=Math.max(100*((b.res||[]).length||6),tot[0],tot[1],1),host=!teams;
   return`<div class="apb apb-fin2" style="--wc:${w===0||w===1?tc(w):"#ffd23f"}"><div class="fw" aria-hidden="true">${Array.from({length:6},(_,i)=>`<span style="--x:${12+i*15}%;--y:${10+(i%3)*12}%;--d:${(i*.45).toFixed(2)}s;--c:${["#ffd23f","#ff3d86","#3ee0ff","#7cf06a","#ff8a3a","#b04bff"][i]}">${Array.from({length:12},(_,k)=>`<i style="--a:${k*30}deg"></i>`).join("")}</span>`).join("")}</div>
-  <span class="apk blink" dir="ltr">GAME OVER</span><h2>${w===0||w===1?`🏆 الفائز: <span style="color:${tc(w)}">${esc(T[w])}</span>`:"🤝 تعادل!"}</h2>${b.q?`<div class="rs-q"><span>💬</span> ${esc(b.q)}</div>`:""}
+  <span class="apk blink" dir="ltr">GAME OVER</span><h2>${w===0||w===1?`🏆 أبطال المسابقة: <span style="color:${tc(w)}">${esc(T[w])}</span>`:"🤝 تعادل!"}</h2>${(b.pl||[]).length?`<div class="cr-pod">${(b.pl||[]).map((x,i)=>`<span class="cr-p" style="--ac:${x.c||"#ffd23f"};--d:${(i*.15).toFixed(2)}s">${x.src?`<img src="${esc(x.src)}" alt="">`:"<i>?</i>"}<small>${esc(x.nm)}</small></span>`).join("")}</div>`:""}${b.q?`<div class="rs-q"><span>💬</span> ${esc(b.q)}</div>`:""}
   <div class="rs-final">${[0,1].map(t=>`<div style="--tc:${tc(t)}" class="${w===t?"win":""}"><span>${esc(T[t])}</span><b dir="ltr" data-cu="0|${tot[t]}">0</b></div>`).join("")}</div>
   ${towersHTML(T,[0,0],tot,ref,{win:w,final:true})}
   <table class="rs-tb"><thead><tr><th>#</th><th>اللعبة</th><th style="color:${tc(0)}">${esc(T[0])}</th><th style="color:${tc(1)}">${esc(T[1])}</th></tr></thead><tbody>${(b.res||[]).map((r,i)=>{const g=r.g||[0,0];return`<tr><td>${n(i+1)}</td><td>${esc(r.t)}</td><td class="${g[0]>g[1]?"hi":""}" dir="ltr">+${n(g[0])}</td><td class="${g[1]>g[0]?"hi":""}" dir="ltr">+${n(g[1])}</td></tr>`}).join("")}</tbody><tfoot><tr><td></td><td>المجموع</td><td dir="ltr">${n(tot[0])}</td><td dir="ltr">${n(tot[1])}</td></tr></tfoot></table>
@@ -520,7 +525,7 @@ function bnShow(id,html,closable){let el=document.getElementById(id);if(!html){i
   if(el._cuKey!==(h.match(/STAGE [^<]*/)||[""])[0]){el._cuKey=(h.match(/STAGE [^<]*/)||[""])[0];el.querySelectorAll("[data-cu]").forEach(e=>{const[a0,b0]=e.dataset.cu.split("|").map(Number);if(a0===b0)return;const t0=Date.now();const f=()=>{const k=Math.min(1,(Date.now()-t0)/1400);e.textContent=String(Math.round(a0+(b0-a0)*(1-Math.pow(1-k,3))));if(k<1)setTimeout(f,30)};setTimeout(f,700)})}else el.querySelectorAll("[data-cu]").forEach(e=>{e.textContent=e.dataset.cu.split("|")[1]})}}
 setInterval(()=>{
  /* players follow the host: opening a game page (outside an automatic session) shows that game to everyone */
- if(RT.role==="host"&&H.sv&&!H.sv.game&&!apOn()&&!(H.bn&&(H.bn.k==="intro"||H.bn.k==="wait"||H.bn.k==="guide"||H.bn.k==="cd"))){const id=curSec();
+ if(RT.role==="host"&&H.sv&&!H.sv.game&&!apOn()&&!(H.bn&&(H.bn.k==="intro"||H.bn.k==="wait"||H.bn.k==="guide"||H.bn.k==="cd"||H.bn.k==="res"||H.bn.k==="final"||H.bn.k==="start"))){const id=curSec();
   if(id&&!(H.bn&&H.bn.k==="peek"&&H.bn.gid===id)){const m=NET.games[id];NET.setBanner({k:"peek",gid:id,t:m.title,how:clip(stripTags(m.how),600)})}
   else if(!id&&H.bn&&H.bn.k==="peek")NET.setBanner(null)}
  /* host: intro/wait banners (stage results and the final page already have their own host screens) */

@@ -178,7 +178,7 @@ section.game-view#glass{position:relative;isolation:isolate;min-height:calc(100v
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 <style>.pfields{display:none!important}.qzpl{display:none!important}</style>
-<link rel="stylesheet" href="css/home.css?v=r59">
+<link rel="stylesheet" href="css/home.css?v=r63">
 </head>
 <body>
 
@@ -1541,7 +1541,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r59";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r63";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  /* يفحص التحديث عند الفتح، وكل دقيقة، وكل ما يرجع الجوال للصفحة. ما يعيد التحميل لنفس النسخة أكثر من مرة */
  let busy=false;const go=nv=>{let tried="";try{tried=sessionStorage.getItem("tfh-vr-"+nv)||""}catch(e){}if(tried)return;
   let hostGame=false;try{hostGame=!!(window.NET&&NET.isHost&&NET.isHost()&&NET.H&&NET.H.sv&&NET.H.sv.game)}catch(e){}
@@ -1685,7 +1685,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r59"></script>
+<script src="js/content.js?v=r63"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -3323,14 +3323,22 @@ function stageResult(){if(PK.idx<0||!PK.done||document.querySelector(".srov"))re
   [0,1].forEach(t=>{const el=ov.querySelector(`[data-c="${t}"]`),from=before[t],to=after[t];if(from===to)return;const t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/1200);el.textContent=n(Math.round(from+(to-from)*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f);else SFX.coin()};requestAnimationFrame(f)})},900);
  ov.querySelector("#srX").onclick=()=>{clearInterval(ov._t);ov.remove()};ov.querySelector("#srNext").onclick=()=>{clearInterval(ov._t);ov.remove();if(PK.idx<PK.list.length-1){PK.idx++;pkOpen()}else{location.hash="final";apFinal()}};
  /* everyone sees the stage result; the host presses «المرحلة التالية» */
- try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){N.setBanner({k:"res",gid:PK.list[i],st:i+1,of:PK.list.length,t:GAMES[PK.list[i]].t,w,gain:gn,tot:after,next:last?"":GAMES[PK.list[i+1]].t,mul:m,q:resQuip(i)})}}catch(e){}
+ try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){N.setBanner({k:"res",gid:PK.list[i],st:i+1,of:PK.list.length,t:GAMES[PK.list[i]].t,w,gain:gn,tot:after,next:last?"":GAMES[PK.list[i+1]].t,mul:m,q:resQuip(i),until:Date.now()+SR_AUTO})}}catch(e){}
+ /* الانتقال التلقائي للمرحلة الجاية بعد شاشة النتيجة وارتفاع النقاط (الهوست يقدر يضغط قبلها) */
+ ov._t=setInterval(()=>{if(!document.body.contains(ov)){clearInterval(ov._t);return}let paused=false;try{paused=!!(NET.H.sv&&NET.H.sv.paused)}catch(e){}const b=ov.querySelector("#srNext");if(!b)return;const left=Math.ceil((ov._at-Date.now())/1000);if(paused){ov._at=Date.now()+SR_AUTO;return}b.dataset.lbl=b.dataset.lbl||b.textContent;b.textContent=`${b.dataset.lbl} (${n(Math.max(0,left))})`;if(left<=0){clearInterval(ov._t);b.textContent=b.dataset.lbl;b.click()}},1000);ov._at=Date.now()+SR_AUTO;
  if(RT.role==="host")hostPush(true)}
-function apFinal(){try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){const w=pkPts();N.setBanner({k:"final",tot:w,w:w[0]===w[1]?-1:w[0]>w[1]?0:1,q:w[0]===w[1]?RQ.tie:RQ.win,res:PK.list.map((k,i)=>({t:GAMES[k].t,w:PK.res[i],g:stGain(i)}))});PK.done=true;PK.idx=-1;saveRun()}}catch(e){}}
-function pkOpen(){resetGame(PK.list[PK.idx]);PK.done=false;saveRun();location.hash=PK.list[PK.idx];drawPk();try{const k=PK.list[PK.idx],N=window.NET;if(N&&N.isHost&&N.isHost()&&N.intro){const m=N.games[k];const leg=(()=>{try{return JSON.parse(localStorage.getItem("tfh-legacy-"+k)||"false")}catch(e){return false}})();N.intro(k,GAMES[k].t,(m&&m.how)||GAMES[k].d,!!m&&!leg,{st:PK.idx+1,of:PK.list.length,mul:PK.x2[PK.idx]||1,q:window.TFH.gquip(k)})}}catch(e){console.error(e)}if((PK.x2[PK.idx]||1)>1){const mm=PK.x2[PK.idx];setTimeout(()=>flashBanner(`×${n(mm)} نقاط!`,mm===3?"هذي المرحلة نقاطها ثلاث أضعاف!":"هذي المرحلة نقاطها مضاعفة",mm===3?"#ffd23f":"#ff3d86"),350)}}
-$("#pkGo").onclick=async()=>{if(!PK.list.length)return;if(PK.list.length<(DR.n||6)){try{hsNote(`اختاروا ${n(DR.n||6)} ألعاب كاملة قبل ما تبدأ المسابقة`)}catch(e){}return}PK.idx=0;PK.res=[];PK.pts=[];PK.raw=[];PK.man=[];PK.mf=null;PK.x2=PK.list.map(()=>1);PK.lk={n:[0,0],used:[[],[]],tm:[],bonus:[0,0],log:[],by:[],gap:[]};pkPreload();pkOpen()};
+const SR_AUTO=12000;
+function apFinal(){try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){const w=pkPts();const ww=w[0]===w[1]?-1:w[0]>w[1]?0:1;N.setBanner({k:"final",pl:pkTeamsPl().filter(p=>ww<0||p.t===ww),tot:w,w:w[0]===w[1]?-1:w[0]>w[1]?0:1,q:w[0]===w[1]?RQ.tie:RQ.win,res:PK.list.map((k,i)=>({t:GAMES[k].t,w:PK.res[i],g:stGain(i)}))});PK.done=true;PK.idx=-1;saveRun()}}catch(e){}}
+/* نظام نقاط كل لعبة (يظهر في مقدمتها) */
+const PTSINFO={quiz:"5 أسئلة لكل لاعب: 5 · 5 · 10 · 10 · 20 (أعلى شي 50 للاعب)",ltr:"كل حرف صحيح 5 نقاط، بدون سقف",race:"3 جولات، 50 لفائز كل جولة (أعلى شي 150)",taste:"جولتين، كل بلوك مطابق 10 (أعلى شي 120)",eng:"الفائز بالنتيجة النهائية ياخذ 30",trivia:"سؤالين لكل فريق، 100 للسؤال ويخصم 10 مع كل تلميح",memo:"5 أسئلة، كل إجابة صحيحة 10 (أعلى شي 50)",ball:"50 لآخر كرة باقية في كل جولة",glass:"آخر بلوكة آمنة × 10، وخط النهاية 100",pen:"الفائز بالنتيجة النهائية ياخذ 50",pasha:"10 أسئلة، كل إجابة صحيحة 5 (أعلى شي 50 للاعب)"};
+function pkTeamsPl(){const out=[];try{Object.values((NET.H.sv&&NET.H.sv.players)||{}).forEach(p=>{if(p.side!==0&&p.side!==1)return;try{if(NET.ctx&&NET.ctx.online&&!NET.ctx.online(p.pid))return}catch(e){}const a=avOf(p.av);out.push({t:p.side,nm:clip(p.name||"",14),src:a?a.src:"",c:a?a.c:""})})}catch(e){}return out.slice(0,24)}
+/* بداية المسابقة: شاشة 0–0 لمدة 5 ثواني عند الكل، بعدها مقدمة أول لعبة */
+function pkStart(){const N=window.NET;try{if(N&&N.isHost&&N.isHost()&&N.setBanner){const t0=Date.now();N.setBanner({k:"start",t0,until:t0+5000,of:PK.list.length,pl:pkTeamsPl()});try{hostPush(true)}catch(e){}try{SFX.stage()}catch(e){}setTimeout(()=>{try{if(N.H.bn&&N.H.bn.k==="start")N.setBanner(null)}catch(e){}pkOpen()},5000);return}}catch(e){}pkOpen()}
+function pkOpen(){resetGame(PK.list[PK.idx]);PK.done=false;saveRun();location.hash=PK.list[PK.idx];drawPk();try{const k=PK.list[PK.idx],N=window.NET;if(N&&N.isHost&&N.isHost()&&N.intro){const m=N.games[k];const leg=(()=>{try{return JSON.parse(localStorage.getItem("tfh-legacy-"+k)||"false")}catch(e){return false}})();N.intro(k,GAMES[k].t,(m&&m.how)||GAMES[k].d,!!m&&!leg,{st:PK.idx+1,of:PK.list.length,mul:PK.x2[PK.idx]||1,q:window.TFH.gquip(k),pi:PTSINFO[k]||""})}}catch(e){console.error(e)}if((PK.x2[PK.idx]||1)>1){const mm=PK.x2[PK.idx];setTimeout(()=>flashBanner(`×${n(mm)} نقاط!`,mm===3?"هذي المرحلة نقاطها ثلاث أضعاف!":"هذي المرحلة نقاطها مضاعفة",mm===3?"#ffd23f":"#ff3d86"),350)}}
+$("#pkGo").onclick=async()=>{if(!PK.list.length)return;if(PK.list.length<(DR.n||6)){try{hsNote(`اختاروا ${n(DR.n||6)} ألعاب كاملة قبل ما تبدأ المسابقة`)}catch(e){}return}PK.idx=0;PK.res=[];PK.pts=[];PK.raw=[];PK.man=[];PK.mf=null;PK.x2=PK.list.map(()=>1);PK.lk={n:[0,0],used:[[],[]],tm:[],bonus:[0,0],log:[],by:[],gap:[]};pkPreload();pkStart()};
 setTimeout(()=>{try{if(PK.idx<0||!ISHOST||!(window.NET&&NET.isHost&&NET.isHost()))return;if(PK.done){location.hash=PK.list[PK.idx];stageResult();return}let g=null;try{g=NET.H.sv&&NET.H.sv.game}catch(e){}if(g&&g.id===PK.list[PK.idx]){location.hash=PK.list[PK.idx];drawPk()}else pkOpen()}catch(e){console.error(e)}},5000);
 function pkPreload(){PK.list.forEach(k=>{const s0=artSrc(k);if(s0){const im=new Image();im.src=s0}})}
-function pkReplay(){PK.idx=0;PK.res=[];PK.pts=[];PK.raw=[];PK.man=[];PK.lk={n:[0,0],used:[[],[]],tm:[],bonus:[0,0],log:[],by:[],gap:[]};document.querySelectorAll(".srov").forEach(x=>x.remove());try{NET.setBanner(null)}catch(e){}pkPreload();pkOpen()}
+function pkReplay(){PK.idx=0;PK.res=[];PK.pts=[];PK.raw=[];PK.man=[];PK.lk={n:[0,0],used:[[],[]],tm:[],bonus:[0,0],log:[],by:[],gap:[]};document.querySelectorAll(".srov").forEach(x=>x.remove());try{NET.setBanner(null)}catch(e){}pkPreload();pkStart()}
 function pkHome(){PK.idx=-1;PK.done=false;saveRun();document.querySelectorAll(".srov").forEach(x=>x.remove());try{NET.setBanner(null)}catch(e){}location.hash="host"}
 function pkDoneId(w,id,raw){if(PK.idx<0||PK.done||PK.list[PK.idx]!==id)return;if(location.hash.slice(1)!==id)location.hash=id;PK.pts=PK.pts||[];PK.raw=PK.raw||[];if(PK.pts[PK.idx])return;const P=normPts(id,raw);PK.raw[PK.idx]=(raw||[0,0]).slice(0,2);PK.pts[PK.idx]=P;PK.done=true;PK.res[PK.idx]=P[0]===P[1]?-1:P[0]>P[1]?0:1;saveRun();drawPk();setTimeout(stageResult,2500)}
 function pkSkipId(id){if(PK.idx<0||PK.done||PK.list[PK.idx]!==id)return;PK.pts=PK.pts||[];PK.pts[PK.idx]=PK.pts[PK.idx]||[0,0];PK.done=true;PK.res[PK.idx]=-2;saveRun();drawPk();setTimeout(stageResult,800)}
@@ -3608,7 +3616,8 @@ async function playerProbe(code){const g=await rtJoin(code);if(!g){$("#lobS").te
 const PL={i:0,k:"",pg:0,ck:"",touch:0,shown:false,pk:0,pkn:-1,sp:""};
 function plKeys(d){let k=Array.isArray(d.pkk)?d.pkk.filter(x=>GAMES[x]):[];if(!k.length&&Array.isArray(d.pk))k=d.pk.map(t=>Object.keys(GAMES).find(x=>GAMES[x].t===t)).filter(Boolean);return k}
 const plNV=()=>{const v=window.NET&&NET.C&&NET.C.view;return v&&v.room&&v.me?v:null};
-function plOn(d){const nv=plNV();return JOINED&&RT.role==="player"&&location.hash==="#live"&&!(d.g&&GAMES[d.g])&&!(nv&&nv.room.gid)}
+/* القائمة تختفي أول ما تبدأ المسابقة أو تظهر أي شاشة مشتركة (البداية، المقدمة، النتيجة، التتويج)، وما يرجع لها اللاعب بين المراحل */
+function plOn(d){const nv=plNV();return JOINED&&RT.role==="player"&&location.hash==="#live"&&!(d.g&&GAMES[d.g])&&!(nv&&nv.room.gid)&&!(+d.pi>=0)&&!(nv&&nv.room.bn&&nv.room.bn.k)}
 /* what the lobby shows: from the host's encrypted view when there is one, else from the room presence */
 function plData(d){const nv=plNV(),room=nv&&nv.room;
  const teams=room&&Array.isArray(room.teams)?room.teams:Array.isArray(d.teams)?d.teams:["الفريق الأحمر","الفريق الأزرق"];
@@ -3750,16 +3759,16 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r59">
-<link rel="stylesheet" href="css/arcade.css?v=r59">
-<script src="js/net.js?v=r59"></script>
-<script src="js/g_taste.js?v=r59"></script><script src="js/g_thief.js?v=r59"></script><script src="js/g_memo.js?v=r59"></script><script src="js/g_sync.js?v=r59"></script><script src="js/g_glass.js?v=r59"></script><script src="js/g_clip.js?v=r59"></script><script src="js/g_pen.js?v=r59"></script><script src="js/g_bet.js?v=r59"></script><script src="js/g_eng.js?v=r59"></script><script src="js/g_ltr.js?v=r59"></script><script src="js/g_ball.js?v=r59"></script>
-<script src="js/g_trivia.js?v=r59"></script>
-<script src="js/g_quiz.js?v=r59"></script>
-<script src="js/g_pasha.js?v=r59"></script>
-<script src="js/fx.js?v=r59"></script>
-<script src="js/g_race.js?v=r59"></script>
-<script src="js/g_words.js?v=r59"></script>
+<link rel="stylesheet" href="css/net.css?v=r63">
+<link rel="stylesheet" href="css/arcade.css?v=r63">
+<script src="js/net.js?v=r63"></script>
+<script src="js/g_taste.js?v=r63"></script><script src="js/g_thief.js?v=r63"></script><script src="js/g_memo.js?v=r63"></script><script src="js/g_sync.js?v=r63"></script><script src="js/g_glass.js?v=r63"></script><script src="js/g_clip.js?v=r63"></script><script src="js/g_pen.js?v=r63"></script><script src="js/g_bet.js?v=r63"></script><script src="js/g_eng.js?v=r63"></script><script src="js/g_ltr.js?v=r63"></script><script src="js/g_ball.js?v=r63"></script>
+<script src="js/g_trivia.js?v=r63"></script>
+<script src="js/g_quiz.js?v=r63"></script>
+<script src="js/g_pasha.js?v=r63"></script>
+<script src="js/fx.js?v=r63"></script>
+<script src="js/g_race.js?v=r63"></script>
+<script src="js/g_words.js?v=r63"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */
