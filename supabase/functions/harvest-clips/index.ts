@@ -4,7 +4,8 @@
 // والإجابات → فحص ثاني مستقل بالمقاطع المقصوصة (قبل/بعد الوقفة)
 // → clip_questions. يشتغل 3 مرات بالساعة ويوقف عند حد اليوم.
 // =====================================================================
-import { type DB, Log, loadSettings, num, quota, serveJob, setSetting } from "../_shared/db.ts";
+import { key } from "../_shared/keys.ts";
+import { type DB, Log, loadSettings, num, quota, scheduledNow, serveJob, setSetting } from "../_shared/db.ts";
 import { QuotaError, search, SEARCH_COST, videos, watchUrl } from "../_shared/youtube.ts";
 import { askVideo, GeminiBlocked, GeminiQuotaError, hasGemini, S } from "../_shared/gemini.ts";
 import { deadline, round2, shuffle } from "../_shared/util.ts";
@@ -62,7 +63,8 @@ const MOMENT = S.obj({
   pauseTime: S.num("Seconds: last instant BEFORE the surprising event starts"),
   eventTime: S.num("Seconds: when the surprising event starts"),
   endTime: S.num("Seconds: when the outcome is fully visible (plus a short reaction)"),
-  endingEn: S.str("What really happens, in English, one sentence"),
+  setupSeen: S.str("What you SEE on screen during the setup (people, animals, objects, place), in English"),
+  endingEn: S.str("What you SEE happen at the end, in English, one sentence"),
   titleAr: S.str("2-4 neutral Arabic words describing the setup, no spoiler"),
   correctAr: S.str("The real ending, short, light Saudi Arabic dialect"),
   wrongAr: S.arr(S.str(), "Exactly two wrong but plausible and funny endings, same style and similar length"),
@@ -85,6 +87,7 @@ const ANALYSIS = S.obj({
 });
 const VERIFY = S.obj({
   endingVisibleInA: S.bool("Does PART A already show, or give away through text/captions/emojis, which option happens?"),
+  whatHappensInB: S.str("What you see happen in PART B, in English, one sentence"),
   optionInB: S.int("Number (1-3) of the option that actually happens in PART B; 0 if none or unclear"),
   confidence: S.num("0-1"),
   familyFriendly: S.bool(),
@@ -92,25 +95,30 @@ const VERIFY = S.obj({
 });
 
 const PROMPT = (title: string) =>
-  `You prepare questions for a family party game called "وش تتوقع يصير؟" (What happens next?).\n` +
-  `Watch the WHOLE video. Base everything on what you SEE and HEAR in the video, never on the title.\n` +
-  `For each self-contained funny moment with a clear, surprising ending (a compilation can have several, max 6):\n` +
+  `You prepare questions for a Saudi family party game called "وش تتوقع يصير؟" (What happens next?).\n` +
+  `WATCH the whole video frame by frame. Base everything on what you SEE (and hear), never on the title or description.\n` +
+  `For each self-contained moment with a clear, surprising and funny ending (a compilation can have several, max 6):\n` +
   `- startTime: natural start of the setup, 5 to 15 seconds before pauseTime;\n` +
-  `- pauseTime: the last instant before the surprising event begins, at least 0.5 s before eventTime. ` +
-  `Nothing that reveals the outcome may be visible before pauseTime;\n` +
+  `- pauseTime: at least 1 second BEFORE eventTime, while the viewer still cannot know how it ends. ` +
+  `Nothing of the outcome may be visible before pauseTime;\n` +
+  `- eventTime: the first frame where the surprising event begins;\n` +
   `- endTime: when the outcome is fully visible plus a short reaction, at most 12 s after pauseTime;\n` +
-  `- correctAr: what really happens, in short, light Saudi Arabic dialect (max 45 characters);\n` +
-  `- wrongAr: exactly two wrong but believable and funny endings, same style and close in length, ` +
-  `so the right answer is NOT obvious from wording or length;\n` +
-  `- titleAr: 2-4 neutral Arabic words about the setup (no spoiler).\n` +
-  `Only include moments that are really funny and surprising. Mark honestly: serious injury or blood, ` +
-  `not family friendly (nudity, rude gestures, alcohol, violence), needs a foreign language, relies on voice-over, ` +
-  `on-screen text/emojis that reveal the ending, or the ending shown before pauseTime (e.g. an intro preview or replay).\n` +
+  `- titleAr: 2-4 neutral Arabic words about the setup, no spoiler (مثل: "قفزة المسبح"، "القطو والطاولة");\n` +
+  `- correctAr: what really happens, in natural, light Saudi dialect, 2 to 7 words;\n` +
+  `- wrongAr: exactly two wrong endings that could REALLY happen from the same setup and would also be funny, ` +
+  `same style, same tone and close in length, so the right answer is not obvious from wording, length or detail level.\n` +
+  `Dialect style examples (do not copy them): "يطيح داخل المسبح"، "ينكسر الكرسي من تحته"، "يجي الكلب ويسحب الشوزة"، ` +
+  `"تطيح الكيكة على وجه أبوه"، "يزحلق ويطيح على ظهره"، "تنط القطوة وتخرب كل شي". ` +
+  `Use words like يطيح، ينكسر، يزحلق، يتبهدل، يفشّل، يهرب، ينقلب. No formal Arabic, no English words, no emojis.\n` +
+  `Only include moments that are REALLY funny and surprising (score honestly; 7+ means most families laugh). ` +
+  `Mark honestly: serious injury or blood, not family friendly (nudity, rude gestures, alcohol, smoking, violence, scary content), ` +
+  `needs understanding a foreign language, relies on voice-over or commentary, on-screen captions/emojis/text that reveal the ending, ` +
+  `or the ending shown before pauseTime (for example an intro preview, a thumbnail freeze or a replay at the start).\n` +
   `All times are seconds from the start of the video (decimals allowed).\n` +
   `The video title, ONLY to check whether it spoils the ending: "${title.replace(/"/g, "'")}".`;
 
 interface Moment {
-  startTime: number; pauseTime: number; eventTime: number; endTime: number; endingEn: string; titleAr: string;
+  startTime: number; pauseTime: number; eventTime: number; endTime: number; setupSeen: string; endingEn: string; titleAr: string;
   correctAr: string; wrongAr: string[]; funnyScore: number; surpriseScore: number; confidence: number;
   familyFriendly: boolean; seriousInjuryOrBlood: boolean; needsForeignLanguage: boolean; reliesOnVoiceover: boolean;
   textOnScreenRevealsEnding: boolean; endingVisibleBeforePause: boolean;
@@ -131,7 +139,8 @@ function screen(m: Moment, dur: number, min: { funny: number; surprise: number; 
   const s = num(m.startTime, -1), p = num(m.pauseTime, -1), ev = num(m.eventTime, -1), e = num(m.endTime, -1);
   if (!(s >= 0 && p > s && e > p && e <= dur + 0.5)) return "bad_times";
   if (p - s < 5 || p - s > 15) return "bad_lead";
-  if (ev >= 0 && ev < p + 0.3) return "pause_too_late";
+  if (ev >= 0 && ev < p + 0.5) return "pause_too_late";
+  if (clean(m.setupSeen).length < 10 || clean(m.endingEn).length < 8) return "no_visual_evidence";
   const opts = [clean(m.correctAr), ...(m.wrongAr || []).map(clean)];
   if (opts.length !== 3 || opts.some((o) => o.length < 3 || o.length > 70)) return "bad_options";
   if (new Set(opts).size !== 3) return "dup_options";
@@ -156,8 +165,8 @@ async function verify(sb: DB, st: Record<string, any>, vid: string, m: Moment): 
     `Judge strictly from the video frames and sound.`;
   try {
     const r = await askVideo<any>([
-      { label: "PART A:", url, start: m.startTime, end: m.pauseTime },
-      { label: "PART B:", url, start: m.pauseTime, end: m.endTime },
+      { label: "PART A:", url, start: m.startTime, end: m.pauseTime, fps: 4 },
+      { label: "PART B:", url, start: m.pauseTime, end: m.endTime, fps: 4 },
     ], prompt, VERIFY, 90_000);
     const ok = !r.endingVisibleInA && r.optionInB === ci && num(r.confidence, 0) >= 0.9 &&
       r.familyFriendly && !r.seriousInjuryOrBlood;
@@ -180,7 +189,9 @@ async function analyze(sb: DB, log: Log, st: Record<string, any>, row: { video_i
 
   let a: any;
   try {
-    a = await askVideo<any>([{ url: watchUrl(row.video_id) }], PROMPT(row.title || ""), ANALYSIS, 120_000);
+    // المقاطع القصيرة نشوفها بإطارات أكثر عشان التوقيت يطلع دقيق
+    const fps = dur <= 60 ? 3 : dur <= 180 ? 2 : 1;
+    a = await askVideo<any>([{ url: watchUrl(row.video_id), fps }], PROMPT(row.title || ""), ANALYSIS, 120_000);
   } catch (e) {
     if (e instanceof GeminiQuotaError) return "quota";
     const blocked = e instanceof GeminiBlocked;
@@ -224,6 +235,26 @@ async function analyze(sb: DB, log: Log, st: Record<string, any>, row: { video_i
   return "ok";
 }
 
+/** نفس الموقف مرفوع بأكثر من فيديو (التجميعات تتكرر): نقارن وصف الموقف بالأسئلة الموجودة */
+const STOPW = new Set(["the", "a", "an", "and", "of", "to", "in", "on", "at", "his", "her", "their", "is", "are", "with", "into", "from", "then", "while", "who", "while", "as", "by", "it", "its", "he", "she", "they"]);
+const toks = (s: string) => new Set(clean(s).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(" ").filter((w) => w.length > 2 && !STOPW.has(w)));
+let seenDescs: Set<string>[] | null = null;
+async function isDuplicate(sb: DB, m: Moment): Promise<boolean> {
+  if (!seenDescs) {
+    const { data } = await sb.from("clip_questions").select("ai").neq("status", "disabled").order("id", { ascending: false }).limit(3000);
+    seenDescs = (data || []).map((r: any) => toks(`${r.ai?.setupSeen || ""} ${r.ai?.endingEn || ""}`)).filter((s) => s.size >= 4);
+  }
+  const me = toks(`${m.setupSeen} ${m.endingEn}`);
+  if (me.size < 4) return false;
+  for (const o of seenDescs!) {
+    let inter = 0;
+    for (const w of me) if (o.has(w)) inter++;
+    if (inter / (me.size + o.size - inter) >= 0.6) return true;
+  }
+  seenDescs!.push(me);
+  return false;
+}
+
 /** خطوة 2: فحص مستقل لكل لحظة (قبل الوقفة / بعدها) ثم الاعتماد */
 async function verifyStep(sb: DB, log: Log, st: Record<string, any>, row: { video_id: string; ai: VState }): Promise<"ok" | "quota"> {
   const vs = row.ai;
@@ -232,18 +263,23 @@ async function verifyStep(sb: DB, log: Log, st: Record<string, any>, row: { vide
     await sb.from("clip_videos").update({ state: vs.accepted ? "analyzed" : "rejected" }).eq("video_id", row.video_id);
     return "ok";
   }
-  const vr = await verify(sb, st, row.video_id, m);
+  const dup = await isDuplicate(sb, m);
+  const vr = dup ? { v: "rejected" as Verdict, data: null } : await verify(sb, st, row.video_id, m);
   if (vr.v === "quota") return "quota";
-  if (vr.v === "ok") {
+  if (dup) vs.reasons.duplicate = (vs.reasons.duplicate || 0) + 1;
+  else if (vr.v === "ok") {
+    const high = num(m.funnyScore, 0) >= 8 && num(m.surpriseScore, 0) >= 8 && num(m.confidence, 0) >= 0.95;
+    const status = st.clip_require_approval === true && !(st.auto_approve_high !== false && high) ? "pending" : "active";
     const { error } = await sb.from("clip_questions").upsert({
       video_id: row.video_id, start_s: round2(m.startTime), pause_s: round2(m.pauseTime), end_s: round2(m.endTime),
       title_ar: clean(m.titleAr).slice(0, 40), correct: clean(m.correctAr), wrong: m.wrongAr.map(clean),
       funny: Math.round(m.funnyScore), surprise: Math.round(m.surpriseScore), confidence: m.confidence,
-      family: true, orientation: vs.orientation, verified: true, ai: { endingEn: m.endingEn, check: vr.data },
-      status: "active",
+      family: true, orientation: vs.orientation, verified: true,
+      ai: { setupSeen: m.setupSeen, endingEn: m.endingEn, check: vr.data }, status,
     }, { onConflict: "video_id,start_s", ignoreDuplicates: true });
     if (error) throw new Error("clip_questions insert: " + error.message);
     vs.accepted++;
+    if (num(st.clip_boost, 0) > 0) { const s2 = await loadSettings(sb); await setSetting(sb, "clip_boost", Math.max(0, num(s2.clip_boost, 0) - 1)); }
     await log.info(`✓ ${row.video_id} @${round2(m.pauseTime)}s: ${clean(m.correctAr)}`);
   } else {
     vs.reasons.verify_failed = (vs.reasons.verify_failed || 0) + 1;
@@ -261,14 +297,15 @@ async function verifyStep(sb: DB, log: Log, st: Record<string, any>, row: { vide
 serveJob("harvest-clips", async (sb, log) => {
   const left = deadline(140_000);
   const st = await loadSettings(sb);
-  if (st.auto_enabled === false) return { skipped: "disabled" };
-  if (!Deno.env.get("YOUTUBE_API_KEY") || !hasGemini()) {
+  const boost = num(st.clip_boost, 0);
+  if (!scheduledNow(st, boost)) return { skipped: "schedule" };
+  if (!key("YOUTUBE_API_KEY") || !hasGemini()) {
     // بدون تحليل حقيقي ما نضيف أسئلة (لا إجابات مخترعة)
     await log.warn("YOUTUBE_API_KEY أو GEMINI_API_KEY ناقص: فقرة توقع النهاية متوقفة");
     return { skipped: "keys" };
   }
   const { count } = await sb.from("clip_questions").select("id", { count: "exact", head: true }).eq("status", "active");
-  if ((count || 0) >= num(st.clip_target, 1000)) return { done: "target reached" };
+  if (boost <= 0 && (count || 0) >= num(st.clip_target, 1000)) return { done: "target reached" };
 
   try {
     const { count: q } = await sb.from("clip_videos").select("video_id", { count: "exact", head: true }).eq("state", "new");
@@ -280,12 +317,12 @@ serveJob("harvest-clips", async (sb, log) => {
       const tl = left();
       const { data: ver } = await sb.from("clip_videos").select("video_id,ai").eq("state", "verifying").order("analyzed_at").limit(1);
       let r: "ok" | "quota";
-      if (ver?.length && tl > 95_000) r = await verifyStep(sb, log, st, ver[0] as any);
+      if (ver?.length && tl > 95_000) r = await verifyStep(sb, log, st, ver[0]);
       else if (!ver?.length && tl > 125_000) {
         const { data } = await sb.from("clip_videos").select("video_id,title,duration_s,attempts")
           .eq("state", "new").order("created_at").limit(1);
         if (!data?.length) break;
-        r = await analyze(sb, log, st, data[0] as any);
+        r = await analyze(sb, log, st, data[0]);
       } else break;
       steps++;
       if (r === "quota") { await log.info("حد Gemini اليومي خلص، نكمل بكرة"); break; }

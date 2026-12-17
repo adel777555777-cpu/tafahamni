@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>إدارة المحتوى التلقائي · تفهمني</title>
+<style>
+:root{--bg:#0a0826;--card:#1b1552;--card2:#14103f;--line:#4a35b8;--amber:#ffd23f;--ok:#7fd88a;--bad:#ff7a6b;--soft:#b9b3ff;--txt:#f3f1ff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 "Tajawal",system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--amber)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:2px solid #000;background:var(--amber);color:#14062a;font-weight:800;padding:8px 14px;box-shadow:3px 3px 0 #000;min-height:42px}
+button:hover{filter:brightness(1.08)}button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+button.ghost{background:var(--card2);color:var(--txt);border-color:var(--line);box-shadow:none}
+button.bad{background:var(--bad)}button.ok{background:var(--ok)}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{background:#07051c;border:2px solid var(--line);padding:8px 10px;min-height:42px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#06041a;border-bottom:3px solid var(--line);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;color:var(--amber)}
+header .sp{flex:1}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:#0d0a30;border-bottom:2px solid var(--line);position:sticky;top:57px;z-index:19}
+nav button{white-space:nowrap;background:none;border:2px solid transparent;color:var(--soft);box-shadow:none;padding:6px 12px;min-height:38px}
+nav button[aria-current=page]{border-color:var(--amber);color:var(--amber)}
+nav .badge{display:inline-block;min-width:22px;padding:0 6px;margin-inline-start:6px;background:var(--bad);color:#14062a;font-size:13px;border-radius:11px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+section[hidden]{display:none}
+h2{font-size:22px;margin:8px 0 14px}
+h3{font-size:18px;margin:18px 0 8px;color:var(--amber)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.card{background:var(--card);border:2px solid var(--line);padding:14px}
+.card .big{font-size:32px;font-weight:800;line-height:1.1}
+.card small,.muted{color:var(--soft)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-block;padding:2px 10px;border:2px solid var(--line);font-size:13px;font-weight:700}
+.pill.ok{border-color:var(--ok);color:var(--ok)}.pill.bad{border-color:var(--bad);color:var(--bad)}.pill.warn{border-color:var(--amber);color:var(--amber)}
+.bar{height:10px;background:#07051c;border:1px solid var(--line);margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),#ff8c42)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px;border-bottom:1px solid #2d2470;text-align:start;vertical-align:top}
+th{color:var(--soft);font-weight:700}
+.q{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;background:var(--card);border:2px solid var(--line);padding:12px;margin-bottom:10px}
+.q.pending{border-color:var(--amber)}.q.disabled{opacity:.6}
+.q .covers{display:flex;gap:6px}.q .covers img{width:52px;height:70px;object-fit:cover;border:2px solid #000;background:#000}
+.q .covers img.ans{outline:3px solid var(--ok)}
+.q .acts{display:flex;flex-direction:column;gap:6px}
+.q .acts button{min-height:36px;padding:4px 10px;font-size:14px}
+.opts{margin:6px 0 0;padding:0;list-style:none}.opts li::before{content:"✗ ";color:var(--bad)}.opts li.c::before{content:"✓ ";color:var(--ok)}
+.log{font-size:14px;border-bottom:1px solid #2d2470;padding:6px 0;display:grid;grid-template-columns:auto auto 1fr;gap:10px}
+.log .t{color:var(--soft);white-space:nowrap}.log.error .m{color:var(--bad)}.log.warn .m{color:var(--amber)}
+.field{display:grid;gap:4px;margin-bottom:12px}.field label{font-weight:700}.field small{color:var(--soft)}
+.switch{display:flex;align-items:center;gap:10px;font-weight:700}.switch input{width:24px;height:24px;min-height:0;accent-color:var(--amber)}
+dialog{background:var(--bg);color:var(--txt);border:3px solid var(--amber);padding:0;width:min(720px,94vw);max-height:92vh}
+dialog::backdrop{background:#000c}
+dialog .in{padding:16px;overflow:auto;max-height:88vh}
+.yt{position:relative;width:100%;aspect-ratio:16/9;background:#000;margin:8px 0}.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--amber);color:#14062a;border:3px solid #000;padding:10px 16px;font-weight:800;z-index:99;box-shadow:4px 4px 0 #000;max-width:92vw}
+.toast.err{background:var(--bad)}
+#login{max-width:420px;margin:12vh auto;padding:20px}
+.keyrow{display:grid;grid-template-columns:1fr;gap:6px;padding:12px 0;border-bottom:1px solid #2d2470}
+.keyrow .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.keyrow .h b{font-size:17px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0}
+@media(max-width:640px){.q{grid-template-columns:1fr}.q .acts{flex-direction:row;flex-wrap:wrap}nav{top:0;position:relative}header{position:relative}}
+</style>
+</head>
+<body>
+<header><h1>🎮 إدارة المحتوى التلقائي</h1><span class="sp"></span><span id="who" class="muted"></span><button class="ghost" id="logout" type="button" hidden>خروج</button></header>
+
+<div id="login" class="card" hidden>
+  <h2>دخول الأدمن</h2>
+  <p class="muted" id="cfgMsg"></p>
+  <form id="loginF">
+    <div class="field"><label for="pw">كلمة السر</label><input id="pw" type="password" autocomplete="current-password" required></div>
+    <button type="submit">دخول</button>
+    <p id="loginErr" class="muted" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+<nav aria-label="الأقسام">
+  <button type="button" data-tab="home" aria-current="page">الرئيسية</button>
+  <button type="button" data-tab="qs">الأسئلة</button>
+  <button type="button" data-tab="reports">البلاغات<span class="badge" id="repBadge" hidden></span></button>
+  <button type="button" data-tab="usage">الاستهلاك</button>
+  <button type="button" data-tab="logs">السجل</button>
+  <button type="button" data-tab="settings">الإعدادات</button>
+  <button type="button" data-tab="keys">المفاتيح</button>
+</nav>
+<main>
+<section id="t-home"></section>
+<section id="t-qs" hidden>
+  <div class="row" style="margin-bottom:10px">
+    <button type="button" class="ghost" data-kind="mr" aria-pressed="true">خمّن اللعبة</button>
+    <button type="button" class="ghost" data-kind="clip" aria-pressed="false">توقع النهاية</button>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px">
+    <select id="fStatus" aria-label="الحالة"><option value="">كل الحالات</option><option value="active">معتمد</option><option value="pending">ينتظر موافقتك</option><option value="disabled">موقوف</option></select>
+    <select id="fPlat" aria-label="الجيل"><option value="">كل الأجيال</option><option>PS1</option><option>PS2</option><option>PS3</option><option>PS4</option></select>
+    <select id="fDiff" aria-label="المستوى"><option value="">كل المستويات</option><option value="easy">سهل</option><option value="medium">متوسط</option><option value="hard">صعب</option></select>
+    <input id="fSearch" type="search" placeholder="بحث بالاسم أو الإجابة" aria-label="بحث">
+  </div>
+  <div class="row" style="margin-bottom:10px"><label class="switch"><input type="checkbox" id="fRep"> عليها بلاغات بس</label><span class="sp" style="flex:1"></span>
+    <button type="button" class="ghost" id="selAll">تحديد الكل</button><button type="button" class="ok" id="bulkOk">اعتماد المحدد</button><button type="button" class="ghost" id="bulkOff">إيقاف المحدد</button><button type="button" class="bad" id="bulkDel">حذف المحدد</button></div>
+  <div id="qList"></div><div class="pager" id="qPager"></div>
+</section>
+<section id="t-reports" hidden></section>
+<section id="t-usage" hidden></section>
+<section id="t-logs" hidden>
+  <div class="row" style="margin-bottom:10px">
+    <select id="lJob" aria-label="العملية" style="max-width:220px"><option value="">كل العمليات</option><option value="harvest-games">جلب خمّن اللعبة</option><option value="harvest-clips">جلب توقع النهاية</option><option value="check-links">فحص الروابط</option></select>
+    <select id="lLevel" aria-label="النوع" style="max-width:180px"><option value="">الكل</option><option value="error">أخطاء</option><option value="warn">تنبيهات</option><option value="info">معلومات</option></select>
+  </div>
+  <div id="lList"></div><div class="pager" id="lPager"></div>
+</section>
+<section id="t-settings" hidden></section>
+<section id="t-keys" hidden></section>
+</main>
+</div>
+
+<dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
+
+<script src="js/auto-config.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

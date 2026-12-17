@@ -1,44 +1,111 @@
-# يرفع دوال المحتوى التلقائي إلى Supabase ويحدّث مفاتيحها
-# يشتغل تلقائياً لما تتغير ملفات supabase/functions، أو يدوياً من تبويب Actions
-name: Deploy auto-content functions
+# =====================================================================
+# تشغيل المحتوى التلقائي بضغطة وحدة:
+#   قاعدة البيانات + الدوال + الجدولة + ربط الموقع (js/auto-config.js)
+# يحتاج 4 أسرار في GitHub:
+#   SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD, ADMIN_PASSWORD
+# مفاتيح الخدمات (يوتيوب، Gemini، IGDB، RAWG) تحطها بعدها من لوحة التحكم admin.html
+# =====================================================================
+name: Setup auto content (Supabase)
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["supabase/functions/**", ".github/workflows/supabase-deploy.yml"]
+    paths: ["supabase/**", ".github/workflows/supabase-deploy.yml"]
+  schedule:
+    - cron: "17 6 * * 1,4" # تنبيه خفيف مرتين بالأسبوع عشان المشروع المجاني ما يتوقف
+
+permissions:
+  contents: write
 
 jobs:
-  deploy:
+  setup:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+      # اختيارية: لو تحب تحط المفاتيح هنا بدل لوحة التحكم
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
       TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
       TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
       RAWG_API_KEY: ${{ secrets.RAWG_API_KEY }}
+      # اختيارية لـ«ميمها»: بحث GIF داخل اللعبة
+      TENOR_KEY: ${{ secrets.TENOR_KEY }}
+      GIPHY_KEY: ${{ secrets.GIPHY_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - name: Check required secrets
+
+      - name: 1. التحقق من الأسرار
         run: |
-          for k in SUPABASE_ACCESS_TOKEN PROJECT_REF CRON_SECRET YOUTUBE_API_KEY; do
-            if [ -z "${!k}" ]; then echo "::error::GitHub secret missing: $k"; exit 1; fi
+          missing=""
+          for k in SUPABASE_ACCESS_TOKEN PROJECT_REF SUPABASE_DB_PASSWORD ADMIN_PASSWORD; do
+            if [ -z "${!k}" ]; then missing="$missing $k"; fi
           done
-      - name: Set function secrets (only the ones you filled)
+          if [ -n "$missing" ]; then echo "::error::أسرار ناقصة في GitHub:$missing"; exit 1; fi
+          if [ ${#ADMIN_PASSWORD} -lt 10 ]; then echo "::error::ADMIN_PASSWORD لازم 10 أحرف أو أكثر"; exit 1; fi
+
+      - name: 2. قاعدة البيانات والجدولة
         run: |
-          args=()
-          for k in CRON_SECRET YOUTUBE_API_KEY GEMINI_API_KEY GEMINI_MODEL TWITCH_CLIENT_ID TWITCH_CLIENT_SECRET RAWG_API_KEY; do
+          supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+          supabase db push --include-all --password "$SUPABASE_DB_PASSWORD"
+
+      - name: 3. أسرار الدوال
+        run: |
+          args=("ADMIN_PASSWORD=$ADMIN_PASSWORD")
+          for k in YOUTUBE_API_KEY GEMINI_API_KEY GEMINI_MODEL TWITCH_CLIENT_ID TWITCH_CLIENT_SECRET RAWG_API_KEY; do
             if [ -n "${!k}" ]; then args+=("$k=${!k}"); fi
           done
           supabase secrets set --project-ref "$PROJECT_REF" "${args[@]}"
-      - name: Deploy functions
+
+      - name: 4. رفع الدوال
         run: |
-          for f in harvest-games harvest-clips check-links; do
+          for f in harvest-games harvest-clips check-links admin; do
             supabase functions deploy "$f" --project-ref "$PROJECT_REF" --no-verify-jwt
           done
+
+      - name: 5. تفعيل الجدولة
+        run: |
+          sleep 5
+          curl -fsS -X POST "https://$PROJECT_REF.supabase.co/functions/v1/admin" \
+            -H "Content-Type: application/json" -d '{"action":"ping"}'
+
+      - name: 6. ربط الموقع (js/auto-config.js)
+        continue-on-error: true
+        run: |
+          keys=$(supabase projects api-keys --project-ref "$PROJECT_REF" -o json)
+          pk=$(echo "$keys" | jq -r '([.[] | select(.type=="publishable")][0].api_key) // ([.[] | select(.name=="anon")][0].api_key) // empty')
+          if [ -z "$pk" ]; then echo "::warning::ما لقينا publishable key، حطه يدوياً في js/auto-config.js"; exit 0; fi
+          case "$pk" in sb_secret_*|*service_role*) echo "::error::المفتاح اللي طلع سري، ما راح نحطه في الموقع"; exit 1;; esac
+          cat > js/auto-config.js <<EOF
+          /* يتعبّى تلقائياً من GitHub Actions — مفتاح عام ومسموح يكون في الموقع */
+          window.TFH_AUTO_CFG = {
+            url: "https://$PROJECT_REF.supabase.co",
+            key: "$pk",
+            tenorKey: "$TENOR_KEY",
+            giphyKey: "$GIPHY_KEY"
+          };
+          EOF
+          if git diff --quiet js/auto-config.js; then echo "الموقع مربوط من قبل"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js/auto-config.js
+          git commit -m "ربط الموقع بالمحتوى التلقائي"
+          git push
+
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping
+        env:
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          [ -z "$PROJECT_REF" ] && exit 0
+          curl -sS -X POST "https://$PROJECT_REF.supabase.co/functions/v1/admin" -H "Content-Type: application/json" -d '{"action":"ping"}' || true

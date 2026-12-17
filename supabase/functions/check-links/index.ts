@@ -4,6 +4,7 @@
 // كل سؤال يتحدث خلال أقل من 30 يوم (شروط YouTube API).
 // والجلب التلقائي يعوّض الأسئلة المستبعدة من نفسه.
 // =====================================================================
+import { key } from "../_shared/keys.ts";
 import { type DB, Log, loadSettings, num, quota, serveJob } from "../_shared/db.ts";
 import { QuotaError, videos } from "../_shared/youtube.ts";
 import { imageOk } from "../_shared/util.ts";
@@ -39,9 +40,33 @@ async function checkTable(sb: DB, log: Log, st: Record<string, any>, table: "mr_
   return { checked: rows.length, disabled };
 }
 
+/** ميمها: نحذف صور اللاعبين اللي صار لها أكثر من يومين */
+async function cleanMemes(sb: DB, log: Log) {
+  try {
+    const bucket = (sb as any).storage?.from("memes");
+    if (!bucket) return;
+    const { data: dirs } = await bucket.list("", { limit: 100 });
+    const cut = new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 10);
+    let removed = 0;
+    for (const d of (dirs || []) as any[]) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.name) || d.name >= cut) continue;
+      for (let i = 0; i < 20; i++) {
+        const { data: files } = await bucket.list(d.name, { limit: 1000 });
+        if (!files?.length) break;
+        await bucket.remove(files.map((f: any) => `${d.name}/${f.name}`));
+        removed += files.length;
+      }
+    }
+    if (removed) await log.info(`ميمها: انحذفت ${removed} صورة قديمة`);
+  } catch (e) {
+    await log.warn("تنظيف صور ميمها: " + String((e as Error).message).slice(0, 120));
+  }
+}
+
 serveJob("check-links", async (sb, log) => {
+  await cleanMemes(sb, log);
   const st = await loadSettings(sb);
-  if (!Deno.env.get("YOUTUBE_API_KEY")) return { skipped: "keys" };
+  if (!key("YOUTUBE_API_KEY")) return { skipped: "keys" };
   try {
     const a = await checkTable(sb, log, st, "mr_questions", 80);
     const b = await checkTable(sb, log, st, "clip_questions", 300);

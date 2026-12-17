@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.check-links]
 verify_jwt = false
+
+[functions.admin]
+verify_jwt = false

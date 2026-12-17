@@ -1,10 +1,11 @@
 // YouTube Data API v3 — البحث (100 وحدة) وتفاصيل الفيديو (وحدة لكل 50 فيديو)
 // https://developers.google.com/youtube/v3
+import { key } from "./keys.ts";
 import { fetchT, isoDuration } from "./util.ts";
 
 const BASE = "https://www.googleapis.com/youtube/v3";
-const key = () => {
-  const k = Deno.env.get("YOUTUBE_API_KEY");
+const apiKey = () => {
+  const k = key("YOUTUBE_API_KEY");
   if (!k) throw new Error("YOUTUBE_API_KEY missing");
   return k;
 };
@@ -14,7 +15,7 @@ export class QuotaError extends Error {}
 async function get(path: string, params: Record<string, string | number | undefined>) {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") q.set(k, String(v));
-  q.set("key", key());
+  q.set("key", apiKey());
   const r = await fetchT(`${BASE}/${path}?${q}`, {}, 20000);
   const text = await r.text();
   if (r.status === 403 && /quota/i.test(text)) throw new QuotaError("youtube quota exceeded");

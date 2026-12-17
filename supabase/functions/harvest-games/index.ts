@@ -5,7 +5,8 @@
 // → 3 مستويات صعوبة → mr_questions
 // يشتغل كل 15 دقيقة من الجدولة، ويوقف بنفسه إذا خلصت حصة اليوم.
 // =====================================================================
-import { type DB, Log, loadSettings, num, quota, serveJob, setSetting } from "../_shared/db.ts";
+import { key } from "../_shared/keys.ts";
+import { type DB, Log, loadSettings, num, quota, scheduledNow, serveJob, setSetting } from "../_shared/db.ts";
 import { coverUrl, firstPlatform, games, type IGame, ids, PLAT_ID, yearOf } from "../_shared/igdb.ts";
 import { rawgImage } from "../_shared/rawg.ts";
 import { QuotaError, search, SEARCH_COST, videos, watchUrl } from "../_shared/youtube.ts";
@@ -199,6 +200,7 @@ const SEG_SCHEMA = S.obj({
   start: S.num("Segment start in ABSOLUTE seconds of the original video"),
   end: S.num("Segment end in ABSOLUTE seconds of the original video"),
   revealsName: S.bool("Does the chosen segment show any text, logo or title naming the game, the series or its main character?"),
+  whatISee: S.str("Short description of what is visible on screen in the chosen segment (proves you watched it)"),
   confidence: S.num("0 to 1"),
   reason: S.str("One short sentence"),
 });
@@ -234,7 +236,7 @@ async function pickSegment(sb: DB, st: Record<string, any>, g: GameRow, vid: str
     `Report start and end as ABSOLUTE seconds in the original video (between ${X} and ${X + L}).`;
   let r: any;
   try {
-    r = await askVideo<any>([{ url: watchUrl(vid), start: X, end: X + L, fps: 1 }], prompt, SEG_SCHEMA, 110_000);
+    r = await askVideo<any>([{ url: watchUrl(vid), start: X, end: X + L, fps: 2 }], prompt, SEG_SCHEMA, 110_000);
   } catch (e) {
     if (e instanceof GeminiQuotaError) return "quota";
     if (e instanceof GeminiBlocked) return "reject";
@@ -298,7 +300,9 @@ async function processGame(sb: DB, log: Log, st: Record<string, any>, g: GameRow
   if (!seg) return "no_video";
 
   const answer: Opt = { t: g.name, img: cover!, igdb: g.igdb_id };
-  const status = !seg.checked && st.mr_ai_required === true ? "pending" : "active";
+  // المراجعة اليدوية اختيارية: وحتى معها، المقاطع اللي فحصها Gemini بثقة عالية تنعتمد تلقائياً
+  const high = seg.checked && num((seg.ai as any)?.confidence, 0) >= 0.85;
+  const status = st.mr_require_approval === true && !(st.auto_approve_high !== false && high) ? "pending" : "active";
   const rows = sets.map((s) => ({
     game_id: g.id, platform: g.platform, difficulty: s.difficulty, video_id: vid,
     start_s: seg!.start, end_s: seg!.end, options: [answer, ...s.opts],
@@ -315,9 +319,10 @@ async function processGame(sb: DB, log: Log, st: Record<string, any>, g: GameRow
 serveJob("harvest-games", async (sb, log) => {
   const left = deadline(135_000);
   const st = await loadSettings(sb);
-  if (st.auto_enabled === false) return { skipped: "disabled" };
-  for (const k of ["TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET", "YOUTUBE_API_KEY"]) {
-    if (!Deno.env.get(k)) { await log.warn(`${k} ناقص: الجلب متوقف`); return { skipped: k }; }
+  const boost = num(st.mr_boost, 0);
+  if (!scheduledNow(st, boost)) return { skipped: "schedule" };
+  for (const k of ["TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET", "YOUTUBE_API_KEY"] as const) {
+    if (!key(k)) { await log.warn(`${k} ناقص: الجلب متوقف`); return { skipped: k }; }
   }
   const target = num(st.mr_target_per_platform, 500);
 
@@ -327,7 +332,8 @@ serveJob("harvest-games", async (sb, log) => {
       .eq("platform", p).eq("state", "done");
     counts[p] = count || 0;
   }
-  const need = PLATS.filter((p) => counts[p] < target);
+  // «جلب أسئلة إضافية» من اللوحة يتجاوز الهدف
+  const need = boost > 0 ? PLATS.slice() : PLATS.filter((p) => counts[p] < target);
   if (!need.length) return { done: "targets reached" };
 
   const { data: bt } = await sb.from("builtin_titles").select("name_norm");
@@ -363,7 +369,10 @@ serveJob("harvest-games", async (sb, log) => {
       if (out === "quota") await log.info("حصة اليوم خلصت، نكمل بكرة", { made });
       break;
     }
-    if (out === "ok") { made++; counts[g.platform]++; }
+    if (out === "ok") {
+      made++; counts[g.platform]++;
+      if (boost > 0) { const s2 = await loadSettings(sb); await setSetting(sb, "mr_boost", Math.max(0, num(s2.mr_boost, 0) - 1)); }
+    }
     await sb.from("mr_games").update({ state: out === "ok" ? "done" : out === "no_video" ? "no_video" : "skip", last_error: out === "ok" ? null : out }).eq("id", g.id);
   }
   return { made };

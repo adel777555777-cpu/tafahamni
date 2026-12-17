@@ -82,8 +82,8 @@ N.reg({
   if(a==="lock"){if(pk.o==null||pk.b==null)return"اختاروا الإجابة والمبلغ أول";G.lk[t]=true;ctx.log(`${teamName(t)} ثبّتوا توقعهم (${who.name})`,"act");return true}
   return""},
  ctl(G,c,d,ctx){const now=ctx.now(),s=srcOf(G);
-  if(c==="play"&&G.ph==="ready"){if(!fixPause(s))return"المقطع يحمّل… جرّب بعد ثانية";G.ph="play";G.play={at:now+600,from:0,to:s.ps};return true}
-  if(c==="replay"&&(G.ph==="play"||G.ph==="pick")){G.play={at:now+600,from:0,to:s.ps,re:G.ph==="pick"};if(G.ph==="play")G.ph="play";return true}
+  if(c==="play"&&G.ph==="ready"){if(!fixPause(s))return"المقطع يحمّل… جرّب بعد ثانية";G.ph="play";G.play={at:now+(s.k==="yt"?1500:600),from:0,to:s.ps};return true}
+  if(c==="replay"&&(G.ph==="play"||G.ph==="pick")){G.play={at:now+(s.k==="yt"?1500:600),from:0,to:s.ps,re:G.ph==="pick"};if(G.ph==="play")G.ph="play";return true}
   if(c==="stop"&&G.ph==="play"){const P=G.play,t=P&&!P.paused?Math.min(P.to,Math.max(0,(now-P.at)/1000)):s.ps;G.ph="pick";G.play={paused:true,t,from:0,to:t};return true}
   if(c==="reveal"&&G.ph==="pick"){if(!(G.lk[0]&&G.lk[1]))return"بانتظار تثبيت الفريقين";G.ph="rev";G.play={paused:true,t:G.play&&G.play.paused?G.play.t:s.ps,from:0,to:s.ps};G.rv={i:-1,at:now};return advanceRev(G,ctx)}
   if(c==="next")return advanceRev(G,ctx);
@@ -120,13 +120,16 @@ function mediaYT(el,v,api,cv,vd){const S=v.src,vf=el.querySelector(".cpx-vf");ca
  vd.hidden=true;try{vd.pause()}catch(_){}
  if(!v.play){ytKill(el);cv.hidden=false;const c=cv.getContext("2d"),g=c.createLinearGradient(0,0,cv.width,cv.height);g.addColorStop(0,"#2a1408");g.addColorStop(1,"#120805");c.fillStyle=g;c.fillRect(0,0,cv.width,cv.height);return}
  if(!el._yt||!el._yt.isConnected||el._ytk!==S.key){ytKill(el);const b=document.createElement("div");b.className="cpyt"+(S.orient==="portrait"?" portrait":"");vf.insertBefore(b,vf.firstChild);vf.classList.add("yton");el._ytk=S.key;
-  const P=el._yt=TFH_YT.mount(b,{id:S.y.id,s:S.y.s,e:S.y.e});
+  const P=el._yt=TFH_YT.mount(b,{id:S.y.id,s:S.y.s,e:S.y.e,pre:1.5});
   P.onerror=()=>{if(el._brk===S.key)return;el._brk=S.key;const cur=el._st&&el._st.v;if(window.TFH_AUTO&&cur&&cur.qid)TFH_AUTO.report("clip",cur.qid,"broken");api.host?api.ctl("broken",S.key):api.send("broken",S.key)}}
  const curT=()=>{const P=el._st&&el._st.v&&el._st.v.play;if(!P)return 0;if(P.paused)return P.t;return Math.min(P.to,Math.max(P.from,P.from+(api.now()-P.at)/1000))};
  const sync=()=>{const Pv=el._st&&el._st.v&&el._st.v.play,y=el._yt;if(!y||!y.isConnected){clearInterval(el._vi);return}
   if(!Pv){if(!y.paused)y.pause();return}
-  y.limit=Pv.to;const t=curT();
-  if(Pv.paused||api.now()<Pv.at){if(!y.paused)y.pause();if(Math.abs(y.currentTime-t)>.25)y.currentTime=t;return}
+  y.limit=Pv.to;let t=curT();
+  /* تمهيد قصير قبل بداية المقطع (يخفي عنوان يوتيوب) */
+  const raw=Pv.paused?Pv.t:Pv.from+(api.now()-Pv.at)/1000,pre=Pv.from===0&&!Pv.paused&&raw<0&&raw>=-y.pre;
+  if(pre)t=raw;
+  if(Pv.paused||(api.now()<Pv.at&&!pre)){if(!y.paused)y.pause();const w=Pv.paused?t:(Pv.from===0?-y.pre:t);if(Math.abs(y.currentTime-w)>.25)y.currentTime=w;return}
   if(t>=Pv.to-.02){if(!y.paused)y.pause();if(Math.abs(y.currentTime-Pv.to)>.25)y.currentTime=Pv.to;return}
   if(Math.abs(y.currentTime-t)>.6)y.currentTime=t;
   if(y.paused){y.play().catch(()=>{if(!y.muted){y.muted=true;const sb=el.querySelector(".cpx-snd");if(sb)sb.hidden=false;y.play().catch(()=>{})}})}};

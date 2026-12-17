@@ -1,5 +1,6 @@
 // Gemini: فهم الفيديو من رابط يوتيوب العام مباشرة (بدون تحميل الفيديو)
 // https://ai.google.dev/gemini-api/docs/video-understanding
+import { key } from "./keys.ts";
 import { fetchT, sleep } from "./util.ts";
 
 export class GeminiQuotaError extends Error {}
@@ -13,13 +14,13 @@ export interface VideoPart {
   label?: string; // نص يسبق المقطع (مثلاً "PART A")
 }
 
-const model = () => Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest";
-export const hasGemini = () => !!Deno.env.get("GEMINI_API_KEY");
+const model = () => key("GEMINI_MODEL") || "gemini-flash-latest";
+export const hasGemini = () => !!key("GEMINI_API_KEY");
 
 /** يرسل مقطع/مقاطع + تعليمات، ويرجع JSON مطابق للـ schema */
 export async function askVideo<T>(parts: VideoPart[], prompt: string, schema: unknown, timeoutMs = 120000): Promise<T> {
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) throw new Error("GEMINI_API_KEY missing");
+  const gkey = key("GEMINI_API_KEY");
+  if (!gkey) throw new Error("GEMINI_API_KEY missing");
   const content: unknown[] = [];
   for (const p of parts) {
     if (p.label) content.push({ text: p.label });
@@ -44,7 +45,7 @@ export async function askVideo<T>(parts: VideoPart[], prompt: string, schema: un
     };
     const r = await fetchT(
       `https://generativelanguage.googleapis.com/v1beta/models/${model()}:generateContent`,
-      { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) },
+      { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": gkey }, body: JSON.stringify(body) },
       timeoutMs,
     );
     const text = await r.text();
