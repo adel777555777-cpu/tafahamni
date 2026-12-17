@@ -525,7 +525,7 @@ function bnShow(id,html,closable){let el=document.getElementById(id);if(!html){i
   if(el._cuKey!==(h.match(/STAGE [^<]*/)||[""])[0]){el._cuKey=(h.match(/STAGE [^<]*/)||[""])[0];el.querySelectorAll("[data-cu]").forEach(e=>{const[a0,b0]=e.dataset.cu.split("|").map(Number);if(a0===b0)return;const t0=Date.now();const f=()=>{const k=Math.min(1,(Date.now()-t0)/1400);e.textContent=String(Math.round(a0+(b0-a0)*(1-Math.pow(1-k,3))));if(k<1)setTimeout(f,30)};setTimeout(f,700)})}else el.querySelectorAll("[data-cu]").forEach(e=>{e.textContent=e.dataset.cu.split("|")[1]})}}
 setInterval(()=>{
  /* players follow the host: opening a game page (outside an automatic session) shows that game to everyone */
- if(RT.role==="host"&&H.sv&&!H.sv.game&&!apOn()&&!(H.bn&&(H.bn.k==="intro"||H.bn.k==="wait"||H.bn.k==="guide"||H.bn.k==="cd"))){const id=curSec();
+ if(RT.role==="host"&&H.sv&&!H.sv.game&&!apOn()&&!(H.bn&&(H.bn.k==="intro"||H.bn.k==="wait"||H.bn.k==="guide"||H.bn.k==="cd"||H.bn.k==="res"||H.bn.k==="final"||H.bn.k==="start"))){const id=curSec();
   if(id&&!(H.bn&&H.bn.k==="peek"&&H.bn.gid===id)){const m=NET.games[id];NET.setBanner({k:"peek",gid:id,t:m.title,how:clip(stripTags(m.how),600)})}
   else if(!id&&H.bn&&H.bn.k==="peek")NET.setBanner(null)}
  /* host: intro/wait banners (stage results and the final page already have their own host screens) */
