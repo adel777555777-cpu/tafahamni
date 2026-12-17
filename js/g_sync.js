@@ -40,7 +40,7 @@ const BANK=[
  ["شيء تاخذه معك للبر",["خيمة","دلة","فحم","كشاف","شواية"]]];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const REV=["b","r","cmp","pts"];
-const REV_T={b:"اعرض إجابات الأزرق",r:"اعرض إجابات الأحمر",cmp:"قارن: اتفقوا أو اختلفوا؟",pts:"احسب النقاط"};
+const REV_T={b:"اعرض إجابات الأزرق",r:"اعرض إجابات الأخضر",cmp:"قارن: اتفقوا أو اختلفوا؟",pts:"احسب النقاط"};
 const DUR={b:2600,r:2600,cmp:2600,pts:2400};
 const MODE={same:"اتفقوا: لازم تختارون نفس الإجابة",diff:"اختلفوا: لازم كل واحد يختار إجابة مختلفة"};
 const MODE_S={same:"اتفقوا",diff:"اختلفوا"};

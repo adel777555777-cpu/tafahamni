@@ -10,7 +10,7 @@ const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName,sleep}=N;
 /* المسار المعتمد: 3 بالعرض × 8 بالطول و4 ألغام */
 const GR=8,GC=3,SUS=2600,MINES=4;
-const GTC=["#ff6b6b","#6aa8ff"];
+const GTC=["#4fe88a","#6aa8ff"];
 
 /* عدد الألغام = لغمين × عدد لاعبي الفريق الأكبر، عشان لو 2 ضد 1 ياخذ الواحد 4 ألغام مثل الفريق الثاني */
 function needOf(G){const out={};const P=G.planters.length;if(!P)return out;let total=MINES;const base=Math.floor(total/P);let extra=total-base*P;G.planters.forEach(p=>{out[p]=base+(extra>0?1:0);if(extra>0)extra--});return out}

@@ -10,7 +10,7 @@ const {esc,n,TC,teamName,sleep}=N;
 const Q=()=>X.MRQ||[];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const REV=["b","r","ans","marks","pts"];
-const REV_T={b:"اعرض اختيار لاعب الأزرق",r:"اعرض اختيار لاعب الأحمر",ans:"اكشف الإجابة الصحيحة",marks:"اعرض صح وغلط",pts:"احسب النقاط"};
+const REV_T={b:"اعرض اختيار لاعب الأزرق",r:"اعرض اختيار لاعب الأخضر",ans:"اكشف الإجابة الصحيحة",marks:"اعرض صح وغلط",pts:"احسب النقاط"};
 const RT=["b","r"];const TOF={b:1,r:0};
 const DUR={b:1800,r:1800,ans:2600,marks:2200,pts:2600};
 const DURS={};const loading={};
