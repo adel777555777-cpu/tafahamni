@@ -716,3 +716,52 @@ html.th-on .nx-stage [class*="-wait"]:not(span):not(b):not(i){border-radius:24px
 }
 @media(max-width:380px){.rcn-g{gap:10px 7px}.rcn-pill{gap:6px;padding:4px 8px}.rcn-wt{padding:5px}}
 @media(prefers-reduced-motion:reduce){.rcn,.rcn-pic img,.rcn-ov,.ph-play .rcn-tm.on .rcn-card .burst,.ph-play .rcn-tm.on .rcn-pill{animation:none!important}}
+
+/* ===================== لوحة الهوست: تجهيز اللعبة التالية ===================== */
+#nxPanel{position:fixed;z-index:9500;top:12px;bottom:12px;right:12px;width:min(410px,calc(100vw - 24px));direction:rtl;color:#fff;font-family:Tajawal,system-ui,sans-serif;animation:nxpIn .5s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes nxpIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+#nxPanel .nxp-in{height:100%;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:24px;background:linear-gradient(180deg,#0f1a3af5,#060b20f7);
+ border:3px solid #f2b733;box-shadow:0 0 0 2px #6f430a,0 20px 50px #000c,0 0 40px #ffb43a44;backdrop-filter:blur(8px)}
+#nxPanel .nxp-pill{display:none}
+#nxPanel.min{top:auto;bottom:16px;width:auto}
+#nxPanel.min .nxp-in{display:none}
+#nxPanel.min .nxp-pill{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:3px solid #f2b733;background:linear-gradient(180deg,#ffe27a,#f2a91c);color:#3a1d00;font:900 16px Tajawal,sans-serif;cursor:pointer;box-shadow:0 6px 0 #8a4f06,0 0 20px #ffb43a88}
+.nxp-hd{display:flex;align-items:flex-start;gap:10px}
+.nxp-hd>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.nxp-hd>div>b{font:400 26px/1.15 Lalezar,Tajawal,sans-serif;color:#ffd83d;text-shadow:0 2px 0 #7a4600}
+.nxp-hd span{font-size:13px;color:#cfe0ff}.nxp-hd span b{color:#fff}
+.nxp-x{flex:none;width:38px;height:38px;border-radius:12px;border:2px solid #ffffff44;background:#ffffff14;color:#fff;font:900 18px sans-serif;cursor:pointer}
+.nxp-gl{flex:1 1 auto;min-height:120px;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:2px 2px 6px;scrollbar-width:thin}
+.nxg{position:relative;display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:14px;border:2px solid #ffffff26;background:#0a1430;color:#fff;cursor:pointer;text-align:center;transition:transform .15s,border-color .15s,box-shadow .15s}
+.nxg img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;display:block;background:#000}
+.nxg span{font-weight:800;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nxg em{position:absolute;top:8px;right:8px;font-style:normal;font-size:11px;font-weight:900;padding:2px 8px;border-radius:999px;background:#0b8f4a;color:#fff;box-shadow:0 2px 6px #0008}
+.nxg em.q{background:#ffd23f;color:#3a1d00}
+.nxg.done{opacity:.72}
+.nxg:not(:disabled):hover{transform:translateY(-2px);border-color:#ffd23f99}
+.nxg.sel{border-color:#ffd23f;box-shadow:0 0 0 2px #ffd23f,0 0 18px #ffd23f88;opacity:1}
+.nxg:disabled{cursor:default}
+.nxp-set{flex:none;max-height:34vh;overflow:auto;padding:10px 12px;border-radius:16px;background:#ffffff0d;border:1px solid #ffffff22}
+.nxp-set h4{margin:0 0 8px;font-size:15px;color:#ffe59a}
+.nxp-sb .nx-opts{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.nxp-sb .seg2{display:flex;flex-wrap:wrap;gap:6px}
+.nxp-sb .seg2 button{padding:7px 12px;border-radius:999px;border:2px solid #ffffff33;background:#0a1430;color:#fff;font:800 13px Tajawal,sans-serif;cursor:pointer}
+.nxp-sb .seg2 button[aria-pressed="true"]{background:linear-gradient(180deg,#ffe27a,#f2a91c);color:#3a1d00;border-color:#fff6}
+.nxp-sb select{padding:6px 10px;border-radius:10px;background:#0a1430;color:#fff;border:2px solid #ffffff33}
+.nxp-sb .muted,.nxp-set .muted{color:#b9c6e4;font-size:13px;margin:4px 0}
+.nxp-ft{flex:none;display:grid;gap:8px}
+.nxp-go,.nxp-cr{padding:14px 12px;border-radius:16px;font:900 17px Tajawal,sans-serif;cursor:pointer;transition:transform .12s,box-shadow .12s;border:2px solid #fff5}
+.nxp-go{background:linear-gradient(180deg,#5cf08e,#17a24f);color:#03260f;box-shadow:0 5px 0 #0b5e2c,0 0 20px #2ee66b66}
+.nxp-cr{background:linear-gradient(180deg,#ffe27a,#f2a91c);color:#3a1d00;box-shadow:0 5px 0 #8a4f06,0 0 20px #ffb43a66}
+.nxp-go:hover,.nxp-cr:hover{transform:translateY(-2px)}
+.nxp-go:active,.nxp-cr:active{transform:translateY(3px);box-shadow:0 1px 0 #0006}
+.nxp-cd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:#0b8f4a33;border:2px solid #2ee66b}
+.nxp-cd b{font-size:16px}.nxp-cd b span{font-size:26px;color:#ffd83d;margin-inline-start:4px}
+@media(max-width:700px){
+ #nxPanel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:min(78vh,640px)}
+ #nxPanel.min{left:auto;height:auto}
+ .nxp-gl{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .nxg span{font-size:11px}
+}
+
+@media(min-width:701px){body.nxp-on #tvShow{right:440px;transition:right .35s}}
