@@ -19,12 +19,18 @@ const PRE_NO_O=new Set([1,2,3,4]);
 const DURS={},loading={};
 function ensureDur(url){if(DURS[url]||loading[url]||typeof document==="undefined")return;loading[url]=1;try{const e=document.createElement("video");e.preload="metadata";e.muted=true;e.onloadedmetadata=()=>{DURS[url]=e.duration||0;N.ctx.save&&N.ctx.save()};e.onerror=()=>{DURS[url]=-1};e.src=url}catch(_){}}
 function srcOf(G){return G.list[G.rn]}
-function endOf(G){const s=srcOf(G);if(s.k==="cv")return s.dur;const d=DURS[s.url];return d>0?d:Math.max((s.ps||0)+6,8)}
+function endOf(G){const s=srcOf(G);if(s.k==="cv"||s.k==="yt")return s.dur;const d=DURS[s.url];return d>0?d:Math.max((s.ps||0)+6,8)}
 /* built-in clips store the pause as a fraction of the clip (≤1); uploaded ones in seconds */
-function fixPause(s){if(s.ps!=null)return true;if(s.k==="cv"){s.ps=s.pause;return true}const d=DURS[s.url];if(s.pause>1){s.ps=s.pause;return true}if(d>0){s.ps=+(s.pause*d).toFixed(2);return true}return false}
+function fixPause(s){if(s.ps!=null)return true;if(s.k==="cv"||s.k==="yt"){s.ps=s.pause;return true}const d=DURS[s.url];if(s.pause>1){s.ps=s.pause;return true}if(d>0){s.ps=+(s.pause*d).toFixed(2);return true}return false}
 function newClip(G,ctx){const s=srcOf(G);G.ph="ready";G.play=null;G.pick=[{o:null,b:null},{o:null,b:null}];G.lk=[false,false];G.rv={i:-1,at:0};G.auto=false;G.ci=N.rid(6);G.applied=[];if(s.k==="vid")ensureDur(s.url);fixPause(s)}
 function phaseText(G){const r=`مقطع ${n(G.rn+1)} من ${n(G.list.length)}`;return{ready:`${r} · جاهز`,play:`${r} · يشتغل`,pick:`${r} · الاختيار والمراهنة`,rev:`${r} · الكشف`,fin:`${r} · النتيجة`,over:"انتهت اللعبة"}[G.ph]||""}
 function playView(G,now){const P=G.play;if(!P)return null;return P.paused?{paused:true,t:P.t,from:P.from,to:P.to}:{at:P.at,from:P.from,to:P.to}}
+/* مقطع يوتيوب ما اشتغل: قبل الكشف نبدّله ببديل، وأثناء الكشف نكمل بدون الفيديو */
+function swapBroken(G,ctx,key){const s=srcOf(G);if(s.k!=="yt"||key!==s.y.id+":"+G.rn||G.ph==="fin"||G.ph==="over")return"";
+ if(G.ph==="rev"){G.play={paused:true,t:endOf(G),from:s.ps,to:endOf(G),done:true};if(REV[G.rv.i]==="cont"||REV[G.rv.i+1]==="cont")advanceRev(G,ctx);ctx.log("المقطع ما اشتغل، كمّلنا الكشف","sys");return true}
+ const nx=(G.res||[]).shift();if(nx)G.list[G.rn]=nx;else{const S=X.SCENES||[];if(!S.length)return"";const i=Math.floor(Math.random()*S.length),sc=S[i],p=sc.init();G.list[G.rn]={k:"cv",si:i,p,t:sc.t,opts:sc.opts.slice(),o:p.o,pause:sc.pause(p),dur:sc.dur(p)}}
+ newClip(G,ctx);ctx.log("المقطع ما اشتغل، انحط مقطع بديل","sys");return true}
+const ytItem=c=>({k:"yt",y:{id:c.yid,s:c.start,e:c.start+c.end},t:c.title,opts:c.opts.slice(),o:c.o,pause:c.pause,dur:c.end,q:c.q,orient:c.orient});
 function advanceRev(G,ctx){if(G.ph!=="rev")return"";if(G.rv.i>=REV.length-1){G.ph="fin";return true}const nx=REV[G.rv.i+1];
  if(G.rv.i>=0&&REV[G.rv.i]==="cont"&&G.play&&!G.play.done){/* host skipped the rest of the clip */G.play={paused:true,t:endOf(G),from:srcOf(G).ps,to:endOf(G),done:true}}
  G.rv.i++;G.rv.at=ctx.now();
@@ -37,20 +43,22 @@ N.reg({
  how:"يشتغل مقطع عند الكل بنفس اللحظة ويوقف <b>قبل النهاية</b>. كل فريق يختار وش بيصير من <b>4 خيارات</b> ويراهن بـ<b>10 أو 20 أو 30</b> بالسر، وما أحد يشوف اختيار الثاني ولا مبلغه. بعد الكشف يكمل المقطع: صح = تكسبون المبلغ، غلط = ينخصم.",
  defaults:()=>({n:6,src:"mix"}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
-  return seg("n",[3,6,9],"عدد المقاطع",v=>n(v))+seg("src",["mix","real","drawn"],"المقاطع",v=>({mix:"الكل",real:"الحقيقية",drawn:"المرسومة"})[v])+`<p class="muted nx-small">المقاطع اللي ترفعها أنت ومقاطع يوتيوب تشتغل في وضع «شاشة واحدة» بس، لأنها محفوظة على جهازك.</p>`},
+  return seg("n",[3,6,9],"عدد المقاطع",v=>n(v))+seg("src",["mix","real","drawn"],"المقاطع",v=>({mix:"الكل",real:"الحقيقية",drawn:"المرسومة"})[v])+`<p class="muted nx-small">المقاطع اللي ترفعها أنت تشتغل في وضع «شاشة واحدة» بس، لأنها محفوظة على جهازك.</p>`},
  check(ctx){if(!(X.SCENES||[]).length&&!(X.RCLIPS||[]).length)return"ما لقينا مقاطع";return""},
- init(ctx,o){const S=X.SCENES||[],RC=(X.RCLIPS||[]).filter(c=>c.url);
-  const pool=[...(o.src!=="drawn"?RC.map(c=>({k:"vid",url:c.url,t:c.title,opts:c.opts.slice(),o:c.o,pause:c.pause})):[]),...(o.src!=="real"?S.map((sc,i)=>({k:"cv",si:i})):[])];
+ init(ctx,o){const S=X.SCENES||[],RC=(X.RCLIPS||[]).filter(c=>c.url||(c.kind==="yta"&&window.TFH_YT));
+  const pool=[...(o.src!=="drawn"?RC.map(c=>c.kind==="yta"?ytItem(c):({k:"vid",url:c.url,t:c.title,opts:c.opts.slice(),o:c.o,pause:c.pause})):[]),...(o.src!=="real"?S.map((sc,i)=>({k:"cv",si:i})):[])];
   const cnt=[3,6,9].includes(+o.n)?+o.n:6;const list=[];while(list.length<cnt)list.push(...shuffle(pool));list.length=cnt;
   const L=list.map(s=>{if(s.k==="cv"){const sc=S[s.si],p=sc.init();return{k:"cv",si:s.si,p,t:sc.t,opts:sc.opts.slice(),o:p.o,pause:sc.pause(p),dur:sc.dur(p)}}return{...s}});
-  const G={list:L,rn:0};newClip(G,ctx);return G},
+  const usedQ=new Set(L.map(s=>s.q).filter(Boolean));const res=shuffle(pool.filter(s=>s.k==="yt"&&!usedQ.has(s.q))).slice(0,4);
+  window.TFH_AUTO&&TFH_AUTO.used("clip",L);
+  const G={list:L,res,rn:0};newClip(G,ctx);return G},
  view(G,who,ctx){const s=srcOf(G),now=ctx.now();
   const role=who.role==="host"?"host":who.role==="spec"?(who.side==="n"?"pub":who.side):who.side;
   const meT=who.role==="player"?who.side:null;
-  const base={ph:G.ph,rn:G.rn,n:G.list.length,phase:phaseText(G),title:s.t,role,meT,lk:G.lk.slice(),turn:undefined};
+  const base={ph:G.ph,rn:G.rn,n:G.list.length,phase:phaseText(G),title:s.t,qid:s.q||0,role,meT,lk:G.lk.slice(),turn:undefined};
   /* media: what every screen needs to play the clip in sync (never the answer index before the result) */
   const revealed=G.ph==="fin"||G.ph==="over"||(G.ph==="rev"&&G.rv.i>=REV.indexOf("cont"));
-  if(s.k==="vid")base.src={k:"vid",url:s.url};else{const p={...s.p};if(!revealed&&PRE_NO_O.has(s.si))delete p.o;base.src={k:"cv",si:s.si,p}}
+  if(s.k==="vid")base.src={k:"vid",url:s.url};else if(s.k==="yt")base.src={k:"yt",y:s.y,orient:s.orient,key:s.y.id+":"+G.rn};else{const p={...s.p};if(!revealed&&PRE_NO_O.has(s.si))delete p.o;base.src={k:"cv",si:s.si,p}}
   base.src.pause=s.ps;base.play=playView(G,now);
   if(G.ph!=="ready"&&G.ph!=="play")base.opts=s.opts;
   if(G.ph==="pick"&&(role===0||role===1)){base.mine={...G.pick[role]};if(who.role==="player"&&!G.lk[role])base.can=true}
@@ -65,11 +73,11 @@ N.reg({
     :G.ph==="play"?[{c:"replay",t:"↺ أعد المقطع من البداية",ghost:true},{c:"stop",t:"⏸ وقّف هنا واعرض الخيارات",ghost:true}]
     :G.ph==="pick"?[{c:"reveal",t:both?"🎬 ابدأ الكشف":"🎬 ابدأ الكشف (بانتظار الفريقين)",off:!both},{c:"replay",t:"↺ أعد المقطع لين الوقفة",ghost:true}]
     :G.ph==="rev"?[{c:"next",t:nx?(nx==="cont"?REV_T[nx]:"▶ "+REV_T[nx]):"▶ إنهاء"},...(nx==="cont"?[]:[{c:"auto",t:G.auto?"⏸ أوقف التشغيل التلقائي":"⏩ تشغيل تلقائي",ghost:true}])]
-    :G.ph==="fin"?[{c:"nextc",t:base.last?"🏁 اعرض النتيجة النهائية":"⏭ المقطع التالي"}]:[]}
+    :G.ph==="fin"?[{c:"nextc",t:base.last?"🏁 اعرض النتيجة النهائية":"⏭ المقطع التالي"},...(s.q&&window.TFH_AUTO&&TFH_AUTO.on?[{c:"report",t:"🚩 بلّغ عن المقطع",ghost:true}]:[])]:[]}
   return base},
- act(G,who,a,d,ctx){const t=who.side;if(t!==0&&t!==1)return"المتفرج ما يقدر يلعب";if(G.ph!=="pick")return G.ph==="play"?"انتظروا لين يوقف المقطع":"";if(G.lk[t])return"فريقك ثبّت اختياره";
+ act(G,who,a,d,ctx){const t=who.side;if(t!==0&&t!==1)return"المتفرج ما يقدر يلعب";if(a==="broken")return swapBroken(G,ctx,d);if(G.ph!=="pick")return G.ph==="play"?"انتظروا لين يوقف المقطع":"";if(G.lk[t])return"فريقك ثبّت اختياره";
   const pk=G.pick[t];
-  if(a==="sel"){const i=+d;if(!(i>=0&&i<4))return"";pk.o=i;return true}
+  if(a==="sel"){const i=+d;if(!(i>=0&&i<srcOf(G).opts.length))return"";pk.o=i;return true}
   if(a==="bet"){const b=+d;if(!BETS.includes(b))return"";pk.b=b;return true}
   if(a==="lock"){if(pk.o==null||pk.b==null)return"اختاروا الإجابة والمبلغ أول";G.lk[t]=true;ctx.log(`${teamName(t)} ثبّتوا توقعهم (${who.name})`,"act");return true}
   return""},
@@ -79,6 +87,8 @@ N.reg({
   if(c==="stop"&&G.ph==="play"){const P=G.play,t=P&&!P.paused?Math.min(P.to,Math.max(0,(now-P.at)/1000)):s.ps;G.ph="pick";G.play={paused:true,t,from:0,to:t};return true}
   if(c==="reveal"&&G.ph==="pick"){if(!(G.lk[0]&&G.lk[1]))return"بانتظار تثبيت الفريقين";G.ph="rev";G.play={paused:true,t:G.play&&G.play.paused?G.play.t:s.ps,from:0,to:s.ps};G.rv={i:-1,at:now};return advanceRev(G,ctx)}
   if(c==="next")return advanceRev(G,ctx);
+  if(c==="broken")return swapBroken(G,ctx,d);
+  if(c==="report"){window.TFH_AUTO&&s.q&&TFH_AUTO.reportMenu("clip",s.q);return true}
   if(c==="auto"){G.auto=!G.auto;return true}
   if(c==="nextc"&&G.ph==="fin"){if(G.rn>=G.list.length-1){G.ph="over";return true}G.rn++;newClip(G,ctx);return true}
   if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة المقطع: سحب نقاطه"));newClip(G,ctx);ctx.log("الهوست أعاد المقطع","sys");return true}
@@ -103,8 +113,26 @@ N.reg({
 });
 
 /* ---------------- client: synced media ---------------- */
-function stopMedia(el){cancelAnimationFrame(el._raf);el._raf=0;clearInterval(el._vi);const vd=el.querySelector(".cpx-vf video");if(vd){try{vd.pause()}catch(_){}}}
+function ytKill(el){if(el._yt){el._yt.destroy();el._yt=null}el._ytk="";const vf=el.querySelector(".cpx-vf");if(vf){vf.classList.remove("yton");const b=vf.querySelector(".cpyt");if(b)b.remove()}}
+function stopMedia(el){ytKill(el);cancelAnimationFrame(el._raf);el._raf=0;clearInterval(el._vi);const vd=el.querySelector(".cpx-vf video");if(vd){try{vd.pause()}catch(_){}}}
+/* مقطع يوتيوب: المشغّل ينزل أول ما يبدأ المقطع ويبقى لين نهاية الجولة، وكل الكتابات تحته */
+function mediaYT(el,v,api,cv,vd){const S=v.src,vf=el.querySelector(".cpx-vf");cancelAnimationFrame(el._raf);el._raf=0;clearInterval(el._vi);
+ vd.hidden=true;try{vd.pause()}catch(_){}
+ if(!v.play){ytKill(el);cv.hidden=false;const c=cv.getContext("2d"),g=c.createLinearGradient(0,0,cv.width,cv.height);g.addColorStop(0,"#2a1408");g.addColorStop(1,"#120805");c.fillStyle=g;c.fillRect(0,0,cv.width,cv.height);return}
+ if(!el._yt||!el._yt.isConnected||el._ytk!==S.key){ytKill(el);const b=document.createElement("div");b.className="cpyt"+(S.orient==="portrait"?" portrait":"");vf.insertBefore(b,vf.firstChild);vf.classList.add("yton");el._ytk=S.key;
+  const P=el._yt=TFH_YT.mount(b,{id:S.y.id,s:S.y.s,e:S.y.e});
+  P.onerror=()=>{if(el._brk===S.key)return;el._brk=S.key;const cur=el._st&&el._st.v;if(window.TFH_AUTO&&cur&&cur.qid)TFH_AUTO.report("clip",cur.qid,"broken");api.host?api.ctl("broken",S.key):api.send("broken",S.key)}}
+ const curT=()=>{const P=el._st&&el._st.v&&el._st.v.play;if(!P)return 0;if(P.paused)return P.t;return Math.min(P.to,Math.max(P.from,P.from+(api.now()-P.at)/1000))};
+ const sync=()=>{const Pv=el._st&&el._st.v&&el._st.v.play,y=el._yt;if(!y||!y.isConnected){clearInterval(el._vi);return}
+  if(!Pv){if(!y.paused)y.pause();return}
+  y.limit=Pv.to;const t=curT();
+  if(Pv.paused||api.now()<Pv.at){if(!y.paused)y.pause();if(Math.abs(y.currentTime-t)>.25)y.currentTime=t;return}
+  if(t>=Pv.to-.02){if(!y.paused)y.pause();if(Math.abs(y.currentTime-Pv.to)>.25)y.currentTime=Pv.to;return}
+  if(Math.abs(y.currentTime-t)>.6)y.currentTime=t;
+  if(y.paused){y.play().catch(()=>{if(!y.muted){y.muted=true;const sb=el.querySelector(".cpx-snd");if(sb)sb.hidden=false;y.play().catch(()=>{})}})}};
+ sync();el._vi=setInterval(sync,120)}
 function media(el,v,api,st){const cv=el.querySelector(".cpx-vf canvas"),vd=el.querySelector(".cpx-vf video");if(!cv||!vd)return;const S=v.src;
+ if(S.k==="yt"&&window.TFH_YT){mediaYT(el,v,api,cv,vd);return}if(el._yt)ytKill(el);
  if(S.k==="vid"){cv.hidden=true;vd.hidden=false;if(vd.dataset.u!==S.url){vd.dataset.u=S.url;vd.src=S.url}}else{vd.hidden=true;cv.hidden=false}
  const curT=()=>{const P=el._st&&el._st.v&&el._st.v.play;if(!P)return 0;if(P.paused)return P.t;return Math.min(P.to,Math.max(P.from,P.from+(api.now()-P.at)/1000))};
  const draw=t=>{const sc=(X.SCENES||[])[S.si];if(!sc)return;const c=cv.getContext("2d");const cur=el._st.v.src;try{sc.draw(c,t,cur.p.o==null?{...cur.p,o:0}:cur.p)}catch(e){}};
@@ -152,7 +180,7 @@ function paintFoot(el,v,api){const f=el.querySelector(".cpx-foot");if(!f)return;
  const lb=f.querySelector('[data-cpx="lock"]');if(lb&&lb.dataset.armed!=="1"&&!lb.dataset.sent){const loc=el._cpPick||{},m=v.mine||{};lb.disabled=(loc.o!=null?loc.o:m.o)==null||(loc.b!=null?loc.b:m.b)==null}}
 function bind(el){if(el._cpxB)return;el._cpxB=1;
  el.addEventListener("click",e=>{const st=el._st;if(!st||!st.v)return;const api=st.api,v=st.v;
-  if(e.target.closest(".cpx-snd")){const vd=el.querySelector(".cpx-vf video");if(vd){vd.muted=false;vd.play().catch(()=>{})}e.target.closest(".cpx-snd").hidden=true;return}
+  if(e.target.closest(".cpx-snd")){const vd=el._yt||el.querySelector(".cpx-vf video");if(vd){vd.muted=false;vd.play().catch(()=>{})}e.target.closest(".cpx-snd").hidden=true;return}
   const pb=e.target.closest('[data-cpx="play"]');if(pb&&api.host){api.ctl("play");return}
   if(!v.can)return;el._cpPick=el._cpPick||{};
   const o=e.target.closest("button.copt");if(o){const i=+o.dataset.o;el._cpPick.o=i;api.sfx.click&&api.sfx.click();api.send("sel",i);paintOpts(el,v,api,st);paintFoot(el,v,api);return}

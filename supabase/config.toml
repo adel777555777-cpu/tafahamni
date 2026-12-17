@@ -1,0 +1,11 @@
+# إعدادات دوال Supabase: الدوال محمية بكلمة سر الجدولة (CRON_SECRET) بدل JWT
+project_id = "tafahamni"
+
+[functions.harvest-games]
+verify_jwt = false
+
+[functions.harvest-clips]
+verify_jwt = false
+
+[functions.check-links]
+verify_jwt = false

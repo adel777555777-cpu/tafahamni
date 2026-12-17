@@ -1,0 +1,44 @@
+# يرفع دوال المحتوى التلقائي إلى Supabase ويحدّث مفاتيحها
+# يشتغل تلقائياً لما تتغير ملفات supabase/functions، أو يدوياً من تبويب Actions
+name: Deploy auto-content functions
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["supabase/functions/**", ".github/workflows/supabase-deploy.yml"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+      TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+      TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+      RAWG_API_KEY: ${{ secrets.RAWG_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Check required secrets
+        run: |
+          for k in SUPABASE_ACCESS_TOKEN PROJECT_REF CRON_SECRET YOUTUBE_API_KEY; do
+            if [ -z "${!k}" ]; then echo "::error::GitHub secret missing: $k"; exit 1; fi
+          done
+      - name: Set function secrets (only the ones you filled)
+        run: |
+          args=()
+          for k in CRON_SECRET YOUTUBE_API_KEY GEMINI_API_KEY GEMINI_MODEL TWITCH_CLIENT_ID TWITCH_CLIENT_SECRET RAWG_API_KEY; do
+            if [ -n "${!k}" ]; then args+=("$k=${!k}"); fi
+          done
+          supabase secrets set --project-ref "$PROJECT_REF" "${args[@]}"
+      - name: Deploy functions
+        run: |
+          for f in harvest-games harvest-clips check-links; do
+            supabase functions deploy "$f" --project-ref "$PROJECT_REF" --no-verify-jwt
+          done
