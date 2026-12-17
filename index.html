@@ -178,7 +178,7 @@ section.game-view#glass{position:relative;isolation:isolate;min-height:calc(100v
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 <style>.pfields{display:none!important}.qzpl{display:none!important}</style>
-<link rel="stylesheet" href="css/home.css?v=r61">
+<link rel="stylesheet" href="css/home.css?v=r62">
 </head>
 <body>
 
@@ -1541,7 +1541,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r61";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r62";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  /* يفحص التحديث عند الفتح، وكل دقيقة، وكل ما يرجع الجوال للصفحة. ما يعيد التحميل لنفس النسخة أكثر من مرة */
  let busy=false;const go=nv=>{let tried="";try{tried=sessionStorage.getItem("tfh-vr-"+nv)||""}catch(e){}if(tried)return;
   let hostGame=false;try{hostGame=!!(window.NET&&NET.isHost&&NET.isHost()&&NET.H&&NET.H.sv&&NET.H.sv.game)}catch(e){}
@@ -1685,7 +1685,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r61"></script>
+<script src="js/content.js?v=r62"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -3331,7 +3331,7 @@ const SR_AUTO=12000;
 function apFinal(){try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){const w=pkPts();const ww=w[0]===w[1]?-1:w[0]>w[1]?0:1;N.setBanner({k:"final",pl:pkTeamsPl().filter(p=>ww<0||p.t===ww),tot:w,w:w[0]===w[1]?-1:w[0]>w[1]?0:1,q:w[0]===w[1]?RQ.tie:RQ.win,res:PK.list.map((k,i)=>({t:GAMES[k].t,w:PK.res[i],g:stGain(i)}))});PK.done=true;PK.idx=-1;saveRun()}}catch(e){}}
 /* نظام نقاط كل لعبة (يظهر في مقدمتها) */
 const PTSINFO={quiz:"5 أسئلة لكل لاعب: 5 · 5 · 10 · 10 · 20 (أعلى شي 50 للاعب)",ltr:"كل حرف صحيح 5 نقاط، بدون سقف",race:"3 جولات، 50 لفائز كل جولة (أعلى شي 150)",taste:"جولتين، كل بلوك مطابق 10 (أعلى شي 120)",eng:"الفائز بالنتيجة النهائية ياخذ 30",trivia:"سؤالين لكل فريق، 100 للسؤال ويخصم 10 مع كل تلميح",memo:"5 أسئلة، كل إجابة صحيحة 10 (أعلى شي 50)",ball:"50 لآخر كرة باقية في كل جولة",glass:"آخر بلوكة آمنة × 10، وخط النهاية 100",pen:"الفائز بالنتيجة النهائية ياخذ 50",pasha:"10 أسئلة، كل إجابة صحيحة 5 (أعلى شي 50 للاعب)"};
-function pkTeamsPl(){const out=[];try{Object.values((NET.H.sv&&NET.H.sv.players)||{}).forEach(p=>{if(p.side!==0&&p.side!==1)return;const a=avOf(p.av);out.push({t:p.side,nm:clip(p.name||"",14),src:a?a.src:"",c:a?a.c:""})})}catch(e){}return out.slice(0,24)}
+function pkTeamsPl(){const out=[];try{Object.values((NET.H.sv&&NET.H.sv.players)||{}).forEach(p=>{if(p.side!==0&&p.side!==1)return;try{if(NET.ctx&&NET.ctx.online&&!NET.ctx.online(p.pid))return}catch(e){}const a=avOf(p.av);out.push({t:p.side,nm:clip(p.name||"",14),src:a?a.src:"",c:a?a.c:""})})}catch(e){}return out.slice(0,24)}
 /* بداية المسابقة: شاشة 0–0 لمدة 5 ثواني عند الكل، بعدها مقدمة أول لعبة */
 function pkStart(){const N=window.NET;try{if(N&&N.isHost&&N.isHost()&&N.setBanner){const t0=Date.now();N.setBanner({k:"start",t0,until:t0+5000,of:PK.list.length,pl:pkTeamsPl()});try{hostPush(true)}catch(e){}try{SFX.stage()}catch(e){}setTimeout(()=>{try{if(N.H.bn&&N.H.bn.k==="start")N.setBanner(null)}catch(e){}pkOpen()},5000);return}}catch(e){}pkOpen()}
 function pkOpen(){resetGame(PK.list[PK.idx]);PK.done=false;saveRun();location.hash=PK.list[PK.idx];drawPk();try{const k=PK.list[PK.idx],N=window.NET;if(N&&N.isHost&&N.isHost()&&N.intro){const m=N.games[k];const leg=(()=>{try{return JSON.parse(localStorage.getItem("tfh-legacy-"+k)||"false")}catch(e){return false}})();N.intro(k,GAMES[k].t,(m&&m.how)||GAMES[k].d,!!m&&!leg,{st:PK.idx+1,of:PK.list.length,mul:PK.x2[PK.idx]||1,q:window.TFH.gquip(k),pi:PTSINFO[k]||""})}}catch(e){console.error(e)}if((PK.x2[PK.idx]||1)>1){const mm=PK.x2[PK.idx];setTimeout(()=>flashBanner(`×${n(mm)} نقاط!`,mm===3?"هذي المرحلة نقاطها ثلاث أضعاف!":"هذي المرحلة نقاطها مضاعفة",mm===3?"#ffd23f":"#ff3d86"),350)}}
@@ -3759,16 +3759,16 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r61">
-<link rel="stylesheet" href="css/arcade.css?v=r61">
-<script src="js/net.js?v=r61"></script>
-<script src="js/g_taste.js?v=r61"></script><script src="js/g_thief.js?v=r61"></script><script src="js/g_memo.js?v=r61"></script><script src="js/g_sync.js?v=r61"></script><script src="js/g_glass.js?v=r61"></script><script src="js/g_clip.js?v=r61"></script><script src="js/g_pen.js?v=r61"></script><script src="js/g_bet.js?v=r61"></script><script src="js/g_eng.js?v=r61"></script><script src="js/g_ltr.js?v=r61"></script><script src="js/g_ball.js?v=r61"></script>
-<script src="js/g_trivia.js?v=r61"></script>
-<script src="js/g_quiz.js?v=r61"></script>
-<script src="js/g_pasha.js?v=r61"></script>
-<script src="js/fx.js?v=r61"></script>
-<script src="js/g_race.js?v=r61"></script>
-<script src="js/g_words.js?v=r61"></script>
+<link rel="stylesheet" href="css/net.css?v=r62">
+<link rel="stylesheet" href="css/arcade.css?v=r62">
+<script src="js/net.js?v=r62"></script>
+<script src="js/g_taste.js?v=r62"></script><script src="js/g_thief.js?v=r62"></script><script src="js/g_memo.js?v=r62"></script><script src="js/g_sync.js?v=r62"></script><script src="js/g_glass.js?v=r62"></script><script src="js/g_clip.js?v=r62"></script><script src="js/g_pen.js?v=r62"></script><script src="js/g_bet.js?v=r62"></script><script src="js/g_eng.js?v=r62"></script><script src="js/g_ltr.js?v=r62"></script><script src="js/g_ball.js?v=r62"></script>
+<script src="js/g_trivia.js?v=r62"></script>
+<script src="js/g_quiz.js?v=r62"></script>
+<script src="js/g_pasha.js?v=r62"></script>
+<script src="js/fx.js?v=r62"></script>
+<script src="js/g_race.js?v=r62"></script>
+<script src="js/g_words.js?v=r62"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */
