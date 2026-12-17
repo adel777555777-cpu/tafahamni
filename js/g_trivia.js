@@ -50,7 +50,10 @@ N.reg({
   if(c==="give"&&G.ph==="play"){q.pend=null;settle(G,ctx,false);return true}
   if(c==="next"&&G.ph==="res"){if(G.qi>=G.qs.length-1){G.ph="over";return true}G.qi++;newQ(G);return true}
   return""},
- tick(G,ctx){return false},
+ tick(G,ctx){/* ما تعلق اللعبة: الفريق ما جاوب خلال دقيقتين = تنكشف الإجابة بدون نقاط */
+  const q=G.q;if(G.ph!=="play"||!q||q.done||q.pend){if(G.qdl)G.qdl=0;return false}
+  const now=ctx.now();if(!G.qdl){G.qdl=now+120000;return true}
+  if(now>=G.qdl){G.qdl=0;ctx.log("خلص وقت السؤال (دقيقتين): انكشفت الإجابة بدون نقاط","sys");settle(G,ctx,false);return true}return false},
  render(el,v,api){
   if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
   const st=el._st||(el._st={});st.v=v;st.api=api;bindT(el);

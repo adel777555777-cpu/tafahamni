@@ -60,7 +60,7 @@ N.reg({
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
   return seg("dur",DURS,"مدة الجولة",v=>`${n(v)} ثانية`)+seg("chk",["host","dict"],"التحقق من الكلمات",v=>v==="host"?"القاموس + الهوست يقرر الغريبة":"القاموس فقط")+`<p class="muted nx-small">تقدر تغيّر المدة قبل كل جولة من لوحة التحكم.</p>`},
  check(ctx){const c=[0,1].map(t=>ctx.team(t).filter(p=>p.on).length);
-  for(const t of[0,1])if(c[t]<2||c[t]>3)return`${teamName(t)} لازم يكون فيه لاعبين أو ثلاثة متصلين (الحين ${n(c[t])})`;
+  for(const t of[0,1])if(c[t]<1||c[t]>3)return`${teamName(t)} لازم يكون فيه من لاعب لثلاثة متصلين (الحين ${n(c[t])})`;
   if(c[0]!==c[1])return`عدد اللاعبين لازم يكون متساوي: ${teamName(0)} ${n(c[0])} و${teamName(1)} ${n(c[1])}`;return""},
  init(ctx,o){const G={gid:N.rid(6),dur:DURS.includes(+o.dur)?+o.dur:60,chk:o.chk==="dict"?"dict":"host",r:0,rounds:[null,null,null],wid:0,applied:null,fin:null};newRound(G);return G},
 

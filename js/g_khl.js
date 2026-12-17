@@ -48,8 +48,9 @@ N.reg({
   v.teams=[0,1].map(t=>({nm:teamName(t),c:tcol(teamName(t),t),pl:ctx.team(t).map((p,i)=>({nm:p.name,av:AVK.includes(p.av)?p.av:AVK[(i*2+t)%AVK.length],on:p.on,me:p.pid===who.pid}))}));
   v.phase=({q:"كتابة السؤال",play:G.paused?"إيقاف مؤقت":"اللعب",rw:"نهاية الجولة",over:"نهاية المباراة"})[G.ph]||"";
   if(host){const c=[];
-   if(G.ph==="q")c.push({c:"q",d:G.q||QS[Math.floor(Math.random()*QS.length)],t:"🎲 انشر سؤال عشوائي",ghost:true});
-   if(G.ph==="play"){c.push({c:"ok",t:`✅ قبول (${G.sel?G.sel.l:"اختاروا حرف"})`,off:!G.sel},{c:"no",t:"❌ رفض",off:!G.sel},{c:G.paused?"resume":"pause",t:G.paused?"▶️ استئناف":"⏸ إيقاف مؤقت",ghost:true})}
+   /* بالمسابقة التلقائية: إذا الهوست ما كتب سؤال خلال 25 ثانية ينتشر سؤال عشوائي (عشان اللعبة ما تعلق) */
+   if(G.ph==="q")c.push({c:"qauto",d:QS[(G.round*7+G.ref*3)%QS.length],t:"🎲 انشر سؤال عشوائي"});
+   if(G.ph==="play"){c.push({c:"ok",t:`✅ قبول (${G.sel?G.sel.l:"اختاروا حرف"})`,off:!G.sel,manual:true},{c:"no",t:"❌ رفض",off:!G.sel,manual:true},{c:G.paused?"resume":"pause",t:G.paused?"▶️ استئناف":"⏸ إيقاف مؤقت",ghost:true})}
    if(G.undo.length&&["play","rw"].includes(G.ph))c.push({c:"undo",t:"↶ تراجع",ghost:true});
    if(G.ph==="rw")c.push({c:"next",t:G.round>=G.R-1&&!G.tie?"🏁 النتيجة النهائية":"🔄 جولة جديدة"});
    if(G.ph!=="over")c.push({c:"end",t:"🏁 إنهاء المباراة",ghost:true});
@@ -61,6 +62,7 @@ N.reg({
 
  ctl(G,c,d,ctx){const now=ctx.now();
   if(c==="pick"){return pick(G,G.turn,d,ctx,"الهوست")}
+  if(c==="qauto")c="q";
   if(c==="q"){if(G.ph!=="q")return"السؤال منشور";const q=String(d||"").replace(/\s+/g," ").trim().slice(0,90);if(q.length<2)return"اكتب السؤال أول";
    G.q=q;G.ph="play";G.paused=false;startTurn(G,ctx);fx(G,"start");ctx.log(`❓ ${q}`,"sys");return true}
   if(c==="ok"){if(G.ph!=="play")return"";if(G.paused)return"اللعبة موقفة";if(!G.sel)return"ما فيه حرف مختار";const l=G.sel.l;if(G.used[l]!=null)return"الحرف منطفي";
@@ -179,6 +181,6 @@ function bind(el){if(el._khB)return;el._khB=1;
   if(k==="ctl"){if(!api.host)return;api.ctl(b.dataset.c);return}});
  el.addEventListener("submit",e=>{const st=el._st;if(!st||!e.target.classList.contains("kh-qf"))return;e.preventDefault();const i=e.target.querySelector("input");const q=i.value.trim();if(!q){i.focus();return}st.api.ctl("q",q);i.value=""});
  /* لوحة المفاتيح للهوست: Enter قبول · Backspace رفض · مسافة إيقاف */
- document.addEventListener("keydown",e=>{const st=el._st;if(!el.isConnected||!st||!st.v||!st.api.host||st.api.disp)return;if(e.target.closest&&e.target.closest("input,textarea"))return;
-  const v=st.v;if(v.ph!=="play")return;if(e.key==="Enter"&&v.sel){e.preventDefault();st.api.ctl("ok")}else if(e.key==="Backspace"&&v.sel){e.preventDefault();st.api.ctl("no")}else if(e.key===" "){e.preventDefault();st.api.ctl(v.paused?"resume":"pause")}})}
+ const kd=e=>{if(!el.isConnected){document.removeEventListener("keydown",kd);return}const st=el._st;if(!st||!st.v||!st.api.host||st.api.disp)return;if(e.target.closest&&e.target.closest("input,textarea"))return;
+  const v=st.v;if(v.ph!=="play")return;if(e.key==="Enter"&&v.sel){e.preventDefault();st.api.ctl("ok")}else if(e.key==="Backspace"&&v.sel){e.preventDefault();st.api.ctl("no")}else if(e.key===" "){e.preventDefault();st.api.ctl(v.paused?"resume":"pause")}};document.addEventListener("keydown",kd)}
 })();
