@@ -178,7 +178,7 @@ section.game-view#glass{position:relative;isolation:isolate;min-height:calc(100v
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 <style>.pfields{display:none!important}.qzpl{display:none!important}</style>
-<link rel="stylesheet" href="css/home.css?v=r69">
+<link rel="stylesheet" href="css/home.css?v=r70">
 </head>
 <body>
 
@@ -1551,7 +1551,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 /* auto-refresh to newest version (GitHub Pages caches pages) */
-(function(){const V="r69";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
+(function(){const V="r70";window.TFH_VER=V;if(!/github\.io$/.test(location.hostname))return;
  /* يفحص التحديث عند الفتح، وكل دقيقة، وكل ما يرجع الجوال للصفحة. ما يعيد التحميل لنفس النسخة أكثر من مرة */
  let busy=false;const go=nv=>{let tried="";try{tried=sessionStorage.getItem("tfh-vr-"+nv)||""}catch(e){}if(tried)return;
   let hostGame=false;try{hostGame=!!(window.NET&&NET.isHost&&NET.isHost()&&NET.H&&NET.H.sv&&NET.H.sv.game)}catch(e){}
@@ -1695,7 +1695,7 @@ window.TFHmerge=function(rs){rs=rs.filter(Boolean);if(rs.length===1)return rs[0]
   connected:()=>rs.some(r=>r.connected()),onConnection:f=>{const u=rs.map(r=>r.onConnection(()=>f(rs.some(r=>r.connected()))));return()=>u.forEach(x=>x())},
   leave:()=>Promise.all(rs.map(r=>r.leave().catch(()=>{})))}};
 </script>
-<script src="js/content.js?v=r69"></script>
+<script src="js/content.js?v=r70"></script>
 <script>
 {
 const HP=[...((window.TFH_CONTENT||{}).hp||[]),
@@ -3030,7 +3030,7 @@ function hostNext(){if(PK.idx<0)return;const go=()=>{let c=0;const t=setInterval
  go()}
 (function(){const b=document.createElement("button");b.type="button";b.id="hNext";b.className="hnext";b.hidden=true;b.innerHTML='<span class="ic">⏭</span><span class="tx"><b>اللعبة التالية</b><small>انتقل الحين</small></span>';document.body.append(b);let arm=0,tm=0;
  const sm=()=>b.querySelector("small");
- setInterval(()=>{const last=PK.idx>=PK.list.length-1&&PK.done;b.hidden=!(ISHOST&&PK.idx>=0&&PK.list.length&&!(last&&!document.querySelector("#srNext")));const t=last?"النتيجة النهائية":"انتقل الحين";if(!b.classList.contains("arm")&&sm().textContent!==t)sm().textContent=t},600);
+ setInterval(()=>{const last=PK.idx>=PK.list.length-1&&PK.done;b.hidden=!(ISHOST&&PK.idx>=0&&PK.list.length&&!(last&&!document.querySelector("#srNext")))||!!document.querySelector("#nxPanel");const t=last?"النتيجة النهائية":"انتقل الحين";if(!b.classList.contains("arm")&&sm().textContent!==t)sm().textContent=t},600);
  b.onclick=()=>{if(Date.now()-arm>3000){arm=Date.now();b.classList.add("arm");sm().textContent="اضغط مرة ثانية للتأكيد";clearTimeout(tm);tm=setTimeout(()=>b.classList.remove("arm"),3000);try{SFX.click()}catch(e){}return}
   arm=0;b.classList.remove("arm");try{SFX.add()}catch(e){}hostNext()}})();
 /* host lobby (new layout): host bar · teams with players · round settings · games · round slots · start */
@@ -3489,22 +3489,54 @@ async function x2Reveal(){const N=PK.list.length;const ov=document.createElement
   else if(auto)hit()};
  blk.onclick=hit;ov.querySelector("#qAuto").onclick=()=>{auto=true;if(!busy)hit()};
  await new Promise(r=>ov.querySelector("#qGo").onclick=r);ov.remove();SFX.start()}
-function stageResult(){if(PK.idx<0||!PK.done||document.querySelector(".srov"))return;const i=PK.idx,w=PK.res[i],m=PK.x2[i]||1,last=i>=PK.list.length-1;const gn=stGain(i),tmu=PK.lk.tm[i]||[1,1];const after=pkPts(),before=[after[0]-gn[0],after[1]-gn[1]];
- const ov=document.createElement("div");ov.className="srov";const ld=after[0]===after[1]?-1:after[0]>after[1]?0:1;
- ov.innerHTML=`<div class="srbox"><span class="st" dir="ltr">STAGE ${n(i+1)} / ${n(PK.list.length)} CLEAR!</span><h2>${GAMES[PK.list[i]].t}${m>1?` <b class="x2b${m===3?" x3":""}">×${n(m)}</b>`:""}</h2><p style="font-size:22px;font-weight:800;margin:0">${w===0||w===1?"فاز "+name(w):w===-1?"تعادل!":"ما اكتملت"}</p><div class="gain" dir="ltr">${w===0||w===1?"+"+n(gn[w]):w===-1?"+"+n(gn[0])+" / +"+n(gn[1]):"+0"}</div>${[0,1].some(t=>tmu[t]>1)?`<p style="margin:0;font-weight:800">🍀 صندوق الحظ: ${[0,1].filter(t=>tmu[t]>1).map(t=>name(t)+" ×"+n(tmu[t])).join(" · ")}</p>`:""}
- <div class="tot">${[0,1].map(t=>`<div class="${ld===t?"lead":""}" style="--tc:${["#4fe88a","#6aa8ff"][t]}"><span>${ld===t?"👑 ":""}${name(t)}</span><b dir="ltr" data-c="${t}">${n(before[t])}</b></div>`).join("")}</div><div class="tugw">${tugHTML(before)}</div>
- <div class="row" style="justify-content:center"><button class="btn" type="button" id="srNext">${last?"النتيجة النهائية 🏆":"المرحلة التالية ▶"}</button><button class="btn ghost" type="button" id="srX">رجوع</button></div></div>`;
- document.body.appendChild(ov);SFX.stage();
- setTimeout(()=>{const tw=ov.querySelector(".tugw");tw.innerHTML=tugHTML(before);requestAnimationFrame(()=>{tw.innerHTML=tugHTML(after);const tb=tw.querySelectorAll(".tb i");const sum=after[0]+after[1],a=sum?after[0]/sum*100:50;tb[0].style.width=(before[0]+before[1]?before[0]/(before[0]+before[1])*100:50)+"%";tb[1].style.width=(100-parseFloat(tb[0].style.width))+"%";requestAnimationFrame(()=>{tb[0].style.width=a+"%";tb[1].style.width=(100-a)+"%"})});
-  [0,1].forEach(t=>{const el=ov.querySelector(`[data-c="${t}"]`),from=before[t],to=after[t];if(from===to)return;const t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/1200);el.textContent=n(Math.round(from+(to-from)*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f);else SFX.coin()};requestAnimationFrame(f)})},900);
- ov.querySelector("#srX").onclick=()=>{clearInterval(ov._t);ov.remove()};ov.querySelector("#srNext").onclick=()=>{clearInterval(ov._t);ov.remove();if(PK.idx<PK.list.length-1){PK.idx++;pkOpen()}else{location.hash="final";apFinal()}};
- /* everyone sees the stage result; the host presses «المرحلة التالية» */
- try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){N.setBanner({k:"res",gid:PK.list[i],st:i+1,of:PK.list.length,t:GAMES[PK.list[i]].t,w,gain:gn,tot:after,next:last?"":GAMES[PK.list[i+1]].t,mul:m,q:resQuip(i),until:Date.now()+SR_AUTO,t0:Date.now(),pl:pkTeamsPl()})}}catch(e){}
- /* الانتقال التلقائي للمرحلة الجاية بعد شاشة النتيجة وارتفاع النقاط (الهوست يقدر يضغط قبلها) */
- ov._t=setInterval(()=>{if(!document.body.contains(ov)){clearInterval(ov._t);return}let paused=false;try{paused=!!(NET.H.sv&&NET.H.sv.paused)}catch(e){}const b=ov.querySelector("#srNext");if(!b)return;const left=Math.ceil((ov._at-Date.now())/1000);if(paused){ov._at=Date.now()+SR_AUTO;return}b.dataset.lbl=b.dataset.lbl||b.textContent;b.textContent=`${b.dataset.lbl} (${n(Math.max(0,left))})`;if(left<=0){clearInterval(ov._t);b.textContent=b.dataset.lbl;b.click()}},1000);ov._at=Date.now()+SR_AUTO;
- if(RT.role==="host")hostPush(true)}
+function stageResult(){if(PK.idx<0||!PK.done||document.querySelector(".srov"))return;const i=PK.idx,w=PK.res[i],m=PK.x2[i]||1;const gn=stGain(i);const after=pkPts();
+ /* علامة مخفية: الهوست يشوف مشهد النتائج، ولوحة «تجهيز اللعبة التالية» فوقه */
+ const mk=document.createElement("div");mk.className="srov";mk.hidden=true;document.body.appendChild(mk);PK.nx=null;clearTimeout(PK._nxT);
+ try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){N.setBanner({k:"res",gid:PK.list[i],st:i+1,of:Math.max(PK.list.length,i+1),t:GAMES[PK.list[i]].t,w,gain:gn,tot:after,next:"",mul:m,q:resQuip(i),t0:Date.now(),pl:pkTeamsPl()})}}catch(e){}
+ try{SFX.stage()}catch(e){}NXS=null;nxPanel();if(RT.role==="host")hostPush(true)}
+/* ===== لوحة الهوست بعد كل لعبة: اختيار اللعبة التالية وإعداداتها، أو التتويج ===== */
+let NXS=null;
+function nxPanel(){let el=$("#nxPanel");if(!el){el=document.createElement("div");el.id="nxPanel";el.setAttribute("role","dialog");el.setAttribute("aria-label","تجهيز اللعبة التالية");document.body.appendChild(el);el.addEventListener("click",nxClick);el.addEventListener("change",nxChange)}
+ const played=PK.list.slice(0,PK.idx+1),q=PK.list[PK.idx+1];
+ if(!NXS||!GAMES[NXS])NXS=(q&&GAMES[q])?q:(GORDER.find(k=>GAMES[k]&&!played.includes(k))||GORDER[0]);
+ el.hidden=false;nxDraw();nxBody()}
+function nxOpt(k){const N=window.NET,m=N&&N.games&&N.games[k];if(!m)return null;const leg=(()=>{try{return JSON.parse(localStorage.getItem("tfh-legacy-"+k)||"false")}catch(e){return false}})();if(leg)return null;
+ const H=N.H;H.ui=H.ui||{};if(!H.ui.opt||H.ui.opt.id!==k){let d={};try{d=m.defaults?m.defaults(N.ctx):{}}catch(e){}H.ui.opt=Object.assign({id:k},d)}return{m,o:H.ui.opt}}
+function nxBody(){const el=$("#nxPanel");const on=!!el&&!el.classList.contains("min");if(document.body.classList.contains("nxp-on")!==on){document.body.classList.toggle("nxp-on",on);setTimeout(()=>dispatchEvent(new Event("resize")),60)}}
+function nxDraw(){const el=$("#nxPanel");if(!el)return;const k=NXS,played=PK.list.slice(0,PK.idx+1),q=PK.list[PK.idx+1],tot=pkPts();const run=!!PK.nx;
+ let set='<p class="muted">إعدادات هذي اللعبة تنضبط من داخلها.</p>';const O=nxOpt(k);
+ if(O&&O.m.setupHTML){try{set=O.m.setupHTML(O.o,window.NET.ctx)||'<p class="muted">ما لها إعدادات إضافية.</p>'}catch(e){set='<p class="muted">ما قدرنا نعرض الإعدادات.</p>'}}else if(O)set='<p class="muted">ما لها إعدادات إضافية.</p>';
+ const left=run?Math.max(0,Math.ceil((PK.nx.until-Date.now())/1000)):0;
+ el.className=(el.classList.contains("min")?"min ":"")+(run?"run":"");
+ el.innerHTML=`<button type="button" class="nxp-pill" data-nxp="max">⚙ ${PK.tb?"تجهيز الجولة الفاصلة":"تجهيز اللعبة التالية"}</button>
+ <div class="nxp-in"><div class="nxp-hd"><div><b>${PK.tb?"الجولة الفاصلة":"تجهيز اللعبة التالية"}</b><span>${name(0)} <b dir="ltr">${n(tot[0])}</b> · ${name(1)} <b dir="ltr">${n(tot[1])}</b> · لعبتوا ${n(played.length)} ${played.length===1?"لعبة":"ألعاب"}</span></div><button type="button" class="nxp-x" data-nxp="min" aria-label="تصغير">—</button></div>
+ <div class="nxp-gl">${GORDER.filter(x=>GAMES[x]).map(x=>{const pc=played.filter(y=>y===x).length;return`<button type="button" class="nxg${x===k?" sel":""}${pc?" done":""}" data-nxk="${x}"${run?" disabled":""}><img src="${artSrc(x)}" alt="" loading="lazy"><span>${esc(GAMES[x].t)}</span>${x===q&&!pc?'<em class="q">التالية بالخطة</em>':pc?`<em>✓ لعبتوها${pc>1?" ×"+n(pc):""}</em>`:""}</button>`}).join("")}</div>
+ <div class="nxp-set"><h4>إعدادات «${esc(GAMES[k].t)}»</h4><div class="nxp-sb">${set}</div></div>
+ <div class="nxp-ft">${run?`<div class="nxp-cd"><b>تبدأ «${esc(GAMES[PK.nx.k].t)}» خلال <span dir="ltr">${n(left)}</span></b><button type="button" class="btn ghost sm" data-nxp="cancel">✕ إلغاء</button></div>`:
+  `<button type="button" class="nxp-go" data-nxp="go">🟢 بدء اللعبة التالية</button><button type="button" class="nxp-cr" data-nxp="crown">🏆 إنهاء المسابقة وتتويج البطل</button>`}</div></div>`;
+ if(run){clearTimeout(nxDraw.t);nxDraw.t=setTimeout(nxDraw,300)}}
+function nxClick(e){const t=e.target;const g=t.closest("[data-nxk]");if(g&&!g.disabled){NXS=g.dataset.nxk;try{SFX.click()}catch(x){}nxDraw();return}
+ const o=t.closest('[data-nx="opt"]');if(o){const O=nxOpt(NXS);if(O){let v=o.dataset.v;try{v=JSON.parse(v)}catch(x){}O.o[o.dataset.k]=v;try{SFX.click()}catch(x){}nxDraw()}return}
+ const b=t.closest("[data-nxp]");if(!b)return;const a=b.dataset.nxp;const el=$("#nxPanel");
+ if(a==="min"){el.classList.add("min");nxBody();return}if(a==="max"){el.classList.remove("min");nxBody();return}
+ if(a==="go")return nxStart();if(a==="cancel")return nxCancel();
+ if(a==="crown"){const f=()=>nxCrown();if(window.thAsk)thAsk("تنهي المسابقة وتتوّج البطل؟ النتيجة النهائية بتنحسب من كل الألعاب اللي لعبتوها.",f);else if(confirm("تنهي المسابقة وتتوّج البطل؟"))f()}}
+function nxChange(e){const s=e.target.closest("select[data-opt]");if(!s)return;const O=nxOpt(NXS);if(!O)return;let v=s.value;try{v=JSON.parse(v)}catch(x){}O.o[s.dataset.opt]=v;nxDraw()}
+function nxStart(){if(PK.nx||PK.idx<0)return;const k=NXS;if(!k||!GAMES[k])return;const N=window.NET;const at=Date.now(),until=at+5000;PK.nx={k,until};
+ const j=PK.idx+1;if(j<PK.list.length)PK.list[j]=k;else{PK.list.push(k);PK.own.push(null);PK.x2.push(1)}PK.x2[j]=PK.x2[j]||1;saveRun();
+ try{if(N&&N.H&&N.H.bn&&N.H.bn.k==="res")N.setBanner(Object.assign({},N.H.bn,{nx:{gid:k,t:GAMES[k].t,src:artSrc(k),at,until}}))}catch(e){}
+ try{SFX.start()}catch(e){}nxDraw();clearTimeout(PK._nxT);PK._nxT=setTimeout(nxGo,5000);if(RT.role==="host")hostPush(true)}
+function nxCancel(){if(!PK.nx)return;clearTimeout(PK._nxT);PK.nx=null;try{const N=window.NET;if(N.H.bn&&N.H.bn.k==="res"){const b=Object.assign({},N.H.bn);delete b.nx;N.setBanner(b)}}catch(e){}nxDraw()}
+function nxGo(){if(!PK.nx)return;PK.nx=null;PK.tb=0;nxClose();try{NET.setBanner(null)}catch(e){}PK.idx++;pkOpen()}
+function nxClose(){clearTimeout(PK._nxT);const el=$("#nxPanel");if(el)el.remove();nxBody();document.querySelectorAll(".srov").forEach(x=>x.remove())}
+function nxCrown(){PK.nx=null;PK.tb=0;nxClose();location.hash="final";apFinal()}
+/* تعادل في التتويج: الهوست يختار لعبة للجولة الفاصلة */
+function pkTie(){const li=PK.last;if(li==null||li<0||!PK.list[li])return;PK.idx=li;PK.done=true;PK.tb=1;saveRun();try{window.SHOW&&SHOW.close()}catch(e){}
+ location.hash=PK.list[li];const mk=document.createElement("div");mk.className="srov";mk.hidden=true;document.body.appendChild(mk);
+ try{NET.setBanner({k:"res",gid:PK.list[li],t:"جولة فاصلة",st:li+1,of:PK.list.length,w:-1,gain:[0,0],tot:pkPts(),t0:Date.now(),pl:pkTeamsPl(),tb:1,q:"تعادل! نحتاج جولة فاصلة تحسم البطل"})}catch(e){}
+ NXS=null;nxPanel();if(RT.role==="host")hostPush(true)}
 const SR_AUTO=12000;
-function apFinal(){try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){const w=pkPts();const ww=w[0]===w[1]?-1:w[0]>w[1]?0:1;N.setBanner({k:"final",t0:Date.now(),pl:pkTeamsPl().filter(p=>ww<0||p.t===ww),tot:w,w:w[0]===w[1]?-1:w[0]>w[1]?0:1,q:w[0]===w[1]?RQ.tie:RQ.win,res:PK.list.map((k,i)=>({t:GAMES[k].t,w:PK.res[i],g:stGain(i)}))});PK.done=true;PK.idx=-1;saveRun()}}catch(e){}}
+function apFinal(){try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanner){const w=pkPts();if(PK.idx>=0)PK.last=PK.idx;const ww=w[0]===w[1]?-1:w[0]>w[1]?0:1;N.setBanner({k:"final",t0:Date.now(),pl:pkTeamsPl().filter(p=>ww<0||p.t===ww),tot:w,w:w[0]===w[1]?-1:w[0]>w[1]?0:1,q:w[0]===w[1]?RQ.tie:RQ.win,res:PK.list.map((k,i)=>({t:GAMES[k].t,w:PK.res[i],g:stGain(i),p:!!(PK.pts&&PK.pts[i])})).filter(r=>r.p)});PK.done=true;PK.idx=-1;saveRun()}}catch(e){}}
 /* نظام نقاط كل لعبة (يظهر في مقدمتها) */
 const PTSINFO={khl:"30 نقطة للفريق اللي يفوز بكل جولة، وتتراكم طول المباراة",meme:"الأول 20 · الثاني 10 · الثالث 5 · الرابع 0 بكل جولة، وتنجمع لفريق اللاعب",quiz:"5 أسئلة لكل لاعب: 3 متوسطة ×10 و2 صعبة ×20 (أعلى شي 70 للاعب)",ltr:"كل حرف ذهبي في كلمة صحيحة +10 (أعلى شي 40 للكلمة)",race:"3 جولات، 50 لفائز كل جولة (أعلى شي 150)",taste:"جولتين، كل بلوك مطابق 10 (أعلى شي 120)",eng:"الفائز بالنتيجة النهائية ياخذ 30",trivia:"سؤالين لكل فريق، 100 للسؤال ويخصم 10 مع كل تلميح",memo:"5 أسئلة، كل إجابة صحيحة 10 (أعلى شي 50)",ball:"50 لآخر كرة باقية في كل جولة",glass:"آخر بلوكة آمنة × 10، وخط النهاية 100",pen:"الفائز بالنتيجة النهائية ياخذ 50",pasha:"10 أسئلة، كل إجابة صحيحة 5 (أعلى شي 50 للاعب)"};
 function pkTeamsPl(){const out=[];try{Object.values((NET.H.sv&&NET.H.sv.players)||{}).forEach(p=>{if(p.side!==0&&p.side!==1)return;try{if(NET.ctx&&NET.ctx.online&&!NET.ctx.online(p.pid))return}catch(e){}const a=avOf(p.av);out.push({t:p.side,nm:clip(p.name||"",14),src:a?a.src:"",c:a?a.c:""})})}catch(e){}return out.slice(0,24)}
@@ -3514,8 +3546,8 @@ function pkOpen(){resetGame(PK.list[PK.idx]);PK.done=false;saveRun();location.ha
 $("#pkGo").onclick=async()=>{if(!PK.list.length)return;if(PK.list.length<(DR.n||6)){try{hsNote(`اختاروا ${n(DR.n||6)} ألعاب كاملة قبل ما تبدأ المسابقة`)}catch(e){}return}PK.idx=0;PK.res=[];PK.pts=[];PK.raw=[];PK.man=[];PK.mf=null;PK.x2=PK.list.map(()=>1);PK.lk={n:[0,0],used:[[],[]],tm:[],bonus:[0,0],log:[],by:[],gap:[]};pkPreload();pkStart()};
 setTimeout(()=>{try{if(PK.idx<0||!ISHOST||!(window.NET&&NET.isHost&&NET.isHost()))return;if(PK.done){location.hash=PK.list[PK.idx];stageResult();return}let g=null;try{g=NET.H.sv&&NET.H.sv.game}catch(e){}if(g&&g.id===PK.list[PK.idx]){location.hash=PK.list[PK.idx];drawPk()}else pkOpen()}catch(e){console.error(e)}},5000);
 function pkPreload(){PK.list.forEach(k=>{const s0=artSrc(k);if(s0){const im=new Image();im.src=s0}})}
-function pkReplay(){PK.idx=0;PK.res=[];PK.pts=[];PK.raw=[];PK.man=[];PK.lk={n:[0,0],used:[[],[]],tm:[],bonus:[0,0],log:[],by:[],gap:[]};document.querySelectorAll(".srov").forEach(x=>x.remove());try{NET.setBanner(null)}catch(e){}pkPreload();pkStart()}
-function pkHome(){PK.idx=-1;PK.done=false;saveRun();document.querySelectorAll(".srov").forEach(x=>x.remove());try{NET.setBanner(null)}catch(e){}location.hash="host"}
+function pkReplay(){nxClose();PK.nx=null;PK.tb=0;PK.idx=0;PK.res=[];PK.pts=[];PK.raw=[];PK.man=[];PK.lk={n:[0,0],used:[[],[]],tm:[],bonus:[0,0],log:[],by:[],gap:[]};document.querySelectorAll(".srov").forEach(x=>x.remove());try{NET.setBanner(null)}catch(e){}pkPreload();pkStart()}
+function pkHome(){nxClose();PK.nx=null;PK.tb=0;PK.idx=-1;PK.done=false;saveRun();document.querySelectorAll(".srov").forEach(x=>x.remove());try{NET.setBanner(null)}catch(e){}location.hash="host"}
 function pkDoneId(w,id,raw){if(PK.idx<0||PK.done||PK.list[PK.idx]!==id)return;if(location.hash.slice(1)!==id)location.hash=id;PK.pts=PK.pts||[];PK.raw=PK.raw||[];if(PK.pts[PK.idx])return;const P=normPts(id,raw);PK.raw[PK.idx]=(raw||[0,0]).slice(0,2);PK.pts[PK.idx]=P;PK.done=true;PK.res[PK.idx]=P[0]===P[1]?-1:P[0]>P[1]?0:1;saveRun();drawPk();setTimeout(stageResult,2500)}
 function pkSkipId(id){if(PK.idx<0||PK.done||PK.list[PK.idx]!==id)return;PK.pts=PK.pts||[];PK.pts[PK.idx]=PK.pts[PK.idx]||[0,0];PK.done=true;PK.res[PK.idx]=-2;saveRun();drawPk();setTimeout(stageResult,800)}
 function pkDone(w,raw){if(PK.idx<0||PK.done)return;if(location.hash.slice(1)!==PK.list[PK.idx])return;PK.pts=PK.pts||[];if(PK.pts[PK.idx])return;let sc=raw;try{if(!sc&&window.NET&&NET.H&&NET.H.sv)sc=NET.H.sv.score}catch(e){}PK.pts[PK.idx]=normPts(PK.list[PK.idx],sc||[0,0]);PK.done=true;PK.res[PK.idx]=w;saveRun();drawPk();setTimeout(stageResult,3900)}
@@ -3927,7 +3959,7 @@ function tnFill(){const d=["الفريق الأخضر","الفريق الأزر�
 [0,1].forEach(i=>{const el=$("#tn"+i);if(!el)return;el.addEventListener("input",()=>{const d=["الفريق الأخضر","الفريق الأزرق"];S.teams[i]=el.value.trim()||d[i];save();drawRos();hostPush(true)})});
 tnFill();window.addEventListener("hashchange",()=>{if(location.hash==="#host")tnFill()});
 window.addEventListener("hashchange",route);
-window.TFH={S,SFX,RT,$,esc,HP,QB,WB,allCats,get RC(){return RC},gimg:k=>(ART[k]&&(ART[k].match(/src="([^"]+)"/)||[])[1])||"",gac:k=>GAC[k]||"#ffd23f",gquip:k=>{const a=QUIP[k]||[];return a.length?a[Math.floor(Math.random()*a.length)]:""},gtime:k=>GTIME[k]||"",pkReplay:()=>pkReplay(),pkHome:()=>pkHome(),stagePts:()=>PK.list.map((k,i)=>({k,t:GAMES[k].t,g:stGain(i),done:!!(PK.pts||[])[i]})),gguide:k=>GUIDE[k]||null,gtitle:k=>(GAMES[k]||{}).t||"",TQ,TOYS,MRQ,mrCard,SCENES,RCLIPS,LET,sleep,shuffle,pkDone,pkDoneId,pkSkipId,drawRos,route,drawLive,get PK(){return PK},drPub,drPick,drClient,get DR(){return DR},get HS(){return HS},get DRbusy(){return DRbusy},GORDER,drawRooms,
+window.TFH={S,SFX,RT,$,esc,HP,QB,WB,allCats,get RC(){return RC},gimg:k=>(ART[k]&&(ART[k].match(/src="([^"]+)"/)||[])[1])||"",gac:k=>GAC[k]||"#ffd23f",gquip:k=>{const a=QUIP[k]||[];return a.length?a[Math.floor(Math.random()*a.length)]:""},gtime:k=>GTIME[k]||"",pkReplay:()=>pkReplay(),pkHome:()=>pkHome(),pkTie:()=>pkTie(),stagePts:()=>PK.list.map((k,i)=>({k,t:GAMES[k].t,g:stGain(i),done:!!(PK.pts||[])[i]})),gguide:k=>GUIDE[k]||null,gtitle:k=>(GAMES[k]||{}).t||"",TQ,TOYS,MRQ,mrCard,SCENES,RCLIPS,LET,sleep,shuffle,pkDone,pkDoneId,pkSkipId,drawRos,route,drawLive,get PK(){return PK},drPub,drPick,drClient,get DR(){return DR},get HS(){return HS},get DRbusy(){return DRbusy},GORDER,drawRooms,
 
  BQ,qrSVG,pen:{P3,ZN,ZP,KEEP,SND,load3D,initPen3D,attach3D,setTeams3D,pickView3D,play3D,placeZones,cine,loop3D}};
 window.claude?.hot?.snapshot?.(()=>({teams:S.teams,set:S.set,tr:S.tr,wd:S.wd}));
@@ -3935,30 +3967,30 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r69">
-<link rel="stylesheet" href="css/show.css?v=r69">
-<link rel="stylesheet" href="css/stage.css?v=r69">
-<link rel="stylesheet" href="css/arcade.css?v=r69">
-<link rel="stylesheet" href="css/auto.css?v=r69">
-<link rel="stylesheet" href="css/meme.css?v=r69">
-<link rel="stylesheet" href="css/khl.css?v=r69">
-<link rel="stylesheet" href="css/theme.css?v=r69">
-<script src="js/auto-config.js?v=r69"></script>
-<script src="js/ytp.js?v=r69"></script>
-<script src="js/auto.js?v=r69"></script>
-<script src="js/net.js?v=r69"></script>
-<script src="js/show.js?v=r69"></script>
-<script src="js/stage.js?v=r69"></script>
-<script src="js/g_taste.js?v=r69"></script><script src="js/g_thief.js?v=r69"></script><script src="js/g_memo.js?v=r69"></script><script src="js/g_sync.js?v=r69"></script><script src="js/g_glass.js?v=r69"></script><script src="js/g_clip.js?v=r69"></script><script src="js/g_pen.js?v=r69"></script><script src="js/g_bet.js?v=r69"></script><script src="js/g_eng.js?v=r69"></script><script src="js/g_ltr.js?v=r69"></script><script src="js/g_ball.js?v=r69"></script><script src="js/theme.js?v=r69"></script>
-<script src="js/g_trivia.js?v=r69"></script>
-<script src="js/g_quiz.js?v=r69"></script>
-<script src="js/g_pasha.js?v=r69"></script>
-<script src="js/meme_bank.js?v=r69"></script>
-<script src="js/g_meme.js?v=r69"></script>
-<script src="js/g_khl.js?v=r69"></script>
-<script src="js/fx.js?v=r69"></script>
-<script src="js/g_race.js?v=r69"></script>
-<script src="js/g_words.js?v=r69"></script>
+<link rel="stylesheet" href="css/net.css?v=r70">
+<link rel="stylesheet" href="css/show.css?v=r70">
+<link rel="stylesheet" href="css/stage.css?v=r70">
+<link rel="stylesheet" href="css/arcade.css?v=r70">
+<link rel="stylesheet" href="css/auto.css?v=r70">
+<link rel="stylesheet" href="css/meme.css?v=r70">
+<link rel="stylesheet" href="css/khl.css?v=r70">
+<link rel="stylesheet" href="css/theme.css?v=r70">
+<script src="js/auto-config.js?v=r70"></script>
+<script src="js/ytp.js?v=r70"></script>
+<script src="js/auto.js?v=r70"></script>
+<script src="js/net.js?v=r70"></script>
+<script src="js/show.js?v=r70"></script>
+<script src="js/stage.js?v=r70"></script>
+<script src="js/g_taste.js?v=r70"></script><script src="js/g_thief.js?v=r70"></script><script src="js/g_memo.js?v=r70"></script><script src="js/g_sync.js?v=r70"></script><script src="js/g_glass.js?v=r70"></script><script src="js/g_clip.js?v=r70"></script><script src="js/g_pen.js?v=r70"></script><script src="js/g_bet.js?v=r70"></script><script src="js/g_eng.js?v=r70"></script><script src="js/g_ltr.js?v=r70"></script><script src="js/g_ball.js?v=r70"></script><script src="js/theme.js?v=r70"></script>
+<script src="js/g_trivia.js?v=r70"></script>
+<script src="js/g_quiz.js?v=r70"></script>
+<script src="js/g_pasha.js?v=r70"></script>
+<script src="js/meme_bank.js?v=r70"></script>
+<script src="js/g_meme.js?v=r70"></script>
+<script src="js/g_khl.js?v=r70"></script>
+<script src="js/fx.js?v=r70"></script>
+<script src="js/g_race.js?v=r70"></script>
+<script src="js/g_words.js?v=r70"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */

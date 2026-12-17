@@ -156,3 +156,46 @@
 
 @media (max-width:700px){.tv-ctl{gap:8px;flex-wrap:nowrap}.tv-b{min-height:44px;padding:0 14px;font-size:15px}.tv-b:not(.pri) span{display:none}.tv-b:not(.pri){width:44px;padding:0;justify-content:center}.tv-cd{font-size:13px;padding:8px 10px}}
 #tvShow.dk .tv-host.fl img{transform:none}#tvShow.dk .tv-host.pl img{transform:scaleX(-1)}
+
+/* ===== شريط «اللعبة التالية» + بطاقة اللعبة القادمة ===== */
+.tv-nb{z-index:7;display:flex;align-items:center;gap:22px;padding:0 34px 0 14px;border-radius:999px;direction:rtl;
+ background:radial-gradient(120% 160% at 50% 0%,#14363a,#061517 70%);box-shadow:0 0 0 4px #f7c84c,0 0 0 8px #6f430a,0 0 0 11px #ffd96d,0 14px 30px rgba(0,0,0,.7),0 0 50px rgba(255,190,60,.35);
+ animation:nbIn .7s .6s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes nbIn{from{opacity:0;transform:translateY(40px) scale(.9)}to{opacity:1;transform:none}}
+.tv-nb .nb-ring{order:2;position:relative;flex:none;height:86%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#1d1405,#080502 70%);box-shadow:0 0 0 5px #f2b733,0 0 0 8px #6f430a,0 0 24px rgba(255,190,60,.6)}
+.tv-port .tv-nb .nb-ring{height:90%}
+.nb-ring svg{position:absolute;inset:4%;width:92%;height:92%;transform:rotate(-90deg)}
+.nb-ring .tk{fill:none;stroke:#3a2a0c;stroke-width:10}
+.nb-ring .pr{fill:none;stroke:#ffd54a;stroke-width:10;stroke-dasharray:100;stroke-dashoffset:100;stroke-linecap:round;filter:drop-shadow(0 0 6px #ffc83a);transition:stroke-dashoffset .12s linear}
+.nb-ring .nb-n{position:absolute;inset:0;display:grid;place-items:center;font:400 62px/1 "Lalezar",sans-serif;color:#ffe27a;text-shadow:0 3px 0 #8a5200,0 0 18px rgba(255,200,60,.8)}
+.tv-port .nb-ring .nb-n{font-size:96px}
+.nb-ring .nb-n.pop{animation:nbPop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes nbPop{from{transform:scale(1.7);opacity:.2}to{transform:none;opacity:1}}
+.nb-ring .nb-sp{position:absolute;inset:14%;border-radius:50%;border:7px solid #ffd54a33;border-top-color:#ffd54a;border-right-color:#ffd54a99;animation:nbSpin 1s linear infinite}
+@keyframes nbSpin{to{transform:rotate(360deg)}}
+.tv-nb.cd .nb-sp{display:none}.tv-nb.wt .nb-n,.tv-nb.wt svg{display:none}
+.tv-nb .nb-tx{order:1;flex:1;min-width:0;display:flex;align-items:center;gap:10px;justify-content:center}
+.tv-nb .nb-t{font:400 34px/1.25 "Lalezar",sans-serif;color:#ffe27a;text-shadow:0 2px 0 #7a4600,0 0 14px rgba(255,200,60,.45);text-align:center}
+.tv-nb.wt .nb-t{font-size:27px;color:#fff3c4}
+.tv-port .tv-nb .nb-t{font-size:62px}.tv-port .tv-nb.wt .nb-t{font-size:42px}
+.tv-nb.cd .nb-d{display:none}
+.nb-d{display:inline-flex;gap:6px;align-self:flex-end;padding-bottom:12px}
+.nb-d i{width:9px;height:9px;border-radius:50%;background:#ffd54a;animation:nbDot 1.2s ease-in-out infinite}
+.nb-d i:nth-child(2){animation-delay:.2s}.nb-d i:nth-child(3){animation-delay:.4s}
+@keyframes nbDot{0%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-8px)}}
+.tv-nx{z-index:8;display:flex;align-items:center;gap:22px;padding:14px;border-radius:28px;direction:rtl;opacity:0;transform:scale(.6);pointer-events:none;transition:.5s cubic-bezier(.2,1.5,.4,1);
+ background:linear-gradient(180deg,#1d1406f2,#080502f2);box-shadow:0 0 0 4px #f7c84c,0 0 0 8px #6f430a,0 0 0 11px #ffd96d,0 18px 40px rgba(0,0,0,.75),0 0 80px rgba(255,190,60,.45)}
+.tv-nx.on{opacity:1;transform:none}
+.tv-nx .nx-im{flex:none;height:100%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 0 0 3px #f2b733}
+.tv-nx .nx-im:empty{display:none}
+.tv-nx .nx-im img{width:100%;height:100%;object-fit:cover;display:block}
+.tv-nx .nx-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-align:center}
+.tv-nx .nx-tx span{font:800 24px/1 "Tajawal";color:#ffe9a8;letter-spacing:.5px}
+.tv-nx .nx-tx b{font:400 58px/1.15 "Lalezar",sans-serif;color:#fff;text-shadow:0 3px 0 #7a4600,0 0 20px rgba(255,200,60,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv-port .tv-nx .nx-tx b{font-size:64px}
+/* +50 ذهبية بأشعة */
+.lb-gain::before{content:"";position:absolute;left:50%;top:50%;width:3.4em;height:3.4em;transform:translate(-50%,-50%);z-index:-1;border-radius:50%;
+ background:radial-gradient(circle,rgba(255,236,160,.95) 0,rgba(255,196,60,.55) 22%,rgba(255,170,30,0) 60%),repeating-conic-gradient(from 0deg,rgba(255,214,90,.55) 0 4deg,transparent 4deg 14deg);
+ -webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%);animation:gnRay 6s linear infinite}
+@keyframes gnRay{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.tv-b.tie{border-color:#ff6b3d;background:linear-gradient(180deg,#ff8a4a,#d8401a);color:#fff}
