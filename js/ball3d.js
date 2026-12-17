@@ -109,13 +109,37 @@ async function create(THREE,canvas,opt){opt=opt||{};
  const rim=[];for(let i=0;i<48;i++){const a=i/48*Math.PI*2,re=edgeR(a)*1.02;rim.push(new THREE.Vector3(Math.cos(a)*re,0.1,Math.sin(a)*re),new THREE.Vector3(Math.cos(a)*re*1.02,-TH,Math.sin(a)*re*1.02))}
  function fit(w,h){camera.aspect=w/h;const land=w/h>1.15;const fx=opt.fx||(land?0.62:0.93),fy=opt.fy||(land?0.92:0.88);
   let lo=5,hi=200;const v=new THREE.Vector3();
-  for(let k=0;k<30;k++){const d=(lo+hi)/2;camera.position.set(tgt.x,tgt.y+Math.sin(EL)*d,tgt.z+Math.cos(EL)*d);camera.lookAt(tgt);camera.updateProjectionMatrix();camera.updateMatrixWorld();
-   let ok=true;for(const p of rim){v.copy(p).project(camera);if(Math.abs(v.x)>fx||Math.abs(v.y)>fy){ok=false;break}}if(ok)hi=d;else lo=d}
+  const fs=FX.fs;for(let k=0;k<30;k++){const d=(lo+hi)/2;camera.position.set(tgt.x,tgt.y+Math.sin(EL)*d,tgt.z+Math.cos(EL)*d);camera.lookAt(tgt);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+   let ok=true;for(const p of rim){v.set(p.x*fs,p.y,p.z*fs).project(camera);if(Math.abs(v.x)>fx||Math.abs(v.y)>fy){ok=false;break}}if(ok)hi=d;else lo=d}
   const d=hi;camera.position.set(tgt.x,tgt.y+Math.sin(EL)*d,tgt.z+Math.cos(EL)*d);camera.lookAt(tgt);camera.updateProjectionMatrix()}
  function resize(){const w=canvas.clientWidth||300,h=canvas.clientHeight||200;renderer.setSize(w,h,false);fit(w,h);render()}
+ /* the shrinking floor, the red zone that is about to go, and the holes (open: black with a bright rim; coming: a pulsing yellow ring) */
+ const FX={s:1,fs:1,rk:"",hk:"",red:null,hs:[]};
+ const redMat=new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide});
+ const holeMat=new THREE.MeshBasicMaterial({color:0x040302,depthWrite:true});
+ const rimMat=new THREE.MeshBasicMaterial({color:0xffb020,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide});
+ const warnMat=new THREE.MeshBasicMaterial({color:0xffe14a,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide});
+ const warnFill=new THREE.MeshBasicMaterial({color:0xffe14a,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide});
+ const flat=(m,y,o)=>{m.rotation.x=-Math.PI/2;m.position.y=y;m.renderOrder=o||3;return m};
+ const marker=flat(new THREE.Mesh(new THREE.RingGeometry(BR+0.07,BR+0.17,48),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide})),0.04,4);marker.visible=false;scene.add(marker);
+ function setArena(o){let ch=false;const s=Math.max(0.2,o.r/R);
+  if(Math.abs(s-FX.s)>2e-4){FX.s=s;arena.scale.set(s,1,s);const fs=Math.max(0.6,s);if(Math.abs(fs-FX.fs)>0.004){FX.fs=fs;fit(canvas.clientWidth||300,canvas.clientHeight||200)}ch=true}
+  const rk=o.red?o.red[0].toFixed(3)+"|"+o.red[1].toFixed(3):"";
+  if(rk!==FX.rk){FX.rk=rk;if(FX.red){scene.remove(FX.red);FX.red.geometry.dispose();FX.red=null}
+   if(o.red&&o.red[1]-o.red[0]>0.03){FX.red=flat(new THREE.Mesh(new THREE.RingGeometry(Math.max(0.01,o.red[0]),o.red[1]-0.03,128,1),redMat),0.05);scene.add(FX.red)}ch=true}
+  if(FX.red){const op=+(o.pulse==null?0.45:o.pulse).toFixed(2);if(redMat.opacity!==op){redMat.opacity=op;ch=true}}
+  const hk=(o.holes||[]).map(h=>`${h.x},${h.z},${h.r},${h.open?1:0}`).join(";");
+  if(hk!==FX.hk){FX.hk=hk;FX.hs.forEach(g=>{scene.remove(g);g.traverse(m=>m.geometry&&m.geometry.dispose())});FX.hs=(o.holes||[]).map(h=>{const g=new THREE.Group();g.position.set(h.x,0,h.z);
+    if(h.open){g.add(flat(new THREE.Mesh(new THREE.CircleGeometry(h.r,48),holeMat),0.052,2));g.add(flat(new THREE.Mesh(new THREE.RingGeometry(h.r,h.r+0.07,48),rimMat),0.058))}
+    else{g.add(flat(new THREE.Mesh(new THREE.CircleGeometry(h.r,48),warnFill),0.052));g.add(flat(new THREE.Mesh(new THREE.RingGeometry(h.r-0.05,h.r+0.04,48),warnMat),0.058))}
+    scene.add(g);return g});ch=true}
+  if(FX.hs.length){const op=+(o.wp==null?0.8:o.wp).toFixed(2);if(warnMat.opacity!==op){warnMat.opacity=op;warnFill.opacity=op*0.2;ch=true}}
+  return ch}
+ function setMarker(p){if(!p){if(marker.visible){marker.visible=false;return true}return false}const y=heightAtS(p[0],p[2])+0.04;if(!marker.visible||marker.position.x!==p[0]||marker.position.z!==p[2]){marker.visible=true;marker.position.set(p[0],y,p[2]);return true}return false}
+ const heightAtS=(x,z)=>heightAt(x/FX.s,z/FX.s);
  function render(){renderer.render(scene,camera)}
  function dispose(){renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){[].concat(o.material).forEach(m=>{Object.values(m).forEach(v=>{if(v&&v.isTexture)v.dispose()});m.dispose()})}});envT.dispose()}
  resize();
- return{THREE,scene,camera,renderer,balls,mats,place,heightAt,resize,render,dispose,R,BR,TH,mobile:mob}}
+ return{THREE,scene,camera,renderer,balls,mats,place,heightAt:heightAtS,setArena,setMarker,resize,render,dispose,R,BR,TH,mobile:mob}}
 window.BallArena={create,R,BR,TH,RING,heightAt};
 })();
