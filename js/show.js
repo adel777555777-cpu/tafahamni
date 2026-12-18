@@ -59,7 +59,7 @@ const now=()=>Date.now()+off;
 
 SHOW.active=()=>!!root;
 SHOW.sync=(b,teams,nowMs,rl,meInfo)=>{
- if(!b||(b.k!=="res"&&b.k!=="final")){if(root)close();return false}
+ /* r83: نتيجة الجولة صارت مشهد «rr» في net.js، والتتويج باقي هنا */if(!b||b.k!=="final"){if(root)close();return false}
  off=(nowMs||Date.now())-Date.now();role=rl||"player";me=meInfo||null;
  const id=b.id8||(b.k+":"+(b.st||0));
  if(closedId===id){if(root)close(true);return true}

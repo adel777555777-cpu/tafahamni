@@ -634,7 +634,8 @@ function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||[teamName(0),teamNa
    <div class="drw-cd">اللعبة تبدأ خلال <b class="cin-n" dir="ltr" data-until="${b.until||0}">10</b></div></div></div>`}
  if(b.k==="rnd")return rndHTML(b);
  if(b.k==="wait")return`<div class="apb"><span class="apk">نجهز اللعبة</span><h2>${esc(b.t)}</h2><p class="apw">⏳ ${esc(b.msg||"")}</p><p class="muted">تبدأ أول ما يكتمل العدد</p></div>`;
- if(b.k==="res"){const w=b.w,tot=b.tot||[0,0],gain=b.gain||[0,0],bef=[tot[0]-(gain[0]||0),tot[1]-(gain[1]||0)];
+ if(b.k==="res")return rrHTML(b,T);
+ if(b.k==="res_old"){const w=b.w,tot=b.tot||[0,0],gain=b.gain||[0,0],bef=[tot[0]-(gain[0]||0),tot[1]-(gain[1]||0)];
   const ld=tot[0]===tot[1]?-1:tot[0]>tot[1]?0:1,wc=ld===0||ld===1?tc(ld):"#ffd23f",rem=Math.max(0,(b.of||0)-(b.st||0)),ref=Math.max(100*(b.of||6),tot[0],tot[1],1);
   return`<div class="apb apb-res3" style="--wc:${wc}"><div class="apconf" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%6)*.18}s;--c:${["#ffd23f","#ff3d86","#3ee0ff","#7cf06a",wc][i%5]}"></i>`).join("")}</div>
   <span class="apk" dir="ltr">STAGE ${n(b.st)} / ${n(b.of)} CLEAR!</span><h2>${esc(b.t)}${b.mul>1?` <small>×${n(b.mul)}</small>`:""}</h2>
@@ -680,6 +681,51 @@ function rndHTML(b){const st=b.st||1,of=Math.max(b.of||st,st),left=of-st,last=st
   <div class="rnd-beam l" aria-hidden="true"></div><div class="rnd-beam r" aria-hidden="true"></div>
   <div class="rnd-in"><span class="rnd-logo">تفهمني</span><h2>${last?"جولة الحسم":`الجولة ${RND_ORD[st-1]||n(st)}`}</h2><div class="rnd-of" dir="ltr">${n(st)} / ${n(of)}</div><p class="rnd-lab">${esc(lab)}</p>${sub?`<p class="rnd-sub">${esc(sub)}</p>`:""}${b.t?`<p class="rnd-g">اللعبة: <b>${esc(b.t)}</b></p>`:""}</div>
   ${wheel}${(segs.length||b.fixed)?big:""}</div>`}
+/* ===== r83: نتيجة الجولة + لوحة الترتيب المتحركة =====
+   كل شي محسوب من t0 بساعة الهوست: العدادات والضرب وتبديل المراكز يصير بنفس اللحظة عند الكل،
+   والنقاط نفسها محسوبة ومحفوظة عند الهوست قبل ما يبدأ العرض (العرض ما يحسب شي). */
+const RR={A:1600,B0:1800,B1:2800,BM:3100,B2:3500,B3:4500,C:6000,C1:6700,C2:7900,C3:8300,C4:9000};
+function rrRows(b,T){const tot=b.tot||[],gain=b.gain||[],m=b.mul||1,pl=b.pl||[];
+ return T.map((nm,t)=>{const g=+gain[t]||0,to=+tot[t]||0;return{nm,c:TC[t]||"#ffd23f",pl:pl.filter(p=>p.t===t).slice(0,4),prev:to-g,gain:g,base:Math.round(g/m),tot:to}})}
+function rrAv(p,sz){return`<span class="rr-av" style="--ac:${p.c||"#22e6ff"};--sz:${sz}px">${p.src?`<img src="${esc(p.src)}" alt="">`:`<i>${esc((p.nm||"?").slice(0,1))}</i>`}</span>`}
+function rrHTML(b,T){const rows=rrRows(b,T),m=b.mul||1,N=rows.length,MC={1:"#2f7bff",2:"#22c55e",3:"#a855f7",4:"#f5b70a"}[m]||"#2f7bff";
+ const prevOrd=rows.map((r,i)=>i).sort((a,c)=>rows[c].prev-rows[a].prev||a-c),newOrd=rows.map((r,i)=>i).sort((a,c)=>rows[c].tot-rows[a].tot||a-c);
+ const ref=Math.max(1,...rows.map(r=>r.tot));const lead0=prevOrd[0],lead1=newOrd[0],tie=N>1&&rows[newOrd[0]].tot===rows[newOrd[1]].tot;
+ const gap=N>1?rows[newOrd[0]].tot-rows[newOrd[1]].tot:0;
+ const say=tie?"تعادل في الصدارة! المنافسة ما انتهت":rows.some(r=>r.prev>0)&&lead0!==lead1&&rows[lead0].prev!==rows[lead1].prev?`عندنا متصدر جديد: ${rows[lead1].nm}!`:N>1&&gap>0&&gap<=50?`الفرق بين الأول والثاني ${n(gap)} نقطة بس!`:"المنافسة ما انتهت!";
+ const mvp=b.mvp?`<p class="rr-mvp">نجم الجولة: <b>${esc(b.mvp)}</b></p>`:"";
+ const gi=X.gimg?X.gimg(b.gid):"";
+ return`<div class="rr${b.tb?" tb":""}" data-t0="${b.t0||0}" data-m="${m}" data-po="${prevOrd.join(",")}" data-no="${newOrd.join(",")}" style="--mc:${MC}" role="status" aria-live="polite">
+ <div class="rnd-beam l" aria-hidden="true"></div><div class="rnd-beam r" aria-hidden="true"></div>
+ <div class="rr-a"><span class="rr-k">${b.tb?"جولة فاصلة":`نتائج الجولة ${n(b.st||1)}`}</span><h2>انتهت الجولة!</h2>${gi?`<img class="rr-gi" src="${esc(gi)}" alt="">`:""}<p class="rr-gt">${esc(b.t||"")}</p></div>
+ <div class="rr-b"><span class="rr-k">${esc(b.t||"")} · ${b.tb?"جولة فاصلة":`الجولة ${n(b.st||1)} من ${n(b.of||1)}`}</span>
+  <div class="rr-cards">${rows.map((r,i)=>`<div class="rr-card" style="--tc:${r.c}"><div class="rr-who">${r.pl.map(p=>rrAv(p,44)).join("")||rrAv({nm:r.nm,c:r.c},44)}<b>${esc(r.nm)}</b></div>
+   <div class="rr-calc"><div class="rr-c1"><small>النقاط الأساسية</small><b dir="ltr" data-cnt="0|${r.base}|${RR.B0}|${RR.B1}">0</b></div><div class="rr-x" dir="ltr">×${n(m)}</div><div class="rr-c2"><small>المكتسب</small><b dir="ltr" data-cnt="${r.base}|${r.gain}|${RR.B2}|${RR.B3}">+${n(r.base)}</b></div></div></div>`).join("")}</div>
+  <p class="rr-mt">${m>1?`المضاعف ×${n(m)} طبّق على نقاط هالجولة بس`:"جولة عادية بدون مضاعف"}</p>${mvp}</div>
+ <div class="rr-c"><span class="rr-k">الترتيب العام</span><h3>${b.tb?"بعد الجولة الفاصلة":`بعد الجولة ${n(b.st||1)} من ${n(b.of||1)}`}</h3>
+  <div class="rr-lb" style="--n:${N}">${rows.map((r,i)=>`<div class="rr-row" data-i="${i}" style="--tc:${r.c}"><span class="rr-rk"></span><span class="rr-cr" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 16h20l1-11-6 5-5-8-5 8-6-5z" fill="#ffd23f" stroke="#7a4a00" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+   <span class="rr-avs">${r.pl.slice(0,3).map(p=>rrAv(p,40)).join("")||rrAv({nm:r.nm,c:r.c},40)}</span><b class="rr-nm">${esc(r.nm)}</b>
+   <span class="rr-bar"><i data-w0="${(r.prev/ref*100).toFixed(1)}" data-w1="${(r.tot/ref*100).toFixed(1)}"></i></span>
+   <em class="rr-g" dir="ltr">${r.gain?"+"+n(r.gain):""}</em><b class="rr-pt" dir="ltr" data-cnt="${r.prev}|${r.tot}|${RR.C1}|${RR.C2}">${n(r.prev)}</b><span class="rr-mv"></span>
+   <small class="rr-gap">${r.tot===rows[lead1].tot?"المتصدر":`خلف الأول بـ ${n(rows[lead1].tot-r.tot)}`}</small></div>`).join("")}</div>
+  <p class="rr-say">${esc(say)}</p>${b.q?`<p class="rr-q">${esc(b.q)}</p>`:""}
+  ${b.nx?`<div class="rr-nx">${b.nx.src?`<img src="${esc(b.nx.src)}" alt="">`:""}<span>الجولة الجاية: <b>${esc(b.nx.t||"")}</b> خلال <b class="cin-n" dir="ltr" data-until="${b.nx.until||0}"></b></span></div>`:`<p class="rr-wait">${(b.st||0)>=(b.of||0)?"خلصت الجولات… التتويج قريب":"الهوست يجهّز الجولة الجاية"}</p>`}</div></div>`}
+function rrFrame(){const el=document.querySelector(".apov:not([hidden]) .rr");if(!el){rrFrame.on=0;return}requestAnimationFrame(rrFrame);
+ const t=(RT.role==="host"?Date.now():hnow())-(+el.dataset.t0||0);
+ const ph=t<RR.A?"a":t<RR.C?"b":"c";if(el._ph!==ph){const first=!el._ph;el._ph=ph;el.dataset.ph=ph;if(!first)try{ph==="b"?(SFX.stage&&SFX.stage()):ph==="c"?(SFX.open&&SFX.open()):0}catch(x){}else if(ph==="a")try{SFX.lock&&SFX.lock()}catch(x){}}
+ el.querySelectorAll("[data-cnt]").forEach(e=>{const[a,b2,s,f]=e.dataset.cnt.split("|").map(Number),k=Math.max(0,Math.min(1,(t-s)/(f-s))),v=Math.round(a+(b2-a)*(1-Math.pow(1-k,3)));const pre=e.closest(".rr-c2")&&v>0?"+":"";const tx=pre+v;if(e.textContent!==tx){e.textContent=tx;if(k>0&&k<1&&Math.random()<.25)try{SFX.tick&&SFX.tick()}catch(x){}}});
+ if(t>=RR.BM&&!el._bm){el._bm=1;el.classList.add("bm");try{(+el.dataset.m>=3?SFX.x2:SFX.bump)&&(+el.dataset.m>=3?SFX.x2():SFX.bump())}catch(x){}}
+ if(t>=RR.B3&&!el._b3){el._b3=1;el.classList.add("b3");try{SFX.coin&&SFX.coin()}catch(x){}}
+ /* لوحة الترتيب: تبدأ بترتيب الجولة اللي قبل، وبعدين تتبدّل المراكز */
+ const po=el.dataset.po.split(",").map(Number),no=el.dataset.no.split(",").map(Number),moved=t>=RR.C3,ord=moved?no:po;
+ el.querySelectorAll(".rr-row").forEach(r=>{const i=+r.dataset.i,pos=ord.indexOf(i),was=po.indexOf(i),now2=no.indexOf(i);
+  r.style.setProperty("--pos",pos);r.querySelector(".rr-rk").textContent=n(pos+1);
+  r.classList.toggle("g",t>=RR.C1);r.classList.toggle("lead",pos===0&&moved);
+  const bar=r.querySelector(".rr-bar i"),k=Math.max(0,Math.min(1,(t-RR.C1)/(RR.C2-RR.C1)));bar.style.width=(+bar.dataset.w0+(+bar.dataset.w1-+bar.dataset.w0)*(1-Math.pow(1-k,3))).toFixed(1)+"%";
+  const mv=r.querySelector(".rr-mv"),d=was-now2,tx=moved&&d?`${d>0?"▲":"▼"} ${n(Math.abs(d))}`:"";if(mv.textContent!==tx){mv.textContent=tx;mv.className="rr-mv"+(d>0?" rr-up":d<0?" rr-dn":"")}});
+ if(moved&&!el._mv){el._mv=1;el.classList.add("mv");try{po.join()!==no.join()?(SFX.win&&SFX.win()):(SFX.ok&&SFX.ok())}catch(x){}}
+ el.classList.toggle("say",t>=RR.C4)}
+setInterval(()=>{if(!rrFrame.on&&document.querySelector(".apov:not([hidden]) .rr")){rrFrame.on=1;requestAnimationFrame(rrFrame)}},150);
 function rndFrame(){const el=document.querySelector(".apov:not([hidden]) .rnd");if(!el){rndFrame.on=0;return}requestAnimationFrame(rndFrame);
  const t=(RT.role==="host"?Date.now():hnow())-(+el.dataset.t0||0),IT=+el.dataset.it||2200,SP=+el.dataset.sp||0,m=+el.dataset.m||1;
  const ph=t<IT?"in":!el.classList.contains("hasw")?(el.querySelector(".rw-big")&&t>=IT?"big":"in"):t<IT+500?"wz":t<IT+500+SP?"spin":"big";
@@ -708,7 +754,7 @@ setInterval(()=>{
  /* host: intro/wait banners (stage results and the final page already have their own host screens) */
  if(RT.role==="host"&&H.sv){const b=H.bn;let sh=false;try{sh=!!(window.SHOW&&b&&(b.k==="final"||(b.k==="res"&&document.querySelector(".srov")))&&SHOW.sync(b,[teamName(0),teamName(1)],Date.now(),"host",null))}catch(e){}if(!sh)try{window.SHOW&&SHOW.active()&&SHOW.sync(null)}catch(e){}
   const show=!sh&&b&&(b.k==="intro"||b.k==="rnd"||b.k==="draw"||b.k==="guide"||b.k==="cd"||b.k==="wait"||b.k==="final"||(b.k==="res"&&document.querySelector(".srov")));const el=document.getElementById("apH");
-  if(show){bnShow("apH",bnHTML(b,null,Date.now())+(b.k==="res"?`<button type="button" class="btn apnext" onclick="document.querySelector('#srNext')&&document.querySelector('#srNext').click()">${b.next?"▶ المرحلة التالية":"🏆 النتيجة النهائية"}</button>`:""),true);const e2=document.getElementById("apH");if(e2._key!==b.id8){e2._key=b.id8;e2.hidden=false}else if(e2.dataset.closed===b.id8)e2.hidden=true}else if(el)el.remove()}
+  if(show){bnShow("apH",bnHTML(b,null,Date.now()),true);const e2=document.getElementById("apH");if(e2._key!==b.id8){e2._key=b.id8;e2.hidden=false}else if(e2.dataset.closed===b.id8)e2.hidden=true}else if(el)el.remove()}
  try{cinTick(RT.role==="host"?Date.now():hnow())}catch(e){}
  /* players */
  if(RT.role!=="host"&&C.view&&C.view.room){const b=C.view.room.bn;const el=document.getElementById("apP");
