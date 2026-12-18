@@ -41,7 +41,7 @@ const SND={
  fanfare(){const N={G4:392,C5:523.25,E5:659.25,G5:783.99,C6:1046.5,A4:440,F5:698.46,D5:587.33,B4:493.88};const seq=[["G4",0,.16],["C5",.18,.16],["E5",.36,.16],["G5",.54,.5],["E5",1.08,.16],["G5",1.26,1.3]];seq.forEach(([n,a,d])=>this.brass(N[n],d,a));[N.C5,N.E5,N.G5,N.C6].forEach(f=>this.brass(f,1.6,1.26));tone(98,.5,{to:60,v:.5,at:0});tone(98,.5,{to:60,v:.5,at:.54});tone(130,1.2,{to:65,v:.55,at:1.26})}
 };
 /* موسيقى احتفال هادئة تدور بعد التتويج */
-function musicStart(){musicStop();const c=ac();if(!c)return;let step=0;const bpm=118,sp=60/bpm/2;const prog=[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]];const mel=[784,659,784,880,784,659,587,659,523,587,659,784,659,587,523,0];
+function musicStart(){musicStop();return;const c=ac();if(!c)return;let step=0;const bpm=118,sp=60/bpm/2;const prog=[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]];const mel=[784,659,784,880,784,659,587,659,523,587,659,784,659,587,523,0];
  AU.mus=setInterval(()=>{const c2=ac();if(!c2){musicStop();return}const bar=Math.floor(step/8)%4,ch=prog[bar];const s=step%8;
   if(s===0)ch.forEach(f=>tone(f,sp*7,{type:"triangle",v:.035,a:.08}));
   if(s%2===0)tone(ch[0]/2,sp*1.6,{type:"sine",v:.16});
@@ -159,7 +159,8 @@ function frame(ts){if(!root)return;raf=requestAnimationFrame(frame);const dt=ts-
  if(!q&&dt>34){slow++;if(slow>45){q=1;resize()}}else if(slow>0)slow-=.5;
  const e=(now()-t0)/1000;step(e,false);lastE=e}
 /* حدث يقع لما الوقت يتعدى لحظته (وما يتكرر لو دخل اللاعب بعدها) */
-const hit=(e,at)=>lastE<at&&e>=at;
+/* r76: التتويج أسرع (نفس المراحل بنص الوقت) */const CRW=e=>e<9?e*2:e+9;
+const hit=(e,at)=>(mode==="res"?lastE:CRW(lastE))<at&&e>=at;
 
 /* ================== شاشة النتائج ================== */
 function buildRes(){const gain=(B.gain||[0,0]).map(v=>+v||0),tot=(B.tot||[0,0]).map(v=>+v||0),bef=[tot[0]-gain[0],tot[1]-gain[1]];
@@ -277,23 +278,24 @@ function buildCrown(){const w=B.w===0||B.w===1?B.w:-1;const wc=w>=0?tcOf(w):"#ff
  const rib=E("div","cr-rib",ribbon(w>=0?wc:"#d8a224",w>=0?wc:"#8a5a10")+`<b>${es(w>=0?tnm(w):"الفريقين")}</b>`);
  const pod=E("div","cr-pod",podiumSVG(w>=0?wc:tcOf(0),w>=0?wc:tcOf(1)));
  const tro=E("div","cr-tro",trophySVG());
+ const rays=E("div","cr-rays",""),ring=E("div","cr-ring",""),ring2=E("div","cr-ring r2",""),dust=E("div","cr-dust","");
  const who=E("div","cr-who","والفائز هو...");
  const nm=E("div","cr-name",w>=0?es(tnm(w)):"تعادل!");
  const host=E("div","tv-host",`<img src="${HOSTIMG}" alt="">`);
  const tot=B.tot||[0,0];const sc=E("div","cr-sc",[0,1].map(t=>`<div class="${w===t?"w":""}" style="--tc:${tcOf(t)}"><span>${es(tnm(t))}</span><b>${+tot[t]||0}</b></div>`).join(""));
  let pl=(B.pl||[]);if(w>=0)pl=pl.filter(p=>p.t===w);
  const pv=pl.map((p,i)=>{const a=avatar(p);a.el.className="pv go";a.el.style.setProperty("--dl",(i*.18).toFixed(2)+"s");return a});
- box.append(sign,la,lb_,title,rib,pod,tro,host,...pv.map(a=>a.el),who,nm,sc);
- els=Object.assign(els,{sign,title,la,lb:lb_,rib,pod,tro,who,nm,host,sc,pv,w,wc})}
+ box.append(rays,dust,sign,la,lb_,title,rib,pod,tro,host,...pv.map(a=>a.el),ring,ring2,who,nm,sc);
+ els=Object.assign(els,{sign,title,la,lb:lb_,rib,pod,tro,who,nm,host,sc,pv,w,wc,rays,ring,ring2,dust})}
 function placeCrown(){const L=ori==="L",v=V();const n=els.pv.length;
  if(L){put(els.sign,650,12,300,84);bulbs(els.sign,300,84,18);put(els.title,300,96,1000,124);els.title.style.setProperty("--tf","104px");put(els.la,250,92,150,170);put(els.lb,1200,92,150,170);put(els.rib,520,214,560,76);els.rib.style.setProperty("--rf","44px");
-  put(els.pod,380,560,840,268);put(els.tro,690,300,220,294);put(els.host,10,410,330,440);put(els.who,0,330,1600,170);put(els.nm,0,300,1600,220);put(els.sc,1262,330,280,130);els.sc.classList.add("col");
+  put(els.pod,380,560,840,268);put(els.tro,690,300,220,294);put(els.rays,500,110,600,600);put(els.ring,500,110,600,600);put(els.ring2,500,110,600,600);put(els.dust,0,0,1600,900);put(els.host,10,410,330,440);put(els.who,0,330,1600,170);put(els.nm,0,300,1600,220);put(els.sc,1262,330,280,130);els.sc.classList.add("col");
   const left=Math.ceil(n/2),right=n-left;const lay=(arr,x0,x1,dir)=>{const cnt=arr.length;if(!cnt)return;const span=x1-x0;let s=Math.min(250,(span-(cnt-1)*12)/cnt);let rows=1;if(s<120){rows=2;s=Math.min(150,(span-(Math.ceil(cnt/2)-1)*12)/Math.ceil(cnt/2))}const per=Math.ceil(cnt/rows);arr.forEach((a,i)=>{const r=Math.floor(i/per),c=i%per,cn=Math.min(per,cnt-r*per);const rw=cn*s+(cn-1)*12;const st=dir<0?x1-rw:x0;const ord=dir<0?cn-1-c:c;put(a.el,st+ord*(s+12)+(dir<0?0:0),(rows===1?640-s*1.1:640-s*1.1-(rows-1-r)*s*.85),s,s*1.25);a.el.style.zIndex=r+2})};
   lay(els.pv.slice(0,left),380,680,-1);lay(els.pv.slice(left),920,1220,1)}
  else{put(els.sign,300,20,300,82);bulbs(els.sign,300,82,18);put(els.title,40,118,820,110);els.title.style.setProperty("--tf","84px");put(els.la,0,110,120,140);put(els.lb,780,110,120,140);put(els.rib,200,234,500,70);els.rib.style.setProperty("--rf","40px");
-  put(els.tro,330,330,240,320);put(els.pod,40,560,820,262);put(els.who,0,620,900,200);els.who.style.setProperty("--wf","96px");put(els.nm,0,600,900,240);els.nm.style.setProperty("--nf","120px");
+  put(els.tro,330,330,240,320);put(els.rays,150,190,600,600);put(els.ring,150,420,600,600);put(els.ring2,150,420,600,600);put(els.dust,0,0,900,1600);put(els.pod,40,560,820,262);put(els.who,0,620,900,200);els.who.style.setProperty("--wf","96px");put(els.nm,0,600,900,240);els.nm.style.setProperty("--nf","120px");
   const per=n<=2?n:n<=4?2:3,rows=Math.ceil(n/per);const s=Math.min(240,(820-(per-1)*16)/per,(420/rows)/1.3);els.pv.forEach((a,i)=>{const r=Math.floor(i/per),c=i%per,cn=Math.min(per,n-r*per);const rw=cn*s+(cn-1)*16;put(a.el,(900-rw)/2+c*(s+16),850+r*s*1.32,s,s*1.25)});
-  const hy=n?850+rows*s*1.32:900;put(els.host,20,Math.max(1110,hy),300,400);put(els.sc,330,Math.min(1530,Math.max(1180,hy+40)),540,56)}}
+  const hy=n?850+rows*s*1.32:900;put(els.host,20,Math.max(1110,hy),300,400);put(els.sc,330,Math.min(1530,Math.max(1180,hy+40)),560,64)}}
 function stepCrown(e,init){const w=els.w,wc=els.wc;const ph=[0,2,4,6,8,11,14,18];ph.forEach((s,i)=>root.classList.toggle("p"+(i+1),e>=s));
  const cols=w>=0?[wc,"#ffd23f","#ffffff"]:[tcOf(0),"#ffd23f",tcOf(1)];
  if(!init){
@@ -314,7 +316,7 @@ function stepCrown(e,init){const w=els.w,wc=els.wc;const ph=[0,2,4,6,8,11,14,18]
   if(e>=18&&Math.random()<(q?.04:.1))confetti(1,["#ffd23f","#fff1b0",wc])}
  drawFx()}
 
-function step(e,init){if(!root)return;try{if(mode==="res")stepRes(e,init);else stepCrown(e,init)}catch(err){console.warn("show",err)}}
+function step(e,init){if(!root)return;try{if(mode==="res")stepRes(e,init);else stepCrown(CRW(e),init)}catch(err){console.warn("show",err)}}
 
 /* ===== أزرار التحكم ===== */
 const IC={tie:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 3l7 7-2 2 2 2 2-2 7 7 2-2-7-7 2-2-2-2-2 2-7-7zM14 3l7 0 0 7-3-3-3 3-1-1 3-3z"/></svg>',next:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 4l10 8-10 8zM16 4h3v16h-3z"/></svg>',re:'<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg>',home:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>',cam:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 4l-2 3H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2-3zm3 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z"/></svg>',tb:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 4h18v4H3zm0 6h18v4H3zm0 6h18v4H3z"/></svg>',x:'<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" d="M5 5l14 14M19 5L5 19"/></svg>',v0:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path stroke="currentColor" stroke-width="2.2" d="M16 9l5 6M21 9l-5 6"/></svg>',v1:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path fill="none" stroke="currentColor" stroke-width="2.2" d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',v2:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path fill="none" stroke="currentColor" stroke-width="2.2" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'};

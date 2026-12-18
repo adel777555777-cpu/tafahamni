@@ -199,3 +199,40 @@
  -webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%);animation:gnRay 6s linear infinite}
 @keyframes gnRay{to{transform:translate(-50%,-50%) rotate(360deg)}}
 .tv-b.tie{border-color:#ff6b3d;background:linear-gradient(180deg,#ff8a4a,#d8401a);color:#fff}
+
+/* ===== r76: تتويج أفخم ===== */
+.cr-rays,.cr-ring,.cr-dust{pointer-events:none}
+.cr-rays{border-radius:50%;opacity:0;transform:scale(.3);transition:opacity 1s,transform 1.4s cubic-bezier(.2,1.2,.3,1);
+ background:radial-gradient(circle,#fff6d0cc 0 12%,transparent 40%),repeating-conic-gradient(from 0deg,#ffe9a0 0deg 5deg,transparent 5deg 15deg);
+ -webkit-mask:radial-gradient(circle,#000 10%,#0008 45%,transparent 70%);mask:radial-gradient(circle,#000 10%,#0008 45%,transparent 70%)}
+.tv-crown.p5 .cr-rays{opacity:1;transform:none;animation:crSpin 26s linear infinite}
+@keyframes crSpin{to{rotate:360deg}}
+.cr-ring{border-radius:50%;border:10px solid var(--wc);box-shadow:0 0 40px var(--wc),inset 0 0 40px var(--wc);opacity:0;transform:scale(.05)}
+.tv-crown.p4 .cr-ring{animation:crRing 1.1s cubic-bezier(.1,.7,.3,1) forwards}
+.tv-crown.p4 .cr-ring.r2{animation-delay:.18s;border-color:#ffe9a8}
+@keyframes crRing{0%{opacity:1;transform:scale(.05)}100%{opacity:0;transform:scale(1.9)}}
+.tv-crown .cr-name{transform:scale(2.6)!important;filter:blur(14px)}
+.tv-crown.p4 .cr-name{transform:none!important;filter:none;transition:opacity .25s,transform .45s cubic-bezier(.2,1.6,.4,1),filter .35s;
+ background:linear-gradient(180deg,#fff 0%,#fff 35%,color-mix(in srgb,var(--wc) 55%,#fff) 60%,var(--wc) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 0 18px var(--wc)) drop-shadow(0 6px 0 #0008)}
+.tv-crown.p5 .cr-name{transform:translateY(-40%) scale(.6)!important}
+.tv-crown .cr-who{letter-spacing:2px}
+.tv-crown.p3 .cr-who{animation:crSus 1s ease-in-out infinite}
+@keyframes crSus{50%{text-shadow:0 0 60px #ffe6a0,0 6px 0 #0008;transform:scale(1.04)}}
+.tv-crown .cr-tro{transform:translateY(-90%) scale(1.25) rotate(-8deg)!important}
+.tv-crown.p5 .cr-tro{transform:none!important;transition:opacity .4s .45s,transform 1.1s .45s cubic-bezier(.25,1.55,.35,1)!important}
+.tv-crown.p6 .cr-tro{animation:crFloat 3.4s ease-in-out infinite}
+@keyframes crFloat{50%{translate:0 -10px}}
+.tv-crown .pv{transform:translateY(80%) scale(.2) rotate(-12deg)!important}
+.tv-crown.p6 .pv{transform:none!important;transition:opacity .4s,transform .8s cubic-bezier(.2,1.7,.4,1)!important;transition-delay:var(--dl,0s)!important}
+.tv-crown.p6 .pv{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--wc) 80%,transparent))}
+.cr-dust{opacity:0;transition:opacity 2s;background-image:radial-gradient(2px 2px at 10% 20%,#fff6c8,transparent),radial-gradient(2px 2px at 30% 70%,#ffe08a,transparent),radial-gradient(3px 3px at 55% 35%,#fff,transparent),radial-gradient(2px 2px at 75% 60%,#ffd23f,transparent),radial-gradient(2px 2px at 90% 25%,#fff6c8,transparent),radial-gradient(3px 3px at 45% 85%,#ffe08a,transparent);background-size:340px 340px;animation:crDust 9s linear infinite}
+.tv-crown.p6 .cr-dust{opacity:.9}
+@keyframes crDust{to{background-position:0 -340px}}
+.tv-crown .cr-title{transform:translateY(-60px) scale(.8)!important;letter-spacing:6px}
+.tv-crown.p5 .cr-title{transform:none!important;letter-spacing:0;transition:opacity .6s .9s,transform .9s .9s cubic-bezier(.2,1.4,.35,1),letter-spacing 1.2s .9s ease-out!important}
+.tv-crown.p7 .cr-title{animation:crTitle 2.8s ease-in-out infinite}
+@keyframes crTitle{50%{filter:drop-shadow(0 0 22px #ffd23f) brightness(1.15)}}
+@media (prefers-reduced-motion:reduce){.cr-rays,.cr-dust,.tv-crown .cr-tro,.tv-crown .cr-title{animation:none!important}}
+
+.tv-crown .cr-sc span{font-size:22px}

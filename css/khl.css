@@ -39,16 +39,29 @@
 .kh-q.wait p{opacity:.6}
 /* لوحة الحروف */
 .kh-board{max-width:min(1100px,calc((100vh - 330px)*2.3));margin:0 auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(6px,1.1vw,14px);padding:clamp(10px,1.6vw,22px);border-radius:26px;background:linear-gradient(#2c0a63,#1b0544);border:3px solid #f2b632;box-shadow:0 0 26px #f2b63266,inset 0 0 30px #0008}
-.kh-l{position:relative;aspect-ratio:1.6;min-height:44px;border-radius:14px;padding:4px;border:3px solid #9aa0ad;background:linear-gradient(#6b6f7a,#2c2e36);cursor:default;box-shadow:0 4px 0 #15161b,0 0 16px #ffc23a55;transition:transform .12s,filter .3s,box-shadow .3s;font:inherit;color:inherit}
-.kh-l span{display:grid;place-items:center;width:100%;height:100%;border-radius:10px;background:radial-gradient(ellipse at 50% 30%,#3a2208,#140b03 75%);border:2px solid #ffc23a;box-shadow:0 0 12px #ffb20088,inset 0 0 14px #ffb20033;color:#ffd23f;font:400 clamp(22px,3.6vw,50px)/1 "Lalezar","Tajawal",sans-serif;text-shadow:0 0 10px #ffb200aa,0 2px 0 #7a4a00}
-.kh-board.mine .kh-l:not(:disabled){cursor:pointer}.kh-board.mine .kh-l:not(:disabled):hover{transform:translateY(-2px) scale(1.03)}
-.kh-l:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.kh-l.sel{transform:scale(1.06);z-index:2}.kh-l.sel span{color:#fff;background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--b) 50%,#000),#05070f 80%);border-color:var(--g);box-shadow:0 0 18px var(--g),inset 0 0 18px color-mix(in srgb,var(--g) 40%,transparent);text-shadow:0 0 12px var(--g)}
-.kh-l.sel{border-color:var(--g);box-shadow:0 4px 0 #15161b,0 0 26px var(--g)}
-.kh-l.used{filter:grayscale(1) brightness(.55);box-shadow:0 4px 0 #15161b}.kh-l.used span{color:#bfc3cc;text-shadow:none;border-color:#777;box-shadow:none;background:#26272d}
-.kh-l.used::after{content:"✓";position:absolute;top:4px;inset-inline-end:8px;font:900 clamp(11px,1.2vw,16px)/1 system-ui;color:#e8e8e8}
+/* ===== الحروف (r75): كحلي + حد سماوي، وكل حالة لها لون وأيقونة ===== */
+.kh-l{position:relative;aspect-ratio:1.45;min-height:48px;border-radius:16px;padding:3px;border:0;background:linear-gradient(160deg,#1a2a5e,#0c1636);cursor:default;box-shadow:0 5px 0 #050a1c,0 8px 18px #0008;transition:transform .14s,box-shadow .25s,filter .25s;font:inherit;color:inherit}
+.kh-l span{display:grid;place-items:center;width:100%;height:100%;border-radius:13px;background:radial-gradient(ellipse at 50% 25%,#1d3170,#0a1433 78%);border:2.5px solid #38e1ff;box-shadow:inset 0 0 14px #38e1ff33,0 0 10px #38e1ff44;color:#fff;font:400 clamp(24px,3.8vw,52px)/1 "Lalezar","Tajawal",system-ui;text-shadow:0 2px 0 #0007;padding-bottom:2px}
+.kh-l::after{position:absolute;top:5px;inset-inline-end:7px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:900 12px/1 system-ui;color:#0b1030}
+.kh-board.mine .kh-l:not(:disabled){cursor:pointer}.kh-board.mine .kh-l:not(:disabled):hover{transform:translateY(-3px) scale(1.04);box-shadow:0 8px 0 #050a1c,0 0 22px #38e1ff88}
+.kh-l:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.kh-l.sel{transform:scale(1.08);z-index:2;box-shadow:0 5px 0 #4a3500,0 0 30px #ffc93c,0 0 60px #ffc93c66}
+.kh-l.sel span{border-color:#ffd54a;background:radial-gradient(ellipse at 50% 25%,#7a5600,#2a1c00 80%);color:#fff3c4;box-shadow:inset 0 0 18px #ffd54a66,0 0 16px #ffd54a;text-shadow:0 0 14px #ffd54a}
+.kh-l.sel::after{content:"★";background:#ffd54a}
+.kh-l.pend{z-index:2;box-shadow:0 5px 0 #4a2200,0 0 26px #ff9a1f}
+.kh-l.pend span{border-color:#ff9a1f;background:radial-gradient(ellipse at 50% 25%,#7a3d00,#2a1300 80%);color:#ffe0b8;box-shadow:inset 0 0 16px #ff9a1f66}
+.kh-l.pend::after{content:"⏳";background:#ff9a1f;animation:khBlink 1s infinite}
+.kh-l.rej{box-shadow:0 5px 0 #3d0006,0 0 24px #ff3b4e}
+.kh-l.rej span{border-color:#ff3b4e;background:radial-gradient(ellipse at 50% 25%,#7a0c18,#2a0308 80%);color:#ffd5da}
+.kh-l.rej::after{content:"✕";background:#ff3b4e;color:#fff}
+.kh-l.ok{box-shadow:0 5px 0 #003d1c,0 0 26px #22d36b}
+.kh-l.ok span{border-color:#22d36b;background:radial-gradient(ellipse at 50% 25%,#0d6b37,#022611 80%);color:#d9ffe8}
+.kh-l.ok::after{content:"✓";background:#22d36b}
+.kh-l.used{box-shadow:0 5px 0 #0c0d10}.kh-l.used span{border-color:#4a4d57;background:#24262d;color:#80848f;box-shadow:none;text-shadow:none}
+.kh-l.used::after{content:"✓";background:#4a4d57;color:#c9ccd3}
 .kh-l:disabled{cursor:default}
-.kh-l.off-a{animation:khOff .6s}@keyframes khOff{0%{filter:none;transform:scale(1.12)}100%{}}
+@keyframes khBlink{50%{opacity:.45}}
+.kh-l.off-a{animation:khOff .6s}@keyframes khOff{0%{filter:none;transform:scale(1.14)}100%{}}
 .kh-l.shake{animation:khShake .45s}@keyframes khShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .kh-l.wake{animation:khWake .5s var(--d) both}@keyframes khWake{from{filter:brightness(.3);transform:scale(.8)}}
 .kh.paused .kh-board{filter:saturate(.5) brightness(.75)}
@@ -102,3 +115,31 @@
  .kh-tm{order:0}.kh-tm-r{grid-column:1/-1;order:3;justify-self:center;margin-top:4px}.kh-turn{grid-column:1/-1;order:4;justify-self:center}
 }
 .kh.hc .kh-board{max-width:min(1000px,calc((100vh - 470px)*2.3))}.kh.hc .kh-top{max-width:1100px}
+
+/* ===== r75: الإجابة المكتوبة + بطاقة مراجعة الهوست ===== */
+.kh-ans{min-height:0;text-align:center;margin:4px auto 6px;max-width:760px}
+.kh-ans>span{display:inline-flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:8px;padding:8px 18px;border-radius:999px;font-weight:800;font-size:clamp(15px,2vw,20px)}
+.kh-ans b{font:400 clamp(26px,4.2vw,46px)/1.1 "Lalezar","Tajawal",system-ui}
+.kh-ans small{font-size:13px;opacity:.85;font-weight:600}
+.kh-ans .pend{background:#ff9a1f22;border:2px solid #ff9a1f;color:#ffd9a8}
+.kh-ans .rej{background:#ff3b4e22;border:2px solid #ff3b4e;color:#ffc2c9}
+.kh-ans .ok{background:#22d36b1f;border:2px solid #22d36b;color:#c9ffdc}
+.kh-af{max-width:560px;margin:6px auto 10px;padding:12px;border-radius:18px;background:#0c1636e6;border:2px solid #38e1ff;box-shadow:0 0 22px #38e1ff44}
+.kh-af label{display:block;font-weight:800;margin-bottom:8px;text-align:center}
+.kh-af input{flex:1;min-width:0;min-height:48px;border-radius:12px;border:2px solid #38e1ff88;background:#071030;color:#fff;font:700 20px/1.2 inherit;padding:0 12px}
+.kh-af input:focus{outline:none;border-color:#ffd54a;box-shadow:0 0 0 3px #ffd54a55}
+.kh-af button{min-height:48px}
+.kh-aerr{display:block;color:#ff8a96;font-weight:700;min-height:1em;margin-top:6px;text-align:center}
+.kh-rv{display:grid;gap:10px;padding:14px;border-radius:18px;background:#0c1636;border:2px solid #38e1ff;margin:8px 0}
+.kh-rv.pend{border-color:#ff9a1f;box-shadow:0 0 24px #ff9a1f55}
+.kh-rv-p{display:flex;align-items:center;gap:10px}
+.kh-rv-p img,.kh-rv-p i{width:48px;height:48px;border-radius:50%;background:#1d3170;display:grid;place-items:center;font-style:normal;font-size:24px;object-fit:cover}
+.kh-rv-p b{font-size:18px}.kh-rv-p small{margin-inline-start:auto;font-weight:800;padding:3px 10px;border-radius:999px;background:#ffffff14}
+.kh-rv-w{display:flex;align-items:center;gap:12px;justify-content:center}
+.kh-rv-l{display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:#2a1c00;border:2.5px solid #ffd54a;color:#fff3c4;font:400 32px/1 "Lalezar",system-ui;box-shadow:0 0 14px #ffd54a88}
+.kh-rv-w b{font:400 clamp(28px,4vw,42px)/1.1 "Lalezar","Tajawal",system-ui}
+.kh-acc,.kh-rej{flex:1;min-height:52px;border-radius:14px;border:0;font:800 18px/1 inherit;color:#fff;cursor:pointer;box-shadow:0 4px 0 #0006}
+.kh-acc{background:linear-gradient(#2fe07a,#14a650)}.kh-rej{background:linear-gradient(#ff5566,#d01f33)}
+.kh-acc:disabled,.kh-rej:disabled{opacity:.5;cursor:default}
+.kh-wait{text-align:center;opacity:.85;font-weight:700;margin:8px 0}
+.kh-pop.rejp{background:#3a0610f0;border:2px solid #ff3b4e}

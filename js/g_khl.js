@@ -19,45 +19,60 @@ const QS=["اذكر تطبيق على الجوال","اذكر شي يؤكل","ا
 const COLS=[["أحمر","red"],["أخضر","green"],["أزرق","blue"],["أصفر","gold"],["ذهبي","gold"],["بنفسجي","purple"],["برتقالي","orange"],["وردي","pink"]];
 const tcol=(nm,t)=>{const f=COLS.find(([w])=>String(nm).includes(w));return"c-"+(f?f[1]:t?"blue":"red")};
 const firstTurn=r=>r%2===0?1:0;
+/* ---- تنظيف الكلمات: الهمزات والتشكيل والمسافات، عشان «أسد» و«اسد» و«أَسَد» تعتبر نفس الكلمة ---- */
+const nAr=s=>String(s||"").normalize("NFC").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/\s+/g," ").trim();
+const nKey=s=>nAr(s).replace(/ة/g,"ه").replace(/^ال(?=..)/,"").replace(/ /g,"");
+const nL=l=>nAr(l).replace(/ة/g,"ه");
+/* يرجّع نص الخطأ أو "" إذا الكلمة سليمة */
+function badWord(w,l,G){const x=nAr(w);if(!x)return"اكتب الإجابة أول";
+ if(!/^[\u0621-\u064A ]+$/.test(x))return"الإجابة لازم تكون بالعربي وبدون رموز أو أرقام";
+ const c=x.replace(/ /g,"");if(c.length<2)return"الإجابة قصيرة مرة";if(c.length>30)return"الإجابة طويلة مرة";
+ if(new Set(c).size<2||/(.)\1\1/.test(c))return"الإجابة ما تبان كلمة حقيقية";
+ const L=nL(l),f=c[0]===L||(c.startsWith("ال")&&c[2]===L&&L!=="ا"&&L!=="ل");if(!f)return`الإجابة لازم تبدأ بحرف «${l}»`;
+ if((G.words||[]).includes(nKey(x)))return"هالإجابة انقالت قبل بهالمباراة، جرّب غيرها";return""}
 
 /* ---------------------------------------------------------------- منطق اللعبة (عند الهوست) */
-function snap(G,now){return JSON.stringify({ph:G.ph,turn:G.turn,hearts:G.hearts,used:G.used,sel:G.sel,left:G.paused?G.left:Math.max(0,G.until-now),paused:G.paused,win:G.win,q:G.q,ref:G.ref})}
+function snap(G,now){return JSON.stringify({ph:G.ph,turn:G.turn,hearts:G.hearts,used:G.used,sel:G.sel,left:G.paused||G.rv?G.left:Math.max(0,G.until-now),paused:G.paused,win:G.win,q:G.q,ref:G.ref,words:G.words,wl:G.wl,last:G.last})}
 function push(G,ctx){G.undo.push(snap(G,ctx.now()));if(G.undo.length>UNDO)G.undo.shift()}
-function startTurn(G,ctx){G.until=ctx.now()+G.T*1000;G.left=G.T*1000;G.sel=null;G.lostAt=0}
+function startTurn(G,ctx){G.until=ctx.now()+G.T*1000;G.left=G.T*1000;G.sel=null;G.rv=false;G.lostAt=0}
 function fx(G,k,d){G.fx={k,id:++G.fxn,...(d||{})}}
-function newRound(G){G.ph="q";G.q="";G.hearts=[HEARTS,HEARTS];G.used={};G.sel=null;G.paused=false;G.win=null;G.turn=firstTurn(G.round);G.undo=[];G.until=0;G.left=G.T*1000;G.ref=0}
+function newRound(G){G.ph="q";G.q="";G.hearts=[HEARTS,HEARTS];G.used={};G.sel=null;G.rv=false;G.wl={};G.last=null;G.paused=false;G.win=null;G.turn=firstTurn(G.round);G.undo=[];G.until=0;G.left=G.T*1000;G.ref=0}
 function award(G,ctx,w){G.win=w;G.ph="rw";G.paused=false;G.score[w]+=WIN;G.awd++;
  ctx.add(w,WIN,`خلصها: ${teamName(w)} فاز بالجولة ${n(G.round+1)}`,`khl:${G.round}:${G.awd}`);ctx.log(`👑 ${teamName(w)} فاز بالجولة (+${n(WIN)})`,"pts");fx(G,"win",{t:w})}
-function expire(G,ctx){if(G.ph!=="play"||G.paused)return;push(G,ctx);const t=G.turn;G.hearts[t]=Math.max(0,G.hearts[t]-1);G.sel=null;
+function expire(G,ctx){if(G.ph!=="play"||G.paused||G.rv)return;push(G,ctx);const t=G.turn;G.hearts[t]=Math.max(0,G.hearts[t]-1);G.sel=null;
  ctx.log(`⏰ خلص وقت ${teamName(t)} وخسر قلب`,"sys");
  if(G.hearts[t]<=0){fx(G,"heart",{t,last:1});award(G,ctx,1-t);return}
  fx(G,"heart",{t});G.turn=1-t;startTurn(G,ctx)}
 
 N.reg({
  id:"khl",title:"خلصها 👑",skin:"kh-skin",
- how:"الهوست يكتب <b>سؤال</b> (مثل: اذكر تطبيق على الجوال). الفريق صاحب الدور <b>يختار حرف</b> ويقول إجابة تبدأ فيه. إذا قبلها الهوست <b>ينطفي الحرف</b> وينتقل الدور. لكل فريق <b>قلبين</b> و<b>20 ثانية</b> بكل دور: إذا خلص وقتك تخسر قلب. اللي يخسر قلبينه يخسر الجولة والفريق الثاني ياخذ <b>30 نقطة</b>.",
+ how:"الهوست يكتب <b>سؤال</b> (مثل: اذكر تطبيق على الجوال). الفريق صاحب الدور <b>يختار حرف</b> و<b>يكتب إجابة</b> تبدأ فيه (أو يقولها بصوت). الهوست يشوف الإجابة ويقبلها أو يرفضها: إذا قبلها <b>ينطفي الحرف</b> وينتقل الدور. لكل فريق <b>قلبين</b> و<b>20 ثانية</b> بكل دور: إذا خلص وقتك تخسر قلب. اللي يخسر قلبينه يخسر الجولة والفريق الثاني ياخذ <b>30 نقطة</b>.",
  defaults:()=>({rounds:5,T:20}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
   return seg("rounds",[3,5,7,10],"عدد الجولات",v=>`${n(v)} جولات`)+seg("T",[15,20,30],"وقت كل دور",v=>`${n(v)} ثانية`)},
  check(ctx){const a=ctx.team(0).length,b=ctx.team(1).length;if(!a||!b)return"تحتاج لاعب واحد على الأقل بكل فريق";return""},
- init(ctx,o){const G={R:[3,5,7,10].includes(+o.rounds)?+o.rounds:5,T:[15,20,30].includes(+o.T)?+o.T:20,round:0,score:[0,0],awd:0,fxn:0,fx:null,tie:false};newRound(G);return G},
+ init(ctx,o){const G={R:[3,5,7,10].includes(+o.rounds)?+o.rounds:5,T:[15,20,30].includes(+o.T)?+o.T:20,round:0,score:[0,0],awd:0,fxn:0,fx:null,tie:false,words:[]};newRound(G);return G},
 
  view(G,who,ctx){const host=who.role==="host",now=ctx.now();
   const v={ph:G.ph,rd:G.round+1,R:G.R,T:G.T,q:G.q,turn:G.turn,hearts:G.hearts.slice(),used:G.used,sel:G.sel,paused:G.paused,win:G.win,score:G.score.slice(),fx:G.fx,host,tie:G.tie,
-   until:G.until,left:G.paused?G.left:Math.max(0,G.until-now),side:who.side,can:G.ph==="play"&&!G.paused&&(host||who.side===G.turn)};
+   until:G.until,left:G.paused||G.rv?G.left:Math.max(0,G.until-now),side:who.side,rv:!!G.rv,wl:G.wl||{},last:G.last,
+   can:G.ph==="play"&&!G.paused&&!G.rv&&(host||who.side===G.turn)};
   v.teams=[0,1].map(t=>({nm:teamName(t),c:tcol(teamName(t),t),pl:ctx.team(t).map((p,i)=>({nm:p.name,av:AVK.includes(p.av)?p.av:AVK[(i*2+t)%AVK.length],on:p.on,me:p.pid===who.pid}))}));
   v.phase=({q:"كتابة السؤال",play:G.paused?"إيقاف مؤقت":"اللعب",rw:"نهاية الجولة",over:"نهاية المباراة"})[G.ph]||"";
   if(host){const c=[];
    /* بالمسابقة التلقائية: إذا الهوست ما كتب سؤال خلال 25 ثانية ينتشر سؤال عشوائي (عشان اللعبة ما تعلق) */
    if(G.ph==="q")c.push({c:"qauto",d:QS[(G.round*7+G.ref*3)%QS.length],t:"🎲 انشر سؤال عشوائي"});
-   if(G.ph==="play"){c.push({c:"ok",t:`✅ قبول (${G.sel?G.sel.l:"اختاروا حرف"})`,off:!G.sel,manual:true},{c:"no",t:"❌ رفض",off:!G.sel,manual:true},{c:G.paused?"resume":"pause",t:G.paused?"▶️ استئناف":"⏸ إيقاف مؤقت",ghost:true})}
+   if(G.ph==="play"){const s=G.sel;c.push({c:"ok",t:`✓ قبول الإجابة${s?` (${s.l}${s.w?`: ${s.w}`:""})`:""}`,off:!s||s.st==="rej",manual:true},{c:"no",t:"✕ رفض الإجابة",off:!s||s.st==="rej",manual:true},{c:G.paused?"resume":"pause",t:G.paused?"▶️ استئناف":"⏸ إيقاف مؤقت",ghost:true})}
    if(G.undo.length&&["play","rw"].includes(G.ph))c.push({c:"undo",t:"↶ تراجع",ghost:true});
    if(G.ph==="rw")c.push({c:"next",t:G.round>=G.R-1&&!G.tie?"🏁 النتيجة النهائية":"🔄 جولة جديدة"});
+   if(G.rv)v.hold=true;
+   if(G.rv&&G.sel)v.secret=`<p>📝 ${esc(G.sel.nm||teamName(G.turn))}: <b>${esc(G.sel.w)}</b> (حرف ${esc(G.sel.l)})</p>`;
    if(G.ph!=="over")c.push({c:"end",t:"🏁 إنهاء المباراة",ghost:true});
    v.ctl=c;v.status=[]}
   return v},
 
  act(G,who,a,d,ctx){if(who.role!=="player")return"المتفرج يشاهد بس";
+  if(a==="ans")return answer(G,who,d,ctx);
   if(a!=="pick")return"";return pick(G,who.side,d,ctx,who.name)},
 
  ctl(G,c,d,ctx){const now=ctx.now();
@@ -65,26 +80,30 @@ N.reg({
   if(c==="qauto")c="q";
   if(c==="q"){if(G.ph!=="q")return"السؤال منشور";const q=String(d||"").replace(/\s+/g," ").trim().slice(0,90);if(q.length<2)return"اكتب السؤال أول";
    G.q=q;G.ph="play";G.paused=false;startTurn(G,ctx);fx(G,"start");ctx.log(`❓ ${q}`,"sys");return true}
-  if(c==="ok"){if(G.ph!=="play")return"";if(G.paused)return"اللعبة موقفة";if(!G.sel)return"ما فيه حرف مختار";const l=G.sel.l;if(G.used[l]!=null)return"الحرف منطفي";
-   push(G,ctx);G.used[l]=G.turn;fx(G,"ok",{l,t:G.turn});ctx.log(`✅ ${teamName(G.turn)}: حرف ${l}`,"act");
+  if(c==="ok"){if(G.ph!=="play")return"";if(G.paused)return"اللعبة موقفة";if(!G.sel)return"ما فيه حرف مختار";if(G.sel.st==="rej")return"الإجابة مرفوضة، استنوا إجابة جديدة";const l=G.sel.l;if(G.used[l]!=null)return"الحرف منطفي";
+   push(G,ctx);G.used[l]=G.turn;const w=G.sel.w||"";if(w){G.words=G.words||[];G.words.push(nKey(w));G.wl=G.wl||{};G.wl[l]=w}G.last=l;
+   fx(G,"ok",{l,t:G.turn,w,nm:G.sel.nm||""});ctx.log(`✅ ${teamName(G.turn)}: حرف ${l}${w?` «${w}»`:""}${G.sel.nm?` (${G.sel.nm})`:""}`,"act");
    if(Object.keys(G.used).length>=LET.length){/* خلصت الحروف قبل ما يخسر أحد: سؤال جديد وحروف جديدة والقلوب تبقى */
     G.used={};G.sel=null;G.ph="q";G.q="";G.turn=1-G.turn;G.ref++;fx(G,"refill");ctx.log("خلصت الحروف كلها! سؤال جديد والقلوب باقية","sys");return true}
    G.turn=1-G.turn;startTurn(G,ctx);return true}
-  if(c==="no"){if(G.ph!=="play"||!G.sel)return"";push(G,ctx);fx(G,"no",{l:G.sel.l,t:G.turn});ctx.log(`❌ رفض إجابة ${teamName(G.turn)}`,"act");return true}
-  if(c==="pause"){if(G.ph!=="play"||G.paused)return"";G.left=Math.max(0,G.until-now);G.paused=true;return true}
-  if(c==="resume"){if(G.ph!=="play"||!G.paused)return"";G.paused=false;G.until=now+G.left;return true}
+  if(c==="no"){if(G.ph!=="play"||!G.sel)return"";if(G.sel.st==="rej")return"";push(G,ctx);
+   /* رفض: بدون نقاط، الحرف يصير أحمر، والفريق يقدر يحاول مرة ثانية (والوقت يكمل من حيث وقف) */
+   const s=G.sel;fx(G,"no",{l:s.l,t:G.turn,w:s.w||"",nm:s.nm||""});ctx.log(`❌ رفض إجابة ${teamName(G.turn)}${s.w?` «${s.w}»`:""}`,"act");
+   G.sel=Object.assign({},s,{st:"rej",w:""});if(G.rv){G.rv=false;G.until=now+Math.max(3000,G.left||0)}return true}
+  if(c==="pause"){if(G.ph!=="play"||G.paused)return"";if(!G.rv)G.left=Math.max(0,G.until-now);G.paused=true;return true}
+  if(c==="resume"){if(G.ph!=="play"||!G.paused)return"";G.paused=false;if(!G.rv)G.until=now+G.left;return true}
   if(c==="undo"){const s=G.undo.pop();if(!s)return"ما فيه شي ترجع له";const o=JSON.parse(s);
    if(G.ph==="rw"&&o.ph!=="rw"&&G.win!=null){/* تراجع عن فوز: نرجّع النقاط */G.score[G.win]-=WIN;ctx.add(G.win,-WIN,"خلصها: تراجع الهوست",`khl:u:${G.round}:${G.awd}`)}
-   Object.assign(G,{ph:o.ph,turn:o.turn,hearts:o.hearts,used:o.used,sel:o.sel,paused:true,left:o.left,win:o.win,q:o.q,ref:o.ref});G.until=now+G.left;
+   Object.assign(G,{ph:o.ph,turn:o.turn,hearts:o.hearts,used:o.used,sel:o.sel,paused:true,left:o.left,win:o.win,q:o.q,ref:o.ref,words:o.words||[],wl:o.wl||{},last:o.last||null});G.rv=!!(o.sel&&o.sel.st==="pend");G.until=now+G.left;
    fx(G,"undo");ctx.log("↶ الهوست تراجع عن آخر إجراء (اللعبة موقفة، اضغط استئناف)","sys");return true}
-  if(c==="next"){if(G.ph!=="rw")return"";
+  if(c==="next"){if(G.ph!=="rw")return"";if(G.rv)return"فيه إجابة تنتظر القبول أو الرفض";
    if(G.round>=G.R-1||G.tie){if(G.score[0]===G.score[1]){G.tie=true;G.round++;newRound(G);ctx.log("تعادل! جولة فاصلة","sys");return true}G.ph="over";fx(G,"over");return true}
    G.round++;newRound(G);return true}
   if(c==="redo"){if(G.ph==="over")return"";if(G.ph==="rw"&&G.win!=null){G.score[G.win]-=WIN;ctx.add(G.win,-WIN,"خلصها: إعادة الجولة",`khl:r:${G.round}:${G.awd}`)}newRound(G);ctx.log("الهوست أعاد الجولة","sys");return true}
-  if(c==="end"){if(G.ph==="play"&&!G.paused){G.left=Math.max(0,G.until-now)}G.ph="over";G.paused=false;fx(G,"over");return true}
+  if(c==="end"){if(G.rv)return"فيه إجابة تنتظر قرارك: اقبلها أو ارفضها أول";if(G.ph==="play"&&!G.paused){G.left=Math.max(0,G.until-now)}G.ph="over";G.paused=false;fx(G,"over");return true}
   return""},
 
- tick(G,ctx){if(G.ph==="play"&&!G.paused&&ctx.now()>=G.until){expire(G,ctx);return true}return false},
+ tick(G,ctx){if(G.ph==="play"&&!G.paused&&!G.rv&&ctx.now()>=G.until){expire(G,ctx);return true}return false},
 
  render(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bind(el);
   if(!v||v.ph==null){el.innerHTML='<div class="kh"><p class="muted">…</p></div>';return}
@@ -94,9 +113,16 @@ N.reg({
   patch(el,v,api,st);live(el,v,api,st)}
 });
 
-function pick(G,side,d,ctx,who){if(G.ph!=="play")return"استنوا السؤال";if(G.paused)return"اللعبة موقفة شوي ⏸";
+function pick(G,side,d,ctx,who){if(G.ph!=="play")return"استنوا السؤال";if(G.paused)return"اللعبة موقفة شوي ⏸";if(G.rv)return"الهوست يراجع إجابتكم… لحظات";
  if(side!==G.turn)return`مو دوركم! الدور على ${teamName(G.turn)}`;const l=d&&d.l;if(!LET.includes(l))return"";
- if(G.used[l]!=null)return"هذا الحرف منطفي";if(G.sel&&G.sel.l===l)return true;G.sel={l,t:G.turn};return true}
+ if(G.used[l]!=null)return"هذا الحرف منطفي";if(G.sel&&G.sel.l===l&&G.sel.st!=="rej")return true;G.sel={l,t:G.turn,st:"sel"};return true}
+/* اللاعب يكتب إجابته: تتأكد هنا عند الهوست (الحرف، العربي، الطول، التكرار) وبعدها تنتظر قرار الهوست */
+function answer(G,who,d,ctx){if(G.ph!=="play")return"استنوا السؤال";if(G.paused)return"اللعبة موقفة شوي ⏸";if(G.rv)return"إجابتكم وصلت، الهوست يراجعها";
+ if(who.side!==G.turn)return`مو دوركم! الدور على ${teamName(G.turn)}`;const l=d&&d.l;if(!LET.includes(l))return"اختاروا حرف أول";if(G.used[l]!=null)return"هذا الحرف منطفي";
+ const w=String(d&&d.w||"").replace(/\s+/g," ").trim().slice(0,40);const bad=badWord(w,l,G);if(bad)return bad;
+ let av="";try{const p=ctx.team(who.side).find(p=>p.pid===who.pid);av=p&&p.av||""}catch(_){}
+ G.sel={l,t:G.turn,st:"pend",w:nAr(w)===w?w:w,nm:who.name||"",av,pid:who.pid};G.left=Math.max(0,G.until-ctx.now());G.rv=true;fx(G,"ans",{l,t:G.turn});
+ ctx.log(`📝 ${who.name||teamName(G.turn)}: «${w}» (حرف ${l}) تنتظر الهوست`,"act");return true}
 
 /* ---------------------------------------------------------------- العرض */
 const snd=()=>{try{return localStorage.getItem("tfh-kh-snd")!=="0"}catch(_){return true}};
@@ -113,6 +139,8 @@ function shell(v,api){const hostUI=v.host&&!api.disp;
  <button type="button" class="kh-snd" data-kh="snd" aria-label="الصوت">${snd()?"🔊":"🔇"}</button>
  <div class="kh-top">${panel(v,0)}<div class="kh-mid"><img class="kh-logo" src="img/kh_logo.webp" alt="خلصها" draggable="false"><div class="kh-rd"></div>${ring()}<div class="kh-turn"></div></div>${panel(v,1)}</div>
  <div class="kh-q"><p></p></div>
+ <div class="kh-ans" aria-live="polite"></div>
+ ${!hostUI?`<form class="kh-af" hidden autocomplete="off"><label for="khA">اكتب إجابتكم</label><div class="kh-row"><input id="khA" maxlength="30" placeholder="إجابة تبدأ بالحرف المختار" enterkeyhint="send" lang="ar" dir="rtl"><button type="submit" class="kh-gold">إرسال ✓</button></div><small class="kh-aerr" role="alert"></small></form>`:""}
  <div class="kh-board" role="group" aria-label="لوحة الحروف">${LET.map(l=>`<button type="button" class="kh-l" data-kh="pick" data-l="${l}"><span>${l}</span></button>`).join("")}</div>
  ${hostUI?`<div class="kh-host">
   <form class="kh-qf" hidden><label for="khQ">اكتب السؤال أو التصنيف</label><div class="kh-row"><input id="khQ" maxlength="90" autocomplete="off" placeholder="مثال: اذكر تطبيق على الجوال" enterkeyhint="send"><button type="submit" class="kh-gold">📣 انشر السؤال</button></div>
@@ -131,19 +159,40 @@ function patch(el,v,api,st){const R=el.querySelector(".kh");if(!R)return;const h
  turn.textContent=v.ph==="q"?(v.host?"اكتب السؤال وانشره":"الهوست يكتب السؤال…"):v.ph==="play"?(v.paused?"⏸ إيقاف مؤقت":`دور ${v.teams[v.turn].nm}`):v.ph==="rw"?`👑 ${v.teams[v.win].nm} فاز بالجولة`:"نهاية المباراة";
  const q=R.querySelector(".kh-q p");q.textContent=v.q?(v.q.endsWith("؟")||v.q.endsWith("?")?v.q:v.q+"؟"):(v.ph==="q"?"…":"");R.querySelector(".kh-q").classList.toggle("wait",!v.q);
  /* الحروف */
- R.querySelectorAll(".kh-l").forEach(b=>{const l=b.dataset.l,u=v.used[l];const sel=v.sel&&v.sel.l===l;
-  b.classList.toggle("used",u!=null);b.classList.toggle("sel",!!sel);["c-red","c-green","c-blue","c-gold","c-purple","c-orange","c-pink"].forEach(c=>b.classList.toggle(c,!!sel&&v.teams[v.sel.t].c===c));
-  b.disabled=u!=null||!v.can;b.setAttribute("aria-pressed",sel?"true":"false");b.setAttribute("aria-label",`حرف ${l}${u!=null?" (منطفي)":sel?" (مختار)":""}`)});
+ /* حالات الحرف: متاح · مختار (ذهبي) · بانتظار الهوست (برتقالي) · مرفوض (أحمر) · مقبول الحين (أخضر) · مستخدم (رمادي) */
+ R.querySelectorAll(".kh-l").forEach(b=>{const l=b.dataset.l,u=v.used[l];const s=v.sel&&v.sel.l===l?v.sel.st||"sel":"";
+  const st=u!=null?(l===v.last?"ok":"used"):s==="pend"?"pend":s==="rej"?"rej":s?"sel":"";
+  ["used","ok","sel","pend","rej"].forEach(c=>b.classList.toggle(c,st===c));
+  b.disabled=u!=null||!v.can;b.setAttribute("aria-pressed",st==="sel"?"true":"false");
+  const w=v.wl&&v.wl[l];b.title=w?`${l}: ${w}`:"";
+  b.setAttribute("aria-label",`حرف ${l}${({used:" (مستخدم)",ok:" (مقبول)",sel:" (مختار)",pend:" (بانتظار الهوست)",rej:" (مرفوض)"})[st]||""}${w?" "+w:""}`)});
+ /* سطر الإجابة الكبير */
+ {const a=R.querySelector(".kh-ans");const s=v.sel;let h="";
+  if(v.ph==="play"&&s&&s.st==="pend")h=`<span class="pend">⏳ <b>${esc(s.w)}</b> <small>${esc(s.nm||"")} · حرف ${esc(s.l)} · بانتظار قرار الهوست</small></span>`;
+  else if(v.ph==="play"&&s&&s.st==="rej")h=`<span class="rej">✕ تم رفض الإجابة من قبل الهوست <small>${v.side===v.turn?"جرّبوا إجابة ثانية بسرعة":"يحاولون مرة ثانية"}</small></span>`;
+  else if(v.last&&v.wl&&v.wl[v.last])h=`<span class="ok">✓ <b>${esc(v.wl[v.last])}</b> <small>آخر إجابة مقبولة · حرف ${esc(v.last)}</small></span>`;
+  if(a._h!==h){a._h=h;a.innerHTML=h}}
+ /* نموذج الإجابة للفريق صاحب الدور */
+ {const f=R.querySelector(".kh-af");if(f){const s=v.sel;const show=v.ph==="play"&&v.can&&!!s&&s.st!=="pend";f.hidden=!show;
+  if(show){const lb=f.querySelector("label");const tx=s.st==="rej"?`مرفوضة ✕ اكتبوا إجابة ثانية تبدأ بـ «${s.l}»`:`اكتبوا إجابة تبدأ بـ «${s.l}»`;if(lb.textContent!==tx)lb.textContent=tx;
+   if(f.dataset.l!==s.l+s.st){f.dataset.l=s.l+s.st;const i=f.querySelector("input");if(s.st!=="rej")i.value="";f.querySelector(".kh-aerr").textContent="";try{i.focus({preventScroll:true})}catch(_){}}}}}
  R.querySelector(".kh-board").classList.toggle("mine",v.can);
  /* تحكم الهوست */
  if(hostUI){const f=R.querySelector(".kh-qf");f.hidden=v.ph!=="q";if(v.ph==="q"&&!f.dataset.shown){f.dataset.shown=1;const i=f.querySelector("input");try{i.focus({preventScroll:true})}catch(_){}}if(v.ph!=="q")delete f.dataset.shown;
-  const c=R.querySelector(".kh-ctl");const H=ctlHTML(v);if(c._h!==H){c._h=H;c.innerHTML=H}}
+  const c=R.querySelector(".kh-ctl");const H=ctlHTML(v);if(c._h!==H){c._h=H;c.innerHTML=H}
+  /* وصلت إجابة جديدة: نجيب بطاقة المراجعة قدام الهوست */
+  const rk=v.sel&&v.sel.st==="pend"?v.sel.l+v.sel.w:"";if(rk&&st.rk!==rk){st.rk=rk;const cd=c.querySelector(".kh-rv");if(cd)try{cd.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(_){}}if(!rk)st.rk=""}
  /* المؤثرات (مرة وحدة لكل حدث) */
  if(v.fx&&v.fx.id!==st.fxSeen){const first=st.fxSeen===0&&!st.booted;st.fxSeen=v.fx.id;if(!first)playFx(el,v,api)}st.booted=1;
  overlay(el,v,api)}
 function ctlHTML(v){const s=v.sel;const P=v.ph==="play";const b=(k,t,cls,off)=>`<button type="button" class="${cls}" data-kh="ctl" data-c="${k}"${off?" disabled":""}>${t}</button>`;
  let h="";
- if(P)h+=`<p class="kh-st">${s?`الحرف المختار: <b class="${v.teams[s.t].c}">${esc(s.l)}</b>`:"ما اختاروا حرف للحين"} · ${esc(v.teams[v.turn].nm)} · <b class="kh-left">0</b> ثانية</p><div class="kh-row">${b("ok","✅ قبول الإجابة","kh-gold ok",!s||v.paused)}${b("no","❌ رفض","kh-gold no",!s||v.paused)}</div>`;
+ if(P){h+=`<p class="kh-st">${esc(v.teams[v.turn].nm)} · ${v.rv?"⏸ الوقت واقف لين تقرر":`<b class="kh-left">0</b> ثانية`}</p>`;
+  /* بطاقة المراجعة: اللاعب وصورته والإجابة والحرف */
+  if(s&&s.st!=="rej"){const av=AVK.includes(s.av)?s.av:"";h+=`<div class="kh-rv ${s.st==="pend"?"pend":""}"><div class="kh-rv-p">${av?`<img src="img/ui/av_${av}.webp" alt="">`:`<i>🎤</i>`}<b>${esc(s.nm||v.teams[s.t].nm)}</b><small class="${v.teams[s.t].c}">${esc(v.teams[s.t].nm)}</small></div>
+   <div class="kh-rv-w"><span class="kh-rv-l">${esc(s.l)}</span><b>${s.w?esc(s.w):"إجابة شفهية 🎤"}</b></div>
+   <div class="kh-row">${b("ok","قبول الإجابة ✓","kh-acc",v.paused)}${b("no","رفض الإجابة ✕","kh-rej",v.paused)}</div></div>`}
+  else h+=`<p class="kh-wait">${s&&s.st==="rej"?"✕ رفضت الإجابة، ينتظرون محاولة ثانية…":"ينتظرون الفريق يختار حرف ويكتب إجابته…"}</p>`}
  h+=`<div class="kh-row sm">${P?b(v.paused?"resume":"pause",v.paused?"▶️ استئناف":"⏸ إيقاف مؤقت","kh-ghost"):""}${["play","rw"].includes(v.ph)?b("undo","↶ تراجع","kh-ghost"):""}${v.ph==="rw"?b("next",v.rd>=v.R&&!v.tie?"🏁 النتيجة النهائية":"🔄 جولة جديدة","kh-gold"):""}${v.ph!=="over"?b("end","🏁 إنهاء المباراة","kh-ghost"):""}</div>`;
  return h}
 function overlay(el,v,api){const o=el.querySelector(".kh-ov");if(!o)return;const hostUI=v.host&&!api.disp;
@@ -156,7 +205,9 @@ function playFx(el,v,api){const f=v.fx;const R=el.querySelector(".kh");if(!f||!R
  const pop=(cls,html,ms)=>{const d=document.createElement("div");d.className="kh-pop "+cls;d.innerHTML=html;R.appendChild(d);setTimeout(()=>d.remove(),ms||1800)};
  if(f.k==="start"){sfx(api,"start");R.querySelectorAll(".kh-l").forEach((b,i)=>{b.style.setProperty("--d",(i*22)+"ms");b.classList.remove("wake");void b.offsetWidth;b.classList.add("wake")})}
  if(f.k==="ok"){sfx(api,"ok");const b=R.querySelector(`.kh-l[data-l="${f.l}"]`);if(b){b.classList.remove("off-a");void b.offsetWidth;b.classList.add("off-a")}}
- if(f.k==="no"){sfx(api,"no");const b=R.querySelector(`.kh-l[data-l="${f.l}"]`);if(b){b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake")}}
+ if(f.k==="no"){sfx(api,"no");const b=R.querySelector(`.kh-l[data-l="${f.l}"]`);if(b){b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake")}
+  if(!v.host||api.disp)pop("rejp","<b>✕</b><span>تم رفض الإجابة من قبل الهوست</span>"+(f.w?`<small>«${esc(f.w)}»</small>`:""),2000)}
+ if(f.k==="ans"){sfx(api,"click")}
  if(f.k==="heart"){sfx(api,"heart");pop("heart "+v.teams[f.t].c,`<b>💔</b><span>${esc(v.teams[f.t].nm)} خسر قلب!</span><small>${f.last?"آخر قلب… انتهت الجولة":"خلص الوقت ⏰ وانتقل الدور"}</small>`,2200);
   const p=R.querySelector(".kh-tm.t"+f.t);if(p){p.classList.remove("hit");void p.offsetWidth;p.classList.add("hit")}}
  if(f.k==="win"){sfx(api,"win")}
@@ -165,7 +216,7 @@ function playFx(el,v,api){const f=v.fx;const R=el.querySelector(".kh");if(!f||!R
  if(f.k==="over"){sfx(api,"win")}}
 function live(el,v,api,st){clearInterval(st.ti);
  const tick=()=>{if(!el.isConnected){clearInterval(st.ti);return}const r=el.querySelector(".kh-tm-r");if(!r)return;
-  const T=v.T*1000;const left=v.ph==="play"?(v.paused?v.left:Math.max(0,v.until-api.now())):v.ph==="q"?T:0;const s=Math.ceil(left/1000);
+  const T=v.T*1000;const left=v.ph==="play"?(v.paused||v.rv?v.left:Math.max(0,v.until-api.now())):v.ph==="q"?T:0;const s=Math.ceil(left/1000);
   r.querySelector("b").textContent=n(s);r.querySelector(".fg").style.strokeDashoffset=String(100-left/T*100);
   const hot=v.ph==="play"&&!v.paused&&s<=5;r.classList.toggle("hot",hot);const kl=el.querySelector(".kh-left");if(kl)kl.textContent=n(s);
   if(hot&&s>0&&st.lastS!==s){st.lastS=s;sfx(api,"tick")}};
@@ -179,7 +230,10 @@ function bind(el){if(el._khB)return;el._khB=1;
   if(k==="pick"){if(b.disabled)return;sfx(api,"click");if(api.host)api.ctl("pick",{l:b.dataset.l});else api.send("pick",{l:b.dataset.l});return}
   if(k==="sugg"){const i=el.querySelector("#khQ");if(i){i.value=b.dataset.q;i.focus()}return}
   if(k==="ctl"){if(!api.host)return;api.ctl(b.dataset.c);return}});
- el.addEventListener("submit",e=>{const st=el._st;if(!st||!e.target.classList.contains("kh-qf"))return;e.preventDefault();const i=e.target.querySelector("input");const q=i.value.trim();if(!q){i.focus();return}st.api.ctl("q",q);i.value=""});
+ el.addEventListener("submit",e=>{const st=el._st;if(st&&e.target.classList.contains("kh-af")){e.preventDefault();const v=st.v,i=e.target.querySelector("input"),er=e.target.querySelector(".kh-aerr");const w=i.value.trim();
+   if(!v.sel){er.textContent="اختاروا حرف أول";return}const bad=badWord(w,v.sel.l,{words:[]});if(bad){er.textContent=bad;i.focus();return}
+   er.textContent="";const sb=e.target.querySelector("button");sb.disabled=true;setTimeout(()=>{sb.disabled=false},1500);sfx(st.api,"click");st.api.send("ans",{l:v.sel.l,w});return}
+  if(!st||!e.target.classList.contains("kh-qf"))return;e.preventDefault();const i=e.target.querySelector("input");const q=i.value.trim();if(!q){i.focus();return}st.api.ctl("q",q);i.value=""});
  /* لوحة المفاتيح للهوست: Enter قبول · Backspace رفض · مسافة إيقاف */
  const kd=e=>{if(!el.isConnected){document.removeEventListener("keydown",kd);return}const st=el._st;if(!st||!st.v||!st.api.host||st.api.disp)return;if(e.target.closest&&e.target.closest("input,textarea"))return;
   const v=st.v;if(v.ph!=="play")return;if(e.key==="Enter"&&v.sel){e.preventDefault();st.api.ctl("ok")}else if(e.key==="Backspace"&&v.sel){e.preventDefault();st.api.ctl("no")}else if(e.key===" "){e.preventDefault();st.api.ctl(v.paused?"resume":"pause")}};document.addEventListener("keydown",kd)}

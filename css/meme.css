@@ -281,3 +281,29 @@
 .mm-curt{animation:none!important}
 .mm-board em,.mm-board .p{font-family:"Tajawal",system-ui,sans-serif;font-weight:900}
 .mm .d{font-family:"Tajawal",system-ui,sans-serif;font-weight:900;font-style:normal}.mm-rdp .d.w{color:#fff}.mm-wbar .mm-got{font-family:"Tajawal",system-ui,sans-serif;font-weight:900}
+
+/* ===== r75: اختيار واضح + قائمة اللاعبين + الرفع ===== */
+.mm-tfr.sel{outline:3px solid #ffd54a;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,213,74,.25),0 0 26px rgba(255,213,74,.55);position:relative}
+.mm-tfr .mm-tick{display:none}
+.mm-tfr.sel .mm-tick{display:grid;place-items:center;position:absolute;top:8px;inset-inline-start:8px;width:34px;height:34px;border-radius:50%;background:#ffd54a;color:#1d1440;font:900 20px/1 system-ui;box-shadow:0 2px 10px rgba(0,0,0,.35);z-index:2}
+.mm-hit.sel{outline:3px solid #ffd54a;outline-offset:-3px;box-shadow:0 0 18px rgba(255,213,74,.6);position:relative}
+.mm-hit.sel::after{content:"✓";position:absolute;top:4px;inset-inline-start:4px;width:24px;height:24px;border-radius:50%;background:#ffd54a;color:#1d1440;display:grid;place-items:center;font-weight:900}
+.mm-hit,.mm-nb,.mm-gold,.mm-ghost{min-height:44px}
+.mm-prog{position:relative;height:26px;border-radius:13px;background:rgba(255,255,255,.12);overflow:hidden;margin:8px 0}
+.mm-prog i{position:absolute;inset-block:0;inset-inline-start:0;width:0;background:linear-gradient(90deg,#2bd9c9,#ffd54a);transition:width .25s}
+.mm-prog span{position:relative;display:block;text-align:center;font:700 13px/26px inherit;color:#fff;text-shadow:0 1px 2px #000}
+img.mm-wait{background:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 10px,rgba(255,255,255,.12) 10px 20px);min-height:120px;animation:mmPulse 1.2s ease-in-out infinite}
+@keyframes mmPulse{50%{opacity:.55}}
+.mm-tm.inf b{font-size:15px}.mm-tm.inf .fg{stroke-dashoffset:0!important;opacity:.5}
+.mm-plist{margin:8px auto 10px;max-width:640px;background:rgba(18,12,48,.72);border:1px solid rgba(255,255,255,.14);border-radius:16px;color:#fff;backdrop-filter:blur(6px)}
+.mm-plist summary{cursor:pointer;padding:10px 14px;font-weight:800;list-style:none;min-height:44px;display:flex;align-items:center;gap:8px}
+.mm-plist summary::after{content:"▾";margin-inline-start:auto;transition:transform .2s}
+.mm-plist[open] summary::after{transform:rotate(180deg)}
+.mm-plist ul{list-style:none;margin:0;padding:0 10px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;max-height:210px;overflow:auto}
+.mm-plist li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.07);border-inline-start:4px solid var(--tc,#b9b3ff);min-height:48px}
+.mm-plist li.me{background:rgba(255,213,74,.12)}
+.mm-plist li.host{border-color:#ffd54a}
+.mm-plist .av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;background:rgba(255,255,255,.15);display:grid;place-items:center;font-style:normal;font-weight:900}
+.mm-plist b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.mm-plist .st{font-style:normal;font-size:12px;white-space:nowrap;opacity:.95}
+.mm-plist li.s-sent .st{color:#7dffa8}.mm-plist li.s-pick .st{color:#ffe07a}.mm-plist li.s-off{opacity:.7}.mm-plist li.s-off .st{color:#ff8a8a}
