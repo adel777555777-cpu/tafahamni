@@ -278,9 +278,9 @@ function pendTick(){const p=H.pend;if(!p||now()<p.at)return;H.pend=null;H.forceL
  if(H.bn&&H.bn.k==="draw")NET.setBanner(null);if(typeof r==="string"){flash(r);log("ما بدأت اللعبة: "+r,"sys")}else if(H.sv.game&&apOn()){H.sv.game._gd=1;H.sv.game._ap1=1}}
 /* ===== autopilot: once the host starts a session, games run by themselves; the host only organises ===== */
 const AP={intro:null,key:"",t:0,overAt:0,fail:0};
-const AP_SKIP=new Set(["hold","again","redo","oral","run","stop","swap","skip","skipq","force","forcewalk","forcesteal","forceacc","pass","revall","replay","endvid","auto","mode","dur","end","back","plus","unoral"]);
+const AP_SKIP=new Set(["hold","redo","oral","run","stop","swap","skip","skipq","force","forcewalk","forcesteal","forceacc","pass","revall","replay","endvid","auto","mode","dur","end","back","plus","unoral"]);
 const WD_MS=75000,WD_OK=new Set(["pass","skip","skipq","force","forceacc","forcesteal","forcewalk","endvid","close","give"]);
-const AP_DWELL={qauto:25000,next:8000,nextq:8000,nextr:8000,nextc:8000,fin:8000,ok:6000,reveal:2500,play:3500,start:3500,go:3500,memo:3500,draw:3500,walk:2500,hold:5000,endmemo:999999};
+const AP_DWELL={again:8000,qauto:25000,next:8000,nextq:8000,nextr:8000,nextc:8000,fin:8000,ok:6000,reveal:2500,play:3500,start:3500,go:3500,memo:3500,draw:3500,walk:2500,hold:5000,endmemo:999999};
 const stripTags=h=>String(h||"").replace(/<br\s*\/?>/g," ").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
 function apOn(){try{const PK=X.PK;return !!(PK&&PK.idx>=0&&!PK.done)}catch(e){return false}}
 NET.setBanner=b=>{/* شاشات النتيجة والبداية والتتويج توقف أي مقدمة لعبة شغالة عشان ما تغطيها */if(b&&(b.k==="res"||b.k==="final"||b.k==="start"||b.k==="rnd"))AP.intro=null;H.bn=b?Object.assign({id8:rid(4)},b):null;mark(true)};
@@ -309,7 +309,7 @@ function apTick(){if(!H.sv)return;const sv=H.sv;
   return}
  if(AP.intro)return;
  const g=sv.game,m=curMod();if(!g||!m||sv.paused||!apOn())return;
- /* r87: «end» بين جولات لعبة فيها أكثر من جولة (مثل زراعة الألغام) مو نهاية اللعبة */const over=g.ph==="over"||g.ph==="final"||(g.ph==="end"&&!(Array.isArray(g.rounds)&&typeof g.r==="number"&&g.r<g.rounds.length-1));
+ /* r87: «end» بين جولات لعبة فيها أكثر من جولة (مثل زراعة الألغام) مو نهاية اللعبة */const over=g.ph==="over"||g.ph==="final"||(g.ph==="end"&&!(Array.isArray(g.rounds)&&typeof g.r==="number"&&g.r<g.rounds.length-1)&&!(g.res&&g.res.more));
  if(over){if(!AP.overAt)AP.overAt=now();if(now()-AP.overAt>(g.ph==="final"?16000:7000)){AP.overAt=0;A.approve()}return}AP.overAt=0;
  if(g._st&&!g._ap1){const ps=Object.values(sv.players).filter(p=>isSeat(p.side)&&!p.manual&&pOnline(p.pid)&&!benched(p));const all=ps.every(p=>g._got&&g._got[p.pid]);if(!all&&now()-g._st<25000)return}
  /* اللاعبين اللي ما اختارتهم القرعة ما ننتظرهم أبد */

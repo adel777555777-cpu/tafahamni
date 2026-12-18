@@ -37,7 +37,11 @@ const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js";
 /* start: all four 2.9 m from the centre; the blues are the reds turned half a circle (nobody starts better placed) */
 const SA=[-47.5,7.5,132.5,187.5];
 const SP=SA.map(d=>[+(2.9*Math.cos(d*RAD)).toFixed(3),+(2.9*Math.sin(d*RAD)).toFixed(3)]);
-const tOf=i=>i<2?0:1;
+const tOf=(i,G)=>G&&G.ind&&G.pl&&G.pl[i]?G.pl[i].t:(i<2?0:1);
+/* r84: الوضع الفردي: كل لاعب كرة بلونه، والأماكن موزعة بالتساوي حول الساحة. النقاط حسب ترتيب الطيحة: 50 · 25 · 10 · 0 */
+const IND=()=>N.MODE.md==="ind",IPB=[50,25,10,0];
+const SPA={2:[45,null,225,null],3:[90,210,330,null],4:[45,135,225,315]};
+const spOf=K=>(SPA[K]||SPA[4]).map((d,i)=>d==null?SP[i]:[+(2.9*Math.cos(d*RAD)).toFixed(3),+(2.9*Math.sin(d*RAD)).toFixed(3)]);
 const spd=p=>VMIN+(VMAX-VMIN)*Math.max(5,Math.min(100,p))/100;
 /* a = tenths of a degree on screen: 0 = right, 900 = away from the camera (up the screen) */
 const dirOf=a=>{const r=a/1800*Math.PI;return[Math.cos(r),-Math.sin(r)]};
@@ -114,8 +118,8 @@ function drive(E,B){const dt=E.dt,per=Math.round(1/(FPS*dt));const S=B.map(b=>({
 function simulate(B,O,RAP,Ar){Ar=Ar||{rc:R,rn:R,hs:[],k:1};if(RAP){const E=rapEngine(RAP,B,O,Ar);try{return{...drive(E,B),eng:"rapier"}}finally{E.free()}}return{...drive(basicEngine(B,O,Ar),B),eng:"basic"}}
 
 /* ------------------------------------------------ game state (host = the server) */
-const alive=(G,t)=>[0,1,2,3].filter(i=>!G.b[i].out&&(t==null||tOf(i)===t));
-function fresh(G,now){G.gid=N.rid(6);G.k=1;G.ph="intro";G.t0=now+3500;G.b=SP.map(([x,z],i)=>({x,z,out:G.pl[i]&&!G.pl[i].gh?0:1,ok:0}));G.ord=[null,null,null,null];G.mv=null;G.res=null;G.hz=0;G.hzE=0;G.kq=[];G.applied=0;G.ctok="";G.eng="";G.hs=[];G.hT={};prepTurn(G)}
+const alive=(G,t)=>[0,1,2,3].filter(i=>!G.b[i].out&&(t==null||tOf(i,G)===t));
+function fresh(G,now){G.gid=N.rid(6);G.k=1;G.ph="intro";G.t0=now+3500;G.b=(G.sp||SP).map(([x,z],i)=>({x,z,out:G.pl[i]&&!G.pl[i].gh?0:1,ok:0}));G.fo=[];G.ord=[null,null,null,null];G.mv=null;G.res=null;G.hz=0;G.hzE=0;G.kq=[];G.applied=0;G.ctok="";G.eng="";G.hs=[];G.hT={};prepTurn(G)}
 /* before each turn: how far the floor shrinks with this move, and the holes (2 at the start, 3–4 in the middle, 1–2 at the end) */
 function prepTurn(G){const k=G.k;G.rc=+rOf(stIdx(G,k-1)).toFixed(3);G.rn=+rOf(stIdx(G,k)).toFixed(3);
  let hs=(G.hs||[]).filter(h=>Math.hypot(h.x,h.z)+h.r<=G.rn-0.15);if(!G.ho){G.hs=[];return}
@@ -143,10 +147,19 @@ function startCalc(G,ctx){G.ph="calc";G.calcAt=ctx.now();const tok=G.ctok=N.rid(
 function finishMove(G,ctx){const M=G.mv;if(!M)return;const falls=[];
  M.end.forEach((e,i)=>{const b=G.b[i];if(b.out)return;b.x=e[0];b.z=e[1];if(e[2]){b.out=1;b.ok=G.k;falls.push(i)}});
  (G.kq||[]).forEach(i=>{if(!G.b[i].out){G.b[i].out=1;G.b[i].ok=G.k}});G.kq=[];
- falls.forEach(i=>ctx.log(`💥 كرة ${G.pl[i].nm} (${teamName(tOf(i))}) طاحت`,"sys"));
+ falls.forEach(i=>{G.fo=G.fo||[];G.fo.push({i,k:G.k});ctx.log(`💥 كرة ${G.pl[i].nm} (${teamName(tOf(i,G))}) طاحت`,"sys")});
  G.mv=null;if(checkWin(G,ctx))return;G.k++;prepTurn(G);G.ord=[null,null,null,null];G.rdy=0;G.ph="aim"}
+function endInd(G,ctx,why){const al=alive(G);G.ph="end";G.mv=null;G.hz=0;const ri=G.ri|0,RN=G.RN||1;
+ /* الترتيب: الباقية أول، وبعدها اللي طاحت آخر… واللي يطيحون بنفس الدور ياخذون نفس المركز */
+ const groups=[];if(al.length)groups.push(al);const fo=(G.fo||[]).slice();const ks=[...new Set(fo.map(f=>f.k))].sort((a,b)=>b-a);ks.forEach(k=>groups.push(fo.filter(f=>f.k===k).map(f=>f.i)));
+ const rk=[];let pos=0;groups.forEach(g=>{g.forEach(i=>{if(G.pl[i]&&!G.pl[i].gh)rk.push([G.pl[i].t,IPB[pos]||0,pos+1])});pos+=g.length});
+ const w=groups[0]&&groups[0].length===1?G.pl[groups[0][0]].t:-1;G.rw=G.rw||[];G.rw[ri]=w;
+ G.res={w,at:ctx.now(),why,left:[0,1,2,3].map(t=>alive(G,t).length),ri,RN,more:ri<RN-1,rw:G.rw.slice(),rk};
+ if(!G.applied){G.applied=1;rk.forEach(([t,p])=>{if(p)ctx.add(t,p,`تحدي الكرات · الجولة ${n(ri+1)}`,`ball:${G.mk||G.gid}:${ri}:${t}`)})}
+ ctx.log(w<0?"تحدي الكرات: تعادل على المركز الأول":`تحدي الكرات: فاز ${teamName(w)}`,"sys")}
 function checkWin(G,ctx){const al=alive(G);if(al.length>1)return false;
- endMatch(G,ctx,al.length?tOf(al[0]):-1,al.length?`آخر كرة باقية: ${G.pl[al[0]].nm}`:"");return true}
+ if(G.ind){endInd(G,ctx,al.length?`آخر كرة باقية: ${G.pl[al[0]].nm}`:"");return true}
+ endMatch(G,ctx,al.length?tOf(al[0],G):-1,al.length?`آخر كرة باقية: ${G.pl[al[0]].nm}`:"");return true}
 function endMatch(G,ctx,w,why){G.ph="end";G.mv=null;G.hz=0;const ri=G.ri|0,RN=G.RN||1;G.rw=G.rw||[];G.rw[ri]=w;G.res={w,at:ctx.now(),why,left:[alive(G,0).length,alive(G,1).length],ri,RN,more:ri<RN-1,rw:G.rw.slice()};
  if(w>=0&&!G.applied){G.applied=1;ctx.add(w,WIN,`تحدي الكرات · الجولة ${n(ri+1)}`+(why?` (${why})`:""),`ball:${G.mk||G.gid}:${ri}`)}
  ctx.log(w<0?"تحدي الكرات: تعادل":`تحدي الكرات: فاز ${teamName(w)}`,"sys")}
@@ -159,9 +172,12 @@ N.reg({
  setupHTML(o){const seg=(k,vals,lab,fmt,def)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k]==null?def:o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
   return seg("rn",[2,3],"عدد الجولات",v=>v===2?"جولتين (100)":"3 جولات (150)",2)+seg("sh",[1,2,0],"تقلص الساحة",v=>v===1?"كل دور":v===2?"كل دورين":"بدون تقلص",1)+seg("ho",[1,0],"فتحات الأرض",v=>v?"مع فتحات":"بدون فتحات",1)},
  strict:true,
- check(ctx){const c=[0,1].map(t=>Math.min(2,ctx.team(t).filter(p=>p.on).length));if(!c[0]||!c[1])return"تحدي الكرات يحتاج لاعب متصل على الأقل في كل فريق";
+ check(ctx){if(IND())return N.SD().filter(t=>ctx.team(t).some(p=>p.on)).length>=2?"":"تحدي الكرات يحتاج لاعبين اثنين متصلين على الأقل";const c=[0,1].map(t=>Math.min(2,ctx.team(t).filter(p=>p.on).length));if(!c[0]||!c[1])return"تحدي الكرات يحتاج لاعب متصل على الأقل في كل فريق";
   if(c[0]!==c[1])return`العدد غير متكافئ: ${teamName(0)} ${n(c[0])} ضد ${teamName(1)} ${n(c[1])}. تحدي الكرات يحتاج نفس العدد (1 ضد 1 أو 2 ضد 2)`;return""},
- init(ctx,o){const pl=[];const k=Math.min(2,...[0,1].map(t=>ctx.team(t).filter(p=>p.on).length));[0,1].forEach(t=>ctx.team(t).filter(p=>p.on).slice(0,k).forEach(p=>pl.push({pid:p.pid,nm:p.name,t})));
+ init(ctx,o){if(IND()){const S=N.SD().filter(t=>ctx.team(t).some(p=>p.on)),K=S.length,slots=K===2?[0,2]:K===3?[0,1,2]:[0,1,2,3];
+   const pl=[0,1,2,3].map(()=>({pid:"",nm:"",t:9,gh:1}));S.forEach((t,j)=>{const p=ctx.team(t).find(p=>p.on);pl[slots[j]]={pid:p.pid,nm:p.name,t}});
+   const G={ind:1,sp:spOf(K),pl,RN:+(o&&o.rn)===3?3:2,ri:0,rw:[],mk:N.rid(6),sh:o&&[0,1,2].includes(+o.sh)?+o.sh:1,ho:o&&+o.ho===0?0:1};fresh(G,ctx.now());if(BALL.engine!=="basic")rapier().catch(()=>{});return G}
+  const pl=[];const k=Math.min(2,...[0,1].map(t=>ctx.team(t).filter(p=>p.on).length));[0,1].forEach(t=>ctx.team(t).filter(p=>p.on).slice(0,k).forEach(p=>pl.push({pid:p.pid,nm:p.name,t})));
   /* 1 ضد 1: كرة لكل فريق في مكانها المعتاد، والمكانين الباقيين فاضيين */
   if(k===1&&pl.length===2)pl.splice(1,0,{pid:"",nm:"",t:0,gh:1}),pl.push({pid:"",nm:"",t:1,gh:1});
   const G={pl,RN:+(o&&o.rn)===3?3:2,ri:0,rw:[],mk:N.rid(6),sh:o&&[0,1,2].includes(+o.sh)?+o.sh:1,ho:o&&+o.ho===0?0:1};fresh(G,ctx.now());if(BALL.engine!=="basic")rapier().catch(()=>{});return G},
@@ -169,12 +185,12 @@ N.reg({
  view(G,who,ctx){const host=who.role==="host";const me=who.role==="player"?G.pl.findIndex(p=>p.pid===who.pid):-1;
   const v={gid:G.gid,ph:G.ph,k:G.k,hz:G.hz||0,t0:G.t0,me,role:host?"host":who.role==="spec"?(who.side==="n"?"pub":"spec"):"player",side:who.side,
    pl:G.pl.map((p,i)=>({nm:p.nm,t:p.t,on:p.gh?false:ctx.online(p.pid),ok:!!G.ord[i],out:G.b[i].out?1:0,gh:p.gh?1:0})),b:G.b.map(b=>[b.x,b.z,b.out?1:0]),
-   phase:`الجولة ${n((G.ri|0)+1)} من ${n(G.RN||1)} · `+(G.ph==="end"?"انتهت الجولة":`الدور ${n(G.k)}`),ri:G.ri|0,RN:G.RN||1,ar:G.ph==="move"&&G.mv&&G.mv.ar?G.mv.ar:arOf(G)};
+   phase:`الجولة ${n((G.ri|0)+1)} من ${n(G.RN||1)} · `+(G.ph==="end"?"انتهت الجولة":`الدور ${n(G.k)}`),ind:G.ind?1:0,ri:G.ri|0,RN:G.RN||1,ar:G.ph==="move"&&G.mv&&G.mv.ar?G.mv.ar:arOf(G)};
   if(me>=0&&G.ord[me]&&(G.ph==="aim"||G.ph==="calc"))v.mine={a:G.ord[me].a,p:G.ord[me].p};
   if(G.ph==="move"&&G.mv){const{end,...mv}=G.mv;v.mv=mv}
   if(G.ph==="end")v.res=G.res;
   if(host){
-   v.status=G.pl.map((p,i)=>({pid:p.pid,sd:p.t,r:p.t?"🔵":"🔴",x:G.b[i].out?"خرج 💥":G.ord[i]?"أكّد ✓":G.ph==="aim"?"يختار…":"",ok:!!G.ord[i],now:G.ph==="aim"&&!G.ord[i]&&!G.b[i].out})).filter((x,i)=>!G.pl[i].gh);
+   v.status=G.pl.map((p,i)=>({pid:p.pid,sd:p.t,r:G.ind?"":p.t?"🔵":"🔴",x:G.b[i].out?"خرج 💥":G.ord[i]?"أكّد ✓":G.ph==="aim"?"يختار…":"",ok:!!G.ord[i],now:G.ph==="aim"&&!G.ord[i]&&!G.b[i].out})).filter((x,i)=>!G.pl[i].gh);
    const hb=G.hz?{c:"hold",t:"▶ كمّل"}:{c:"hold",t:"⏸ إيقاف مؤقت"};
    const pend=G.ph==="aim"?alive(G).filter(i=>!G.ord[i]):[];
    if(G.ph==="intro")v.ctl=[hb];
@@ -202,7 +218,8 @@ N.reg({
   if(c==="hold"&&["intro","aim","move"].includes(G.ph)){if(G.hz)resume(G,now,ctx);else hold(G,now);return true}
   if(c==="run"&&G.ph==="aim"){const pend=alive(G).filter(i=>!G.ord[i]);if(pend.some(i=>ctx.online(G.pl[i].pid)))return"فيه لاعب متصل ما أكّد أمره للحين";if(G.hz)resume(G,now,ctx);
    pend.forEach(i=>ctx.log(`${G.pl[i].nm} منقطع، وكرته ما تندفع هالدور`,"sys"));startCalc(G,ctx);return true}
-  if(c==="stop"&&(G.ph==="aim"||G.ph==="intro")){const a=[alive(G,0).length,alive(G,1).length];endMatch(G,ctx,a[0]===a[1]?-1:a[0]>a[1]?0:1,"أنهاها الهوست");return true}
+  if(c==="stop"&&(G.ph==="aim"||G.ph==="intro")&&G.ind){endInd(G,ctx,"أنهاها الهوست");return true}
+   if(c==="stop"&&(G.ph==="aim"||G.ph==="intro")){const a=[alive(G,0).length,alive(G,1).length];endMatch(G,ctx,a[0]===a[1]?-1:a[0]>a[1]?0:1,"أنهاها الهوست");return true}
   if(c==="again"&&G.ph==="end"&&(G.ri|0)<(G.RN||1)-1){G.ri=(G.ri|0)+1;fresh(G,now);return true}
   if(c==="redo"){if(G.ph==="aim"){G.ord=[null,null,null,null];ctx.log("الهوست أعاد اختيار الأوامر لهالدور","sys");return true}return"إعادة الدور متاحة وقت اختيار الأوامر بس"}
   return false},
@@ -322,6 +339,7 @@ function canAim(st,v){if(v.role!=="player"||v.me<0||v.ph!=="aim"||v.hz)return fa
  if(st.sent&&st.sent.k===v.k&&st.sent.g===v.gid&&Date.now()-st.sent.at<5000)return false;
  if(!st.aim||st.aim.g!==v.gid){const b=v.b[v.me];st.aim={g:v.gid,a:norm(Math.atan2(b[1],-b[0])/RAD),p:50}}return true}
 function endMsg(st,v,api){const r=v.res;const k=v.gid+"|"+r.at;if(st.endK!==k){st.endK=k;sfx(api,r.w<0?"ok":"win")}
+ if(v.ind&&r.rk){return`<div class="ob-win"${r.w>=0?` style="--tc:${TC[r.w]}"`:""}><b>${r.w>=0?`فاز ${esc(api.teamName(r.w))}!`:"تعادل على المركز الأول"}</b><small>${r.why?esc(r.why):""}</small><ol class="ob-rk">${r.rk.map(([t,p,pos])=>`<li style="--tc:${TC[t]}"><em>${n(pos)}</em><span>${esc(api.teamName(t))}</span><b dir="ltr">+${n(p)}</b></li>`).join("")}</ol></div>`}
  if(r.w<0)return`<div class="ob-win tie"><b>🤝 تعادل!</b><small>${r.why?esc(r.why):"طاحت آخر كرتين متنافستين بنفس الدور"}</small></div>`;
  const ns=v.pl.filter(p=>p.t===r.w&&!p.gh).map(p=>esc(p.nm)).join(" و");
  return`<div class="ob-win" style="--tc:${TC[r.w]}"><b>🏆 فاز ${esc(api.teamName(r.w))}!</b><small>${ns}${r.left?` · الكرات الباقية: ${n(r.left[r.w])}`:""}</small></div><div class="ob-conf" aria-hidden="true">${Array.from({length:28},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%7)*.2}s;--c:${["#ffd23f","#ff4d4d","#3b8bff","#ffffff","#ff8cc0"][i%5]}"></i>`).join("")}</div>`}
@@ -331,14 +349,19 @@ function flat(el,st,v,P,now,aiming,AV){const cv=el.querySelector(".ob-view canva
  const ar=AV.r;x.fillStyle="#8a6f52";x.beginPath();x.arc(cx,cy,ar*s,0,7);x.fill();x.strokeStyle="rgba(236,232,222,.8)";x.lineWidth=2;[0.835,0.345].forEach(k=>{x.beginPath();x.arc(cx,cy,ar*k*s,0,7);x.stroke()});
  if(AV.red){x.fillStyle=`rgba(255,42,42,${AV.pulse})`;x.beginPath();x.arc(cx,cy,AV.red[1]*s,0,7);x.arc(cx,cy,AV.red[0]*s,0,7,true);x.fill()}
  AV.holes.forEach(h=>{x.beginPath();x.arc(cx+h.x*s,cy+h.z*s,h.r*s,0,7);if(h.open){x.fillStyle="#050302";x.fill();x.strokeStyle="#ffb020";x.lineWidth=3;x.stroke()}else{x.fillStyle=`rgba(255,225,74,${AV.wp*0.2})`;x.fill();x.strokeStyle=`rgba(255,225,74,${AV.wp})`;x.lineWidth=3;x.setLineDash([6,5]);x.stroke();x.setLineDash([])}});
- P.forEach((p,i)=>{if(!p)return;const sc=p[1]<0?Math.max(0.2,1+p[1]/6):1;x.fillStyle=tOf(i)?"#1f45f0":"#16b85a";x.beginPath();x.arc(cx+p[0]*s,cy+p[2]*s,BR*s*sc,0,7);x.fill()});
+ P.forEach((p,i)=>{if(!p)return;const sc=p[1]<0?Math.max(0.2,1+p[1]/6):1;x.fillStyle=v.ind?(TC[v.pl[i].t]||"#777"):tOf(i)?"#1f45f0":"#16b85a";x.beginPath();x.arc(cx+p[0]*s,cy+p[2]*s,BR*s*sc,0,7);x.fill()});
  if(aiming&&P[v.me]){const p=P[v.me],[dx,dz]=dirOf(st.aim.a*10),L=(BR+0.45+2.9*st.aim.p/100)*s;x.strokeStyle=tOf(v.me)?"#8fb0ff":"#8ff0b4";x.lineWidth=4;x.beginPath();x.moveTo(cx+p[0]*s,cy+p[2]*s);x.lineTo(cx+p[0]*s+dx*L,cy+p[2]*s+dz*L);x.stroke()}}
 
 /* --- panels outside the 3D view --- */
 function put(el,sel,h){const e=el.querySelector(sel);if(e&&e._h!==h){e._h=h;e.innerHTML=h}return e}
-function update(el,st,v,api){
+/* r84: ألوان الكرات والأسهم حسب لون كل لاعب في الوضع الفردي */
+function recolor(st,v){if(!v.ind||!st.A)return;const key=v.pl.map(p=>p.t).join(",")+"|"+TC.join(",");if(st.colK===key)return;st.colK=key;const T=st.A.THREE;
+ v.pl.forEach((p,i)=>{const c=TC[p.t]||"#777777";const b=st.A.balls&&st.A.balls[i];if(b){b.material=new T.MeshStandardMaterial({color:c,roughness:0.42,metalness:0,envMapIntensity:0.7})}
+  const ar=st.arrows&&st.arrows[i];if(ar)ar.traverse(o=>{if(o.material&&o.material.color)o.material.color.set(c)})});st.dirty=true}
+function update(el,st,v,api){try{recolor(st,v)}catch(e){}
+ if(v.ind){const live=v.pl.filter(p=>!p.gh);put(el,".ob-k",`<b>${v.ph==="end"?"انتهت الجولة":`الدور ${n(v.k)}`}</b><span class="ob-left">الباقين: <b>${n(live.filter(p=>!p.out).length)}</b></span>${live.map(p=>`<span style="color:${TC[p.t]}">${p.out?"○":"●"}</span>`).join("")}`)}else{
  const al=[0,1].map(t=>v.pl.filter(p=>p.t===t&&!p.out).length);
- put(el,".ob-k",`<b>${v.ph==="end"?"انتهت المباراة":`الدور ${n(v.k)}`}</b><span class="ob-left">الباقين: <b>${n(al[0]+al[1])}</b></span><span style="color:${TC[0]}">● ${n(al[0])}</span><span style="color:${TC[1]}">● ${n(al[1])}</span>`);
+ put(el,".ob-k",`<b>${v.ph==="end"?"انتهت المباراة":`الدور ${n(v.k)}`}</b><span class="ob-left">الباقين: <b>${n(al[0]+al[1])}</b></span><span style="color:${TC[0]}">● ${n(al[0])}</span><span style="color:${TC[1]}">● ${n(al[1])}</span>`)}
  {const A=v.ar||{};const W=[];if(v.ph==="aim"||v.ph==="intro"||v.ph==="calc"){if(A.rn<A.rc-0.01)W.push(["r",`🟥 الساحة بتتقلص مع هالحركة (${n(Math.round(A.rn*A.rn/(R*R)*100))}% من حجمها الأصلي): المنطقة الحمراء بتختفي، لا توقف فيها`]);const nh=(A.hs||[]).filter(h=>h.k0===A.k).length;if(nh)W.push(["y",`🟡 ${nh>1?n(nh)+" فتحات جديدة بتنفتح":"فتحة جديدة بتنفتح"} مكان الدائرة الصفراء أول ما تتحرك الكرات`]);if((A.hs||[]).some(h=>h.k0<A.k))W.push(["b","⚫ الدوائر السوداء فتحات: اللي تطيح فيها كرته يخرج"])}
   put(el,".ob-warn",W.map(x=>`<p class="${x[0]}">${x[1]}</p>`).join(""))}
  put(el,".ob-pls",v.pl.map((p,i)=>{if(p.gh)return"";const s=p.out?"خرج 💥":v.ph==="aim"?(p.ok?"أكّد ✓":"يختار…"):v.ph==="intro"?"جاهز":"";return`<span class="ob-pc${p.out?" out":""}${i===v.me?" me":""}" style="--tc:${TC[p.t]}"><i></i><b>${esc(p.nm)}${i===v.me&&v.role==="player"?" (أنت)":""}</b>${s?`<em class="${p.ok?"ok":""}">${s}</em>`:""}${p.on?"":'<small>📴</small>'}</span>`}).join(""));

@@ -1002,3 +1002,8 @@ body.md-ind #host #drf{align-content:start!important}body.md-ind #host #drf>.drm
 .rcl-ms span.done{opacity:.65}
 .rcl-ms span.cur i{color:#2a1600!important}
 .rcl-ms i{font-style:normal}
+.ob-win .ob-rk{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px;min-width:220px}
+.ob-win .ob-rk li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:4px 10px;border-radius:10px;border:2px solid var(--tc);background:color-mix(in srgb,var(--tc) 22%,#0008)}
+.ob-win .ob-rk em{font-style:normal;font-weight:900;font-size:18px}
+.ob-win .ob-rk span{font-weight:800;font-size:17px;text-align:start}
+.ob-win .ob-rk b{font-size:18px!important}
