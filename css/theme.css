@@ -810,3 +810,10 @@ html.th-on .nx-stage [class*="-wait"]:not(span):not(b):not(i){border-radius:24px
 @media (max-aspect-ratio:10/11){.drw-st{font-size:3.2cqw;bottom:13%}.drw-cd{font-size:3.8cqw;bottom:6%;padding:1.2cqw 4cqw;border-width:.5cqw}}
 @media (prefers-reduced-motion:reduce){.drw-sp::before,.drw-sp::after,.drw-p.win,.drw-w.on .drw-q{animation:none}}
 @media not (max-aspect-ratio:10/11){.drw-st{left:auto;right:3%;transform:none;bottom:4%;font-size:1.3cqw}.drw-cd{left:3%;transform:none;bottom:3%}}
+/* r84: الوضع الفردي */
+.th-mb.ind{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+.th-mb.ind .thm{padding:4px 8px 4px 5px;gap:6px}
+.th-mb.ind .thm b{min-width:34px;font-size:20px}
+.ths.ind{display:grid;gap:12px;align-content:start}
+.ths-seat{padding:8px;border-radius:18px;border:3px solid var(--tc);background:linear-gradient(color-mix(in srgb,var(--tc) 26%,#04161e),#031018);box-shadow:0 0 14px color-mix(in srgb,var(--tc) 50%,transparent)}
+.ths-seat .ths-hd{padding-bottom:6px;margin-bottom:8px}

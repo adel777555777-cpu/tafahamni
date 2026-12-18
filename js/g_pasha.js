@@ -78,10 +78,10 @@ function pickQs(all,cnt){let seen=[];try{seen=JSON.parse(localStorage.getItem(SE
  seen=seen.filter(id=>!out.some(q=>q.id===id)).concat(out.map(q=>q.id));if(seen.length>=all.length)seen=out.map(q=>q.id);try{localStorage.setItem(SEEN,JSON.stringify(seen))}catch(e){}return shuffle(out)}
 
 function teamPl(ctx,t){return ctx.team(t).slice().sort((a,b)=>(b.on?1:0)-(a.on?1:0))}
-function size(ctx){return Math.min(ctx.team(0).length,ctx.team(1).length)}
-function autoParts(G,ctx){const k=size(ctx);const keep={};[0,1].forEach(t=>{const pl=teamPl(ctx,t);const mine=pl.filter(p=>G.parts[p.pid]).slice(0,k);for(const p of pl){if(mine.length>=k)break;if(!mine.includes(p))mine.push(p)}mine.forEach(p=>keep[p.pid]=true)});G.parts=keep}
-function partList(G,ctx){return[0,1].flatMap(t=>ctx.team(t).filter(p=>G.parts[p.pid]).map(p=>({pid:p.pid,t,nm:p.name,on:p.on})))}
-function counts(G,ctx){return[0,1].map(t=>ctx.team(t).filter(p=>G.parts[p.pid]).length)}
+function size(ctx){return Math.min(...N.SD().map(t=>ctx.team(t).length))}
+function autoParts(G,ctx){const k=size(ctx);const keep={};N.SD().forEach(t=>{const pl=teamPl(ctx,t);const mine=pl.filter(p=>G.parts[p.pid]).slice(0,k);for(const p of pl){if(mine.length>=k)break;if(!mine.includes(p))mine.push(p)}mine.forEach(p=>keep[p.pid]=true)});G.parts=keep}
+function partList(G,ctx){return N.SD().flatMap(t=>ctx.team(t).filter(p=>G.parts[p.pid]).map(p=>({pid:p.pid,t,nm:p.name,on:p.on})))}
+function counts(G,ctx){return N.SD().map(t=>ctx.team(t).filter(p=>G.parts[p.pid]).length)}
 
 function newQ(G,ctx){const raw=G.qs[G.qi];const sw=Math.random()<.5;const o=sw?[raw.R,raw.L]:[raw.L,raw.R];
  G.cur={q:raw.q,o:o.map(x=>({n:x[0],img:x[1]})),a:sw?1-raw.a:raw.a,d:raw.d||"",ex:raw.ex||""};
@@ -101,18 +101,18 @@ N.reg({
   const cu=getCustom().length;
   return`<div class="nx-opts"><b>عدد الأسئلة</b><span>10 أسئلة، كل إجابة صحيحة 5 نقاط</span></div>`+seg("T",[0,10,15,20],"وقت كل سؤال",v=>v?`${n(v)} ثانية`:"حسب السؤال")+seg("lv",["all","متوسط","صعب"],"المستوى",v=>v==="all"?"متوسط + صعب":v)
    +`<div class="nx-opts"><b>الأسئلة</b><div class="seg2"><button type="button" class="psh-edbtn" data-psh="ed">✏️ إدارة الأسئلة${cu?` (${n(cu)} مضافة)`:""}</button></div></div>`},
- check(ctx){for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;if(!bank().length)return"ما فيه أسئلة";return""},
+ check(ctx){for(const t of N.SD())if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;if(!bank().length)return"ما فيه أسئلة";return""},
  init(ctx,o){const cnt=10;const lv=["متوسط","صعب"].includes(o.lv)?o.lv:"all";
   let all=bank(),qs;if(lv!=="all"){const f=all.filter(q=>q.d===lv);qs=pickQs(f.length>=cnt?f:all,cnt)}
   else{/* 50% متوسط و50% صعب، بدون أسئلة سهلة أبدًا، وبدون تكرار داخل المباراة */const nh=Math.round(cnt/2);const hq=pickQs(all.filter(q=>q.d==="صعب"),nh),mq=pickQs(all.filter(q=>q.d==="متوسط"&&!hq.includes(q)),cnt-hq.length);qs=hq.concat(mq);if(qs.length<cnt)qs=qs.concat(pickQs(all.filter(q=>!qs.includes(q)),cnt-qs.length));qs=shuffle(qs)}
   /* موقع الإجابة الصحيحة عشوائي (يمين/يسار) */qs=qs.map(q=>Math.random()<.5?Object.assign({},q,{L:q.R,R:q.L,a:1-q.a}):q);
-  const G={qs,qi:0,Tfix:[10,15,20].includes(+o.T)?+o.T:0,tot:[0,0],pp:{},gid:N.rid(6),ph:"ready",parts:{}};autoParts(G,ctx);return G},
+  const G={qs,qi:0,Tfix:[10,15,20].includes(+o.T)?+o.T:0,tot:N.ZZ(),pp:{},gid:N.rid(6),ph:"ready",parts:{}};autoParts(G,ctx);return G},
  view(G,who,ctx){const host=who.role==="host";if(G.ph==="ready")autoParts(G,ctx);
   const v={ph:G.ph,qi:G.qi,n:G.qs.length,tot:G.tot.slice()};
   const isPart=who.role==="player"&&!!G.parts[who.pid];v.isPart=isPart;
   if(G.ph==="ready"){const k=size(ctx),cn=counts(G,ctx);v.k=k;v.parts=partList(G,ctx).map(p=>({nm:p.nm,t:p.t}));
-   if(host){const big=ctx.team(0).length===ctx.team(1).length?-1:ctx.team(0).length>ctx.team(1).length?0:1;
-    v.ctl=[{c:"start",t:"▶ ابدأ الأسئلة",off:cn[0]!==cn[1]||!k}];
+   if(host){const big=N.MODE.md==="ind"||ctx.team(0).length===ctx.team(1).length?-1:ctx.team(0).length>ctx.team(1).length?0:1;
+    v.ctl=[{c:"start",t:"▶ ابدأ الأسئلة",off:new Set(cn).size>1||!k}];
     if(big>=0)ctx.team(big).forEach(p=>v.ctl.push({c:"tog",d:p.pid,t:(G.parts[p.pid]?"✅ ":"⬜ ")+p.name,ghost:true}));
     v.secret=big>=0?`<p>${esc(teamName(big))} أكثر عدد: اختر ${n(k)} منهم يشاركون (${n(cn[big])} من ${n(k)}).</p>`:`<p>يشارك ${n(k)} من كل فريق.</p>`}
    return v}
@@ -132,7 +132,7 @@ N.reg({
  ctl(G,c,d,ctx){
   if(c==="tog"&&G.ph==="ready"){const pid=String(d);const t=ctx.pside(pid);if(t!==0&&t!==1)return"";const k=size(ctx);const cn=counts(G,ctx);
    if(G.parts[pid])delete G.parts[pid];else{if(cn[t]>=k){const drop=ctx.team(t).find(p=>G.parts[p.pid]&&p.pid!==pid);if(drop)delete G.parts[drop.pid]}G.parts[pid]=true}return true}
-  if(c==="start"&&G.ph==="ready"){autoParts(G,ctx);const cn=counts(G,ctx);if(cn[0]!==cn[1]||!cn[0])return"لازم نفس العدد من الفريقين";newQ(G,ctx);return true}
+  if(c==="start"&&G.ph==="ready"){autoParts(G,ctx);const cn=counts(G,ctx);if(new Set(cn).size>1||!cn[0])return"لازم نفس العدد من الفريقين";newQ(G,ctx);return true}
   if(c==="close"&&G.ph==="q"){startSpin(G,ctx);return true}return""},
  tick(G,ctx){const now=ctx.now();
   if(G.ph==="q"&&now>G.until+400){startSpin(G,ctx);return true}
@@ -141,14 +141,14 @@ N.reg({
   return false},
  render(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bind(el);
   if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
-  const sc=`<div class="psx-sc">${[0,1].map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${n(v.tot[t])}</b></div>`).join("")}</div>`;
+  const sc=`<div class="psx-sc">${N.SD().map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${n(v.tot[t])}</b></div>`).join("")}</div>`;
   const logo=`<div class="psx-logo"><i>⚡</i>مين الباشا فيكم؟<i>⚡</i></div>`;
   let key,h;
   if(v.ph==="ready"){key="r"+JSON.stringify(v.parts)+v.isPart;
    h=`<div class="psx">${logo}${sc}<div class="psx-wait"><div class="psx-vsart"><span>يسار</span><b>VS</b><span>يمين</span></div><h3>استعدوا… أول سؤال جاي</h3>
     <p>${v.isPart?"أنت من المشاركين ✅ اختر بسرعة وأكّد إجابتك":"تقدر تتفرج وتشوف مين الأسرع"}</p>
     ${v.parts&&v.parts.length?`<div class="psx-parts">${v.parts.map(p=>`<span style="--tc:${TC[p.t]}">${esc(p.nm)}</span>`).join("")}</div>`:""}</div></div>`}
-  else if(v.final){key="f";const w=v.tot[0]===v.tot[1]?-1:v.tot[0]>v.tot[1]?0:1;
+  else if(v.final){key="f";const w=(a=>{const mx=Math.max(...a),t=a.map((v,i)=>v===mx?i:-1).filter(i=>i>=0);return t.length===1?t[0]:-1})(v.tot);
    h=`<div class="psx">${logo}${sc}<div class="psx-wait"><h3>${w<0?"تعادل!":"👑 الباشا: "+esc(api.teamName(w))}</h3>${v.top&&v.top.length?`<ol class="psx-top">${v.top.map(x=>`<li style="--tc:${TC[x.t]||"#fff"}"><b>${esc(x.nm)}</b><span dir="ltr">${n(x.p)}</span></li>`).join("")}</ol>`:""}</div></div>`}
   else{const sp=v.ph==="spin"||v.ph==="rv";
    key=`q${v.qi}|${v.ph}|${v.can}|${v.mine}|${v.isPart}`;

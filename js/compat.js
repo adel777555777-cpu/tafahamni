@@ -51,10 +51,17 @@ function evaluate(id,a,b){const c=T[id];a=a|0;b=b|0;
 function pickFair(list,k,part,last){const rnd=new Uint32Array(Math.max(1,list.length));try{crypto.getRandomValues(rnd)}catch(e){for(let i=0;i<rnd.length;i++)rnd[i]=Math.random()*4e9}
  const L=list.map((p,i)=>({p,c:(part&&part[p.pid])|0,l:last&&last.includes(p.pid)?1:0,r:rnd[i]}));
  L.sort((x,y)=>x.c-y.c||x.l-y.l||x.r-y.r);return L.slice(0,k).map(x=>x.p)}
-window.TFH_GPC={T,evaluate,pickFair,label};
+/* r84: الوضع الفردي (2 إلى 4 لاعبين، كل لاعب لحاله). on = جاهزة فرديًا، والباقي تنفتح مرحلة مرحلة */
+const IND={khl:{on:0},meme:{on:0},pasha:{on:1},glass:{on:0},race:{on:0},trivia:{on:0},quiz:{on:1},ltr:{on:0},clip:{on:0},ball:{on:0}};
+function evalInd(id,on){const c=IND[id];on=on|0;
+ if(!c)return{st:"lock",why:"هذي اللعبة لنظام الفرق بس"};
+ if(!c.on)return{st:"lock",why:"قريبًا في الوضع الفردي"};
+ if(on<2)return{st:"lock",why:"تحتاج لاعبين اثنين على الأقل"};
+ return{st:"ok",n:1,label:`${ar(on)} لاعبين`}}
+window.TFH_GPC={T,evaluate,pickFair,label,IND,evalInd};
 /* حالة كل لعبة بقائمة الهوست: 🟢 متاحة · 🟡 تحتاج قرعة · 🔴 مقفلة (مع السبب)، وتتحدث لحالها مع دخول وخروج اللاعبين */
 function badges(){const N=window.NET;if(!N||!N.H||!N.H.sv||!N.realCount)return;const a=N.realCount(0),b=N.realCount(1);
- const put=(el,k)=>{if(!el||!k)return;const r=evaluate(k,a,b);let s=el.querySelector(":scope>.gpcb");if(!s){s=document.createElement("span");s.className="gpcb";el.appendChild(s)}
+ const put=(el,k)=>{if(!el||!k)return;const ind=N.MODE&&N.MODE.md==="ind";let on=0;if(ind){N.seatN&&N.seatN();for(let i=0;i<4;i++)if(N.realCount(i))on++}const r=ind?evalInd(k,on):evaluate(k,a,b);let s=el.querySelector(":scope>.gpcb");if(!s){s=document.createElement("span");s.className="gpcb";el.appendChild(s)}
   const txt=r.st==="ok"?`🟢 متاحة${r.label?" · "+r.label:""}`:r.st==="draw"?`🟡 تحتاج قرعة · ${r.label}`:`🔴 مقفلة`;
   const tip=r.st==="lock"?r.why:r.st==="draw"?`بتصير قرعة تختار ${r.label} والباقي يتابعون`:"تبدأ مباشرة";
   if(s.textContent!==txt){s.textContent=txt;s.className="gpcb "+r.st}s.title=tip;s.setAttribute("aria-label",txt+" — "+tip);

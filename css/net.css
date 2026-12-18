@@ -926,3 +926,64 @@ button.qzx-b{cursor:pointer}button.qzx-b:hover{border-color:#ffd23f}
 @media (max-width:640px){.rr-bar{display:none}.rr-row{padding:0 8px}.rr-avs .rr-av:nth-child(n+2){display:none}.rr-calc small{font-size:11px}}
 @media (prefers-reduced-motion:reduce){.rr *{animation:none!important;transition:none!important}}
 @media(min-width:701px){body.nxp-on .rr,body.nxp-on .rnd{right:440px;transition:right .35s}}
+
+/* ===== r84: الوضع الفردي (2–4 لاعبين، كل لاعب بلونه) ===== */
+.drm.gmode{border:2px solid #22e6ff55;border-radius:14px;padding:8px 10px;background:#03202c88}
+.drm.gmode .muted{display:block;margin-top:4px;font-size:13px}
+.hv-seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.hv-seat{position:relative;display:grid;justify-items:center;gap:4px;padding:10px 8px 12px;border:3px solid var(--tc);border-radius:18px;background:linear-gradient(color-mix(in srgb,var(--tc) 34%,#03202c),color-mix(in srgb,var(--tc) 10%,#021820) 75%);box-shadow:0 0 16px color-mix(in srgb,var(--tc) 50%,transparent),inset 0 0 14px color-mix(in srgb,var(--tc) 30%,transparent);min-height:120px;text-align:center}
+.hv-seat.emp{border-style:dashed;opacity:.6;box-shadow:none;align-content:center}
+.hv-seat .hv-sn{font:13px/1 "Tajawal",sans-serif;font-weight:800;color:var(--tc);letter-spacing:.3px;text-shadow:0 1px 0 #000}
+.hv-seat .hv-av{position:relative;width:54px;height:54px}
+.hv-seat .hv-av img{width:100%;height:100%;object-fit:cover;border-radius:14px;border:3px solid var(--tc);background:#021a24}
+.hv-seat .hv-av .dot{position:absolute;bottom:-3px;inset-inline-end:-3px;width:13px;height:13px;border-radius:50%;background:#3fdc3f;border:2px solid #021820}
+.hv-seat.off .hv-av .dot{background:#777}
+.hv-seat b{max-width:100%;font:18px/1.2 "Lalezar","Tajawal",sans-serif;color:#fff;text-shadow:0 2px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hv-seat small{color:#ffb4b4;font-size:12px}
+.hv-seat .hv-ss{min-width:64px;padding:0 10px;border-radius:9px;background:#020d12;border:2px solid color-mix(in srgb,var(--tc) 55%,#000);font:22px/1.3 "Px","Lalezar",sans-serif;color:#fff}
+.hv-seat .hv-dots{position:absolute;top:6px;inset-inline-start:6px}
+.hv-seat .hv-wait{font-style:normal;color:#cfe;opacity:.8;font-size:14px}
+#lob.ind .tmc.t1{display:none}
+#lob.ind .tmc.t0{--c:#22e6ff}
+#plob.ind .pl-team .fr{--c:#22e6ff;--f:linear-gradient(160deg,#063a46,#02141a 75%)}
+#plob.ind .plm>b{border-color:var(--ac);box-shadow:0 0 10px color-mix(in srgb,var(--ac) 55%,transparent)}
+.nx-psc.ind,.nx-sc.ind{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.st-board.many{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.st-board.many .st-vs{display:none}
+/* المنصة النهائية */
+.ipd h2{margin:6px 0 10px}
+.ipd-pod{display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,2vw,22px);margin:18px auto 10px;max-width:720px}
+.ipd-s{flex:1 1 0;max-width:210px;display:grid;justify-items:center;gap:6px;animation:ipdUp .9s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d)}
+.ipd-cr{width:clamp(46px,6vw,70px);filter:drop-shadow(0 0 12px #ffd23faa);animation:ipdCr 1.6s ease-in-out infinite;animation-delay:calc(var(--d) + .9s)}
+.ipd-av{width:clamp(64px,9vw,104px);aspect-ratio:1;border-radius:18px;border:4px solid var(--tc);background:#021a24;overflow:hidden;display:grid;place-items:center;box-shadow:0 0 22px color-mix(in srgb,var(--tc) 60%,transparent)}
+.ipd-av img{width:100%;height:100%;object-fit:cover}
+.ipd-av i{font:900 34px "Tajawal",sans-serif;font-style:normal;color:#fff}
+.ipd-av.sm{width:42px;border-width:3px;border-radius:12px}
+.ipd-av.sm i{font-size:20px}
+.ipd-nm{max-width:100%;font:clamp(18px,2.2vw,28px)/1.2 "Lalezar","Tajawal",sans-serif;color:#fff;text-shadow:0 2px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ipd-pt{font:clamp(22px,3vw,36px)/1 "Px","Lalezar",sans-serif;color:var(--tc);text-shadow:0 0 12px color-mix(in srgb,var(--tc) 70%,transparent)}
+.ipd-blk{width:100%;display:grid;place-items:center;border:3px solid var(--tc);border-bottom:0;border-radius:14px 14px 0 0;background:linear-gradient(color-mix(in srgb,var(--tc) 55%,#02141a),color-mix(in srgb,var(--tc) 15%,#02141a));box-shadow:0 0 20px color-mix(in srgb,var(--tc) 45%,transparent)}
+.ipd-blk em{font:clamp(34px,5vw,60px)/1 "Px","Lalezar",sans-serif;font-style:normal;color:#fff;text-shadow:0 3px 0 #000}
+.ipd-s.p1 .ipd-blk{height:clamp(110px,17vh,180px)}
+.ipd-s.p2 .ipd-blk{height:clamp(78px,12vh,128px)}
+.ipd-s.p3 .ipd-blk{height:clamp(54px,8vh,90px)}
+.ipd-rest{display:grid;gap:8px;max-width:520px;margin:6px auto 12px}
+.ipd-rest>div{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:10px;padding:6px 12px;border:2px solid var(--tc);border-radius:14px;background:color-mix(in srgb,var(--tc) 14%,#02141a)}
+.ipd-rest em{font:26px/1 "Px","Lalezar",sans-serif;font-style:normal;color:var(--tc)}
+.ipd-rest b{font:20px "Lalezar","Tajawal",sans-serif;color:#fff;text-align:start}
+.ipd-rest span[dir]{font:22px "Px","Lalezar",sans-serif;color:#fff}
+@keyframes ipdUp{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes ipdCr{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.ipd-s,.ipd-cr{animation:none}}
+.md-ind .psx-sc,.md-ind .trx-sc{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
+.md-ind .qzx-fin{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+#gmBox .drm.gmode{display:grid;gap:8px;margin:0 0 12px}
+#gmBox .seg2{display:flex;gap:10px}
+#gmBox .seg2 button{flex:1 1 0;min-height:50px;border-radius:14px;border:2px solid #1ee8f5aa;background:#03202c;color:#fff;font:800 17px "Tajawal",sans-serif;cursor:pointer}
+#gmBox .seg2 button[aria-pressed=true]{background:linear-gradient(#ffe86a,#ffb800);color:#2a1600;border-color:#fff1a8;box-shadow:0 0 16px #ffd21a88}
+#gmBox .drm>b{font:800 17px/1.3 "Tajawal",sans-serif;color:#fff}
+.tug.ibar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tug.ibar .tn{padding:3px 12px;border-radius:20px;border:2px solid var(--tc);background:color-mix(in srgb,var(--tc) 18%,#02141a);color:#fff;font-weight:800}
+.tug.ibar .tn.lead{box-shadow:0 0 12px var(--tc)}
+
+body.md-ind #host #drf{align-content:start!important}body.md-ind #host #drf>.drm{align-self:start!important}

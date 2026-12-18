@@ -69,7 +69,7 @@ function current(){const n=N();if(!n)return{id:"",who:""};
  return{id:"",who:""}}
 
 /* ---------- شاشة اللاعب: الفريقين ---------- */
-function card(p,me,cls){return`<li class="thp ${cls||""}${p.pid===me?" me":""}${p.on?" on":" off"}"><span class="thp-av"><img src="${AV(p.av)}" alt="" draggable="false"><i class="dot"></i></span><b class="thp-nm">${esc(p.nm)}${p.pid===me?` <small>(أنت)</small>`:""}</b></li>`}
+function card(p,me,cls,col){return`<li class="thp ${cls||""}${p.pid===me?" me":""}${p.on?" on":" off"}"${col?` style="--tc:${col}"`:""}><span class="thp-av"><img src="${AV(p.av)}" alt="" draggable="false"><i class="dot"></i></span><b class="thp-nm">${esc(p.nm)}${p.pid===me?` <small>(أنت)</small>`:""}</b></li>`}
 function hud(v,id){const n=N(),w=document.getElementById("nxLive");if(!w)return;const room=v.room,me=v.me.pid;
  let H=document.getElementById("thHud");
  if(!H){H=document.createElement("div");H.id="thHud";H.innerHTML=`<div id="thLogo" class="th-logo"></div><div id="thMb" class="th-mb"></div><aside id="thS0" class="ths"></aside><aside id="thS1" class="ths"></aside><div id="thMp" class="th-mp"></div><div id="thSp" class="th-sp"></div>`;
@@ -78,12 +78,22 @@ function hud(v,id){const n=N(),w=document.getElementById("nxLive");if(!w)return;
   const mk=document.createElement("i");mk.id="thHud";mk.hidden=true;w.appendChild(mk)}
  const L=document.getElementById("thLogo"),lh=logoHTML(id);if(L._h!==lh){L._h=lh;L.innerHTML=lh}
  const ros=room.ros||[],sc=room.sc||[0,0],tm=room.teams||["",""];
+ /* r84: الوضع الفردي: كل لاعب خانة بلونه (الأزرق والأحمر يمين، الأخضر والأصفر يسار) */
+ if(room.md==="ind"){const NN=window.NET,C=(NN&&NN.TC)||TCOL,K=Math.max(2,room.n|0||2),seats=Array.from({length:K},(_,i)=>i);
+  [0,1].forEach(t=>{const S=document.getElementById("thS"+t);const mine=seats.filter(i=>i%2===t);
+   const h=mine.map(i=>{const p=ros.find(x=>x.sd===i);return`<div class="ths-seat" style="--tc:${C[i]}"><div class="ths-hd"><b class="ths-sc" dir="ltr">${num(sc[i])}</b><span class="ths-nm">${esc(tm[i]||"")}</span></div><ul class="ths-ul">${p?card(p,me,"",C[i]):`<li class="thp emp">—</li>`}</ul></div>`}).join("");
+   if(S._h!==h){S._h=h;S.innerHTML=h;S.style.setProperty("--tc","#22e6ff");S.className="ths ind t"+t}});
+  const mb=document.getElementById("thMb"),mbh=seats.map(i=>`<div class="thm" style="--tc:${C[i]}"><b dir="ltr">${num(sc[i])}</b><span>${esc(tm[i]||"")}</span></div>`).join("");if(mb._h!==mbh){mb._h=mbh;mb.innerHTML=mbh;mb.classList.add("ind")}
+  const mp=document.getElementById("thMp"),pl=seats.map(i=>ros.find(x=>x.sd===i)).filter(Boolean);
+  const mph=`<ul>${pl.map(p=>card(p,me,"sd",C[p.sd])).join("")}</ul>`;if(mp._h!==mph){mp._h=mph;mp.innerHTML=mph;mp.style.setProperty("--n",Math.max(1,pl.length))}
+ }else{
+ {const mb=document.getElementById("thMb");if(mb)mb.classList.remove("ind")}
  [0,1].forEach(t=>{const S=document.getElementById("thS"+t);const ps=ros.filter(p=>p.sd===t);
   const h=`<div class="ths-hd"><b class="ths-sc" dir="ltr">${num(sc[t])}</b><span class="ths-nm">${esc(tm[t])}</span></div><ul class="ths-ul">${ps.map(p=>card(p,me)).join("")||`<li class="thp emp">—</li>`}</ul>`;
   if(S._h!==h){S._h=h;S.innerHTML=h;S.style.setProperty("--tc",TCOL[t]);S.className="ths t"+t}});
  const mb=document.getElementById("thMb"),mbh=[0,1].map(t=>`<div class="thm t${t}" style="--tc:${TCOL[t]}"><b dir="ltr">${num(sc[t])}</b><span>${esc(tm[t])}</span><i class="thm-ic" aria-hidden="true">👥</i></div>`).join("");if(mb._h!==mbh){mb._h=mbh;mb.innerHTML=mbh}
  const mp=document.getElementById("thMp"),pl=[...ros.filter(p=>p.sd===0),...ros.filter(p=>p.sd===1)];
- const mph=`<ul>${pl.map(p=>card(p,me,"t"+p.sd)).join("")}</ul>`;if(mp._h!==mph){mp._h=mph;mp.innerHTML=mph;mp.style.setProperty("--n",Math.max(1,pl.length))}
+ const mph=`<ul>${pl.map(p=>card(p,me,"t"+p.sd)).join("")}</ul>`;if(mp._h!==mph){mp._h=mph;mp.innerHTML=mph;mp.style.setProperty("--n",Math.max(1,pl.length))}}
  const sp=document.getElementById("thSp"),spn=ros.filter(p=>p.sd==="s").length,sph=`<span class="eye" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg></span>المتفرجون <b dir="ltr">${num(spn)}</b>`;if(sp._h!==sph){sp._h=sph;sp.innerHTML=sph}}
 
 /* ---------- نافذة «كيف تلعب؟» ---------- */
