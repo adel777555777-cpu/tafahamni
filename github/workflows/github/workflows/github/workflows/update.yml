@@ -1,0 +1,35 @@
+name: تحديث تفهمني
+on:
+  push:
+    branches: [main]
+    paths: ["tafahamni-update*.zip"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: فك التحديث
+        run: |
+          set -e
+          z=$(ls tafahamni-update*.zip 2>/dev/null | head -1)
+          if [ -z "$z" ]; then echo "ما فيه ملف تحديث"; exit 0; fi
+          rm -rf /tmp/up && unzip -o "$z" -d /tmp/up
+          if [ -f /tmp/up/_cleanup.txt ]; then
+            while IFS= read -r f; do [ -n "$f" ] && git rm -rf --ignore-unmatch -- "$f"; done < /tmp/up/_cleanup.txt
+            rm /tmp/up/_cleanup.txt
+          fi
+          cp -a /tmp/up/. .
+          git rm -f --ignore-unmatch -- tafahamni-update*.zip; rm -f tafahamni-update*.zip
+          git config user.name "tafahamni-bot"
+          git config user.email "tafahamni-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "تحديث تفهمني تلقائي" || echo "ما فيه تغيير"
+          git push
+      - name: نشر الموقع
+        run: |
+          curl -s -X POST -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/pages/builds" || true
+          
