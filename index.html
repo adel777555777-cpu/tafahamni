@@ -3621,6 +3621,10 @@ function apFinal(){try{const N=window.NET;if(N&&N.isHost&&N.isHost()&&N.setBanne
 const PTSINFO={khl:"30 نقطة للفريق اللي يفوز بكل جولة، وتتراكم طول المباراة",meme:"الأول 20 · الثاني 10 · الثالث 5 · الرابع 0 بكل جولة، وتنجمع لفريق اللاعب",quiz:"5 أسئلة لكل لاعب: 3 متوسطة ×10 و2 صعبة ×20 (أعلى شي 70 للاعب)",ltr:"كل حرف ذهبي في كلمة صحيحة +10، وكل ما زادت الحروف الذهبية بالكلمة زادت نقاطها",race:"3 جولات، 50 لفائز كل جولة (أعلى شي 150)",taste:"جولتين، كل بلوك مطابق 10 (أعلى شي 120)",eng:"الفائز بالنتيجة النهائية ياخذ 30",trivia:"سؤالين لكل فريق، 100 للسؤال ويخصم 10 مع كل تلميح",memo:"5 أسئلة، كل إجابة صحيحة 10 (أعلى شي 50)",ball:"50 لآخر كرة باقية في كل جولة",glass:"آخر بلوكة آمنة × 10، وخط النهاية 100",pen:"الفائز بالنتيجة النهائية ياخذ 50",pasha:"10 أسئلة، كل إجابة صحيحة 5 (أعلى شي 50 للاعب)"};
 /* r84: نظام النقاط في الوضع الفردي */
 const PTSI={ball:"كل لاعب كرة بلونه: آخر كرة باقية 50 · اللي قبلها 25 · الثالثة 10، بكل جولة",race:"دوري: كل لاعب يواجه الباقين واحد ضد واحد، والفايز بكل مواجهة 30",glass:"كل لاعب يعبر مرة: آخر بلوكة آمنة × 10، وخط النهاية 100",khl:"آخر واحد يبقى 30 · اللي قبله 15 · الثالث 5، بكل جولة",meme:"الأول 20 · الثاني 10 · الثالث 5 · الرابع 0 بكل جولة",trivia:"سؤالين لكل لاعب، 100 للسؤال ويخصم 10 مع كل تلميح، وإذا خلصت محاولاتك ينتقل للي بعدك",clip:"توقعك صح تكسب مبلغ رهانك، غلط ينخصم منك",quiz:"كل لاعب لحاله: المتوسط 10 والصعب 20",pasha:"10 أسئلة، كل إجابة صحيحة 5 لك",ltr:"كل حرف ذهبي في كلمة صحيحة +10 لك"};
+/* r92: بيانات شريط المنافسين أثناء اللعب (الهوست يحسبها ويرسلها للكل؛ الأرصدة نفسها من pkPts، ما فيه عداد ثاني) */
+function railData(){try{if(RT.role!=="host"||PK.idx<0||!(window.NET&&NET.H&&NET.H.sv))return null;const S2=SE(),tot=pkPts(),ind=gmode()==="ind",P=ind?((NET.PAL&&NET.PAL.ind)||TC):TC;
+ const ps=hvPlayers();return{gid:PK.list[PK.idx]||"",md:ind?"ind":"team",s:S2.map(t=>({nm:clip(sname(t),16),c:P[t]||"#ffd23f",v:Math.round(tot[t]||0),pl:ps.filter(p=>p.side===t).slice(0,4).map(p=>({nm:clip(p.name||"",14),av:/^[a-z]+$/.test(p.av||"")?p.av:"potato",on:hvOn(p)?1:0}))}))}}catch(e){return null}}
+window.TFH_RAIL=()=>{try{if(RT.role==="host"){const d=railData();if(!d)return null;d.on=location.hash.slice(1)===d.gid&&!PK.done;return d}const st=RT.st||{};const d=st.rl;if(!d)return null;d.on=location.hash==="#live"&&st.pi>=0&&st.g===d.gid;return d}catch(e){return null}};
 function pkTeamsPl(){const out=[];try{Object.values((NET.H.sv&&NET.H.sv.players)||{}).forEach(p=>{if(!isSeat(p.side)||p.side>=SE().length)return;try{if(NET.ctx&&NET.ctx.online&&!NET.ctx.online(p.pid))return}catch(e){}const a=avOf(p.av);out.push({t:p.side,nm:clip(p.name||"",14),src:a?a.src:"",c:a?a.c:""})})}catch(e){}return out.slice(0,24)}
 /* بداية المسابقة: شاشة 0–0 لمدة 5 ثواني عند الكل، بعدها مقدمة أول لعبة */
 /* r84: قبل المسابقة: نثبّت نوع اللعب وعدد الخانات (الفردي: كل الألعاب لازم تدعمه، ولاعبين متصلين على الأقل) */
@@ -3913,7 +3917,7 @@ document.addEventListener("click",e=>{if(e.target.closest("section.game-view but
 function hostState(){const v=document.querySelector("main.view:not([hidden]),section.view:not([hidden])")||{id:"home"},id=v.id;const sc=[...(v.querySelectorAll?v.querySelectorAll(".score .team"):[])].slice(0,2).map(t=>({n:clip(t.querySelector(".nm")?.textContent,30),p:clip(t.querySelector(".pts")?.textContent,8),on:t.classList.contains("on")}));
  const nxa=e=>!e.closest(".nx-arena");/* never scrape the online arena: it can hold secrets */
  const qe=v.querySelector?[...v.querySelectorAll(".bigq,.act h2,.act h3,.cat,.qzt,.gcov h3,.gbh .gtag,.drb h3")].find(e=>e.offsetParent&&nxa(e)):null;const sub=v.querySelector?[...v.querySelectorAll(".act .mode,.act .muted,.act p,.qzhd .who")].find(e=>e.offsetParent&&nxa(e)&&e.textContent.trim().length>3):null;
- return{q:qe?clip(qe.textContent.replace(/\s+/g," ").trim(),120):"",qs:sub?clip(sub.textContent.replace(/\s+/g," ").trim(),140):"",g:id,t:GAMES[id]?GAMES[id].t:id==="host"?"الهوست يختار المراحل":id==="final"?"النتيجة النهائية":"الغرفة",md:gmode(),teams:gmode()==="ind"?SE().map(t=>clip(sname(t),30)):[clip(S.teams[0],30),clip(S.teams[1],30)],sc,pk:PK.list.map(k=>GAMES[k]?GAMES[k].t:"").slice(0,12),pkk:PK.list.filter(k=>GAMES[k]).slice(0,12),pi:PK.idx,tt:PK.idx>=0?pkPts():null,x2:PK.idx>=0?(PK.x2[PK.idx]||1):1,lk:lkOpen(),lku:(PK.lk.by||[]).slice(0,40),lu:lineup(id),cap:[capName(0),capName(1)],dr:drState(),mf:PK.mf||null}}
+ return{q:qe?clip(qe.textContent.replace(/\s+/g," ").trim(),120):"",qs:sub?clip(sub.textContent.replace(/\s+/g," ").trim(),140):"",g:id,t:GAMES[id]?GAMES[id].t:id==="host"?"الهوست يختار المراحل":id==="final"?"النتيجة النهائية":"الغرفة",md:gmode(),teams:gmode()==="ind"?SE().map(t=>clip(sname(t),30)):[clip(S.teams[0],30),clip(S.teams[1],30)],sc,pk:PK.list.map(k=>GAMES[k]?GAMES[k].t:"").slice(0,12),pkk:PK.list.filter(k=>GAMES[k]).slice(0,12),pi:PK.idx,tt:PK.idx>=0?pkPts():null,x2:PK.idx>=0?(PK.x2[PK.idx]||1):1,lk:lkOpen(),lku:(PK.lk.by||[]).slice(0,40),lu:lineup(id),cap:[capName(0),capName(1)],dr:drState(),mf:PK.mf||null,rl:railData()}}
 function hostPush(force){if(RT.role!=="host"||!RT.g)return;const st=hostState(),j=JSON.stringify(st),now=Date.now();if(!force&&j===RT.last&&now-RT.lastAt<2000)return;RT.last=j;RT.lastAt=now;RT.g.emit("st",st).catch(()=>{})}
 function hostReveal(texts,tone,big){if(RT.role!=="host"||!RT.g)return;RT.g.emit("rv",{x:texts.map(t=>clip(t,140)).filter(Boolean).slice(0,8),tone,big:!!big}).catch(()=>{})}
 async function hostStart(){if(!ROOM)return;RT.wantHost=true;const g=await rtJoin(ROOM);if(!g){drawRos();return}RT.role="host";try{localStorage.setItem("ahbdha-hosting",ROOM)}catch(e){}
@@ -4107,6 +4111,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <link rel="stylesheet" href="css/khl.css?v=r88">
 <link rel="stylesheet" href="css/compat.css?v=r88">
 <link rel="stylesheet" href="css/theme.css?v=r88">
+<link rel="stylesheet" href="css/rail.css?v=r92">
 <script src="js/auto-config.js?v=r88"></script>
 <script src="js/ytp.js?v=r88"></script>
 <script src="js/auto.js?v=r88"></script>
@@ -4124,6 +4129,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <script src="js/fx.js?v=r88"></script>
 <script src="js/g_race.js?v=r88"></script>
 <script src="js/g_words.js?v=r88"></script>
+<script src="js/rail.js?v=r92"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
 /* ===== game strip: big landscape cards, the centred one grows a lot ===== */
