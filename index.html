@@ -3492,6 +3492,13 @@ async function lkShow(p){if(!p)return;document.querySelectorAll(".lkn").forEach(
 
 
 
+const SEATC=[["#3b8bff","الأزرق"],["#22d36b","الأخضر"],["#ff4d5e","الأحمر"],["#f5c518","الأصفر"]];
+function lobSeats(st){let W=$("#lobSeats");if(!W){W=document.createElement("div");W.id="lobSeats";W.className="lsx";W.setAttribute("role","list");W.setAttribute("aria-label","خانات المتنافسين");$("#lob .tms").after(W)}
+ const seats=Array.isArray(st)?st:[null,null,null,null],nm=clip(($("#lobN").value||"").trim(),14),me=avMine();let pv0=LOBT===0&&!seats.some(x=>x&&x.nm===nm)?seats.findIndex(x=>!x):-1;
+ const h=SEATC.map(([c,cn],i)=>{const x=seats[i],mine=x&&nm&&x.nm===nm;if(!x&&i!==pv0)return`<button type="button" class="lsx-s emp" data-team="0" role="listitem" style="--tc:${c}"><span class="lsx-c">${cn}</span><span class="lsx-av e">+</span><b>بانتظار لاعب</b><small>اضغط للدخول</small></button>`;
+  const y=x||{nm:nm||"أنت",av:me,on:1,rd:0,v:0};
+  return`<div class="lsx-s${mine||i===pv0?" me":""}" role="listitem" style="--tc:${c}"><span class="lsx-c">${cn}${mine||i===pv0?" · أنت":""}</span><span class="lsx-av"><img src="img/ui/av_${esc(y.av)}.webp" alt=""><i class="${y.on?"on":"off"}"></i></span><b>${esc(y.nm)}</b><small class="${y.rd?"rd":""}">${!x?"بتدخل هنا":y.on?(y.rd?"✔ جاهز":"متصل · غير جاهز"):"منقطع"}</small><em dir="ltr">${fmt$(y.v||0)}</em></div>`}).join("");
+ if(W._h!==h){W._h=h;W.innerHTML=h}}
 function lobRos(){if($("#lob").hidden||!RT.g)return;avFix();avDraw();lobDraw()}
 function lobNeed(){const v=($("#lobN").value||"").trim();$("#lob").classList.toggle("need",!v);document.querySelectorAll("#lob [data-side]").forEach(b=>b.disabled=!v);lobDraw()}
 document.addEventListener("input",e=>{if(e.target.id==="lobN")lobNeed()});
@@ -3622,6 +3629,8 @@ const PTSINFO={khl:"30 نقطة للفريق اللي يفوز بكل جولة،
 /* r84: نظام النقاط في الوضع الفردي */
 const PTSI={ball:"كل لاعب كرة بلونه: آخر كرة باقية 50 · اللي قبلها 25 · الثالثة 10، بكل جولة",race:"دوري: كل لاعب يواجه الباقين واحد ضد واحد، والفايز بكل مواجهة 30",glass:"كل لاعب يعبر مرة: آخر بلوكة آمنة × 10، وخط النهاية 100",khl:"آخر واحد يبقى 30 · اللي قبله 15 · الثالث 5، بكل جولة",meme:"الأول 20 · الثاني 10 · الثالث 5 · الرابع 0 بكل جولة",trivia:"سؤالين لكل لاعب، 100 للسؤال ويخصم 10 مع كل تلميح، وإذا خلصت محاولاتك ينتقل للي بعدك",clip:"توقعك صح تكسب مبلغ رهانك، غلط ينخصم منك",quiz:"كل لاعب لحاله: المتوسط 10 والصعب 20",pasha:"10 أسئلة، كل إجابة صحيحة 5 لك",ltr:"كل حرف ذهبي في كلمة صحيحة +10 لك"};
 /* r92: بيانات شريط المنافسين أثناء اللعب (الهوست يحسبها ويرسلها للكل؛ الأرصدة نفسها من pkPts، ما فيه عداد ثاني) */
+/* r93: خانات الوضع الفردي للاعبين في شاشة الدخول (لون ثابت لكل خانة، وما يتكرر) */
+function seatsData(){try{if(gmode()!=="ind")return null;const ps=hvPlayers(),tot=PK.idx>=0?pkPts():null;return[0,1,2,3].map(i=>{const p=ps.find(x=>x.side===i);return p?{nm:clip(p.name||"",14),av:/^[a-z]+$/.test(p.av||"")?p.av:"potato",on:hvOn(p)?1:0,rd:p.rdy?1:0,v:tot?Math.round(tot[i]||0):0}:null})}catch(e){return null}}
 function railData(){try{if(RT.role!=="host"||PK.idx<0||!(window.NET&&NET.H&&NET.H.sv))return null;const S2=SE(),tot=pkPts(),ind=gmode()==="ind",P=ind?((NET.PAL&&NET.PAL.ind)||TC):TC;
  const ps=hvPlayers();return{gid:PK.list[PK.idx]||"",md:ind?"ind":"team",s:S2.map(t=>({nm:clip(sname(t),16),c:P[t]||"#ffd23f",v:Math.round(tot[t]||0),pl:ps.filter(p=>p.side===t).slice(0,4).map(p=>({nm:clip(p.name||"",14),av:/^[a-z]+$/.test(p.av||"")?p.av:"potato",on:hvOn(p)?1:0}))}))}}catch(e){return null}}
 window.TFH_RAIL=()=>{try{if(RT.role==="host"){const d=railData();if(!d)return null;d.on=location.hash.slice(1)===d.gid&&!PK.done;return d}const st=RT.st||{};const d=st.rl;if(!d)return null;d.on=location.hash==="#live"&&st.pi>=0&&st.g===d.gid;return d}catch(e){return null}};
@@ -3917,7 +3926,7 @@ document.addEventListener("click",e=>{if(e.target.closest("section.game-view but
 function hostState(){const v=document.querySelector("main.view:not([hidden]),section.view:not([hidden])")||{id:"home"},id=v.id;const sc=[...(v.querySelectorAll?v.querySelectorAll(".score .team"):[])].slice(0,2).map(t=>({n:clip(t.querySelector(".nm")?.textContent,30),p:clip(t.querySelector(".pts")?.textContent,8),on:t.classList.contains("on")}));
  const nxa=e=>!e.closest(".nx-arena");/* never scrape the online arena: it can hold secrets */
  const qe=v.querySelector?[...v.querySelectorAll(".bigq,.act h2,.act h3,.cat,.qzt,.gcov h3,.gbh .gtag,.drb h3")].find(e=>e.offsetParent&&nxa(e)):null;const sub=v.querySelector?[...v.querySelectorAll(".act .mode,.act .muted,.act p,.qzhd .who")].find(e=>e.offsetParent&&nxa(e)&&e.textContent.trim().length>3):null;
- return{q:qe?clip(qe.textContent.replace(/\s+/g," ").trim(),120):"",qs:sub?clip(sub.textContent.replace(/\s+/g," ").trim(),140):"",g:id,t:GAMES[id]?GAMES[id].t:id==="host"?"الهوست يختار المراحل":id==="final"?"النتيجة النهائية":"الغرفة",md:gmode(),teams:gmode()==="ind"?SE().map(t=>clip(sname(t),30)):[clip(S.teams[0],30),clip(S.teams[1],30)],sc,pk:PK.list.map(k=>GAMES[k]?GAMES[k].t:"").slice(0,12),pkk:PK.list.filter(k=>GAMES[k]).slice(0,12),pi:PK.idx,tt:PK.idx>=0?pkPts():null,x2:PK.idx>=0?(PK.x2[PK.idx]||1):1,lk:lkOpen(),lku:(PK.lk.by||[]).slice(0,40),lu:lineup(id),cap:[capName(0),capName(1)],dr:drState(),mf:PK.mf||null,rl:railData()}}
+ return{q:qe?clip(qe.textContent.replace(/\s+/g," ").trim(),120):"",qs:sub?clip(sub.textContent.replace(/\s+/g," ").trim(),140):"",g:id,t:GAMES[id]?GAMES[id].t:id==="host"?"الهوست يختار المراحل":id==="final"?"النتيجة النهائية":"الغرفة",md:gmode(),teams:gmode()==="ind"?SE().map(t=>clip(sname(t),30)):[clip(S.teams[0],30),clip(S.teams[1],30)],sc,pk:PK.list.map(k=>GAMES[k]?GAMES[k].t:"").slice(0,12),pkk:PK.list.filter(k=>GAMES[k]).slice(0,12),pi:PK.idx,tt:PK.idx>=0?pkPts():null,x2:PK.idx>=0?(PK.x2[PK.idx]||1):1,lk:lkOpen(),lku:(PK.lk.by||[]).slice(0,40),lu:lineup(id),cap:[capName(0),capName(1)],dr:drState(),mf:PK.mf||null,rl:railData(),seats:seatsData()}}
 function hostPush(force){if(RT.role!=="host"||!RT.g)return;const st=hostState(),j=JSON.stringify(st),now=Date.now();if(!force&&j===RT.last&&now-RT.lastAt<2000)return;RT.last=j;RT.lastAt=now;RT.g.emit("st",st).catch(()=>{})}
 function hostReveal(texts,tone,big){if(RT.role!=="host"||!RT.g)return;RT.g.emit("rv",{x:texts.map(t=>clip(t,140)).filter(Boolean).slice(0,8),tone,big:!!big}).catch(()=>{})}
 async function hostStart(){if(!ROOM)return;RT.wantHost=true;const g=await rtJoin(ROOM);if(!g){drawRos();return}RT.role="host";try{localStorage.setItem("ahbdha-hosting",ROOM)}catch(e){}
@@ -3933,7 +3942,7 @@ function drawRos(){const el=$("#rmRos");if(!el)return;const host=RT.role==="host
 function lobOpen(code){$("#lobC").textContent=code;$("#lobS").textContent="نتأكد من الهوست…";$("#lobM").textContent="";RT.hostSeen=0;try{$("#lobN").value=localStorage.getItem("ahbdha-nick")||""}catch(e){}LOBT=null;AVT=0;avDraw();$("#lob").hidden=false;$("#lob").scrollTop=0;$("#lob").classList.remove("ok");lobNeed();if(!$("#lobN").value&&matchMedia("(hover:hover)").matches)$("#lobN").focus({preventScroll:true});
  const t0=Date.now();clearInterval(RT.lobTi);RT.lobTi=setInterval(()=>{if($("#lob").hidden||RT.hostSeen){clearInterval(RT.lobTi);return}const s=(Date.now()-t0)/1000,on=RT.g&&RT.code===code;
   $("#lobS").textContent=RT.deny&&ONCL?"ما تقدر تدخل الغرفة من الرابط العام: اطلب من الهوست يضيفك بالاسم":on?(s>12?"دخلنا الغرفة بس الهوست ما رد للحين… تأكد إن الهوست فاتح الغرفة بنفس الكود":"دخلنا الغرفة، ننتظر رد الهوست…"):s>20?"الاتصال ياخذ وقت… اختار فريقك وادخل الحين، بيكمل الاتصال لحاله":s>6?"نجهّز الاتصال بالغرفة…":"نتأكد من الهوست…"},1000)}
-function onSt(m){const d=m.data||{};RT.hostSeen=Date.now();RT.st=d;if(!$("#lob").hidden){$("#lobS").textContent="الهوست متصل";$("#lob").classList.add("ok");const IM=d.md==="ind";$("#lob").classList.toggle("ind",IM);if(IM)$("#lobN0").textContent="ادخل كلاعب";else if(Array.isArray(d.teams))[0,1].forEach(i=>{$("#lobN"+i).textContent=clip(d.teams[i],30)});lobRos()}if(location.hash==="#live")drawLive()}
+function onSt(m){const d=m.data||{};RT.hostSeen=Date.now();RT.st=d;if(!$("#lob").hidden){$("#lobS").textContent="الهوست متصل";$("#lob").classList.add("ok");const IM=d.md==="ind";$("#lob").classList.toggle("ind",IM);if(IM){$("#lobN0").textContent="ادخل كلاعب";lobSeats(d.seats)}else if(Array.isArray(d.teams))[0,1].forEach(i=>{$("#lobN"+i).textContent=clip(d.teams[i],30)});lobRos()}if(location.hash==="#live")drawLive()}
 let LVSC=["",""];
 let LVMF="";function drawLive(){{const mf=(RT.st||{}).mf;if(mf&&mf.id&&mf.id!==LVMF){const first=!LVMF;LVMF=mf.id;if(!first&&(mf.t===0||mf.t===1)){const T=(RT.st.teams||[])[mf.t]||"";tfhToast(`${mf.u?"تراجع: ":"🎁 "}<b dir="ltr">${mf.v>0?"+":""}${n(mf.v)}</b> لـ ${esc(clip(T,18))}`,TC[mf.t]);try{(mf.v>0?(SFX.coin||SFX.bump):SFX.bump).call(SFX)}catch(e){}}}}lvLuckDraw();plRedraw();try{lvWait(RT.st||{})}catch(e){}try{lvLineup(RT.st||{})}catch(e){}try{lvDraft(RT.st||{})}catch(e){}const d=RT.st||{},teams=Array.isArray(d.teams)?d.teams:[S.teams[0],S.teams[1]];
  const me=$("#lvMe");me.style.setProperty("--mc",RT.side==="s"?"#b9b3ff":TC[RT.side]);{const a=avOf(RT.av||"");const i=me.querySelector("i");i.classList.toggle("av",!!a);i.style.backgroundImage=a?`url(${a.src})`:""}me.querySelector("span").textContent=(RT.name||"أنت")+" · "+(RT.side==="s"?"متفرج 👀":clip(teams[RT.side],30));
@@ -4075,7 +4084,7 @@ function lobDraw(){const nm=clip(($("#lobN").value||"").trim(),16),me=avOf(avMin
  document.querySelectorAll("#lob [data-team]").forEach(b=>{const t=b.dataset.team,on=String(LOBT)===t;b.setAttribute("aria-pressed",String(on));const box=b.querySelector(".mem");if(!box)return;
   const mates=ps.filter(p=>String(pv(p).side)===t&&pv(p).name).slice(0,8).map(p=>pmCard(avOf(pv(p).av),clip(pv(p).name,12),false)).join("");
   const h=(on?pmCard(me,nm||"أنت",true):"")+mates;if(box.dataset.h!==h){box.dataset.h=h;box.innerHTML=h}});
- const go=$("#lobGo"),ok=!!nm&&LOBT!==null;go.classList.toggle("go",ok)}
+ const go=$("#lobGo"),ok=!!nm&&LOBT!==null;go.classList.toggle("go",ok);if($("#lob").classList.contains("ind"))try{lobSeats((RT.st||{}).seats)}catch(e){}}
 $("#avG").addEventListener("click",e=>{const b=e.target.closest(".avt");if(b)avPick(b.dataset.av,true)});
 $("#avG").addEventListener("keydown",e=>{const k={ArrowLeft:1,ArrowDown:4,ArrowRight:-1,ArrowUp:-4}[e.key];if(!k)return;e.preventDefault();const tk=avTaken();let i=AVS.findIndex(a=>a.k===avMine());for(let n=0;n<AVS.length;n++){i=(i+k+AVS.length*4)%AVS.length;if(!tk[AVS[i].k])break}avPick(AVS[i].k,true);$(`#avG [data-av="${AVS[i].k}"]`).focus()});
 $("#lob").onclick=e=>{const b=e.target.closest("[data-side]");if(b){const v=b.dataset.side;playerJoin(lobCode(),v==="s"?"s":+v);return}
@@ -4111,7 +4120,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <link rel="stylesheet" href="css/khl.css?v=r88">
 <link rel="stylesheet" href="css/compat.css?v=r88">
 <link rel="stylesheet" href="css/theme.css?v=r88">
-<link rel="stylesheet" href="css/rail.css?v=r92">
+<link rel="stylesheet" href="css/rail.css?v=r93">
 <script src="js/auto-config.js?v=r88"></script>
 <script src="js/ytp.js?v=r88"></script>
 <script src="js/auto.js?v=r88"></script>
