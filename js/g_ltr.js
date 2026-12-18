@@ -50,7 +50,7 @@ const tot=(G,r,t)=>calc(G,r,t).reduce((a,c)=>a+c.pts,0);
 const pending=(G,upto)=>{let k=0;for(let r=0;r<=upto;r++){const R=G.rounds[r];if(R)k+=R.words.filter(w=>w.st===0).length}return k};
 function accList(G,r,t,withPts){return calc(G,r,t).filter(c=>c.w.st===1&&!c.dup).map(c=>withPts?{x:c.w.x,nm:c.w.nm,h:c.h,pts:c.pts}:{x:c.w.x,nm:c.w.nm})}
 /* final reveal timeline (shared by server and screens) */
-function finLay(F){let rows=0;F.rounds.forEach(R=>{rows+=1+Math.max(1,R.teams[0].length,R.teams[1].length)});const wEnd=F.at+rows*F.step;return{rows,wEnd,tabAt:wEnd+900,winAt:wEnd+900+3200}}
+function finLay(F){let rows=0;F.rounds.forEach(R=>{rows+=1+Math.max(1,...R.teams.map(x=>x.length))});const wEnd=F.at+rows*F.step;return{rows,wEnd,tabAt:wEnd+900,winAt:wEnd+900+3200}}
 function hold(G,now){if(!G.hz)G.hz=now}
 function resume(G,now){if(!G.hz)return;const d=now-G.hz;G.hz=0;G.hzE=0;const R=G.rounds[G.r];
  if(G.ph==="intro"&&R){R.t0+=d;R.dl+=d}else if(G.ph==="play"&&R)R.dl+=d;else if(G.ph==="show"&&G.sh)G.sh.at+=d;else if(G.ph==="final"&&G.fin)G.fin.at+=d}
@@ -63,8 +63,8 @@ N.reg({
  defaults:()=>({dur:60,chk:"host"}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
   return seg("dur",DURS,"مدة الجولة",v=>`${n(v)} ثانية`)+seg("chk",["host","dict"],"التحقق من الكلمات",v=>v==="host"?"القاموس + الهوست يقرر الغريبة":"القاموس فقط")+`<p class="muted nx-small">تقدر تغيّر المدة قبل كل جولة من لوحة التحكم.</p>`},
- check(ctx){const c=[0,1].map(t=>ctx.team(t).filter(p=>p.on).length);
-  for(const t of[0,1])if(c[t]<1||c[t]>3)return`${teamName(t)} لازم يكون فيه من لاعب لثلاثة متصلين (الحين ${n(c[t])})`;
+ check(ctx){const c=N.SD().map(t=>ctx.team(t).filter(p=>p.on).length);if(N.MODE.md==="ind")return c.filter(x=>x>0).length>=2?"":"تحتاج لاعبين اثنين على الأقل متصلين";
+  for(const t of N.SD())if(c[t]<1||c[t]>3)return`${teamName(t)} لازم يكون فيه من لاعب لثلاثة متصلين (الحين ${n(c[t])})`;
   if(c[0]!==c[1])return`عدد اللاعبين لازم يكون متساوي: ${teamName(0)} ${n(c[0])} و${teamName(1)} ${n(c[1])}`;return""},
  init(ctx,o){const G={gid:N.rid(6),dur:DURS.includes(+o.dur)?+o.dur:60,chk:o.chk==="dict"?"dict":"host",r:0,rounds:[null,null,null],wid:0,applied:null,fin:null};newRound(G);return G},
 
@@ -77,14 +77,14 @@ N.reg({
   if(ph==="play"||ph==="review"||ph==="done3"){
    if(me&&R)v.my=calc(G,G.r,t).filter(c=>c.w.pid===me).map(c=>({id:c.w.id,x:c.w.x,nx:c.w.nx,st:c.w.st,pts:c.pts,pot:c.pot}));
    if(who.role==="spec"&&!pub&&R&&ph==="play")v.team=R.words.filter(w=>w.t===t&&w.st!==-1).map(w=>({x:w.x,nm:w.nm}))}
-  if(host&&R&&ph==="play")v.live=[0,1].map(s=>calc(G,G.r,s).map(c=>({x:c.w.x,nm:c.w.nm,h:c.h,st:c.w.st,pts:c.pot})));
-  if(host&&(ph==="review"||ph==="done3")){v.hr=[];for(let r=0;r<=G.r;r++){const RR=G.rounds[r];if(!RR)continue;v.hr.push({r,L:RR.L,gold:RR.gold,cols:[0,1].map(s=>calc(G,r,s).map(c=>({id:c.w.id,x:c.w.x,nm:c.w.nm,h:c.h,pot:c.pot,dup:c.dup,st:c.w.st,dic:c.w.dic,pts:c.pts}))),tot:[tot(G,r,0),tot(G,r,1)]})}v.pend=pending(G,G.r)}
+  if(host&&R&&ph==="play")v.live=N.SD().map(s=>calc(G,G.r,s).map(c=>({x:c.w.x,nm:c.w.nm,h:c.h,st:c.w.st,pts:c.pot})));
+  if(host&&(ph==="review"||ph==="done3")){v.hr=[];for(let r=0;r<=G.r;r++){const RR=G.rounds[r];if(!RR)continue;v.hr.push({r,L:RR.L,gold:RR.gold,cols:N.SD().map(s=>calc(G,r,s).map(c=>({id:c.w.id,x:c.w.x,nm:c.w.nm,h:c.h,pot:c.pot,dup:c.dup,st:c.w.st,dic:c.w.dic,pts:c.pts}))),tot:N.SD().map(t=>tot(G,r,t))})}v.pend=pending(G,G.r)}
   if(ph==="show"&&G.sh)v.sh=G.sh;
   if(ph==="final"&&G.fin)v.fin=G.fin;
   if(host){
    const cntW=pid=>R?R.words.filter(w=>w.pid===pid).length:0;
-   v.status=(ph==="play"||ph==="review"||ph==="done3")?[0,1].flatMap(s=>ctx.team(s).map(p=>({pid:p.pid,sd:s,r:"✍️",x:`${n(cntW(p.pid))} كلمة`,now:ph==="play"}))):[];
-   if(!(ph==="final")){const rows=[0,1,2].filter(r=>G.rounds[r]).map(r=>`<p>${RN[r]}: <b style="color:${TC[0]}">${n(tot(G,r,0))}</b> · <b style="color:${TC[1]}">${n(tot(G,r,1))}</b></p>`).join("");
+   v.status=(ph==="play"||ph==="review"||ph==="done3")?N.SD().flatMap(s=>ctx.team(s).map(p=>({pid:p.pid,sd:s,r:"✍️",x:`${n(cntW(p.pid))} كلمة`,now:ph==="play"}))):[];
+   if(!(ph==="final")){const rows=[0,1,2].filter(r=>G.rounds[r]).map(r=>`<p>${RN[r]}: ${N.SD().map(t=>`<b style="color:${TC[t]}">${n(tot(G,r,t))}</b>`).join(" · ")}</p>`).join("");
     v.secret=(rows||"<p>ما فيه نقاط للحين</p>")+`<p class="muted">مجموع الفرق مخفي عن اللاعبين (كل لاعب يشوف نقاط كلماته بس)، وينضاف للوحة الغرفة في النتائج النهائية.</p>`}
    const hb=G.hz?{c:"hold",t:"▶ كمّل"}:{c:"hold",t:"⏸ إيقاف مؤقت"};
    if(ph==="ready")v.ctl=[{c:"go",t:`▶ ابدأ ${RN[G.r]}`},...DURS.map(d=>({c:"dur",t:`${n(d)} ث`,d:{v:d},ghost:true,off:G.dur===d}))];
@@ -96,7 +96,7 @@ N.reg({
   return v},
 
  act(G,who,a,d,ctx){
-  if(who.role!=="player"||(who.side!==0&&who.side!==1))return"المتفرج يشاهد بس";
+  if(who.role!=="player"||!N.isSeat(who.side))return"المتفرج يشاهد بس";
   const R=G.rounds[G.r],now=ctx.now();
   if(a==="w"){
    if(G.ph!=="play"||!R)return G.ph==="review"?"خلص الوقت ⏱":false;
@@ -122,7 +122,7 @@ N.reg({
    if(c==="st"){const w=RR.words.find(w=>w.id===(d&&d.id));if(!w)return false;w.st=s===0&&w.dic?1:s;return true}
    const t=+(d&&d.t);RR.words.forEach(w=>{if(w.t===t&&w.st===0)w.st=s});return true}
   if(c==="ok"&&G.ph==="review"){if(pending(G,G.r))return"فيه كلمات ما راجعتها";
-   if(G.r<2){const teams=[0,1].map(t=>accList(G,G.r,t,false));G.sh={at:now+1300,step:1400,n:Math.max(teams[0].length,teams[1].length),L:R.L,gold:R.gold,teams,done:0};G.hz=0;G.ph="show"}
+   if(G.r<2){const teams=N.SD().map(t=>accList(G,G.r,t,false));G.sh={at:now+1300,step:1400,n:Math.max(...teams.map(x=>x.length)),L:R.L,gold:R.gold,teams,done:0};G.hz=0;G.ph="show"}
    else G.ph="done3";
    ctx.log(`الهوست اعتمد نتائج ${RN[G.r]}`,"sys");return true}
   if(c==="back"&&(G.ph==="show"||G.ph==="done3")){G.ph="review";G.sh=null;G.hz=0;return true}
@@ -130,9 +130,9 @@ N.reg({
   if(c==="skip"&&G.ph==="final"&&G.fin){if(G.hz)resume(G,now);const L=finLay(G.fin);G.fin.at-=L.winAt-now;applyFinal(G,ctx);return true}
   if(c==="next"&&G.ph==="show"){if(!G.sh||!G.sh.done)return"خلّ العرض يخلص أول";G.r++;newRound(G);return true}
   if(c==="fin"&&G.ph==="done3"){if(pending(G,2))return"فيه كلمات ما راجعتها";
-   const rounds=[0,1,2].map(r=>({L:G.rounds[r]?G.rounds[r].L:[],gold:G.rounds[r]?G.rounds[r].gold:[],teams:[0,1].map(t=>accList(G,r,t,true)),tot:[tot(G,r,0),tot(G,r,1)]}));
-   const T=[0,1].map(t=>rounds.reduce((a,R)=>a+R.tot[t],0));
-   G.fin={at:now+1200,step:850,rounds,tot:T,w:T[0]===T[1]?-1:T[0]>T[1]?0:1};G.hz=0;G.ph="final";ctx.log("بدأ عرض النتائج النهائية لتحدي الحروف","sys");return true}
+   const rounds=[0,1,2].map(r=>({L:G.rounds[r]?G.rounds[r].L:[],gold:G.rounds[r]?G.rounds[r].gold:[],teams:N.SD().map(t=>accList(G,r,t,true)),tot:N.SD().map(t=>tot(G,r,t))}));
+   const T=N.SD().map(t=>rounds.reduce((a,R)=>a+R.tot[t],0));
+   G.fin={at:now+1200,step:850,rounds,tot:T,w:(a=>{const mx=Math.max(...a),t=a.map((v,i)=>v===mx?i:-1).filter(i=>i>=0);return t.length===1?t[0]:-1})(T)};G.hz=0;G.ph="final";ctx.log("بدأ عرض النتائج النهائية لتحدي الحروف","sys");return true}
   if(c==="redo"){if(G.ph==="ready"||G.ph==="intro"||G.ph==="play"){newRound(G);ctx.log(`الهوست أعاد ${RN[G.r]} من جديد`,"sys");return true}
    return"إعادة الجولة متاحة قبل ما يخلص وقتها بس. للتعديل استخدم المراجعة"}
   return false},
@@ -147,7 +147,7 @@ N.reg({
  render
 });
 function applyFinal(G,ctx){if(G.applied)return;G.applied=1;const T=G.fin.tot;
- [0,1].forEach(t=>ctx.add(t,T[t],`تحدي الحروف (${RN.map((x,r)=>n(G.fin.rounds[r].tot[t])).join(" + ")})`,`ltr:${G.gid}:${t}`))}
+ N.SD().forEach(t=>ctx.add(t,T[t],`تحدي الحروف (${RN.map((x,r)=>n(G.fin.rounds[r].tot[t])).join(" + ")})`,`ltr:${G.gid}:${t}`))}
 
 /* ============================================================ screens */
 const sfx=(api,k)=>{try{const s=api&&api.sfx;s&&s[k]&&s[k]()}catch(e){}};
@@ -176,14 +176,14 @@ function body(v,api,st){const host=v.role==="host";
   if(v.role==="player")return`${tm}${grid(v.L,v.gold,"lt-play")}<form class="lt-in" autocomplete="off"><div class="lt-cur"><input class="lt-inp" maxlength="12" placeholder="اضغط الحروف أو اكتب" aria-label="الكلمة الحالية" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false"><span class="lt-ep" aria-live="polite"></span></div>
 <div class="lt-kb"><button type="button" class="lt-k" data-k="bs" aria-label="احذف آخر حرف">⌫ حذف</button><button type="button" class="lt-k" data-k="clr">✕ مسح</button><button type="submit" class="btn lt-k ok">✓ تأكيد</button></div></form><div class="lt-msg" aria-live="polite"></div>${legend(v)}<div class="lt-my"></div>`;
   if(host)return`${tm}${grid(v.L,v.gold,"lt-view")}${nw}<div class="lt-cols lt-live"></div>`;
-  if(v.side===0||v.side===1)return`${tm}${grid(v.L,v.gold,"lt-view")}<div class="lt-cols lt-one"></div>`;
+  if(N.isSeat(v.side))return`${tm}${grid(v.L,v.gold,"lt-view")}<div class="lt-cols lt-one"></div>`;
   return`${tm}${grid(v.L,v.gold,"lt-view")}${legend(v)}<p class="lt-c lt-wait">✍️ الفرق تكوّن كلماتها الحين…</p>`}
  if(v.ph==="review"||v.ph==="done3"){
   if(host)return`<div class="lt-rv"></div>`;
   const msg=v.ph==="done3"?"🏁 خلصت الجولة الأخيرة! النتائج النهائية جاية…":"⏱ خلص الوقت! الهوست يراجع الكلمات…";
   return`${v.L?grid(v.L,v.gold,"lt-view lt-sm"):""}<div class="lt-card lt-c"><div class="lt-big2">${msg}</div><p class="muted">مجموع الفرق يبان في النتائج النهائية</p></div>${v.role==="player"?'<div class="lt-my"></div>':""}`}
- if(v.ph==="show"&&v.sh)return`<p class="lt-c lt-sub">الكلمات المقبولة في ${RN[v.r]}</p>${grid(v.sh.L,v.sh.gold,"lt-view lt-sm")}<div class="lt-cols lt-show">${[0,1].map(t=>`<div class="lt-col" style="--tc:${TC[t]}"><h4>${esc(api.teamName(t))}</h4><ol></ol></div>`).join("")}</div><p class="lt-c lt-end" hidden></p>`;
- if(v.ph==="final"&&v.fin)return`<div class="lt-ban">🏆 النتائج النهائية</div><div class="lt-cols lt-fin">${[0,1].map(t=>`<div class="lt-col" style="--tc:${TC[t]}"><h4>${esc(api.teamName(t))}</h4><ol></ol></div>`).join("")}</div><div class="lt-tab" hidden></div><div class="lt-win" hidden></div>`;
+ if(v.ph==="show"&&v.sh)return`<p class="lt-c lt-sub">الكلمات المقبولة في ${RN[v.r]}</p>${grid(v.sh.L,v.sh.gold,"lt-view lt-sm")}<div class="lt-cols lt-show">${N.SD().map(t=>`<div class="lt-col" style="--tc:${TC[t]}"><h4>${esc(api.teamName(t))}</h4><ol></ol></div>`).join("")}</div><p class="lt-c lt-end" hidden></p>`;
+ if(v.ph==="final"&&v.fin)return`<div class="lt-ban">🏆 النتائج النهائية</div><div class="lt-cols lt-fin">${N.SD().map(t=>`<div class="lt-col" style="--tc:${TC[t]}"><h4>${esc(api.teamName(t))}</h4><ol></ol></div>`).join("")}</div><div class="lt-tab" hidden></div><div class="lt-win" hidden></div>`;
  return""}
 function myList(v,st){const my=v.my||[];const have=new Set(my.map(w=>w.nx));st.pend=st.pend.filter(p=>!have.has(p.nx)&&Date.now()-p.at<8000);
  const sum=my.reduce((a,w)=>a+w.pts,0);
@@ -201,7 +201,7 @@ function curUpd(el,st){const v=st.v;if(!v||!v.L)return;const i=el.querySelector(
 function msg(el,st,t,cls){const m=el.querySelector(".lt-msg");if(!m)return;m.className="lt-msg "+(cls||"");m.textContent=t;m.style.animation="none";void m.offsetWidth;m.style.animation="";clearTimeout(st.mt);st.mt=setTimeout(()=>{if(m.textContent===t)m.textContent=""},3800)}
 function update(el,st,v,api){const host=v.role==="host";
  if(v.ph==="play"||v.ph==="review"||v.ph==="done3"){if(v.role==="player")put(el,".lt-my",myList(v,st))}
- if(v.ph==="play"&&host)put(el,".lt-live",[0,1].map(t=>`<div class="lt-col" style="--tc:${TC[t]}"><h4>${esc(api.teamName(t))} <small>(${n(v.live[t].length)})</small></h4><ol>${v.live[t].map(w=>`<li class="${w.st===0?"pe":""}"><b>${esc(w.x)}</b><small>${esc(w.nm)}</small>${chips(w.h)}<span class="p" dir="ltr">${w.st===0?"؟":"+"+n(w.pts)}</span></li>`).join("")}</ol></div>`).join(""));
+ if(v.ph==="play"&&host)put(el,".lt-live",N.SD().map(t=>`<div class="lt-col" style="--tc:${TC[t]}"><h4>${esc(api.teamName(t))} <small>(${n(v.live[t].length)})</small></h4><ol>${v.live[t].map(w=>`<li class="${w.st===0?"pe":""}"><b>${esc(w.x)}</b><small>${esc(w.nm)}</small>${chips(w.h)}<span class="p" dir="ltr">${w.st===0?"؟":"+"+n(w.pts)}</span></li>`).join("")}</ol></div>`).join(""));
  if(v.ph==="play"&&!host&&v.team)put(el,".lt-one",`<div class="lt-col" style="--tc:${TC[v.side]}"><h4>كلمات ${esc(api.teamName(v.side))} <small>(${n(v.team.length)})</small></h4><ol>${v.team.map(w=>`<li><b>${esc(w.x)}</b><small>${esc(w.nm)}</small></li>`).join("")}</ol></div>`);
  if((v.ph==="review"||v.ph==="done3")&&host)put(el,".lt-rv",reviewHTML(v,api,st))}
 function reviewHTML(v,api,st){const hr=v.hr||[];if(!hr.length)return"";if(st.tab==null||!hr.some(x=>x.r===st.tab))st.tab=v.r;const R=hr.find(x=>x.r===st.tab);
@@ -223,7 +223,7 @@ function frame(el){const st=el._lt;if(!st)return;if(!el.isConnected){st.raf=0;re
    el.querySelectorAll(".lt-show .lt-col").forEach((c,t)=>{c.querySelector("ol").innerHTML=S.teams[t].slice(0,k).map((w,i)=>`<li class="${i===k-1?"nw":""}"><b>${esc(w.x)}</b><small>${esc(w.nm)}</small></li>`).join("")});
    if(grew)sfx(api,"pop");const e=el.querySelector(".lt-end");if(e){const done=k>=S.n;e.hidden=!done;e.textContent=!S.n?"ما فيه كلمات مقبولة في هذي الجولة":v.r<2?"⏳ بانتظار الهوست يبدأ الجولة الجاية":""}}}
  if(v.ph==="final"&&v.fin)finFrame(el,st,v,api,now)}
-function finRows(F){const rows=[];F.rounds.forEach((R,r)=>{rows.push({hd:r});const k=Math.max(1,R.teams[0].length,R.teams[1].length);for(let i=0;i<k;i++)rows.push({r,i})});return rows}
+function finRows(F){const rows=[];F.rounds.forEach((R,r)=>{rows.push({hd:r});const k=Math.max(1,...R.teams.map(x=>x.length));for(let i=0;i<k;i++)rows.push({r,i})});return rows}
 function finFrame(el,st,v,api,now){const F=v.fin,L=finLay(F),rows=finRows(F);const k=Math.max(0,Math.min(rows.length,Math.floor((now-F.at)/F.step)+1));
  if(k!==st.nShow){const grew=k>st.nShow&&st.nShow>=0;st.nShow=k;
   el.querySelectorAll(".lt-fin .lt-col").forEach((c,t)=>{c.querySelector("ol").innerHTML=rows.slice(0,k).map(x=>{if(x.hd!=null){const R=F.rounds[x.hd];return`<li class="hd">${RN[x.hd]} ${mini(R.L,R.gold)}</li>`}
@@ -231,8 +231,8 @@ function finFrame(el,st,v,api,now){const F=v.fin,L=finLay(F),rows=finRows(F);con
     return`<li class="${w.pts>=40||(w.h&&w.h.length>=3)?"x2":""}"><b>${esc(w.x)}</b><small>${esc(w.nm)}</small>${chips(w.h)}<span class="p" dir="ltr">${w.pts?"+"+n(w.pts):"0"}</span></li>`}).join("")});
   if(grew)sfx(api,"pop")}
  const stg=now>=L.winAt?"w":now>=L.tabAt?"t":"";if(stg!==st.fstage){st.fstage=stg;const tb=el.querySelector(".lt-tab"),wn=el.querySelector(".lt-win");
-  if(stg){tb.hidden=false;tb.innerHTML=`<table><thead><tr><th>الجولة</th>${[0,1].map(t=>`<th style="color:${TC[t]}">${esc(api.teamName(t))}</th>`).join("")}</tr></thead><tbody>${F.rounds.map((R,r)=>`<tr><td>${RN[r]}</td><td dir="ltr">${n(R.tot[0])}</td><td dir="ltr">${n(R.tot[1])}</td></tr>`).join("")}<tr class="sum"><td>الإجمالي</td><td dir="ltr">${n(F.tot[0])}</td><td dir="ltr">${n(F.tot[1])}</td></tr></tbody></table>`;sfx(api,"coin");tb.scrollIntoView&&tb.scrollIntoView({block:"nearest",behavior:"smooth"})}
-  if(stg==="w"){wn.hidden=false;wn.innerHTML=F.w===-1?`<div class="lt-wb tie">🤝 تعادل! ${n(F.tot[0])} مقابل ${n(F.tot[1])}</div>`:`<div class="lt-wb" style="--tc:${TC[F.w]}">🏆 الفائز ${esc(api.teamName(F.w))}!<small>${n(F.tot[F.w])} مقابل ${n(F.tot[1-F.w])}</small></div><div class="lt-conf" aria-hidden="true">${Array.from({length:26},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%7)*.18}s;--c:${["#ffd23f","#ff4d4d","#3b8bff","#5fe07a","#ff8cc0"][i%5]}"></i>`).join("")}</div>`;sfx(api,F.w===-1?"ok":"win");wn.scrollIntoView&&wn.scrollIntoView({block:"nearest",behavior:"smooth"})}}}
+  if(stg){tb.hidden=false;tb.innerHTML=`<table><thead><tr><th>الجولة</th>${N.SD().map(t=>`<th style="color:${TC[t]}">${esc(api.teamName(t))}</th>`).join("")}</tr></thead><tbody>${F.rounds.map((R,r)=>`<tr><td>${RN[r]}</td>${R.tot.map(x=>`<td dir="ltr">${n(x)}</td>`).join("")}</tr>`).join("")}<tr class="sum"><td>الإجمالي</td>${F.tot.map(x=>`<td dir="ltr">${n(x)}</td>`).join("")}</tr></tbody></table>`;sfx(api,"coin");tb.scrollIntoView&&tb.scrollIntoView({block:"nearest",behavior:"smooth"})}
+  if(stg==="w"){wn.hidden=false;wn.innerHTML=F.w===-1?`<div class="lt-wb tie">تعادل! ${F.tot.map(x=>n(x)).join(" · ")}</div>`:`<div class="lt-wb" style="--tc:${TC[F.w]}">🏆 الفائز ${esc(api.teamName(F.w))}!<small>${n(F.tot[F.w])} مقابل ${F.tot.filter((x,i)=>i!==F.w).map(x=>n(x)).join(" · ")}</small></div><div class="lt-conf" aria-hidden="true">${Array.from({length:26},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%7)*.18}s;--c:${["#ffd23f","#ff4d4d","#3b8bff","#5fe07a","#ff8cc0"][i%5]}"></i>`).join("")}</div>`;sfx(api,F.w===-1?"ok":"win");wn.scrollIntoView&&wn.scrollIntoView({block:"nearest",behavior:"smooth"})}}}
 
 /* ------------------------------------------------ input */
 function submit(el){const st=el._lt,v=st.v,api=st.api;if(!v||v.ph!=="play"||v.role!=="player")return;const i=el.querySelector(".lt-inp");if(!i||i.disabled)return;

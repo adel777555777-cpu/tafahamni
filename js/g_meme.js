@@ -28,10 +28,10 @@ const blobH=u=>typeof u==="string"&&u.slice(0,5)==="tfhb:"?u.slice(5):"";
 const sitText=s=>"ردة فعلك لما "+s;
 
 /* ---------------------------------------------------------------- منطق اللعبة (عند الهوست) */
-function online(ctx){return[0,1].flatMap(t=>ctx.team(t).filter(p=>p.on&&!p.manual).map(p=>({pid:p.pid,nm:p.name,t})))}
-function pickParts(ctx,np){const a=[0,1].map(t=>ctx.team(t).filter(p=>p.on&&!p.manual));const out=[];
- for(let i=0;out.length<np&&(a[0].length||a[1].length);i++){const t=i%2;const p=a[t].shift()||a[1-t].shift();if(p)out.push(p.pid)}return out}
-function sideOf(ctx,pid){const s=ctx.pside(pid);return s===0||s===1?s:null}
+function online(ctx){return N.SD().flatMap(t=>ctx.team(t).filter(p=>p.on&&!p.manual).map(p=>({pid:p.pid,nm:p.name,t})))}
+function pickParts(ctx,np){const a=N.SD().map(t=>ctx.team(t).filter(p=>p.on&&!p.manual));const K=a.length,out=[];
+ for(let i=0;out.length<np&&a.some(x=>x.length);i++){const t=i%K;const p=a[t].shift()||(a.find(x=>x.length)||[]).shift();if(p)out.push(p.pid)}return out}
+function sideOf(ctx,pid){const s=ctx.pside(pid);return N.isSeat(s)?s:null}
 function pickSit(G){const keys=G.cat==="mix"?["f","a","s"]:[G.cat];
  const pool=keys.flatMap(k=>(SIT[k]||[]).map((t,i)=>({id:k+i,t:sitText(t),k}))).filter(s=>!G.used.includes(s.id)&&(!G.sit||s.id!==G.sit.id));
  const all=pool.length?pool:keys.flatMap(k=>(SIT[k]||[]).map((t,i)=>({id:k+i,t:sitText(t),k})));
@@ -73,7 +73,7 @@ N.reg({
   if(G.ph!=="setup"||host)v.sit=G.sit&&G.sit.t;
   v.parts=G.parts.map(pid=>({nm:ctx.pname(pid),t:sideOf(ctx,pid),on:ctx.online(pid),me:pid===who.pid}));
   /* قائمة اللاعبين بحالاتهم (بدون ما ينكشف أي ميم) */
-  {const AV={};[0,1].forEach(t=>ctx.team(t).forEach(p=>{AV[p.pid]=p.av||""}));
+  {const AV={};N.SD().forEach(t=>ctx.team(t).forEach(p=>{AV[p.pid]=p.av||""}));
    v.pl=G.parts.map(pid=>({nm:ctx.pname(pid),t:sideOf(ctx,pid),av:AV[pid]||"",me:pid===who.pid,st:!ctx.online(pid)?"off":G.ph==="sub"?(G.subs[pid]?"sent":"pick"):["show","rank","rev","board","over","few"].includes(G.ph)?(G.subs[pid]?"sent":"wait"):"wait"}))}
   if(G.ph==="setup"){v.cat=G.cat;v.board=standings(G,ctx).map(s=>({nm:s.nm,t:s.t,p:s.p,me:s.pid===who.pid}));
    if(host){const all=online(ctx);v.cands=[...G.parts.map(pid=>({pid,nm:ctx.pname(pid),t:sideOf(ctx,pid),on:true})),...all.filter(p=>!G.parts.includes(p.pid))].map(p=>({pid:p.pid,nm:p.nm,t:p.t,in:G.parts.includes(p.pid)}))}}

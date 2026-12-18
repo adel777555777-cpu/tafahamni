@@ -11,9 +11,12 @@ const {esc,n,TC,teamName,sleep}=N;
 const LET=X.LET||["أ","ب","ج","د"];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const BETS=[10,20,30];
-const REV=["ra","rb","ba","bb","cont","res"];
-const REV_T={ra:"اعرض إجابة الأخضر",rb:"اعرض مراهنة الأحمر",ba:"اعرض إجابة الأزرق",bb:"اعرض مراهنة الأزرق",cont:"▶ كمّل المقطع للكل",res:"اعرض النتيجة والنقاط"};
-const DUR={ra:1600,rb:1600,ba:1600,bb:1600,res:2600};
+/* r84: خطوات الكشف لأي عدد (فرق = 2، فردي = 2 إلى 4): إجابة ثم مراهنة لكل طرف، بعدها يكمل المقطع ثم النتيجة */
+const revL=k=>[...Array.from({length:k},(_,t)=>["o"+t,"b"+t]).flat(),"cont","res"];
+const RV=G=>revL(G.pick.length);
+const revT=k=>k==="cont"?"▶ كمّل المقطع للكل":k==="res"?"اعرض النتيجة والنقاط":(k[0]==="o"?"اعرض إجابة ":"اعرض مراهنة ")+teamName(+k.slice(1));
+
+const DUR={res:2600};
 /* scene params that do not need the answer index to draw the part before the pause */
 const PRE_NO_O=new Set([1,2,3,4]);
 const DURS={},loading={};
@@ -22,20 +25,20 @@ function srcOf(G){return G.list[G.rn]}
 function endOf(G){const s=srcOf(G);if(s.k==="cv"||s.k==="yt")return s.dur;const d=DURS[s.url];return d>0?d:Math.max((s.ps||0)+6,8)}
 /* built-in clips store the pause as a fraction of the clip (≤1); uploaded ones in seconds */
 function fixPause(s){if(s.ps!=null)return true;if(s.k==="cv"||s.k==="yt"){s.ps=s.pause;return true}const d=DURS[s.url];if(s.pause>1){s.ps=s.pause;return true}if(d>0){s.ps=+(s.pause*d).toFixed(2);return true}return false}
-function newClip(G,ctx){const s=srcOf(G);G.ph="ready";G.play=null;G.pick=[{o:null,b:null},{o:null,b:null}];G.lk=[false,false];G.rv={i:-1,at:0};G.auto=false;G.ci=N.rid(6);G.applied=[];if(s.k==="vid")ensureDur(s.url);fixPause(s)}
+function newClip(G,ctx){const s=srcOf(G);G.ph="ready";G.play=null;G.pick=N.SD().map(()=>({o:null,b:null}));G.lk=N.SD().map(()=>false);G.rv={i:-1,at:0};G.auto=false;G.ci=N.rid(6);G.applied=[];if(s.k==="vid")ensureDur(s.url);fixPause(s)}
 function phaseText(G){const r=`مقطع ${n(G.rn+1)} من ${n(G.list.length)}`;return{ready:`${r} · جاهز`,play:`${r} · يشتغل`,pick:`${r} · الاختيار والمراهنة`,rev:`${r} · الكشف`,fin:`${r} · النتيجة`,over:"انتهت اللعبة"}[G.ph]||""}
 function playView(G,now){const P=G.play;if(!P)return null;return P.paused?{paused:true,t:P.t,from:P.from,to:P.to}:{at:P.at,from:P.from,to:P.to}}
 /* مقطع يوتيوب ما اشتغل: قبل الكشف نبدّله ببديل، وأثناء الكشف نكمل بدون الفيديو */
 function swapBroken(G,ctx,key){const s=srcOf(G);if(s.k!=="yt"||key!==s.y.id+":"+G.rn||G.ph==="fin"||G.ph==="over")return"";
- if(G.ph==="rev"){G.play={paused:true,t:endOf(G),from:s.ps,to:endOf(G),done:true};if(REV[G.rv.i]==="cont"||REV[G.rv.i+1]==="cont")advanceRev(G,ctx);ctx.log("المقطع ما اشتغل، كمّلنا الكشف","sys");return true}
+ if(G.ph==="rev"){G.play={paused:true,t:endOf(G),from:s.ps,to:endOf(G),done:true};if(RV(G)[G.rv.i]==="cont"||RV(G)[G.rv.i+1]==="cont")advanceRev(G,ctx);ctx.log("المقطع ما اشتغل، كمّلنا الكشف","sys");return true}
  const nx=(G.res||[]).shift();if(nx)G.list[G.rn]=nx;else{const S=X.SCENES||[];if(!S.length)return"";const i=Math.floor(Math.random()*S.length),sc=S[i],p=sc.init();G.list[G.rn]={k:"cv",si:i,p,t:sc.t,opts:sc.opts.slice(),o:p.o,pause:sc.pause(p),dur:sc.dur(p)}}
  newClip(G,ctx);ctx.log("المقطع ما اشتغل، انحط مقطع بديل","sys");return true}
 const ytItem=c=>({k:"yt",y:{id:c.yid,s:c.start,e:c.start+c.end},t:c.title,opts:c.opts.slice(),o:c.o,pause:c.pause,dur:c.end,q:c.q,orient:c.orient});
-function advanceRev(G,ctx){if(G.ph!=="rev")return"";if(G.rv.i>=REV.length-1){G.ph="fin";return true}const nx=REV[G.rv.i+1];
- if(G.rv.i>=0&&REV[G.rv.i]==="cont"&&G.play&&!G.play.done){/* host skipped the rest of the clip */G.play={paused:true,t:endOf(G),from:srcOf(G).ps,to:endOf(G),done:true}}
+function advanceRev(G,ctx){if(G.ph!=="rev")return"";if(G.rv.i>=RV(G).length-1){G.ph="fin";return true}const nx=RV(G)[G.rv.i+1];
+ if(G.rv.i>=0&&RV(G)[G.rv.i]==="cont"&&G.play&&!G.play.done){/* host skipped the rest of the clip */G.play={paused:true,t:endOf(G),from:srcOf(G).ps,to:endOf(G),done:true}}
  G.rv.i++;G.rv.at=ctx.now();
  if(nx==="cont"){const s=srcOf(G);G.play={at:ctx.now()+500,from:s.ps,to:endOf(G)}}
- if(nx==="res"){const a=srcOf(G).o;[0,1].forEach(t=>{const pk=G.pick[t];if(pk.b==null||pk.o==null)return;const ok=pk.o===a,p=ok?pk.b:-pk.b;if(ctx.add(t,p,ok?"توقعوا النهاية صح":"توقع غلط",`cp:${G.ci}:${t}`))G.applied.push([t,p])})}
+ if(nx==="res"){const a=srcOf(G).o;N.SD().forEach(t=>{const pk=G.pick[t];if(pk.b==null||pk.o==null)return;const ok=pk.o===a,p=ok?pk.b:-pk.b;if(ctx.add(t,p,ok?"توقعوا النهاية صح":"توقع غلط",`cp:${G.ci}:${t}`))G.applied.push([t,p])})}
  return true}
 
 N.reg({
@@ -57,25 +60,25 @@ N.reg({
   const meT=who.role==="player"?who.side:null;
   const base={ph:G.ph,rn:G.rn,n:G.list.length,phase:phaseText(G),title:s.t,qid:s.q||0,role,meT,lk:G.lk.slice(),turn:undefined};
   /* media: what every screen needs to play the clip in sync (never the answer index before the result) */
-  const revealed=G.ph==="fin"||G.ph==="over"||(G.ph==="rev"&&G.rv.i>=REV.indexOf("cont"));
+  const revealed=G.ph==="fin"||G.ph==="over"||(G.ph==="rev"&&G.rv.i>=RV(G).indexOf("cont"));
   if(s.k==="vid")base.src={k:"vid",url:s.url};else if(s.k==="yt")base.src={k:"yt",y:s.y,orient:s.orient,key:s.y.id+":"+G.rn};else{const p={...s.p};if(!revealed&&PRE_NO_O.has(s.si))delete p.o;base.src={k:"cv",si:s.si,p}}
   base.src.pause=s.ps;base.play=playView(G,now);
   if(G.ph!=="ready"&&G.ph!=="play")base.opts=s.opts;
-  if(G.ph==="pick"&&(role===0||role===1)){base.mine={...G.pick[role]};if(who.role==="player"&&!G.lk[role])base.can=true}
-  if(G.ph==="rev"||G.ph==="fin"||G.ph==="over"){const i=G.ph==="rev"?G.rv.i:REV.length-1;
-   base.rev={i,at:G.rv.at,show:{0:{o:i>=0?G.pick[0].o:undefined,b:i>=1?G.pick[0].b:undefined},1:{o:i>=2?G.pick[1].o:undefined,b:i>=3?G.pick[1].b:undefined}},a:i>=5?s.o:undefined,cont:i>=4};
+  if(G.ph==="pick"&&N.isSeat(role)){base.mine={...G.pick[role]};if(who.role==="player"&&!G.lk[role])base.can=true}
+  if(G.ph==="rev"||G.ph==="fin"||G.ph==="over"){const i=G.ph==="rev"?G.rv.i:RV(G).length-1,K=G.pick.length;
+   base.rev={i,at:G.rv.at,show:Object.fromEntries(G.pick.map((pk,t)=>[t,{o:i>=2*t?pk.o:undefined,b:i>=2*t+1?pk.b:undefined}])),a:i>=2*K+1?s.o:undefined,cont:i>=2*K};base.rvn=K;
    base.last=G.rn>=G.list.length-1;if(G.ph==="over")base.final=true}
   if(who.role==="host"){
-   base.status=[1,0].flatMap(t=>ctx.team(t).map(p=>({pid:p.pid,sd:t,r:"يتوقع",x:G.ph==="pick"?(G.lk[t]?"الفريق ثبّت ✓":"يختارون…"):G.ph==="play"?"يشاهد":"—",ok:G.lk[t],now:G.ph==="pick"&&!G.lk[t]})));
+   base.status=N.SD().flatMap(t=>ctx.team(t).map(p=>({pid:p.pid,sd:t,r:"يتوقع",x:G.ph==="pick"?(G.lk[t]?"الفريق ثبّت ✓":"يختارون…"):G.ph==="play"?"يشاهد":"—",ok:G.lk[t],now:G.ph==="pick"&&!G.lk[t]})));
    base.secret=`<p>النهاية الصحيحة: <b>${LET[s.o]} · ${esc(s.opts[s.o])}</b></p><p class="muted nx-small">${G.ph==="pick"?"اختيارات الفرق ومبالغهم مخفية عنك لين الكشف.":""}</p>`;
-   const nx=G.rv.i+1<REV.length?REV[G.rv.i+1]:null,both=G.lk[0]&&G.lk[1];
+   const nx=G.rv.i+1<RV(G).length?RV(G)[G.rv.i+1]:null,both=G.lk.every(Boolean);
    base.ctl=G.ph==="ready"?[{c:"play",t:"▶ شغّل المقطع للكل"}]
     :G.ph==="play"?[{c:"replay",t:"↺ أعد المقطع من البداية",ghost:true},{c:"stop",t:"⏸ وقّف هنا واعرض الخيارات",ghost:true}]
     :G.ph==="pick"?[{c:"reveal",t:both?"🎬 ابدأ الكشف":"🎬 ابدأ الكشف (بانتظار الفريقين)",off:!both},{c:"replay",t:"↺ أعد المقطع لين الوقفة",ghost:true}]
-    :G.ph==="rev"?[{c:"next",t:nx?(nx==="cont"?REV_T[nx]:"▶ "+REV_T[nx]):"▶ إنهاء"},...(nx==="cont"?[]:[{c:"auto",t:G.auto?"⏸ أوقف التشغيل التلقائي":"⏩ تشغيل تلقائي",ghost:true}])]
+    :G.ph==="rev"?[{c:"next",t:nx?(nx==="cont"?revT(nx):"▶ "+revT(nx)):"▶ إنهاء"},...(nx==="cont"?[]:[{c:"auto",t:G.auto?"⏸ أوقف التشغيل التلقائي":"⏩ تشغيل تلقائي",ghost:true}])]
     :G.ph==="fin"?[{c:"nextc",t:base.last?"🏁 اعرض النتيجة النهائية":"⏭ المقطع التالي"},...(s.q&&window.TFH_AUTO&&TFH_AUTO.on?[{c:"report",t:"🚩 بلّغ عن المقطع",ghost:true}]:[])]:[]}
   return base},
- act(G,who,a,d,ctx){const t=who.side;if(t!==0&&t!==1)return"المتفرج ما يقدر يلعب";if(a==="broken")return swapBroken(G,ctx,d);if(G.ph!=="pick")return G.ph==="play"?"انتظروا لين يوقف المقطع":"";if(G.lk[t])return"فريقك ثبّت اختياره";
+ act(G,who,a,d,ctx){const t=who.side;if(!N.isSeat(t)||!G.pick[t])return"المتفرج ما يقدر يلعب";if(a==="broken")return swapBroken(G,ctx,d);if(G.ph!=="pick")return G.ph==="play"?"انتظروا لين يوقف المقطع":"";if(G.lk[t])return N.MODE.md==="ind"?"ثبّت اختيارك ✓":"فريقك ثبّت اختياره";
   const pk=G.pick[t];
   if(a==="sel"){const i=+d;if(!(i>=0&&i<srcOf(G).opts.length))return"";pk.o=i;return true}
   if(a==="bet"){const b=+d;if(!BETS.includes(b))return"";pk.b=b;return true}
@@ -85,7 +88,7 @@ N.reg({
   if(c==="play"&&G.ph==="ready"){if(!fixPause(s))return"المقطع يحمّل… جرّب بعد ثانية";G.ph="play";G.play={at:now+(s.k==="yt"?1500:600),from:0,to:s.ps};return true}
   if(c==="replay"&&(G.ph==="play"||G.ph==="pick")){G.play={at:now+(s.k==="yt"?1500:600),from:0,to:s.ps,re:G.ph==="pick"};if(G.ph==="play")G.ph="play";return true}
   if(c==="stop"&&G.ph==="play"){const P=G.play,t=P&&!P.paused?Math.min(P.to,Math.max(0,(now-P.at)/1000)):s.ps;G.ph="pick";G.play={paused:true,t,from:0,to:t};return true}
-  if(c==="reveal"&&G.ph==="pick"){if(!(G.lk[0]&&G.lk[1]))return"بانتظار تثبيت الفريقين";G.ph="rev";G.play={paused:true,t:G.play&&G.play.paused?G.play.t:s.ps,from:0,to:s.ps};G.rv={i:-1,at:now};return advanceRev(G,ctx)}
+  if(c==="reveal"&&G.ph==="pick"){if(!G.lk.every(Boolean))return N.MODE.md==="ind"?"بانتظار تثبيت كل اللاعبين":"بانتظار تثبيت الفريقين";G.ph="rev";G.play={paused:true,t:G.play&&G.play.paused?G.play.t:s.ps,from:0,to:s.ps};G.rv={i:-1,at:now};return advanceRev(G,ctx)}
   if(c==="next")return advanceRev(G,ctx);
   if(c==="broken")return swapBroken(G,ctx,d);
   if(c==="report"){window.TFH_AUTO&&s.q&&TFH_AUTO.reportMenu("clip",s.q);return true}
@@ -96,13 +99,13 @@ N.reg({
  onPause(G,p,ctx){const P=G.play;if(!P||P.done)return;const now=ctx.now();if(p&&!P.paused){G.play={...P,paused:true,t:Math.min(P.to,Math.max(P.from,P.from+(now-P.at)/1000)),was:1}}else if(!p&&P.paused&&P.was){G.play={at:now+300-(P.t-P.from)*1000,from:P.from,to:P.to}}},
  tick(G,ctx){const now=ctx.now(),P=G.play;if(srcOf(G).ps==null&&fixPause(srcOf(G)))return true;
   /* ما تعلق اللعبة: الفريق اللي ما ثبّت خلال 45 ثانية ينقفل له اختيار عشوائي بأقل رهان */
-  if(G.ph==="pick"&&!(P&&P.re&&!P.paused)){if(!G.pdl){G.pdl=now+45000;return true}if(now>=G.pdl){G.pdl=0;let ch=false;[0,1].forEach(t=>{if(G.lk[t])return;const pk=G.pick[t];if(pk.o==null)pk.o=Math.floor(Math.random()*srcOf(G).opts.length);if(pk.b==null)pk.b=Math.min(...BETS);G.lk[t]=true;ch=true;ctx.log(`خلص وقت ${teamName(t)}: انقفل اختيار عشوائي بأقل رهان`,"sys")});if(ch)return true}}
+  if(G.ph==="pick"&&!(P&&P.re&&!P.paused)){if(!G.pdl){G.pdl=now+45000;return true}if(now>=G.pdl){G.pdl=0;let ch=false;N.SD().forEach(t=>{if(G.lk[t])return;const pk=G.pick[t];if(pk.o==null)pk.o=Math.floor(Math.random()*srcOf(G).opts.length);if(pk.b==null)pk.b=Math.min(...BETS);G.lk[t]=true;ch=true;ctx.log(`خلص وقت ${teamName(t)}: انقفل اختيار عشوائي بأقل رهان`,"sys")});if(ch)return true}}
   else if(G.pdl)G.pdl=0;
   if(P&&!P.paused&&!P.done&&now>=P.at+(P.to-P.from)*1000+200){
    if(G.ph==="play"){G.ph="pick";G.play={paused:true,t:P.to,from:0,to:P.to};return true}
    if(G.ph==="pick"&&P.re){G.play={paused:true,t:P.to,from:0,to:P.to};return true}
-   if(G.ph==="rev"&&REV[G.rv.i]==="cont"){G.play={...P,paused:true,t:P.to,done:true};advanceRev(G,ctx);return true}}
-  if(G.ph==="rev"&&G.auto){const s=REV[G.rv.i];if(s!=="cont"&&REV[G.rv.i+1]!=="cont"&&now-G.rv.at>(DUR[s]||1800)+700){advanceRev(G,ctx);if(G.ph==="fin")G.auto=false;return true}}
+   if(G.ph==="rev"&&RV(G)[G.rv.i]==="cont"){G.play={...P,paused:true,t:P.to,done:true};advanceRev(G,ctx);return true}}
+  if(G.ph==="rev"&&G.auto){const s=RV(G)[G.rv.i];if(s!=="cont"&&RV(G)[G.rv.i+1]!=="cont"&&now-G.rv.at>(DUR[s]||1800)+700){advanceRev(G,ctx);if(G.ph==="fin")G.auto=false;return true}}
   return false},
  render(el,v,api){
   if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
@@ -158,7 +161,7 @@ function paintMid(el,v,api){const m=el.querySelector(".cpx-mid");if(!m)return;le
  else if(v.ph==="pick"||(v.ph==="rev"&&!(v.rev&&v.rev.cont)))h=`<div class="pausebars"></div><div class="q">وش بيصير؟</div>`;
  if(m._h!==h){m._h=h;m.innerHTML=h}}
 function paintBoard(el,v,api){const b=el.querySelector(".cpx-board");if(!b)return;let h="";
- if(v.ph==="pick")h=`<div class="syx-tms">${[1,0].map(t=>`<div class="syx-tm" style="--tc:${TC[t]}"><b>${esc(api.teamName(t))}</b><span class="${v.lk[t]?"ok":""}">${v.lk[t]?"ثبّتوا ✓":"يختارون…"}</span></div>`).join("")}</div>`;
+ if(v.ph==="pick")h=`<div class="syx-tms">${N.SD().map(t=>`<div class="syx-tm" style="--tc:${TC[t]}"><b>${esc(api.teamName(t))}</b><span class="${v.lk[t]?"ok":""}">${v.lk[t]?"ثبّتوا ✓":"يختارون…"}</span></div>`).join("")}</div>`;
  if(b._h!==h){b._h=h;b.innerHTML=h}}
 function paintOpts(el,v,api,st){const box=el.querySelector(".cpx-opts");if(!box)return;
  if(!v.opts){if(box.firstChild){box.innerHTML="";st.optKey=""}return}
@@ -169,17 +172,16 @@ function paintOpts(el,v,api,st){const box=el.querySelector(".cpx-opts");if(!box)
  if(v.ph==="pick"&&v.mine){const loc=el._cpPick||{};const o=loc.o!=null?loc.o:v.mine.o,b=loc.b!=null?loc.b:v.mine.b;
   box.querySelectorAll(".copt").forEach((c,i)=>c.setAttribute("aria-pressed",o===i?"true":"false"));box.querySelectorAll("[data-b]").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.b===b)))}
  if(v.rev){const R=v.rev;if(R.i<=st.done)return;const fresh=api.now()-R.at<2500;for(let s=st.done+1;s<=R.i;s++)revStep(el,v,api,s,fresh&&s===R.i);st.done=R.i}}
-function revStep(el,v,api,s,anim){const R=v.rev,S=api.sfx||{},step=REV[s];const cs=[...el.querySelectorAll(".cpx-opts .copt")];
+function revStep(el,v,api,s,anim){const R=v.rev,S=api.sfx||{},step=revL(v.rvn||2)[s];const cs=[...el.querySelectorAll(".cpx-opts .copt")];
  const chip=t=>{const sh=R.show[t];if(sh.o==null)return;const c=cs[sh.o];if(!c)return;const w=c.querySelector(".who");let x=w.querySelector(`[data-t="${t}"]`);if(!x){w.insertAdjacentHTML("beforeend",`<span data-t="${t}" class="cpx-chip${anim?" sus1":""}" style="background:${TC[t]}">${esc(api.teamName(t))}</span>`);x=w.querySelector(`[data-t="${t}"]`)}
   if(sh.b!=null&&!x.dataset.b){x.dataset.b=sh.b;x.insertAdjacentHTML("beforeend",` · <b dir="ltr">${n(sh.b)}</b>`);if(anim){x.classList.remove("cpx-pop");void x.offsetWidth;x.classList.add("cpx-pop")}}};
- if(step==="ra"||step==="rb"){chip(0);if(anim)(step==="ra"?S.pop&&S.pop(3):S.coin&&S.coin());return}
- if(step==="ba"||step==="bb"){chip(1);if(anim)(step==="ba"?S.pop&&S.pop(1):S.coin&&S.coin());return}
+ if(step&&(step[0]==="o"||step[0]==="b")){const t=+step.slice(1);chip(t);if(anim)(step[0]==="o"?S.pop&&S.pop(3):S.coin&&S.coin());return}
  if(step==="cont"){if(anim)S.start?S.start():S.open&&S.open();return}
- if(step==="res"){cs.forEach((c,i)=>{if(i===R.a)c.classList.add("ok")});const L=el.querySelector(".cpx-led");if(L&&!L.firstChild){L.innerHTML=[0,1].map(t=>{const sh=R.show[t];if(sh.o==null)return"";const ok=sh.o===R.a;return`<div class="${anim?"sus1":""}" style="border-inline-start:5px solid ${TC[t]}"><span>${esc(api.teamName(t))} ${ok?"توقعوا صح ✓":"توقعوا غلط ✗"}</span><span class="${ok?"p":"m"}" dir="ltr">${ok?"+":"−"}${n(sh.b)}</span></div>`}).join("")}
-  if(anim){const any=[0,1].some(t=>R.show[t].o===R.a);any?(S.win&&S.win()):(S.no&&S.no())}}}
+ if(step==="res"){cs.forEach((c,i)=>{if(i===R.a)c.classList.add("ok")});const L=el.querySelector(".cpx-led");if(L&&!L.firstChild){L.innerHTML=N.SD().map(t=>{const sh=R.show[t];if(sh.o==null)return"";const ok=sh.o===R.a;return`<div class="${anim?"sus1":""}" style="border-inline-start:5px solid ${TC[t]}"><span>${esc(api.teamName(t))} ${ok?"توقعوا صح ✓":"توقعوا غلط ✗"}</span><span class="${ok?"p":"m"}" dir="ltr">${ok?"+":"−"}${n(sh.b)}</span></div>`}).join("")}
+  if(anim){const any=N.SD().some(t=>R.show[t].o===R.a);any?(S.win&&S.win()):(S.no&&S.no())}}}
 function paintFoot(el,v,api){const f=el.querySelector(".cpx-foot");if(!f)return;let h="";
  if(v.ph==="pick"&&v.can)h=`<button class="btn" type="button" data-cpx="lock">🔒 ثبّتوا التوقع والمبلغ</button><p class="muted nx-small">أي واحد من فريقك يقدر يختار ويثبّت. الفريق الثاني والهوست ما يشوفون اختياركم.</p>`;
- else if(v.ph==="pick"&&(v.role===0||v.role===1)&&v.lk[v.role])h=`<p class="syx-done">ثبّتوا ✓ بانتظار الفريق الثاني…</p>`;
+ else if(v.ph==="pick"&&N.isSeat(v.role)&&v.lk[v.role])h=`<p class="syx-done">ثبّتوا ✓ بانتظار الفريق الثاني…</p>`;
  else if(v.ph==="pick")h=`<p class="muted">الفريقين يختارون ويراهنون بالسر…</p>`;
  else if(v.ph==="play")h=`<p class="muted">⏯ المقطع يشتغل عند الكل…</p>`;
  if(f._h!==h){f._h=h;f.innerHTML=h}

@@ -987,3 +987,4 @@ button.qzx-b{cursor:pointer}button.qzx-b:hover{border-color:#ffd23f}
 .tug.ibar .tn.lead{box-shadow:0 0 12px var(--tc)}
 
 body.md-ind #host #drf{align-content:start!important}body.md-ind #host #drf>.drm{align-self:start!important}
+.md-ind .lt-cols{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
