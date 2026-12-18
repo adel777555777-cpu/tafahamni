@@ -759,6 +759,7 @@ const RR={A:1600,B0:1800,B1:2800,BM:3100,B2:3500,B3:4500,C:6000,C1:6700,C2:7900,
 function rrRows(b,T){const tot=b.tot||[],gain=b.gain||[],m=b.mul||1,pl=b.pl||[];
  return T.map((nm,t)=>{const g=+gain[t]||0,to=+tot[t]||0;return{nm,c:TC[t]||"#ffd23f",pl:pl.filter(p=>p.t===t).slice(0,4),prev:to-g,gain:g,base:Math.round(g/m),tot:to}})}
 function rrAv(p,sz){return`<span class="rr-av" style="--ac:${p.c||"#22e6ff"};--sz:${sz}px">${p.src?`<img src="${esc(p.src)}" alt="">`:`<i>${esc((p.nm||"?").slice(0,1))}</i>`}</span>`}
+function r0gap(rows,l,tie){if(tie)return`<p class="rr-t2s">🤝 الفريقين متعادلين!</p>`;const o=rows[1-l];return`<p class="rr-t2s">${esc(rows[l].nm)} متقدم بفارق <b dir="ltr">${M$(rows[l].tot-o.tot)}</b> · حصة كل لاعب من مكسب فريقه تحت اسمه</p>`}
 function rrHTML(b,T){const rows=rrRows(b,T),m=b.mul||1,N=rows.length,MC={1:"#2f7bff",2:"#22c55e",3:"#a855f7",4:"#f5b70a"}[m]||"#2f7bff";
  const prevOrd=rows.map((r,i)=>i).sort((a,c)=>rows[c].prev-rows[a].prev||a-c),newOrd=rows.map((r,i)=>i).sort((a,c)=>rows[c].tot-rows[a].tot||a-c);
  const ref=Math.max(1,...rows.map(r=>r.tot));const lead0=prevOrd[0],lead1=newOrd[0],tie=N>1&&rows[newOrd[0]].tot===rows[newOrd[1]].tot;
@@ -773,7 +774,11 @@ function rrHTML(b,T){const rows=rrRows(b,T),m=b.mul||1,N=rows.length,MC={1:"#2f7
   <b class="rr-bk-v" dir="ltr" data-cnt="${L.prev}|${L.tot}|${RR.C1}|${RR.C2}">${M$(L.prev)}</b>
   ${L.gain?`<span class="rr-bk-g" dir="ltr">${G$(L.gain)} <i aria-hidden="true">▲</i></span>`:""}
   <div class="rr-bk-prev"><span>الرصيد السابق</span><b dir="ltr">${M$(L.prev)}</b></div></div>`;
- return`<div class="rr${b.tb?" tb":""}" data-t0="${b.t0||0}" data-m="${m}" data-po="${prevOrd.join(",")}" data-no="${newOrd.join(",")}" style="--mc:${MC}" role="status" aria-live="polite">
+ /* r96: وضع الفرق: لوحتين كبار للفريقين وتحت كل فريق لاعبينه وحصة كل واحد من مكسب الجولة */
+ const TEAM=MODE.md!=="ind"&&N===2;const tm2=TEAM?`<div class="rr-t2">${rows.map((r,i)=>{const L1=!tie&&i===lead1,k=r.pl.length||1,sh=Math.round(r.gain/k);return`<div class="rr-t2c${L1?" lead":""}" style="--tc:${r.c}">${L1?`<span class="rr-t2cr" aria-hidden="true">${CROWN}</span>`:""}<b class="rr-t2n">${esc(r.nm)}</b>
+  <b class="rr-t2v" dir="ltr" data-cnt="${r.prev}|${r.tot}|${RR.C1}|${RR.C2}">${M$(r.prev)}</b><span class="rr-t2g" dir="ltr">${G$(r.gain)}</span>
+  <div class="rr-t2p">${r.pl.map(p=>`<span class="rr-t2m">${rrAv(p,58)}<small>${esc(p.nm)}</small><em dir="ltr">${G$(sh)}</em></span>`).join("")}</div></div>`}).join("")}</div>${r0gap(rows,lead1,tie)}`:"";
+ return`<div class="rr${b.tb?" tb":""}${TEAM?" t2":""}" data-t0="${b.t0||0}" data-m="${m}" data-po="${prevOrd.join(",")}" data-no="${newOrd.join(",")}" style="--mc:${MC}" role="status" aria-live="polite">
  <div class="rnd-beam l" aria-hidden="true"></div><div class="rnd-beam r" aria-hidden="true"></div>
  <div class="rr-a"><span class="rr-k">${b.tb?"جولة فاصلة":`نتائج الجولة ${n(b.st||1)}`}</span><h2>انتهت الجولة!</h2>${gi?`<img class="rr-gi" src="${esc(gi)}" alt="">`:""}<p class="rr-gt">${esc(b.t||"")}</p></div>
  <div class="rr-b"><span class="rr-k">${esc(b.t||"")} · ${b.tb?"جولة فاصلة":`الجولة ${n(b.st||1)} من ${n(b.of||1)}`}</span>
@@ -781,7 +786,7 @@ function rrHTML(b,T){const rows=rrRows(b,T),m=b.mul||1,N=rows.length,MC={1:"#2f7
    <div class="rr-calc"><div class="rr-c1"><small>الجائزة الأساسية</small><b dir="ltr" data-cnt="0|${r.base}|${RR.B0}|${RR.B1}">0</b></div><div class="rr-x" dir="ltr">×${n(m)}</div><div class="rr-c2"><small>المكتسب</small><b dir="ltr" data-cnt="${r.base}|${r.gain}|${RR.B2}|${RR.B3}">${G$(r.base)}</b></div></div></div>`).join("")}</div>
   <p class="rr-mt">${m>1?`المضاعف ×${n(m)} طبّق على جائزة هالجولة بس`:"جولة عادية بدون مضاعف"}</p>${mvp}</div>
  <div class="rr-c"><span class="rr-k">تحديث الأرصدة</span><h3>${b.tb?"بعد الجولة الفاصلة":`بعد الجولة ${n(b.st||1)} من ${n(b.of||1)}`}</h3>
-  <div class="rr-grid">${bank}<div class="rr-lb" style="--n:${N}">${rows.map((r,i)=>`<div class="rr-row" data-i="${i}" data-v="${r.tot}" style="--tc:${r.c}"><span class="rr-rk"></span><span class="rr-cr" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 16h20l1-11-6 5-5-8-5 8-6-5z" fill="#ffd23f" stroke="#7a4a00" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+  ${tm2}<div class="rr-grid"${TEAM?" hidden":""}>${bank}<div class="rr-lb" style="--n:${N}">${rows.map((r,i)=>`<div class="rr-row" data-i="${i}" data-v="${r.tot}" style="--tc:${r.c}"><span class="rr-rk"></span><span class="rr-cr" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 16h20l1-11-6 5-5-8-5 8-6-5z" fill="#ffd23f" stroke="#7a4a00" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
    <span class="rr-avs">${r.pl.slice(0,3).map(p=>rrAv(p,40)).join("")||rrAv({nm:r.nm,c:r.c},40)}</span><b class="rr-nm">${esc(r.nm)}</b>
    <span class="rr-bar"><i data-w0="${(r.prev/ref*100).toFixed(1)}" data-w1="${(r.tot/ref*100).toFixed(1)}"></i></span>
    <em class="rr-g" dir="ltr">${r.gain?G$(r.gain):""}</em><b class="rr-pt" dir="ltr" data-cnt="${r.prev}|${r.tot}|${RR.C1}|${RR.C2}">${M$(r.prev)}</b><span class="rr-mv"></span>
