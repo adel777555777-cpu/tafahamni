@@ -32,13 +32,17 @@ function chk(x,L,gold){const w=cn(x);if(!w)return{e:"اكتب كلمة"};const g
  const h=gold.filter(c=>w.includes(c));return{w,h,pts:h.length*PPG,ind:dict().has(w)}}
 function formable(L){const g=cnt(L.join(""));return dictA().filter(w=>{const m=cnt(w);for(const c in m)if(!(m[c]<=(g[c]||0)))return false;return true})}
 /* gold letters: 4 letters that appear once in the grid, chosen so each has words and several words mix golds */
-function pickGold(L,FW){const c=cnt(L.join("")),singles=[...new Set(L)].filter(x=>c[x]===1);let best=null,bs=-1;
- for(let t=0;t<90;t++){const p=singles.slice();for(let i=p.length-1;i>0;i--){const j=cr(i+1);[p[i],p[j]]=[p[j],p[i]]}const g=p.slice(0,4);
+function pickGold(L,FW,K){K=K||4;const c=cnt(L.join("")),singles=[...new Set(L)].filter(x=>c[x]===1);let best=null,bs=-1;const sc=L.length/9;
+ for(let t=0;t<90;t++){const p=singles.slice();for(let i=p.length-1;i>0;i--){const j=cr(i+1);[p[i],p[j]]=[p[j],p[i]]}const g=p.slice(0,K);
   const per=g.map(x=>FW.filter(w=>w.includes(x)).length),multi=FW.filter(w=>g.filter(x=>w.includes(x)).length>=2).length,tri=FW.filter(w=>g.filter(x=>w.includes(x)).length>=3).length;
-  if(Math.min(...per)>=8&&multi>=10&&tri>=2)return g;const s=Math.min(...per)+multi+tri;if(s>bs){bs=s;best=g}}
+  if(Math.min(...per)>=Math.round(8*sc)&&multi>=Math.round(10*sc*K/4)&&(K<3||tri>=1))return g;const s=Math.min(...per)+multi+tri;if(s>bs){bs=s;best=g}}
  return best}
 function newGrid(G){G.usedSets=G.usedSets||[];const pool=GRIDS.map((x,i)=>i).filter(i=>!G.usedSets.includes(i));const i=pool.length?pool[cr(pool.length)]:cr(GRIDS.length);G.usedSets.push(i);
- const L=[...GRIDS[i]];for(let k=L.length-1;k>0;k--){const j=cr(k+1);[L[k],L[j]]=[L[j],L[k]]}const FW=formable(L);return{L,gold:pickGold(L,FW),nW:FW.length}}
+ /* r78: عدد الحروف عشوائي (6 أو 8 أو 9) وعدد الذهبية عشوائي (2 أو 3 أو 4).
+    للشبكات الأصغر نختار من حروف الشبكة الأصلية المجموعة اللي تطلع منها أكثر كلمات */
+ const A=[...GRIDS[i]],NN=[6,8,9][cr(3)],K=[2,3,4][cr(3)];let L=A,FW=null;
+ if(NN<9){let bw=-1;for(let t=0;t<40;t++){const p=A.slice();for(let k=p.length-1;k>0;k--){const j=cr(k+1);[p[k],p[j]]=[p[j],p[k]]}const s=p.slice(0,NN),f=formable(s);if(f.length>bw){bw=f.length;L=s;FW=f}}}
+ L=L.slice();for(let k=L.length-1;k>0;k--){const j=cr(k+1);[L[k],L[j]]=[L[j],L[k]]}FW=FW||formable(L);return{L,gold:pickGold(L,FW,K),nW:FW.length}}
 /* scoring, always derived from the words' states: accepted, not a repeat of an earlier non-rejected word of the same team in the same round */
 function calc(G,r,t){const R=G.rounds[r];if(!R)return[];const seen=new Set();
  return R.words.filter(w=>w.t===t).map(w=>{const h=R.gold.filter(c=>w.nx.includes(c));let dup=seen.has(w.nx);if(w.st!==-1&&!dup)seen.add(w.nx);const pot=h.length*PPG;return{w,h,pot,dup,pts:w.st===1&&!dup?pot:0}})}
@@ -51,11 +55,11 @@ function hold(G,now){if(!G.hz)G.hz=now}
 function resume(G,now){if(!G.hz)return;const d=now-G.hz;G.hz=0;G.hzE=0;const R=G.rounds[G.r];
  if(G.ph==="intro"&&R){R.t0+=d;R.dl+=d}else if(G.ph==="play"&&R)R.dl+=d;else if(G.ph==="show"&&G.sh)G.sh.at+=d;else if(G.ph==="final"&&G.fin)G.fin.at+=d}
 function newRound(G){G.ph="ready";G.hz=0;G.hzE=0;G.sh=null;G.rounds[G.r]=null}
-const okMsg=c=>c.pts>=4*PPG?`رائع! استخدمت جميع الحروف الذهبية +${AN(c.pts)}`:c.pts?`ممتاز! حصلت على ${AN(c.pts)} نقطة`:"كلمة صحيحة، لكنها لا تحتوي على حروف ذهبية";
+const okMsg=(c,k)=>c.pts>=(k||4)*PPG?`رائع! استخدمت جميع الحروف الذهبية +${AN(c.pts)}`:c.pts?`ممتاز! حصلت على ${AN(c.pts)} نقطة`:"كلمة صحيحة، لكنها لا تحتوي على حروف ذهبية";
 
 N.reg({
  id:"ltr",title:"تحدي الحروف",skin:"gx-ltr",
- how:"3 جولات. كل جولة تطلع <b>شبكة 3×3 فيها 9 حروف</b> للكل بنفس اللحظة، و<b>4 حروف ذهبية</b> عليها إطار ذهبي و«+10». كوّن كلمات من حروف الشبكة بس (اضغط الحروف أو اكتب بالكيبورد)، <b>3 حروف على الأقل</b>، وما تستخدم الحرف أكثر من عدد مرات ظهوره. النقاط: <b>كل حرف ذهبي مختلف في الكلمة = 10</b> (أعلى شي 40)، والحروف العادية ما لها نقاط. الكلمة الصحيحة بدون حروف ذهبية تنقبل بصفر. ما تقدر تكرر نفس الكلمة. الكلمات اللي في القاموس تنقبل على طول، والغريبة يقرر فيها الهوست. تكتب «ة» عادي وتنحسب هاء.",
+ how:"3 جولات. كل جولة تختار اللعبة عشوائيًا <b>6 أو 8 أو 9 حروف</b> تطلع للكل بنفس اللحظة، ومنها <b>حرفين أو 3 أو 4 ذهبية</b> عليها إطار ذهبي و«+10». كوّن كلمات من حروف الشبكة بس (اضغط الحروف أو اكتب بالكيبورد)، <b>3 حروف على الأقل</b>، وما تستخدم الحرف أكثر من عدد مرات ظهوره. النقاط: <b>كل حرف ذهبي مختلف في الكلمة = 10</b> (كل ما زادت الذهبية في الكلمة زادت نقاطها)، والحروف العادية ما لها نقاط. الكلمة الصحيحة بدون حروف ذهبية تنقبل بصفر. ما تقدر تكرر نفس الكلمة. الكلمات اللي في القاموس تنقبل على طول، والغريبة يقرر فيها الهوست. تكتب «ة» عادي وتنحسب هاء.",
  defaults:()=>({dur:60,chk:"host"}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
   return seg("dur",DURS,"مدة الجولة",v=>`${n(v)} ثانية`)+seg("chk",["host","dict"],"التحقق من الكلمات",v=>v==="host"?"القاموس + الهوست يقرر الغريبة":"القاموس فقط")+`<p class="muted nx-small">تقدر تغيّر المدة قبل كل جولة من لوحة التحكم.</p>`},
@@ -148,7 +152,7 @@ function applyFinal(G,ctx){if(G.applied)return;G.applied=1;const T=G.fin.tot;
 /* ============================================================ screens */
 const sfx=(api,k)=>{try{const s=api&&api.sfx;s&&s[k]&&s[k]()}catch(e){}};
 /* the 3×3 grid; gold letters get a gold frame and «+10» */
-function grid(L,gold,cls){gold=gold||[];return`<div class="lt-g${cls?" "+cls:""}">${(L||[]).map((c,i)=>{const g=gold.includes(c);return`<button type="button" class="lt-t${g?" gd":""}" data-ti="${i}" data-c="${esc(c)}" tabindex="-1"><b>${esc(c)}</b>${g?'<em dir="ltr">+10</em>':""}</button>`}).join("")}</div>`}
+function grid(L,gold,cls){gold=gold||[];return`<div class="lt-g lt-n${(L||[]).length}${cls?" "+cls:""}">${(L||[]).map((c,i)=>{const g=gold.includes(c);return`<button type="button" class="lt-t${g?" gd":""}" data-ti="${i}" data-c="${esc(c)}" tabindex="-1"><b>${esc(c)}</b>${g?'<em dir="ltr">+10</em>':""}</button>`}).join("")}</div>`}
 const mini=(L,gold)=>`<span class="lt-mn">${(L||[]).map(c=>`<i class="${(gold||[]).includes(c)?"gd":""}">${esc(c)}</i>`).join("")}</span>`;
 const chips=h=>`<span class="lt-hc">${(h||[]).map(c=>`<i>${esc(c)}</i>`).join("")}</span>`;
 function head(v){return`<div class="lt-hd"><h3>تحدي الحروف <span aria-hidden="true">🔤</span></h3><span class="lt-rn">${RN[v.r]}</span></div>`}
@@ -163,17 +167,17 @@ function render(el,v,api){
   if(was){if(v.ph==="review"&&v.role!=="host")sfx(api,"lock");if(v.ph==="show"||v.ph==="final")sfx(api,"stage");if(v.ph==="ready")sfx(api,"open")}}
  update(el,st,v,api);
  if(!st.raf)st.raf=requestAnimationFrame(()=>frame(el))}
-const legend=`<p class="lt-lg"><span class="lt-t gd sm"><b>ب</b><em dir="ltr">+10</em></span> كل حرف ذهبي مختلف في كلمتك = <b>10</b> · أعلى شي <b>40</b> · الحروف العادية = 0</p>`;
+const legend=v=>`<p class="lt-lg"><span class="lt-t gd sm"><b>ب</b><em dir="ltr">+10</em></span> كل حرف ذهبي مختلف في كلمتك = <b>10</b> · أعلى شي <b>${n((v.gold||[]).length*PPG)}</b> · الحروف العادية = 0</p>`;
 function body(v,api,st){const host=v.role==="host";
  if(v.ph==="ready")return`<div class="lt-card lt-c"><div class="lt-big">${RN[v.r]}</div>${grid(Array(9).fill("؟"),[],"lt-q")}<p>${host?"اضغط «ابدأ» من لوحة التحكم. الشبكة تطلع للكل بنفس اللحظة.":"⏳ استعدوا… شبكة الحروف بتطلع للكل بنفس اللحظة"}</p><p class="muted">المدة: ${n(v.dur)} ثانية · 9 حروف، منها 4 ذهبية (+10 لكل وحدة) · الكلمة 3 حروف على الأقل</p></div>`;
  if(v.ph==="intro")return`<div class="lt-card lt-c"><div class="lt-cd"></div><p class="muted">جهّزوا أصابعكم ✍️ دوّروا على الحروف الذهبية</p></div>`;
  if(v.ph==="play"){const tm=`<div class="lt-tm"><span class="s"></span><i><u></u></i></div>`;
   const nw=v.nW?`<p class="lt-nw">💡 فيه أكثر من <b>${n(Math.floor(v.nW/10)*10||v.nW)}</b> كلمة ممكنة من هذي الحروف</p>`:"";
   if(v.role==="player")return`${tm}${grid(v.L,v.gold,"lt-play")}<form class="lt-in" autocomplete="off"><div class="lt-cur"><input class="lt-inp" maxlength="12" placeholder="اضغط الحروف أو اكتب" aria-label="الكلمة الحالية" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false"><span class="lt-ep" aria-live="polite"></span></div>
-<div class="lt-kb"><button type="button" class="lt-k" data-k="bs" aria-label="احذف آخر حرف">⌫ حذف</button><button type="button" class="lt-k" data-k="clr">✕ مسح</button><button type="submit" class="btn lt-k ok">✓ تأكيد</button></div></form><div class="lt-msg" aria-live="polite"></div>${legend}<div class="lt-my"></div>`;
+<div class="lt-kb"><button type="button" class="lt-k" data-k="bs" aria-label="احذف آخر حرف">⌫ حذف</button><button type="button" class="lt-k" data-k="clr">✕ مسح</button><button type="submit" class="btn lt-k ok">✓ تأكيد</button></div></form><div class="lt-msg" aria-live="polite"></div>${legend(v)}<div class="lt-my"></div>`;
   if(host)return`${tm}${grid(v.L,v.gold,"lt-view")}${nw}<div class="lt-cols lt-live"></div>`;
   if(v.side===0||v.side===1)return`${tm}${grid(v.L,v.gold,"lt-view")}<div class="lt-cols lt-one"></div>`;
-  return`${tm}${grid(v.L,v.gold,"lt-view")}${legend}<p class="lt-c lt-wait">✍️ الفرق تكوّن كلماتها الحين…</p>`}
+  return`${tm}${grid(v.L,v.gold,"lt-view")}${legend(v)}<p class="lt-c lt-wait">✍️ الفرق تكوّن كلماتها الحين…</p>`}
  if(v.ph==="review"||v.ph==="done3"){
   if(host)return`<div class="lt-rv"></div>`;
   const msg=v.ph==="done3"?"🏁 خلصت الجولة الأخيرة! النتائج النهائية جاية…":"⏱ خلص الوقت! الهوست يراجع الكلمات…";
@@ -206,7 +210,7 @@ function reviewHTML(v,api,st){const hr=v.hr||[];if(!hr.length)return"";if(st.tab
  const col=t=>{const L=R.cols[t];return`<div class="lt-col lt-rc" style="--tc:${TC[t]}"><h4>${esc(api.teamName(t))} <small>(${n(L.length)} كلمة)</small><span class="lt-sum" dir="ltr">${n(R.tot[t])}</span></h4>
   <div class="lt-bulk"><button type="button" data-bulk="1" data-t="${t}">✓ اقبل الباقي</button><button type="button" data-bulk="-1" data-t="${t}">✕ ارفض الباقي</button></div>
   <ul>${L.map(w=>`<li class="s${w.st}${w.dup?" dup":""}"><div class="w"><b>${esc(w.x)}</b><small>${esc(w.nm)}</small></div><div class="m">${chips(w.h)}<span class="p"><bdi dir="ltr">${w.dup?"0":"+"+n(w.pot)}</bdi></span>${w.dup?'<span class="dt">مكررة</span>':""}${stTxt(w)}</div><div class="b"><button type="button" class="y" data-st="1" data-id="${w.id}" aria-pressed="${w.st===1}" aria-label="اقبل ${esc(w.x)}">✓</button><button type="button" class="n" data-st="-1" data-id="${w.id}" aria-pressed="${w.st===-1}" aria-label="ارفض ${esc(w.x)}">✕</button></div></li>`).join("")||'<li class="muted">ما كوّنوا ولا كلمة</li>'}</ul></div>`};
- return`${tabs}<div class="lt-rvh">${mini(R.L,R.gold)}<span>كل حرف ذهبي = <b>10</b> · أعلى شي 40 للكلمة</span></div><div class="lt-cols">${col(0)}${col(1)}</div><p class="muted lt-c">${v.ph==="done3"?"راجعت الجولة الأخيرة. تقدر تعدّل أي قرار قبل «اعرض النتائج النهائية».":"كلمات القاموس انقبلت آليًا، والباقي قرارك. تقدر ترفض أي كلمة قبل النتائج النهائية."} النقاط اللي هنا تشوفها أنت بس.</p>`}
+ return`${tabs}<div class="lt-rvh">${mini(R.L,R.gold)}<span>كل حرف ذهبي = <b>10</b> · أعلى شي ${n(R.gold.length*PPG)} للكلمة</span></div><div class="lt-cols">${col(0)}${col(1)}</div><p class="muted lt-c">${v.ph==="done3"?"راجعت الجولة الأخيرة. تقدر تعدّل أي قرار قبل «اعرض النتائج النهائية».":"كلمات القاموس انقبلت آليًا، والباقي قرارك. تقدر ترفض أي كلمة قبل النتائج النهائية."} النقاط اللي هنا تشوفها أنت بس.</p>`}
 
 /* ------------------------------------------------ timing loop (shared clock) */
 function frame(el){const st=el._lt;if(!st)return;if(!el.isConnected){st.raf=0;return}st.raf=requestAnimationFrame(()=>frame(el));
@@ -224,7 +228,7 @@ function finFrame(el,st,v,api,now){const F=v.fin,L=finLay(F),rows=finRows(F);con
  if(k!==st.nShow){const grew=k>st.nShow&&st.nShow>=0;st.nShow=k;
   el.querySelectorAll(".lt-fin .lt-col").forEach((c,t)=>{c.querySelector("ol").innerHTML=rows.slice(0,k).map(x=>{if(x.hd!=null){const R=F.rounds[x.hd];return`<li class="hd">${RN[x.hd]} ${mini(R.L,R.gold)}</li>`}
     const w=F.rounds[x.r].teams[t][x.i];if(!w)return x.i===0&&!F.rounds[x.r].teams[t].length?'<li class="em">ما فيه كلمات مقبولة</li>':'<li class="em"></li>';
-    return`<li class="${w.pts>=40?"x2":""}"><b>${esc(w.x)}</b><small>${esc(w.nm)}</small>${chips(w.h)}<span class="p" dir="ltr">${w.pts?"+"+n(w.pts):"0"}</span></li>`}).join("")});
+    return`<li class="${w.pts>=40||(w.h&&w.h.length>=3)?"x2":""}"><b>${esc(w.x)}</b><small>${esc(w.nm)}</small>${chips(w.h)}<span class="p" dir="ltr">${w.pts?"+"+n(w.pts):"0"}</span></li>`}).join("")});
   if(grew)sfx(api,"pop")}
  const stg=now>=L.winAt?"w":now>=L.tabAt?"t":"";if(stg!==st.fstage){st.fstage=stg;const tb=el.querySelector(".lt-tab"),wn=el.querySelector(".lt-win");
   if(stg){tb.hidden=false;tb.innerHTML=`<table><thead><tr><th>الجولة</th>${[0,1].map(t=>`<th style="color:${TC[t]}">${esc(api.teamName(t))}</th>`).join("")}</tr></thead><tbody>${F.rounds.map((R,r)=>`<tr><td>${RN[r]}</td><td dir="ltr">${n(R.tot[0])}</td><td dir="ltr">${n(R.tot[1])}</td></tr>`).join("")}<tr class="sum"><td>الإجمالي</td><td dir="ltr">${n(F.tot[0])}</td><td dir="ltr">${n(F.tot[1])}</td></tr></tbody></table>`;sfx(api,"coin");tb.scrollIntoView&&tb.scrollIntoView({block:"nearest",behavior:"smooth"})}
@@ -237,7 +241,7 @@ function submit(el){const st=el._lt,v=st.v,api=st.api;if(!v||v.ph!=="play"||v.ro
  if((v.my||[]).some(w=>w.nx===c.w)||st.pend.some(p=>p.nx===c.w)){msg(el,st,"سبق لك استخدام هذه الكلمة","bad");sfx(api,"no");return}
  if(!c.ind&&v.chk==="dict"){msg(el,st,"الكلمة غير موجودة في القاموس","bad");sfx(api,"no");return}
  api.send("w",{x});st.pend.push({x,nx:c.w,at:Date.now()});i.value="";curUpd(el,st);
- if(!c.ind)msg(el,st,"الكلمة غير موجودة في القاموس، أرسلناها للهوست يقرر 🧐","n");else msg(el,st,okMsg(c),c.pts>=40?"top":c.pts?"ok":"z");
+ if(!c.ind)msg(el,st,"الكلمة غير موجودة في القاموس، أرسلناها للهوست يقرر 🧐","n");else msg(el,st,okMsg(c,v.gold.length),c.pts>=v.gold.length*PPG?"top":c.pts?"ok":"z");
  sfx(api,c.ind&&c.pts?"coin":"pop");update(el,st,v,api)}
 function bind(el){if(el._ltB)return;el._ltB=1;
  el.addEventListener("submit",e=>{if(!e.target.closest(".lt-in"))return;e.preventDefault();submit(el)});
@@ -327,7 +331,7 @@ const CSS=`
 @keyframes ltIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
 @keyframes ltPulse{50%{opacity:.6}}
 @media(max-width:560px){.lt-col{padding:7px}.lt-rc .w b{font-size:17px}.lt-rc .b button{width:36px;height:36px}.lt-in input{font-size:19px}}
-.lt-g{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,2.2vw,14px);width:min(100%,360px);margin:0 auto;direction:rtl}
+.lt-g.lt-n8{grid-template-columns:repeat(4,1fr);width:min(100%,440px)}.lt-g{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,2.2vw,14px);width:min(100%,360px);margin:0 auto;direction:rtl}
 .lt-t{position:relative;display:grid;place-items:center;aspect-ratio:1;padding:0;font:inherit;color:#0a0826;background:linear-gradient(#f4f1ff,#cfc8ff);border:4px solid #000;box-shadow:4px 4px 0 #000;cursor:pointer;animation:ltPop .45s backwards;transition:transform .08s,opacity .15s,filter .15s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .lt-t b{font-family:"Tajawal","Noto Kufi Arabic",sans-serif;font-weight:900;font-size:clamp(38px,10vw,58px);line-height:1}
 .lt-t.gd{background:linear-gradient(#fff6c8,#ffd23f);border-color:#7a4d00;box-shadow:0 0 0 3px #ffd23f,0 0 18px #ffd23fb0,4px 4px 0 #000}

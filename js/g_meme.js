@@ -166,7 +166,7 @@ function tealHd(v,tm){return`<div class="mm-thd"><span class="mm-pl1 rd">الج�
 const PST={pick:["🟡","جاري الاختيار"],sent:["🟢","تم الإرسال"],off:["🔴","غير متصل"],wait:["⚪","انتظار"]};
 const AVS=new Set(["tomato","pickle","potato","donut","fish","crab","olive","eggplant"]);
 function plItems(v){return`<li class="host"><i class="av">👑</i><b>الهوست</b><em class="st">👑 يدير الجولة</em></li>`+(v.pl||[]).map(p=>`<li class="s-${p.st}${p.me?" me":""}" style="--tc:${TC[p.t]||"#b9b3ff"}">${AVS.has(p.av)?`<img class="av" src="img/ui/av_${p.av}.webp" alt="">`:`<i class="av">${esc((p.nm||"?").slice(0,1))}</i>`}<b>${esc(p.nm)}${p.me?" (أنت)":""}</b><em class="st">${PST[p.st][0]} ${PST[p.st][1]}</em></li>`).join("")}
-function plSum(v){const pl=v.pl||[];return`👥 اللاعبين · ${AR(pl.filter(p=>p.st==="sent").length)} من ${AR(pl.length)} أرسلوا`}
+function plSum(v){const pl=v.pl||[];return`👥 اللاعبين: ${AR(pl.filter(p=>p.st==="sent").length)} من ${AR(pl.length)} أرسلوا`}
 function plist(v){const open=!(window.matchMedia&&matchMedia("(max-width:860px)").matches);return`<details class="mm-plist"${open?" open":""}><summary>${plSum(v)}</summary><ul>${plItems(v)}</ul></details>`}
 function patchPL(el,v){const d=el.querySelector(".mm-plist");if(!d)return;const s=d.querySelector("summary"),u=d.querySelector("ul");const a=plSum(v),b=plItems(v);if(s.textContent!==a)s.textContent=a;if(u._h!==b){u._h=b;u.innerHTML=b}}
 function timer(){return`<div class="mm-tm" aria-live="off"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="bg"/><circle cx="22" cy="22" r="19" class="fg" pathLength="100"/></svg><b>0</b><small>ثانية</small></div>`}

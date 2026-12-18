@@ -14,7 +14,9 @@ const TOYS=()=>X.TOYS||[];
 const PTS={L:50,M:25,S:7},SZN={L:"كبير",M:"وسط",S:"صغير"},RAD={L:9.5,M:6,S:3.6};
 
 /* مستويات الصعوبة: أنواع، إجمالي القطع، مدة الحفظ، إعادة توزيع بعد السرقة، وتصغير القطع لتتسع الطاولة */
-const LVL=[{t:5,n:12,L:2,M:2,S:1,sec:10,re:0,sc:1},{t:6,n:18,L:2,M:2,S:2,sec:8,re:0,sc:.9},{t:8,n:24,L:2,M:3,S:3,sec:7,re:1,sc:.8},{t:10,n:30,L:2,M:4,S:4,sec:5,re:1,sc:.72}];
+/* r78b: أغراض أقل وأكبر (زوم). كبيرة 6-7 (3 أنواع، كل نوع مكرر 2-3)، وسط 5 (كل واحد مختلف)، صغيرة 3-4 (نوعين مكررة).
+   L/M/S = [عدد الأنواع، عدد القطع] */
+const LVL=[{L:[3,6],M:[5,5],S:[2,3],sec:12,re:0,sc:1.18},{L:[3,7],M:[5,5],S:[2,3],sec:11,re:0,sc:1.12},{L:[3,7],M:[5,5],S:[2,4],sec:10,re:1,sc:1.08},{L:[3,7],M:[5,5],S:[2,4],sec:9,re:1,sc:1.04}];
 const TT=G=>(G&&G.ext)||TOYS();
 const memoT=G=>G.T||LVL[(G.lv||1)-1].sec;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -23,14 +25,14 @@ const REV_T={orig:"اعرض الطاولة الأصلية",stolen:"اكشف ال
 const DUR={orig:2600,stolen:3200,left:2600,acc:3000,hit:3400,pts:4200};
 
 function layout(ids,G){const T=TT(G),sc=LVL[((G&&G.lv)||1)-1].sc,pos={},placed=[];const order=ids.slice().sort((a,b)=>"LMS".indexOf(T[a][2])-"LMS".indexOf(T[b][2]));
- for(const i of order){const r=RAD[T[i][2]]*sc;let best=null,bd=-Infinity;for(let k=0;k<80;k++){const y=14+Math.random()*80,inset=9*(1-y/100)+r*.6,x=inset+3+Math.random()*(100-2*inset-6);let md=1e9;for(const q of placed){const dx=(q.x-x)*1.9,dy=(q.y-y);md=Math.min(md,Math.hypot(dx,dy)-(q.r+r)*1.9)}if(md>0){best={x,y};break}if(md>bd){bd=md;best={x,y}}}
+ for(const i of order){const r=RAD[T[i][2]]*sc;let best=null,bd=-Infinity;for(let k=0;k<80;k++){const y=14+Math.random()*80,inset=9*(1-y/100)+r*1.05,x=inset+4+Math.random()*(100-2*inset-10);let md=1e9;for(const q of placed){const dx=(q.x-x)*1.9,dy=(q.y-y);md=Math.min(md,Math.hypot(dx,dy)-(q.r+r)*1.9)}if(md>0){best={x,y};break}if(md>bd){bd=md;best={x,y}}}
   pos[i]={x:+best.x.toFixed(1),y:+best.y.toFixed(1),r:Math.round((Math.random()-.5)*50),s:sc};placed.push({...best,r})}return pos}
 /* نظام تكرار العناصر: كل نوع له 2 إلى 5 نسخ متطابقة موزعة على الطاولة */
 function newRound(G){const B=TOYS();G.thief=(G.first+G.rn)%2;
  G.lv=G.lvSet>0?G.lvSet:Math.min(4,1+Math.floor(G.rn/2));const L=LVL[G.lv-1];
  const pick=(z,k)=>shuffle(B.map((t,i)=>i).filter(i=>B[i][2]===z)).slice(0,k);
- const types=shuffle([...pick("L",L.L),...pick("M",L.M),...pick("S",L.S)]),cnt=types.map(()=>2);let rest=L.n-2*types.length,g=0;
- while(rest>0&&g++<999){const j=Math.floor(Math.random()*types.length),cap=B[types[j]][2]==="L"?3:5;if(cnt[j]<cap){cnt[j]++;rest--}}
+ const types=[],cnt=[];
+ for(const z of "LMS"){const [nt,ni]=L[z],ks=pick(z,nt);ks.forEach((k,j)=>{types.push(k);cnt.push(Math.floor(ni/nt)+(j<ni%nt?1:0))})}
  const ext=B.slice(),items=[];G.kind={};
  types.forEach((k,j)=>{for(let c=0;c<cnt[j];c++){let id=k;if(c>0){ext.push(B[k]);id=ext.length-1}items.push(id);G.kind[id]=k}});
  G.ext=ext;G.items=shuffle(items);G.pos=layout(G.items,G);G.sel=[];G.stolen=null;G.acc=[];G.accL=null;G.pool=null;G.led=null;G.ph="memo0";G.rv={i:-1,at:0};G.tm=null;G.ri=N.rid(6);G.applied=[];G.pos2=null}
@@ -149,13 +151,17 @@ function shell(v,api){const sc=v.screen,gN=esc(api.teamName(v.guard)),tN=esc(api
  if(sc==="ready")body=`<div class="room thx-cover"><div class="thx-eyes">👀</div><h3>استعدوا يا حرّاس ${gN}!</h3><p class="muted">أول ما يبدأ الهوست، بتطلع لكم الطاولة. احفظوا كل غرض ومكانه.</p></div>`;
  else if(sc==="eyes")body=eyes(v,api,`غمّضوا عيونكم يا حرامية ${tN}`,"الحرّاس يحفظون الطاولة الحين. ما تقدرون تشوفونها.");
  else if(sc==="wait")body=eyes(v,api,"الحرّاس يحفظون الطاولة…","الطاولة مخفية في هذا العرض");
- else if(sc==="memo")body=`<div class="room">${hud(api.role==="host"?(v.ph==="memo0"?"الطاولة الأصلية (تشوفها أنت بس)":"الحرّاس يحفظون الطاولة"):"احفظوا الطاولة!",'<span class="timer2 thx-clock"></span>')}<div class="thx-tbl"></div></div>`;
+ else if(sc==="memo")body=`<div class="room">${hud(api.role==="host"?(v.ph==="memo0"?"الطاولة الأصلية (تشوفها أنت بس)":"الحرّاس يحفظون الطاولة"):"احفظوا الطاولة!",'<span class="timer2 thx-clock"></span>')}<div class="thx-tbl"></div>${api.role==="player"&&v.ph==="memo"?'<div class="thx-blink" aria-hidden="true"><i class="up"></i><i class="dn"></i></div>':""}</div>`;
  else if(sc==="steal")body=`<div class="room">${hud(api.role==="player"?"اسرقوا بهدوء…":"الحرامية يسرقون")}<div class="thx-tbl"></div></div><div class="act"><p class="muted" style="margin:0">${v.can?`اضغطوا على الغرض عشان تسرقونه (لين ${n(v.mx)})، واسحبوا الأغراض عشان تغطّون مكانه. اضغطوا على غرض في الشنطة عشان ترجعونه. أي واحد في فريقكم يقدر يسرق ويثبّت.`:"اختيارات الحرامية تظهر هنا للهوست فقط"}</p><div class="bag thx-bag"></div>${v.can?`<button class="btn" type="button" data-thx="lock"></button>`:""}</div>`;
  else if(sc==="waitSteal")body=eyes(v,api,api.role==="player"?`لا تطالعون يا حرّاس ${gN}!`:"الحرامية يسرقون الحين…",`حرامية ${tN} يختارون من أجهزتهم بالسر`);
  else if(sc==="acc")body=`<div class="room">${hud(api.role==="player"?"وش انسرق؟":"الحرّاس يتهمون")}<div class="thx-tbl"></div></div><div class="act"><h3>${v.can?`اتهموا لين ${n(v.mx)} أغراض`:"الحرّاس يختارون اتهاماتهم"}</h3><div class="agrid thx-pool"></div>${v.can?`<div class="row"><button class="btn" type="button" data-thx="lock"></button></div>`:""}</div>`;
  else if(sc==="waitAcc")body=`<div class="room">${hud("الطاولة بعد السرقة")}<div class="thx-tbl"></div></div><div class="act"><h3>حرّاس ${gN} يتهمون الحين…</h3>${v.mine?`<p class="muted">سرقتوا: <b class="thx-mine"></b></p>`:""}</div>`;
  return`<div class="thx">${head(v,api)}${body}</div>`}
-function paint(el,v,api){const sc=v.screen;const tb=el.querySelector(".thx-tbl");
+/* رمش الحرّاس: العين تغمض وتفتح كل ثانيتين تقريبًا، فما يقدرون يحدّقون بالطاولة طول الوقت */
+function blink(el,on){const b=el.querySelector(".thx-blink");if(!on||!b){clearTimeout(el._bk);el._bk=0;return}if(el._bk)return;
+ const loop=()=>{if(!b.isConnected){el._bk=0;return}const shut=320+Math.random()*260;b.classList.add("shut");setTimeout(()=>{if(b.isConnected)b.classList.remove("shut")},shut);el._bk=setTimeout(loop,shut+1500+Math.random()*1600)};
+ el._bk=setTimeout(loop,1400+Math.random()*900)}
+function paint(el,v,api){const sc=v.screen;const tb=el.querySelector(".thx-tbl");blink(el,sc==="memo"&&api.role==="player"&&v.ph==="memo");
  if(tb&&el._drag)el._miss=1;else if(tb){const o=sc==="steal"?{click:!!v.can,sel:v.sel||[]}:sc==="acc"?{hot:[]}:{};const h=tableHTML(v.table||[],o);if(tb._h!==h){tb._h=h;tb.innerHTML=h}}
  const ck=el.querySelector(".thx-clock");clearInterval(el._ti);if(ck&&v.tm){if(v.tm.paused){ck.textContent=`⏸ ${n(Math.ceil(v.tm.left/1000))}`}else{let last=-1;const upd=()=>{if(!ck.isConnected){clearInterval(el._ti);return}const s=Math.max(0,Math.ceil((v.tm.end-api.now())/1000));ck.textContent=n(s);ck.classList.toggle("low",s<=5);if(s!==last&&s<=5&&s>0&&api.sfx.tick)api.sfx.tick();last=s};upd();el._ti=setInterval(upd,250)}}
  const bag=el.querySelector(".thx-bag");if(bag){const s=v.bag||[];

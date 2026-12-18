@@ -799,3 +799,22 @@ button.qzx-b{cursor:pointer}button.qzx-b:hover{border-color:#ffd23f}
 .st-p{width:clamp(46px,8vw,84px)}
 .st-p small{font-size:clamp(11px,1.6vw,14px)}
 .st-vs{font-size:clamp(20px,3.4vw,40px)}
+
+/* ===== r78: طاولة «إيش المسروق» ثلاثية الأبعاد + رمش الحرّاس ===== */
+.table .tt{clip-path:none!important;background:url(../img/thief_table.webp) center/100% 100% no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 18px 22px #000b)}
+.table .tt::before,.table .tt::after{display:none!important}
+.table .edge{left:0;right:0;bottom:-4.2%;height:5%;background:linear-gradient(#4a2a12,#2a1608 70%,#160b04)!important;border-radius:0 0 10px 10px;box-shadow:0 26px 40px #000d,inset 0 2px 0 #a8743f88}
+@media(max-width:640px){.table .tt{background-image:url(../img/thief_table_m.webp)!important}}
+.room:has(.thx-tbl){background:radial-gradient(ellipse at 48% -10%,#ffe2a44d,transparent 55%),linear-gradient(#2e2140,#1c1428 60%,#120c1a)!important}
+.room:has(.thx-tbl)::after{content:"";position:absolute;left:50%;top:-6px;width:min(220px,36%);height:14px;translate:-50% 0;border-radius:0 0 50% 50%;background:linear-gradient(#3a3a44,#15151a);box-shadow:0 8px 40px 10px #ffe3a855;pointer-events:none;z-index:1}
+/* الأغراض: البعيد أصغر وأغمق شوي عشان العمق */
+.table .toy2{filter:drop-shadow(0 .05em .05em #000a) drop-shadow(0 .14em .12em #0006)}
+.thx-blink{position:absolute;inset:0;pointer-events:none;z-index:40}
+.thx-blink i{position:absolute;left:-5%;right:-5%;height:52%;background:radial-gradient(ellipse at 50% 100%,#3a2416 0,#1a0f08 60%,#0a0604 100%);transition:transform .11s ease-in}
+.thx-blink i.up{top:0;transform:translateY(-102%);border-radius:0 0 50% 50%/0 0 30% 30%;box-shadow:0 6px 0 #000c}
+.thx-blink i.dn{bottom:0;transform:translateY(102%);border-radius:50% 50% 0 0/30% 30% 0 0;box-shadow:0 -6px 0 #000c}
+.thx-blink.shut i{transform:none;transition-duration:.09s}
+.thx-blink.shut i.up{transition-timing-function:cubic-bezier(.5,0,.8,.4)}
+@media (prefers-reduced-motion:reduce){.thx-blink i{transition:none}}
+.thx-blink i.up::after,.thx-blink i.dn::after{content:"";position:absolute;left:8%;right:8%;height:6px;background:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 9px);opacity:.7}
+.thx-blink i.up::after{bottom:-4px}.thx-blink i.dn::after{top:-4px}
