@@ -3385,9 +3385,9 @@ const RAWPTS=new Set(["khl","meme","quiz","ltr","race","taste","eng","trivia","m
 /* ===== r90: نظام الأموال =====
    كل لعبة تحسب نقاطها الداخلية مثل ما هي، وهنا نحوّلها لدولارات بتسعيرة خاصة لكل لعبة.
    PRIZE = قيمة «الأداء الكامل» بالدولار (المرجع PREF للعبة)، ونقدر نعدّلها من الإعدادات بدون ما نلمس اللعبة. */
-const PRIZE0={khl:150,meme:150,ball:150,race:150,pasha:150,quiz:150,trivia:150,words:150,bet:150,clip:150,eng:150,glass:160,memo:150,pen:150,sync:150,taste:200,thief:150,ltr:150};
+const PRIZE0={khl:150,meme:200,ball:150,race:150,pasha:150,quiz:150,trivia:150,words:150,bet:150,clip:150,eng:150,glass:160,memo:150,pen:150,sync:150,taste:200,thief:150,ltr:150};
 /* ألعاب جائزتها بالوحدة: [نقاط الوحدة الداخلية، الوصف] */
-const PRIZE_UNIT={trivia:[100,"للسؤال"],memo:[1,"لكل إجابة صحيحة"],taste:[10,"لكل بلوك مطابق"],glass:[1,"لكل صف تقطعه"],pen:[1,"لكل هدف"],eng:[1,"لكل نقطة إنجاز"]};
+const PRIZE_UNIT={meme:[20,"للمركز الأول بكل جولة"],trivia:[100,"للسؤال"],memo:[1,"لكل إجابة صحيحة"],taste:[10,"لكل بلوك مطابق"],glass:[1,"لكل صف تقطعه"],pen:[1,"لكل هدف"],eng:[1,"لكل نقطة إنجاز"]};
 function prizeOf(id){let v=PRIZE0[id]||150;try{const o=JSON.parse(localStorage.getItem("tfh-prize")||"null");if(o&&+o[id]>0)v=+o[id]}catch(e){}return v}
 /* كم دولار تسوى النقطة الداخلية الوحدة في هذي اللعبة */
 function rateOf(id){const F=prizeOf(id);return RAWPTS.has(id)?F/(PREF[id]||100):F/100}
@@ -4116,7 +4116,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <link rel="stylesheet" href="css/stage.css?v=r88">
 <link rel="stylesheet" href="css/arcade.css?v=r88">
 <link rel="stylesheet" href="css/auto.css?v=r88">
-<link rel="stylesheet" href="css/meme.css?v=r88">
+<link rel="stylesheet" href="css/meme.css?v=r94">
 <link rel="stylesheet" href="css/khl.css?v=r88">
 <link rel="stylesheet" href="css/compat.css?v=r88">
 <link rel="stylesheet" href="css/theme.css?v=r88">
@@ -4133,7 +4133,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <script src="js/g_quiz.js?v=r88"></script>
 <script src="js/g_pasha.js?v=r88"></script>
 <script src="js/meme_bank.js?v=r88"></script>
-<script src="js/g_meme.js?v=r88"></script>
+<script src="js/g_meme.js?v=r94"></script>
 <script src="js/g_khl.js?v=r88"></script>
 <script src="js/fx.js?v=r88"></script>
 <script src="js/g_race.js?v=r88"></script>
