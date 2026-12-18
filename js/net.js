@@ -361,14 +361,14 @@ NET.A=A;
 /* ---------------- host UI (arena inside each converted game section) ---------------- */
 function arenaOf(id){const sec=document.getElementById(id);if(!sec)return null;let a=sec.querySelector(":scope>.nx-arena");if(!a){a=document.createElement("div");a.className="nx-arena";sec.prepend(a);
   const b=document.createElement("button");b.type="button";b.className="nx-back2";b.textContent="الرجوع للوضع الجماعي ⇦";b.onclick=()=>{LS.set("tfh-legacy-"+id,false);hostRender()};sec.prepend(b)}return a}
-function legacyOn(id){return LS.get("tfh-legacy-"+id,false)}
+/* ألعاب ما لها نسخة «شاشة واحدة»: تنلعب بأجهزة اللاعبين بس، فالوضع القديم فيها يعلّق الهوست على رسالة «أنشئ غرفة» */ const NOLEG=new Set(["ltr","khl","meme","pasha","ball","eng"]); function legacyOn(id){return !NOLEG.has(id)&&LS.get("tfh-legacy-"+id,false)}
 function curSec(){const h=location.hash.slice(1);return NET.games[h]&&RT.role==="host"?h:""}
 let hrq=0;function hostRender(){if(hrq)return;hrq=requestAnimationFrame(()=>{hrq=0;try{hostRender0()}catch(e){console.error(e)}})}
 NET.hostRender=hostRender;
 function hostRender0(){
  Object.keys(NET.games).forEach(id=>{const s=document.getElementById(id);if(s){s.classList.toggle("nx-mode",RT.role==="host"&&!legacyOn(id));s.classList.toggle("nx-legacy",RT.role==="host"&&legacyOn(id))}});
  const id=curSec();if(!id||legacyOn(id))return;const A0=arenaOf(id);if(!A0)return;const m=NET.games[id];
- if(!H.sv){A0.innerHTML=`<div class="nx-card"><h2>${esc(m.title)}</h2><p class="muted">نجهّز الغرفة… تأكد إن عندك اتصال بالإنترنت.</p><button class="btn ghost sm" type="button" data-nx="legacy">العب على شاشة واحدة بدل كذا</button></div>`;bindArena(A0);return}
+ if(!H.sv){A0.innerHTML=`<div class="nx-card"><h2>${esc(m.title)}</h2><p class="muted">نجهّز الغرفة… تأكد إن عندك اتصال بالإنترنت.</p>${NOLEG.has(id)?"":`<button class="btn ghost sm" type="button" data-nx="legacy">العب على شاشة واحدة بدل كذا</button>`}</div>`;bindArena(A0);return}
  const sv=H.sv,g=sv.game;
  if(!g||g.id!==id){renderSetup(A0,id);return}
  /* "watch as": the host can look at the main display, a team's view or any player's own screen (read-only) */
@@ -408,7 +408,7 @@ function renderSetup(A0,id){const m=NET.games[id],sv=H.sv;A0.dataset.g="";
  if(!err&&m.check&&!sv.game){sv.lu=pre.lu;try{err=m.check(ctx,opt)||""}catch(e){err=""}sv.lu=null}
  const okTxt=pre.st==="draw"?`🎲 جاهزين · بتصير قرعة (${esc(pre.label||"")}) والباقي يتابعون`:`✓ جاهزين${pre.label?" · "+esc(pre.label):""}`;
  if(A0.querySelector(".nx-setup")&&A0.contains(document.activeElement)&&document.activeElement.matches("input"))return;
- A0.innerHTML=`<div class="nx-setup"><div class="nx-top"><div class="nx-ttl"><span class="nx-code" dir="ltr">ROOM ${esc(sv.code)}</span><h2>${esc(m.title)}</h2><span class="nx-ph">تجهيز اللعبة</span></div><div class="nx-tools"><button class="nx-tb" type="button" data-nx="legacy" title="الطريقة القديمة: كل شي على شاشة الهوست">شاشة واحدة</button></div></div>
+ A0.innerHTML=`<div class="nx-setup"><div class="nx-top"><div class="nx-ttl"><span class="nx-code" dir="ltr">ROOM ${esc(sv.code)}</span><h2>${esc(m.title)}</h2><span class="nx-ph">تجهيز اللعبة</span></div><div class="nx-tools">${NOLEG.has(id)?"":`<button class="nx-tb" type="button" data-nx="legacy" title="الطريقة القديمة: كل شي على شاشة الهوست">شاشة واحدة</button>`}</div></div>
  <div class="nx-card"><p class="nx-how">${m.how||""}</p>${m.setupHTML?m.setupHTML(opt,ctx):""}
  <div class="nx-need ${err?"bad":"ok"}">${err?esc(err):okTxt}</div>
  <button class="btn" type="button" data-nx="start"${err?" disabled":""}>ابدأ اللعبة</button></div>
