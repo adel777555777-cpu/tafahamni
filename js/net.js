@@ -192,7 +192,10 @@ async function onHello(d){
  const behind=c.vs&&(d.vh!==sv.hs||!(+d.vs>=c.vs))&&now()-(c.vt||0)>3000;
  /* same pieces again (the device keeps the ones it has), a fresh view only if those are gone */
  if(behind&&!wasOff){const p=H.sentP.get(cid);if(p&&p.s===c.vs&&p.hs===sv.hs){c.vt=now();emitPieces(cid,p);return}}
- if(wasOff||behind)H.last.delete(cid);mark(wasOff||behind)}
+ if(wasOff||behind)H.last.delete(cid);mark(wasOff||behind);
+ /* r81: اللاعب الجديد يطلع عند الهوست فورًا، ومفتاح الهوست يوصله على طول بدل ما ينتظر الإعلان الدوري (3 ثواني) */
+ if(wasOff){H.annSoon&&H.annSoon();rosSoon()}}
+let rosQ=0;function rosSoon(){if(rosQ)return;rosQ=requestAnimationFrame(()=>{rosQ=0;try{X.drawRos&&X.drawRos()}catch(e){}})}
 async function onAct(d){
  const sv=H.sv;if(!sv||!d)return;const cid=String(d.cid||"");const c=sv.cids[cid];if(!c)return;
  let m;try{m=await unseal(await keyOf(cid),d.b)}catch(e){return}
@@ -226,6 +229,8 @@ async function hostInit(code,g){
  if(H.g===g)return;H.g=g;
  g.on("nh",m=>onHello(m.data));g.on("na",m=>onAct(m.data));g.onPeers(c=>onPresence(c.peers||[]));
  const announce=()=>{if(H.g===g)g.emit("nk",{code,pub:H.hk.pub,hs:H.sv.hs}).catch(()=>{})};announce();
+ let annT=0;H.annSoon=()=>{const t=Date.now();if(t-annT<250)return;annT=t;announce()};
+ g.on("nkq",()=>H.annSoon());g.onPeers(c=>{if(c&&c.joined&&c.joined.some(p=>!p.isMe))H.annSoon()});
  clearInterval(H.ai);H.ai=setInterval(()=>{announce();tickHost()},3000);
  clearInterval(H.ti);H.ti=setInterval(()=>{tickGame();try{pendTick()}catch(e){console.error(e)}try{apTick()}catch(e){console.error(e)}},500);
  mark(true);NET.hostReady=true;hostRender();X.drawRos&&X.drawRos()}
@@ -252,7 +257,7 @@ const WD_MS=75000,WD_OK=new Set(["pass","skip","skipq","force","forceacc","force
 const AP_DWELL={qauto:25000,next:8000,nextq:8000,nextr:8000,nextc:8000,fin:8000,ok:6000,reveal:2500,play:3500,start:3500,go:3500,memo:3500,draw:3500,walk:2500,hold:5000,endmemo:999999};
 const stripTags=h=>String(h||"").replace(/<br\s*\/?>/g," ").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
 function apOn(){try{const PK=X.PK;return !!(PK&&PK.idx>=0&&!PK.done)}catch(e){return false}}
-NET.setBanner=b=>{/* شاشات النتيجة والبداية والتتويج توقف أي مقدمة لعبة شغالة عشان ما تغطيها */if(b&&(b.k==="res"||b.k==="final"||b.k==="start"))AP.intro=null;H.bn=b?Object.assign({id8:rid(4)},b):null;mark(true)};
+NET.setBanner=b=>{/* شاشات النتيجة والبداية والتتويج توقف أي مقدمة لعبة شغالة عشان ما تغطيها */if(b&&(b.k==="res"||b.k==="final"||b.k==="start"||b.k==="rnd"))AP.intro=null;H.bn=b?Object.assign({id8:rid(4)},b):null;mark(true)};
 const INTRO_MS=10000,GUIDE_MAX=90000,CD_MS=3000;
 NET.intro=(id,title,how,isNet,meta)=>{meta=meta||{};const t0=now();NET.setBanner({k:"intro",gid:id,t:clip(title,40),q:clip(meta.q||"",160),pi:clip(meta.pi||"",90),t0,until:t0+INTRO_MS,net:!!isNet,st:meta.st,of:meta.of,mul:meta.mul});AP.intro={id,at:t0+INTRO_MS,ph:"intro",net:!!isNet,t:clip(title,40),st:meta.st,of:meta.of,mul:meta.mul};AP.force=0;AP.fail=0};
 /* who must press «فهمت»: players in the two teams who are online on their phones */
@@ -427,7 +432,9 @@ async function clientInit(code,g){
  C.nm=RT.name;C.sd=RT.side;
  if(C.g===g)return;C.g=g;
  g.on("nk",m=>onHK(m.data));g.on("nv",m=>onNV(m.data));g.on("nb",m=>cbPiece(m.data));g.on("nq",m=>cbAck(m.data));
- clearInterval(C.hi);C.hi=setInterval(()=>{hello();resend();clientStatus()},3500);hello()}
+ clearInterval(C.hi);C.hi=setInterval(()=>{hello();resend();clientStatus()},3500);hello();
+ /* r81: أول ما يدخل: يطلب مفتاح الهوست ويكرر السلام بسرعة لين يوصله رد، عشان يطلع للكل بأقل من ثانية */
+ const g0=g;[0,250,700,1200,1700,2200,2700,3200,4000,5000,6500].forEach(ms=>setTimeout(()=>{if(C.g!==g0||C.view)return;g0.emit("nkq",{code:C.code}).catch(()=>{});hello()},ms))}
 /* ---- صور اللاعبين عند الأجهزة ---- */
 const CB={url:new Map(),parts:new Map(),ask:new Map(),q:new Map()};
 function cbPiece(d){if(!d||typeof d.h!=="string"||!/^[a-f0-9]{16,40}$/.test(d.h)||CB.url.has(d.h))return;const n=d.n|0,k=d.k|0;if(!(n>0&&n<=400&&k>=0&&k<n)||typeof d.d!=="string"||!BL_MAGIC[d.t])return;
@@ -625,6 +632,7 @@ function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||[teamName(0),teamNa
   return`<div class="drw" data-t0="${b.t0||0}" data-until="${b.until||0}" data-n="${use.length}" role="status" aria-live="polite">
    <div class="drw-sc"><span class="drw-st">${esc(b.t||"")}${b.st?` · المرحلة ${n(b.st)} من ${n(b.of)}`:""}</span>${wh}
    <div class="drw-cd">اللعبة تبدأ خلال <b class="cin-n" dir="ltr" data-until="${b.until||0}">10</b></div></div></div>`}
+ if(b.k==="rnd")return rndHTML(b);
  if(b.k==="wait")return`<div class="apb"><span class="apk">نجهز اللعبة</span><h2>${esc(b.t)}</h2><p class="apw">⏳ ${esc(b.msg||"")}</p><p class="muted">تبدأ أول ما يكتمل العدد</p></div>`;
  if(b.k==="res"){const w=b.w,tot=b.tot||[0,0],gain=b.gain||[0,0],bef=[tot[0]-(gain[0]||0),tot[1]-(gain[1]||0)];
   const ld=tot[0]===tot[1]?-1:tot[0]>tot[1]?0:1,wc=ld===0||ld===1?tc(ld):"#ffd23f",rem=Math.max(0,(b.of||0)-(b.st||0)),ref=Math.max(100*(b.of||6),tot[0],tot[1],1);
@@ -654,6 +662,34 @@ function bnShow(id,html,closable){let el=document.getElementById(id);if(!html){i
  const h=html+(closable?`<button type="button" class="apx" aria-label="سكّر">✕</button>`:"");if(el._h!==h){const first=!el._h||el._h.split("data-cu").length!==h.split("data-cu").length||!el.querySelector("[data-cu]");el._h=h;el.innerHTML=h;const x=el.querySelector(".apx");if(x)x.onclick=()=>{el.dataset.closed=el._key||"1";el.hidden=true};
   if(el._cuKey!==(h.match(/STAGE [^<]*/)||[""])[0]){el._cuKey=(h.match(/STAGE [^<]*/)||[""])[0];el.querySelectorAll("[data-cu]").forEach(e=>{const[a0,b0]=e.dataset.cu.split("|").map(Number);if(a0===b0)return;const t0=Date.now();const f=()=>{const k=Math.min(1,(Date.now()-t0)/1400);e.textContent=String(Math.round(a0+(b0-a0)*(1-Math.pow(1-k,3))));if(k<1)setTimeout(f,30)};setTimeout(f,700)})}else el.querySelectorAll("[data-cu]").forEach(e=>{e.textContent=e.dataset.cu.split("|")[1]})}}
 /* قرعة المواجهة: كل عجلة تاخذ دورها (السهم يلف ويوقف على المختار)، كلها على ساعة الهوست عشان الكل يشوف نفس اللحظة */
+/* ===== r82: إعلان الجولة + عجلة المضاعفات =====
+   الهوست يقرر المضاعف ويحفظه قبل ما يبدأ المشهد، والمشهد كله محسوب من t0 بساعة الهوست:
+   كل الأجهزة تشوف نفس الدوران ونفس النتيجة، واللي يحدّث الصفحة يرجع على نفس اللحظة. */
+const RND_ORD=["الأولى","الثانية","الثالثة","الرابعة","الخامسة","السادسة","السابعة","الثامنة","التاسعة","العاشرة","الحادية عشرة","الثانية عشرة"];
+const RND_COL={1:"#2f7bff",2:"#22c55e",3:"#a855f7",4:"#f5b70a"};
+const RND_SAY={1:"جولة عادية.. ورّونا لعبكم!",2:"النقاط دبل!",3:"ثلاث أضعاف النقاط!",4:"أربعة أضعاف! ممكن تقلب الترتيب كله!"};
+function rndHTML(b){const st=b.st||1,of=Math.max(b.of||st,st),left=of-st,last=st>=of,pre=of-st===1&&of>2;
+ const lab=last?"جولة الحسم":pre?"اشتداد المنافسة":st===1?"انطلاقة المنافسة":"استمرار التحدي";
+ const sub=last?"آخر فرصة لتغيير الترتيب!":pre?"باقي جولتين.. وكل شي ممكن يتغير!":left>0?`باقي ${left===1?"جولة وحدة":left===2?"جولتين":n(left)+" جولات"} على التتويج`:"";
+ const segs=b.segs||[];let wheel="";
+ if(segs.length){let a=0;const grad=[],lbl=[];segs.forEach((s,i)=>{const a2=a+s.d;grad.push(`${RND_COL[s.m]} ${a.toFixed(2)}deg ${a2.toFixed(2)}deg`);const mid=(a+a2)/2;if(s.d>=10)lbl.push(`<span class="rw-l${s.d<22?" sm":""}" style="--a:${mid.toFixed(2)}deg">×${n(s.m)}</span>`);a=a2});
+  const bul=Array.from({length:24},(_,i)=>`<i style="--a:${i*15}deg"></i>`).join("");
+  wheel=`<div class="rw"><h3 class="rw-q">كم تسوى هالجولة؟</h3><div class="rw-box"><div class="rw-bul">${bul}</div><div class="rw-d" style="background:conic-gradient(${grad.join(",")})">${segs.map((s,i)=>"").join("")}${lbl.join("")}<b class="rw-hub">×</b></div><div class="rw-ptr" aria-hidden="true"></div></div><div class="rw-leg">${[1,2,3,4].map(m=>{const pc=segs.filter(s=>s.m===m).reduce((x,s)=>x+s.d,0)/3.6;return pc>0?`<span style="--mc:${RND_COL[m]}"><i></i><b dir="ltr">×${n(m)}</b><small dir="ltr">${n(Math.round(pc))}%</small></span>`:""}).join("")}</div></div>`}
+ const big=`<div class="rw-big" style="--mc:${RND_COL[b.m||1]}"><b dir="ltr">×${n(b.m||1)}</b><span>${esc(b.fixed?"نقاط هالجولة مضاعفة":RND_SAY[b.m||1])}</span></div>`;
+ return`<div class="rnd${last?" fin":pre?" pre":""}${segs.length?" hasw":""}" data-t0="${b.t0||0}" data-until="${b.until||0}" data-it="${b.it||2200}" data-sp="${b.sp||0}" data-rot="${(b.rot||0).toFixed(2)}" data-m="${b.m||1}" role="status" aria-live="polite">
+  <div class="rnd-beam l" aria-hidden="true"></div><div class="rnd-beam r" aria-hidden="true"></div>
+  <div class="rnd-in"><span class="rnd-logo">تفهمني</span><h2>${last?"جولة الحسم":`الجولة ${RND_ORD[st-1]||n(st)}`}</h2><div class="rnd-of" dir="ltr">${n(st)} / ${n(of)}</div><p class="rnd-lab">${esc(lab)}</p>${sub?`<p class="rnd-sub">${esc(sub)}</p>`:""}${b.t?`<p class="rnd-g">اللعبة: <b>${esc(b.t)}</b></p>`:""}</div>
+  ${wheel}${(segs.length||b.fixed)?big:""}</div>`}
+function rndFrame(){const el=document.querySelector(".apov:not([hidden]) .rnd");if(!el){rndFrame.on=0;return}requestAnimationFrame(rndFrame);
+ const t=(RT.role==="host"?Date.now():hnow())-(+el.dataset.t0||0),IT=+el.dataset.it||2200,SP=+el.dataset.sp||0,m=+el.dataset.m||1;
+ const ph=t<IT?"in":!el.classList.contains("hasw")?(el.querySelector(".rw-big")&&t>=IT?"big":"in"):t<IT+500?"wz":t<IT+500+SP?"spin":"big";
+ if(el._ph!==ph){el._ph=ph;el.dataset.ph=ph;try{if(ph==="in"){el.classList.contains("fin")?(SFX.heart&&SFX.heart()):(SFX.stage&&SFX.stage())}if(ph==="big"){m>=4?(SFX.win&&SFX.win()):m>=2?(SFX.x2&&SFX.x2()):(SFX.coin&&SFX.coin())}}catch(x){}}
+ const d=el.querySelector(".rw-d");if(!d)return;const R=+el.dataset.rot||0;
+ const e=Math.max(0,Math.min(1,(t-IT-500)/Math.max(1,SP))),k=1-Math.pow(1-e,3.6),ang=R*k;d.style.transform=`rotate(${ang.toFixed(2)}deg)`;
+ /* تكتكة مع كل قسم يعدي المؤشر */
+ const sl=Math.floor(((ang%360)+360)%360/15);if(ph==="spin"&&el._sl!==sl){el._sl=sl;try{SFX.tick&&SFX.tick()}catch(x){}}
+ el.querySelectorAll(".rw-bul i").forEach((b,i)=>b.classList.toggle("on",ph==="spin"?((i+Math.floor(t/90))%3===0):ph==="big"?((Math.floor(t/250)+i)%2===0):(i%2===0)))}
+setInterval(()=>{if(!rndFrame.on&&document.querySelector(".apov:not([hidden]) .rnd")){rndFrame.on=1;requestAnimationFrame(rndFrame)}},150);
 function drwFrame(){const el=document.querySelector(".apov:not([hidden]) .drw");if(!el){drwFrame.on=0;return}requestAnimationFrame(drwFrame);
  const t=(RT.role==="host"?Date.now():hnow())-(+el.dataset.t0||0),ws=[...el.querySelectorAll(".drw-w")],n=ws.length||1,tot=(+el.dataset.until-+el.dataset.t0)||DRAW_MS,SEG=Math.max(3400,(tot-1600)/n),SPIN=Math.min(2900,SEG*.62);
  ws.forEach((w,i)=>{const st=300+i*SEG,e=t-st,on=e>=0&&(e<SEG||i===n-1);w.classList.toggle("on",on);if(!on)return;
@@ -666,12 +702,12 @@ function drwFrame(){const el=document.querySelector(".apov:not([hidden]) .drw");
 setInterval(()=>{if(!drwFrame.on&&document.querySelector(".apov:not([hidden]) .drw")){drwFrame.on=1;requestAnimationFrame(drwFrame)}},200);
 setInterval(()=>{
  /* players follow the host: opening a game page (outside an automatic session) shows that game to everyone */
- if(RT.role==="host"&&H.sv&&!H.sv.game&&!H.pend&&!apOn()&&!(H.bn&&(H.bn.k==="intro"||H.bn.k==="draw"||H.bn.k==="wait"||H.bn.k==="guide"||H.bn.k==="cd"||H.bn.k==="res"||H.bn.k==="final"||H.bn.k==="start"))){const id=curSec();
+ if(RT.role==="host"&&H.sv&&!H.sv.game&&!H.pend&&!apOn()&&!(H.bn&&(H.bn.k==="intro"||H.bn.k==="draw"||H.bn.k==="rnd"||H.bn.k==="wait"||H.bn.k==="guide"||H.bn.k==="cd"||H.bn.k==="res"||H.bn.k==="final"||H.bn.k==="start"))){const id=curSec();
   if(id&&!(H.bn&&H.bn.k==="peek"&&H.bn.gid===id)){const m=NET.games[id];NET.setBanner({k:"peek",gid:id,t:m.title,how:clip(stripTags(m.how),600)})}
   else if(!id&&H.bn&&H.bn.k==="peek")NET.setBanner(null)}
  /* host: intro/wait banners (stage results and the final page already have their own host screens) */
  if(RT.role==="host"&&H.sv){const b=H.bn;let sh=false;try{sh=!!(window.SHOW&&b&&(b.k==="final"||(b.k==="res"&&document.querySelector(".srov")))&&SHOW.sync(b,[teamName(0),teamName(1)],Date.now(),"host",null))}catch(e){}if(!sh)try{window.SHOW&&SHOW.active()&&SHOW.sync(null)}catch(e){}
-  const show=!sh&&b&&(b.k==="intro"||b.k==="draw"||b.k==="guide"||b.k==="cd"||b.k==="wait"||b.k==="final"||(b.k==="res"&&document.querySelector(".srov")));const el=document.getElementById("apH");
+  const show=!sh&&b&&(b.k==="intro"||b.k==="rnd"||b.k==="draw"||b.k==="guide"||b.k==="cd"||b.k==="wait"||b.k==="final"||(b.k==="res"&&document.querySelector(".srov")));const el=document.getElementById("apH");
   if(show){bnShow("apH",bnHTML(b,null,Date.now())+(b.k==="res"?`<button type="button" class="btn apnext" onclick="document.querySelector('#srNext')&&document.querySelector('#srNext').click()">${b.next?"▶ المرحلة التالية":"🏆 النتيجة النهائية"}</button>`:""),true);const e2=document.getElementById("apH");if(e2._key!==b.id8){e2._key=b.id8;e2.hidden=false}else if(e2.dataset.closed===b.id8)e2.hidden=true}else if(el)el.remove()}
  try{cinTick(RT.role==="host"?Date.now():hnow())}catch(e){}
  /* players */

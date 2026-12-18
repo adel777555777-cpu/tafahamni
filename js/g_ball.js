@@ -331,8 +331,8 @@ function flat(el,st,v,P,now,aiming,AV){const cv=el.querySelector(".ob-view canva
  const ar=AV.r;x.fillStyle="#8a6f52";x.beginPath();x.arc(cx,cy,ar*s,0,7);x.fill();x.strokeStyle="rgba(236,232,222,.8)";x.lineWidth=2;[0.835,0.345].forEach(k=>{x.beginPath();x.arc(cx,cy,ar*k*s,0,7);x.stroke()});
  if(AV.red){x.fillStyle=`rgba(255,42,42,${AV.pulse})`;x.beginPath();x.arc(cx,cy,AV.red[1]*s,0,7);x.arc(cx,cy,AV.red[0]*s,0,7,true);x.fill()}
  AV.holes.forEach(h=>{x.beginPath();x.arc(cx+h.x*s,cy+h.z*s,h.r*s,0,7);if(h.open){x.fillStyle="#050302";x.fill();x.strokeStyle="#ffb020";x.lineWidth=3;x.stroke()}else{x.fillStyle=`rgba(255,225,74,${AV.wp*0.2})`;x.fill();x.strokeStyle=`rgba(255,225,74,${AV.wp})`;x.lineWidth=3;x.setLineDash([6,5]);x.stroke();x.setLineDash([])}});
- P.forEach((p,i)=>{if(!p)return;const sc=p[1]<0?Math.max(0.2,1+p[1]/6):1;x.fillStyle=tOf(i)?"#1f45f0":"#e01414";x.beginPath();x.arc(cx+p[0]*s,cy+p[2]*s,BR*s*sc,0,7);x.fill()});
- if(aiming&&P[v.me]){const p=P[v.me],[dx,dz]=dirOf(st.aim.a*10),L=(BR+0.45+2.9*st.aim.p/100)*s;x.strokeStyle=tOf(v.me)?"#8fb0ff":"#ff9a9a";x.lineWidth=4;x.beginPath();x.moveTo(cx+p[0]*s,cy+p[2]*s);x.lineTo(cx+p[0]*s+dx*L,cy+p[2]*s+dz*L);x.stroke()}}
+ P.forEach((p,i)=>{if(!p)return;const sc=p[1]<0?Math.max(0.2,1+p[1]/6):1;x.fillStyle=tOf(i)?"#1f45f0":"#16b85a";x.beginPath();x.arc(cx+p[0]*s,cy+p[2]*s,BR*s*sc,0,7);x.fill()});
+ if(aiming&&P[v.me]){const p=P[v.me],[dx,dz]=dirOf(st.aim.a*10),L=(BR+0.45+2.9*st.aim.p/100)*s;x.strokeStyle=tOf(v.me)?"#8fb0ff":"#8ff0b4";x.lineWidth=4;x.beginPath();x.moveTo(cx+p[0]*s,cy+p[2]*s);x.lineTo(cx+p[0]*s+dx*L,cy+p[2]*s+dz*L);x.stroke()}}
 
 /* --- panels outside the 3D view --- */
 function put(el,sel,h){const e=el.querySelector(sel);if(e&&e._h!==h){e._h=h;e.innerHTML=h}return e}

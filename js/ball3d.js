@@ -90,9 +90,9 @@ async function create(THREE,canvas,opt){opt=opt||{};
    const l=0.16+r()*0.2;C.setRGB(l*1.1,l*0.9,l*0.7);im.setColorAt(i,C)}
   im.castShadow=!mob;im.receiveShadow=true;arena.add(im)}
 
- /* balls: 2 blue, 2 red */
+ /* balls: 2 blue, 2 green (r82: نفس لون الفريق) */
  const ballGeo=new THREE.SphereGeometry(BR,mob?40:64,mob?28:48);
- const mats=[new THREE.MeshStandardMaterial({color:0xe01414,roughness:0.42,metalness:0,envMapIntensity:0.7}),new THREE.MeshStandardMaterial({color:0x1f45f0,roughness:0.42,metalness:0,envMapIntensity:0.7})];
+ const mats=[new THREE.MeshStandardMaterial({color:0x16b85a,roughness:0.42,metalness:0,envMapIntensity:0.7}),new THREE.MeshStandardMaterial({color:0x1f45f0,roughness:0.42,metalness:0,envMapIntensity:0.7})];
  const balls=[0,0,1,1].map(t=>{const b=new THREE.Mesh(ballGeo,mats[t]);b.castShadow=true;b.receiveShadow=true;b.userData.t=t;scene.add(b);return b});
  const place=(i,x,z,y)=>{balls[i].position.set(x,(y==null?heightAt(x,z):y)+BR,z)};
  /* the reference layout: reds back-right, blues front-left */
