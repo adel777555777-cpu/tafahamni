@@ -10,7 +10,7 @@ const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName}=N;
 const HP=()=>X.HP||[];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function newQ(G){const k=G.qi;G.q={p:G.qs[k],team:(G.first+k)%2,open:[],tries:3,gs:[],pend:null,done:false,won:0};G.ph="ready"}
+function newQ(G){const k=G.qi,K=G.K||2;G.q={own:(G.first+k)%K,stl:0,p:G.qs[k],team:(G.first+k)%K,open:[],tries:3,gs:[],pend:null,done:false,won:0};G.ph="ready"}
 const potOf=q=>Math.max(0,100-q.open.length*10);
 function openHint(G,ctx,i,by){const q=G.q,p=HP()[q.p];if(!p||!(i>=0&&i<p.h.length)||q.done)return"";if(q.open.includes(i))return true;q.open.push(i);q.fresh=i;ctx.log(`${by} فتح التلميح ${n(i+1)} (−10)`,"act");return true}
 
@@ -18,13 +18,13 @@ N.reg({
  id:"trivia",title:"لوحة الأسئلة",
  how:"كل سؤال له <b>فئة</b> مكشوفة و<b>10 تلميحات مخفية</b>. الفريق اللي عليه الدور يقشط أي تلميح من جواله، وكل تلميح ينفتح يخصم <b>10 نقاط</b> من الـ100 (والهوست يقدر يفك تلميح بعد). بعدها يكتبون الإجابة وتوصل للهوست، و<b>الهوست يحكم: صح أو غلط</b>. عندهم <b>3 محاولات</b>، وإذا صابوا ياخذون النقاط اللي باقية.",
  defaults:()=>({n:2}),
- setupHTML(o){return`<div class="nx-opts"><b>عدد الأسئلة</b><span>سؤالين لكل فريق، كل سؤال 100 نقطة ويخصم 10 مع كل تلميح</span></div>`},
- check(ctx){if(!HP().length)return"ما لقينا أسئلة";for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;return""},
- init(ctx,o){const per=2;let idx=shuffle([...HP().keys()]);while(idx.length<per*2)idx=idx.concat(shuffle([...HP().keys()]));
-  const G={qs:idx.slice(0,per*2),qi:0,first:Math.random()<.5?0:1,sc:[0,0],gid:N.rid(6)};newQ(G);return G},
+ setupHTML(o){return`<div class="nx-opts"><b>عدد الأسئلة</b><span>${N.MODE.md==="ind"?"سؤالين لكل لاعب":"سؤالين لكل فريق"}، كل سؤال 100 نقطة ويخصم 10 مع كل تلميح</span></div>`},
+ check(ctx){if(!HP().length)return"ما لقينا أسئلة";if(N.MODE.md==="ind")return N.SD().filter(t=>ctx.team(t).length).length>=2?"":"تحتاج لاعبين اثنين على الأقل";for(const t of N.SD())if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;return""},
+ init(ctx,o){const per=2;let idx=shuffle([...HP().keys()]);while(idx.length<per*Math.max(2,N.SD().length))idx=idx.concat(shuffle([...HP().keys()]));
+  const K=N.SD().length;while(idx.length<per*K)idx=idx.concat(shuffle([...HP().keys()]));const G={K,qs:idx.slice(0,per*K),qi:0,first:Math.floor(Math.random()*K),sc:N.ZZ(),gid:N.rid(6)};newQ(G);return G},
  view(G,who,ctx){const q=G.q,p=HP()[q.p]||{c:"",h:[],a:""};const host=who.role==="host";
   const meT=who.role==="player"?who.side:null,play=G.ph==="play"&&!q.done;
-  const v={ph:G.ph,k:G.qi,n:G.qs.length,team:q.team,cat:p.c,pot:potOf(q),tries:q.tries,sc:G.sc.slice(),meT,host,
+  const v={stl:!!q.stl,own:q.own,ph:G.ph,k:G.qi,n:G.qs.length,team:q.team,cat:p.c,pot:potOf(q),tries:q.tries,sc:G.sc.slice(),meT,host,
    canOpen:play&&(host||meT===q.team),canAns:play&&meT===q.team&&!q.pend,
    hints:p.h.map((h,i)=>({i,o:q.open.includes(i)||q.done,x:(q.open.includes(i)||q.done)?h:""})),fresh:q.fresh,
    gs:q.gs.slice(-6),pend:q.pend?{nm:q.pend.nm,x:q.pend.x}:null,done:q.done,won:q.won,last:G.qi>=G.qs.length-1};
@@ -37,7 +37,7 @@ N.reg({
     :G.ph==="res"?[{c:"next",t:v.last?"🏁 اعرض النتيجة النهائية":"⏭ السؤال التالي"}]:[]}
   if(G.ph==="over")v.final=true;
   return v},
- act(G,who,a,d,ctx){const q=G.q;if(who.side!==q.team)return"مو دور فريقك، تابع اللوحة";if(G.ph!=="play"||q.done)return"انتظر السؤال";
+ act(G,who,a,d,ctx){const q=G.q;if(who.side!==q.team)return N.MODE.md==="ind"?"مو دورك، تابع اللوحة":"مو دور فريقك، تابع اللوحة";if(G.ph!=="play"||q.done)return"انتظر السؤال";
   if(a==="open")return openHint(G,ctx,+d,who.name);
   if(a==="ans"){if(q.pend)return"إجابتكم عند الهوست، انتظروا حكمه";const txt=String(d||"").trim().slice(0,60);if(!txt)return"اكتب الإجابة";q.pend={nm:who.name,x:txt};ctx.log(`${who.name} جاوب: «${txt}» (بانتظار الهوست)`,"act");return true}
   return""},
@@ -46,7 +46,10 @@ N.reg({
   if(c==="skip"&&G.ph==="ready"){const used=new Set(G.qs);const pool=[...HP().keys()].filter(i=>!used.has(i));if(!pool.length)return"خلصت الأسئلة";G.qs[G.qi]=pool[Math.floor(Math.random()*pool.length)];newQ(G);return true}
   if(c==="hint"&&G.ph==="play")return openHint(G,ctx,+d,"الهوست");
   if(c==="ok"&&G.ph==="play"&&q.pend){q.gs.push({nm:q.pend.nm,x:q.pend.x,ok:true});q.pend=null;settle(G,ctx,true);return true}
-  if(c==="no"&&G.ph==="play"&&q.pend){q.gs.push({nm:q.pend.nm,x:q.pend.x,ok:false});q.pend=null;q.tries--;if(q.tries<=0)settle(G,ctx,false);return true}
+  if(c==="no"&&G.ph==="play"&&q.pend){q.gs.push({nm:q.pend.nm,x:q.pend.x,ok:false});q.pend=null;q.tries--;if(q.tries<=0){const K=G.K||2;
+   /* r84: الوضع الفردي: إذا خلصت محاولاتك الثلاث السؤال يروح للي بعدك بمحاولة وحدة على النقاط الباقية (مرة وحدة) */
+   if(N.MODE.md==="ind"&&K>=2&&!q.stl&&potOf(q)>0){q.stl=1;q.team=(q.own+1)%K;q.tries=1;ctx.log(`السؤال انتقل لـ ${teamName(q.team)} بمحاولة وحدة`,"sys");return true}
+   settle(G,ctx,false)}return true}
   if(c==="give"&&G.ph==="play"){q.pend=null;settle(G,ctx,false);return true}
   if(c==="next"&&G.ph==="res"){if(G.qi>=G.qs.length-1){G.ph="over";return true}G.qi++;newQ(G);return true}
   return""},
@@ -57,10 +60,10 @@ N.reg({
  render(el,v,api){
   if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
   const st=el._st||(el._st={});st.v=v;st.api=api;bindT(el);
-  const sc=`<div class="trx-sc sm">${[0,1].map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${n(v.sc[t])}</b></div>`).join("")}</div>`;
-  if(v.final){const w=v.sc[0]===v.sc[1]?-1:v.sc[0]>v.sc[1]?0:1;const h=`<div class="hz trx-old">${sc}<div class="verdict"><h3>${w<0?"تعادل!":"🏆 فاز "+esc(api.teamName(w))}</h3></div></div>`;if(el._h!==h){el._h=h;el.innerHTML=h}return}
+  const sc=`<div class="trx-sc sm">${N.SD().map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${n(v.sc[t])}</b></div>`).join("")}</div>`;
+  if(v.final){const w=(a=>{const mx=Math.max(...a),t=a.map((x,i)=>x===mx?i:-1).filter(i=>i>=0);return t.length===1?t[0]:-1})(v.sc);const h=`<div class="hz trx-old">${sc}<div class="verdict"><h3>${w<0?"تعادل!":"🏆 فاز "+esc(api.teamName(w))}</h3></div></div>`;if(el._h!==h){el._h=h;el.innerHTML=h}return}
   const T=api.teamName(v.team),mine=v.meT===v.team;
-  const who=v.ph==="ready"?"استعدوا… اللوحة جاية":v.done?"":mine?"🎯 دوركم! اقشطوا أي تلميح واكتبوا الإجابة":v.host?`يلعب الحين: ${esc(T)} · تقدر تفك أي تلميح بالضغط عليه`:`يلعب الآن: ${esc(T)}`;
+  const who=v.ph==="ready"?"استعدوا… اللوحة جاية":v.done?"":v.stl&&!v.done?(mine?"🎯 السؤال وصلك! محاولة وحدة على النقاط الباقية":`السؤال انتقل لـ ${esc(T)} بمحاولة وحدة`):mine?(N.MODE.md==="ind"?"🎯 دورك! اقشط أي تلميح واكتب الإجابة":"🎯 دوركم! اقشطوا أي تلميح واكتبوا الإجابة"):v.host?`يلعب الحين: ${esc(T)} · تقدر تفك أي تلميح بالضغط عليه`:`يلعب الآن: ${esc(T)}`;
   const head=`<div class="hhead" style="--tc:${TC[v.team]}"><div><div class="k">السؤال ${n(v.k+1)} من ${n(v.n)} · الفئة</div><div class="cat">${esc(v.cat)}</div><div class="who">${who}</div></div><div class="pot"><b dir="ltr">${n(v.pot)}</b><span>نقطة</span></div></div>`;
   const hint=v.canOpen?`<p class="scr-hint">${v.host?"اضغط أي مربع عشان تفك التلميح للمتسابقين":"اقشط أي مربع بإصبعك أو اضغطه"}، وكل تلميح ينفتح يخصم 10 نقاط</p>`:"";
   const tiles=`<div class="tiles">${v.hints.map(h=>h.o?`<div class="tl o${h.i===v.fresh&&!v.done?" new":""}"><i>${n(h.i+1)}</i><span>${esc(h.x)}</span></div>`
@@ -69,7 +72,7 @@ N.reg({
   const tries=`<div class="tries"><span>المحاولات</span>${[0,1,2].map(i=>`<i class="${i<v.tries?"":"x"}"></i>`).join("")}</div>`;
   const gs=v.gs.length?`<ul class="trx-gs">${v.gs.map(g=>`<li class="${g.ok?"ok":"no"}"><b>${esc(g.nm)}:</b> ${esc(g.x)} ${g.ok?"✓":"✗"}</li>`).join("")}</ul>`:"";
   const pend=v.pend&&!v.done?`<div class="trx-pend">⏳ ${v.host?"إجابة":"إجابة"} ${esc(v.pend.nm)}: <b>«${esc(v.pend.x)}»</b> ${v.host?"— احكم عليها من الأزرار":"· بانتظار حكم الهوست"}</div>`:"";
-  const form=v.canAns?`<form class="trx-f" data-ans="1"><input name="a" maxlength="60" autocomplete="off" placeholder="اكتب إجابة فريقك…" dir="auto"><button class="btn" type="submit">أرسل للهوست ✓</button></form>`:"";
+  const form=v.canAns?`<form class="trx-f" data-ans="1"><input name="a" maxlength="60" autocomplete="off" placeholder="${N.MODE.md==="ind"?"اكتب إجابتك…":"اكتب إجابة فريقك…"}" dir="auto"><button class="btn" type="submit">أرسل للهوست ✓</button></form>`:"";
   const res=v.done?`<div class="verdict"><h3>${v.won?`صح! +${n(v.won)} نقطة لـ ${esc(T)}`:"خلصت المحاولات"}</h3><div class="ans">الإجابة: <b>${esc(v.ans||"")}</b></div></div>`:"";
   const key=JSON.stringify([v.ph,v.k,v.hints.map(h=>h.o),v.tries,v.gs,v.pend,v.done,v.canOpen,v.canAns,v.sc]);
   if(st.key===key)return;const keepTxt=el.querySelector(".trx-f input")?.value||"";const hadFocus=document.activeElement&&el.contains(document.activeElement)&&document.activeElement.name==="a";
