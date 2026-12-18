@@ -307,3 +307,29 @@ img.mm-wait{background:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 1
 .mm-plist b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .mm-plist .st{font-style:normal;font-size:12px;white-space:nowrap;opacity:.95}
 .mm-plist li.s-sent .st{color:#7dffa8}.mm-plist li.s-pick .st{color:#ffe07a}.mm-plist li.s-off{opacity:.7}.mm-plist li.s-off .st{color:#ff8a8a}
+
+/* ===== r94: العرض المنفرد للمشاركات ===== */
+.mm-solo{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,1100px);margin:8px auto 0;animation:mmSolo .45s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes mmSolo{0%{opacity:0;transform:scale(.92)}100%{opacity:1;transform:none}}
+.mm-solo-k{padding:6px 22px;border-radius:999px;background:#120a33;border:2px solid #ffd23f;font:400 clamp(20px,3.2vmin,30px)/1.2 Lalezar,Tajawal,sans-serif;color:#ffd23f}
+.mm-solo-fr{position:relative;display:grid;place-items:center;width:100%;height:min(62vh,640px);border-radius:22px;background:#05030f;border:4px solid #ffffff22;box-shadow:0 0 0 3px #000,0 10px 40px #0008;overflow:hidden}
+.mm-solo-fr img,.mm-solo-fr video{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}
+.mm-solo-fr .mm-bad{position:absolute;display:none}
+.mm-solo-dots{display:flex;gap:8px}
+.mm-solo-dots i{width:12px;height:12px;border-radius:50%;background:#ffffff33}
+.mm-solo-dots i.d{background:#ffd23f88}.mm-solo-dots i.on{background:#ffd23f;box-shadow:0 0 10px #ffd23f}
+.mm-tm.paused,.mm-tp.paused{animation:mmPz 1.2s ease-in-out infinite}
+@keyframes mmPz{50%{opacity:.45}}
+@media (max-aspect-ratio:4/5){.mm-solo-fr{height:min(52vh,520px)}}
+/* ===== r94: ميمها على الكمبيوتر: نستغل عرض الشاشة بدل العمود الطولي ===== */
+@media (min-width:1000px) and (min-aspect-ratio:5/4){
+ #nxLive:has(> #nxStage.mm-skin){grid-template-columns:minmax(0,1fr)!important}
+ #nxLive:has(> #nxStage.mm-skin) > :not(#nxStage){display:none!important}
+ .mm.mm-teal{padding-inline:clamp(12px,11%,230px)!important}
+ .mm-side{width:clamp(90px,11%,230px)!important}
+ .mm-teal .mm-pick{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)!important}
+ .mm-teal .mm-tfr{max-height:46vh}
+ .mm-grid.rank,.mm-grid.judge{max-width:1200px;margin-inline:auto}
+}
+@media (min-width:1000px){.mm-teal .mm-lock{position:sticky;bottom:12px;z-index:6;box-shadow:0 8px 30px #000c}}
+@media (min-width:1000px) and (min-aspect-ratio:5/4){#nxLive:has(> #nxStage.mm-skin) > #nxStage{grid-column:1/-1!important;width:100%!important;max-width:none!important}}
