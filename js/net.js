@@ -309,7 +309,7 @@ function apTick(){if(!H.sv)return;const sv=H.sv;
   return}
  if(AP.intro)return;
  const g=sv.game,m=curMod();if(!g||!m||sv.paused||!apOn())return;
- const over=g.ph==="over"||g.ph==="end"||g.ph==="final";
+ /* r87: «end» بين جولات لعبة فيها أكثر من جولة (مثل زراعة الألغام) مو نهاية اللعبة */const over=g.ph==="over"||g.ph==="final"||(g.ph==="end"&&!(Array.isArray(g.rounds)&&typeof g.r==="number"&&g.r<g.rounds.length-1));
  if(over){if(!AP.overAt)AP.overAt=now();if(now()-AP.overAt>(g.ph==="final"?16000:7000)){AP.overAt=0;A.approve()}return}AP.overAt=0;
  if(g._st&&!g._ap1){const ps=Object.values(sv.players).filter(p=>isSeat(p.side)&&!p.manual&&pOnline(p.pid)&&!benched(p));const all=ps.every(p=>g._got&&g._got[p.pid]);if(!all&&now()-g._st<25000)return}
  /* اللاعبين اللي ما اختارتهم القرعة ما ننتظرهم أبد */

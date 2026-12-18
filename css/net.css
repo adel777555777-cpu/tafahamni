@@ -988,3 +988,17 @@ button.qzx-b{cursor:pointer}button.qzx-b:hover{border-color:#ffd23f}
 
 body.md-ind #host #drf{align-content:start!important}body.md-ind #host #drf>.drm{align-self:start!important}
 .md-ind .lt-cols{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+/* r84: دوري سباق الوقت */
+.rcl{display:grid;gap:8px;margin:8px auto;max-width:560px;padding:10px;border:2px solid #22e6ff66;border-radius:16px;background:#03161fcc}
+.rcl-h{text-align:center;font:400 20px "Lalezar","Tajawal",sans-serif;color:#ffd23f}
+.rcl-tb{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:r}
+.rcl-tb li{counter-increment:r;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px;padding:5px 10px;border-radius:12px;border:2px solid var(--tc);background:color-mix(in srgb,var(--tc) 16%,#02141a);color:#fff}
+.rcl-tb li::before{content:counter(r);font:900 18px "Tajawal";color:var(--tc)}
+.rcl-tb li em{font-style:normal;font-size:13px;opacity:.8}
+.rcl-tb li b{font:900 20px "Tajawal"}
+.rcl-ms{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.rcl-ms span{padding:3px 10px;border-radius:20px;background:#ffffff10;color:#cfe;font-size:13px;font-weight:700}
+.rcl-ms span.cur{background:#ffd23f;color:#2a1600}
+.rcl-ms span.done{opacity:.65}
+.rcl-ms span.cur i{color:#2a1600!important}
+.rcl-ms i{font-style:normal}
