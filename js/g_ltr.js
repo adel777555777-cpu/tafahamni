@@ -169,7 +169,7 @@ function render(el,v,api){
  if(!st.raf)st.raf=requestAnimationFrame(()=>frame(el))}
 const legend=v=>`<p class="lt-lg"><span class="lt-t gd sm"><b>ب</b><em dir="ltr">+10</em></span> كل حرف ذهبي مختلف في كلمتك = <b>10</b> · أعلى شي <b>${n((v.gold||[]).length*PPG)}</b> · الحروف العادية = 0</p>`;
 function body(v,api,st){const host=v.role==="host";
- if(v.ph==="ready")return`<div class="lt-card lt-c"><div class="lt-big">${RN[v.r]}</div>${grid(Array(9).fill("؟"),[],"lt-q")}<p>${host?"اضغط «ابدأ» من لوحة التحكم. الشبكة تطلع للكل بنفس اللحظة.":"⏳ استعدوا… شبكة الحروف بتطلع للكل بنفس اللحظة"}</p><p class="muted">المدة: ${n(v.dur)} ثانية · 9 حروف، منها 4 ذهبية (+10 لكل وحدة) · الكلمة 3 حروف على الأقل</p></div>`;
+ if(v.ph==="ready")return`<div class="lt-card lt-c"><div class="lt-big">${RN[v.r]}</div>${grid(Array(9).fill("؟"),[],"lt-q")}<p>${host?"اضغط «ابدأ» من لوحة التحكم. الشبكة تطلع للكل بنفس اللحظة.":"⏳ استعدوا… شبكة الحروف بتطلع للكل بنفس اللحظة"}</p><p class="muted">المدة: ${n(v.dur)} ثانية · 6 أو 8 أو 9 حروف، منها 2 إلى 4 ذهبية (+10 لكل وحدة) · الكلمة 3 حروف على الأقل</p></div>`;
  if(v.ph==="intro")return`<div class="lt-card lt-c"><div class="lt-cd"></div><p class="muted">جهّزوا أصابعكم ✍️ دوّروا على الحروف الذهبية</p></div>`;
  if(v.ph==="play"){const tm=`<div class="lt-tm"><span class="s"></span><i><u></u></i></div>`;
   const nw=v.nW?`<p class="lt-nw">💡 فيه أكثر من <b>${n(Math.floor(v.nW/10)*10||v.nW)}</b> كلمة ممكنة من هذي الحروف</p>`:"";
