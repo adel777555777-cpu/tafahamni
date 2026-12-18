@@ -1032,3 +1032,50 @@ body.md-ind #host #drf{align-content:start!important}body.md-ind #host #drf>.drm
 .cin-in:has(.cin-pz) .cin-n{margin-top:.6vmin}
 .cin-pz b{font-size:clamp(30px,min(7vmin,7vw),72px)}
 @media(min-aspect-ratio:4/3){.cin-in:has(.cin-pz) .cin-cover img{max-height:28vh}.cin-pz b{font-size:clamp(30px,6.4vmin,64px)}}
+
+/* ===== r91: تحديث الأرصدة: بطاقة المتصدر + القائمة ===== */
+.rr-grid{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(100%,1100px)}
+.rr-bank{position:relative;width:min(100%,420px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 18px 14px;border-radius:24px;
+ background:linear-gradient(155deg,#16305c 0%,#0c1838 55%,#081026 100%);border:3px solid #ffd23f;box-shadow:0 0 0 3px #000a,0 0 26px #ffd23f40,inset 0 1px 0 #ffffff22;overflow:hidden}
+.rr-bank::before{content:"";position:absolute;inset:-40% -10% auto;height:70%;background:radial-gradient(ellipse at 50% 100%,#ffd23f22,transparent 70%);pointer-events:none}
+.rr-bk-chip{position:absolute;top:16px;inset-inline-end:16px;width:34px;height:26px;border-radius:6px;background:linear-gradient(135deg,#ffe58a,#c9931b);box-shadow:inset 0 0 0 2px #8a5a00}
+.rr-bk-nfc{position:absolute;top:14px;inset-inline-start:16px;width:24px;height:26px;border:3px solid #ffffff55;border-left:0;border-bottom:0;border-radius:0 18px 0 0;transform:rotate(45deg) scale(.7)}
+.rr-bk-av{position:relative;display:flex;gap:6px;margin-top:20px}
+.rr-bk-av .rr-av{box-shadow:0 0 0 4px #ffd23f,0 0 22px #ffd23f66}
+.rr-bk-cr{position:absolute;top:-34px;left:50%;width:62px;transform:translateX(-50%);filter:drop-shadow(0 3px 0 #000a)}
+.rr-bk-cr svg{width:100%;height:auto;display:block}
+.rr.mv .rr-bk-cr{animation:rrCrown .7s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes rrCrown{0%{transform:translate(-50%,-30px) scale(.4);opacity:0}100%{transform:translateX(-50%);opacity:1}}
+.rr-bk-nm{margin-top:6px;padding:2px 22px;border-radius:999px;background:#000a;border:2px solid #ffd23f88;font:400 clamp(22px,3.4vmin,32px)/1.3 Lalezar,sans-serif;color:#fff}
+.rr-bk-k{font:700 clamp(13px,1.9vmin,17px)/1.3 Tajawal,sans-serif;color:#9fc4ff}
+.rr-bk-v{font:400 clamp(42px,8vmin,78px)/1 Lalezar,sans-serif;color:#ffd23f;text-shadow:0 4px 0 #7a4a00,0 0 18px #ffb80040}
+.rr-bk-g{display:inline-flex;align-items:center;gap:6px;padding:3px 18px;border-radius:999px;background:linear-gradient(#26c35c,#139142);border:2px solid #7cf2a4;font:400 clamp(20px,3vmin,28px)/1.2 Lalezar,sans-serif;color:#fff;opacity:0;transform:scale(.6);transition:.35s cubic-bezier(.2,1.6,.4,1)}
+.rr-bk-g i{font-style:normal;font-size:.8em}
+.rr-row.g~.rr-row,.rr .rr-c .rr-bank .rr-bk-g{transition-delay:.1s}
+.rr[data-ph="c"] .rr-bk-g{opacity:1;transform:none}
+.rr-bk-prev{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;margin-top:8px;padding:7px 16px;border-radius:14px;background:#0008;border:1px solid #ffffff22;font:700 clamp(13px,1.9vmin,16px)/1.2 Tajawal,sans-serif;color:#cfd8f5}
+.rr-bk-prev b{font:400 clamp(18px,2.6vmin,24px)/1 Lalezar,sans-serif;color:#fff}
+.rr-bank.tie .rr-bk-cr{display:none}
+/* الجوال: البطاقة مختصرة فوق القائمة */
+@media (max-aspect-ratio:4/3){
+ .rr-bank{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:12px;padding:12px 14px 10px}
+ .rr-bk-av{margin-top:10px}.rr-bk-av .rr-av{--sz:58px!important}
+ .rr-bk-cr{width:40px;top:-24px}
+ .rr-bk-k,.rr-bk-nfc{display:none}
+ .rr-bk-v{font-size:clamp(34px,9vw,52px)}
+ .rr-bk-prev{margin-top:4px}
+}
+/* الكمبيوتر والتلفزيون: البطاقة يسار والترتيب يمين */
+@media (min-aspect-ratio:4/3) and (min-width:900px){
+ .rr-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);align-items:center;gap:clamp(16px,2.4vw,36px)}
+ .rr-grid .rr-lb{width:100%}
+ .rr-bank{width:100%;max-width:440px;justify-self:center}
+}
+.rr-g,.rr-pt,.rr-bk-g{white-space:nowrap}
+@media (max-aspect-ratio:4/3){.rr-bk-chip{display:none}}
+@media (min-aspect-ratio:4/3) and (min-width:900px){
+ .rr-grid{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}
+ .rr-grid .rr-lb{order:-1}
+}
+.rs-tb td,.rs-tb th{white-space:nowrap}
+.ipd-pt::after{content:"";display:block}
