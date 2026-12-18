@@ -1,0 +1,57 @@
+/* ===== r92: شريط المنافسين أثناء اللعب ===== */
+.trl{position:fixed;z-index:40;pointer-events:none;--trl-w:clamp(170px,14.5vw,250px)}
+.trl[hidden]{display:none!important}
+.trl-c{pointer-events:auto;position:relative;display:flex;align-items:center;gap:8px;box-sizing:border-box;border-radius:18px;
+ background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 26%,#0d0a26) 0%,#0b0820 70%);border:2px solid color-mix(in srgb,var(--tc) 75%,#fff 0%);
+ box-shadow:0 0 0 2px #0009,0 0 14px color-mix(in srgb,var(--tc) 35%,transparent);transition:transform .45s cubic-bezier(.2,1.4,.4,1),box-shadow .3s}
+.trl-c.lead{border-color:#ffd23f;box-shadow:0 0 0 2px #0009,0 0 22px #ffd23f66}
+.trl-c.newlead{animation:trlLead 1.2s ease-out}
+@keyframes trlLead{0%{transform:scale(1)}25%{transform:scale(1.08)}60%{transform:scale(.98)}100%{transform:scale(1)}}
+.trl-avw{position:relative;flex:none}
+.trl-av{position:relative;display:block;width:var(--av,46px);height:var(--av,46px);border-radius:50%;overflow:visible}
+.trl-av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;box-shadow:0 0 0 3px var(--tc),0 2px 0 3px #000a;background:#000}
+.trl-c.lead .trl-av img{box-shadow:0 0 0 3px #ffd23f,0 2px 0 3px #000a}
+/* النظارة الشمسية فوق عيون الشخصية نفسها */
+.trl-sh{position:absolute;transform:translate(-50%,-50%);display:block;line-height:0;animation:trlDrop .5s cubic-bezier(.2,1.5,.4,1) both;filter:drop-shadow(0 1px 0 #0008)}
+.trl-sh svg{width:100%;height:auto;display:block}
+.trl-cr{position:absolute;left:50%;top:0;width:62%;transform:translate(-50%,-72%) rotate(-8deg);z-index:2;line-height:0;animation:trlCrown .6s cubic-bezier(.2,1.5,.4,1) both;filter:drop-shadow(0 2px 0 #0009)}
+.trl-cr svg{width:100%;height:auto}
+@keyframes trlCrown{0%{transform:translate(-50%,-200%) rotate(-8deg) scale(.5);opacity:0}100%{transform:translate(-50%,-72%) rotate(-8deg);opacity:1}}
+@keyframes trlDrop{0%{transform:translate(-50%,-160%);opacity:0}100%{transform:translate(-50%,-50%);opacity:1}}
+.trl-off{position:absolute;bottom:0;inset-inline-end:0;width:12px;height:12px;border-radius:50%;background:#ff4d5e;border:2px solid #000}
+.trl-more{position:absolute;bottom:-4px;inset-inline-start:-6px;display:flex}
+.trl-more img{width:20px;height:20px;border-radius:50%;margin-inline-start:-6px;border:2px solid var(--tc);background:#000;object-fit:cover}
+.trl-tx{display:flex;flex-direction:column;min-width:0;flex:1}
+.trl-nm{font:400 16px/1.15 Lalezar,Tajawal,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trl-rk{font:700 11px/1.2 Tajawal,sans-serif;color:color-mix(in srgb,var(--tc) 55%,#fff)}
+.trl-c.lead .trl-rk{color:#ffd23f}
+.trl-v{font:400 20px/1 Lalezar,sans-serif;color:#ffd23f;white-space:nowrap;text-shadow:0 2px 0 #000}
+.trl-pop{position:absolute;font:400 18px/1 Lalezar,sans-serif;font-style:normal;white-space:nowrap;opacity:0;pointer-events:none;text-shadow:0 2px 0 #000}
+.trl-pop.up{color:#4ade80}.trl-pop.dn{color:#ff5b6b}
+.trl-pop.go{animation:trlPop 2.4s ease-out both}
+@keyframes trlPop{0%{opacity:0;transform:translateY(6px) scale(.8)}12%{opacity:1;transform:translateY(0) scale(1.1)}70%{opacity:1;transform:translateY(-4px)}100%{opacity:0;transform:translateY(-14px)}}
+
+/* ---- الكمبيوتر والتلفزيون: بطاقتين يمين وبطاقتين يسار ---- */
+.trl[data-mode="side"]{inset:calc(var(--trl-top,64px) + 14px) 0 auto 0;height:0}
+.trl[data-mode="side"] .trl-col{position:fixed;top:calc(var(--trl-top,64px) + 18px);width:var(--trl-w);display:flex;flex-direction:column;gap:16px}
+.trl[data-mode="side"] .trl-col.r{right:14px}.trl[data-mode="side"] .trl-col.l{left:14px}
+.trl[data-mode="side"] .trl-c{flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 10px 12px;--av:clamp(76px,6.4vw,112px)}
+.trl[data-mode="side"] .trl-tx{align-items:center;width:100%}
+.trl[data-mode="side"] .trl-nm{font-size:clamp(17px,1.4vw,24px)}
+.trl[data-mode="side"] .trl-rk{font-size:clamp(11px,.85vw,14px)}
+.trl[data-mode="side"] .trl-v{font-size:clamp(24px,2.1vw,36px)}
+.trl[data-mode="side"] .trl-pop{top:6px;inset-inline-start:10px;font-size:clamp(18px,1.4vw,24px)}
+body.rail-side .view.game-view:not(#host):not(#guide),body.rail-side #live{padding-inline:calc(var(--trl-w,clamp(170px,14.5vw,250px)) + 28px)!important;box-sizing:border-box}
+
+/* ---- الجوال: صف أفقي مختصر فوق اللعبة ---- */
+.trl[data-mode="top"]{top:var(--trl-top,52px);left:0;right:0;padding:6px 8px;background:linear-gradient(#0a0720f2,#0a0720cc);border-bottom:1px solid #ffffff1f;backdrop-filter:blur(4px)}
+.trl-row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+.trl[data-mode="top"] .trl-c{flex-direction:column;align-items:center;gap:2px;padding:12px 4px 5px;border-radius:12px;--av:34px}
+.trl[data-mode="top"] .trl-tx{align-items:center;width:100%}
+.trl[data-mode="top"] .trl-nm{font-size:13px;max-width:100%}
+.trl[data-mode="top"] .trl-rk{display:none}
+.trl[data-mode="top"] .trl-v{font-size:15px}
+.trl[data-mode="top"] .trl-cr{width:70%}
+.trl[data-mode="top"] .trl-pop{top:2px;inset-inline-start:4px;font-size:13px}
+.trl[data-mode="top"] .trl-more{display:none}
+body.rail-top .view.game-view:not(#host):not(#guide),body.rail-top #live{padding-top:84px!important}
