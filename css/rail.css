@@ -55,3 +55,24 @@ body.rail-side .view.game-view:not(#host):not(#guide),body.rail-side #live{paddi
 .trl[data-mode="top"] .trl-pop{top:2px;inset-inline-start:4px;font-size:13px}
 .trl[data-mode="top"] .trl-more{display:none}
 body.rail-top .view.game-view:not(#host):not(#guide),body.rail-top #live{padding-top:84px!important}
+
+/* ===== r93: شاشة الدخول في الوضع الفردي: أربع خانات ملونة ===== */
+#lob.ind .tms{display:none!important}
+#lob:not(.ind) #lobSeats{display:none}
+.lsx{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}
+.lsx-s{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;border-radius:18px;border:3px solid var(--tc);
+ background:linear-gradient(170deg,color-mix(in srgb,var(--tc) 30%,#0b0820),#0b0820 75%);box-shadow:0 0 0 2px #000a,0 0 16px color-mix(in srgb,var(--tc) 40%,transparent);color:#fff;font:inherit;text-align:center;min-height:150px;box-sizing:border-box}
+.lsx-s.emp{border-style:dashed;background:#0b0820cc;box-shadow:none;cursor:pointer;opacity:.85}
+.lsx-s.emp:hover{opacity:1}
+.lsx-s.me{box-shadow:0 0 0 2px #000a,0 0 0 5px #fff6,0 0 22px var(--tc)}
+.lsx-c{font:400 15px/1.2 Lalezar,Tajawal,sans-serif;color:var(--tc)}
+.lsx-av{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center}
+.lsx-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px var(--tc);background:#000}
+.lsx-av.e{border:3px dashed color-mix(in srgb,var(--tc) 70%,transparent);font:400 34px/1 Lalezar,sans-serif;color:var(--tc)}
+.lsx-av i{position:absolute;bottom:2px;inset-inline-end:2px;width:13px;height:13px;border-radius:50%;border:2px solid #000;background:#ff4d5e}
+.lsx-av i.on{background:#3ce27a}
+.lsx-s b{font:400 18px/1.2 Lalezar,Tajawal,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lsx-s small{font:700 12px/1.2 Tajawal,sans-serif;color:#cfc4ee}
+.lsx-s small.rd{color:#4ade80}
+.lsx-s em{font:400 17px/1 Lalezar,sans-serif;font-style:normal;color:#ffd23f}
+@media(min-width:700px){.lsx{grid-template-columns:repeat(4,1fr)}}
