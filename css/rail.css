@@ -76,3 +76,19 @@ body.rail-top .view.game-view:not(#host):not(#guide),body.rail-top #live{padding
 .lsx-s small.rd{color:#4ade80}
 .lsx-s em{font:400 17px/1 Lalezar,sans-serif;font-style:normal;color:#ffd23f}
 @media(min-width:700px){.lsx{grid-template-columns:repeat(4,1fr)}}
+
+/* ===== r95: إعدادات الجوائز والعجلة ===== */
+.mset{display:block!important;padding:10px 12px;border:2px solid #ffd23f55;border-radius:16px;background:#120a33;margin-top:10px}
+.mset summary{display:flex;flex-direction:column;gap:2px;cursor:pointer;list-style:none}
+.mset summary::-webkit-details-marker{display:none}
+.mset summary span{font:400 18px/1.3 Lalezar,Tajawal,sans-serif;color:#ffd23f}
+.mset summary small{font:700 12px/1.3 Tajawal,sans-serif;color:#cfc4ee}
+.mset-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:10px 0}
+.mset-g label,.mset-w label{display:flex;flex-direction:column;gap:3px;padding:8px;border-radius:12px;background:#0b0820;border:1px solid #ffffff1f;font:700 13px/1.2 Tajawal,sans-serif;color:#fff}
+.mset-g small{font-size:11px;color:#9fc4ff}
+.mset input{width:100%;box-sizing:border-box;padding:6px 8px;border-radius:8px;border:2px solid #ffffff33;background:#05030f;color:#ffd23f;font:400 18px/1 Lalezar,sans-serif;text-align:center}
+.mset-w{display:grid;grid-template-columns:auto repeat(4,minmax(54px,1fr)) auto;align-items:center;gap:6px;margin:8px 0}
+.mset-w b{font:400 15px/1.2 Lalezar,Tajawal,sans-serif;color:#fff;min-width:88px}
+.mset-w label{padding:4px;align-items:center}
+.mset-sum{font:400 15px/1 Lalezar,sans-serif;font-style:normal;color:#4ade80}
+@media(max-width:560px){.mset-w{grid-template-columns:repeat(4,1fr)}.mset-w b{grid-column:1/-1}.mset-sum{grid-column:1/-1;text-align:center}}
