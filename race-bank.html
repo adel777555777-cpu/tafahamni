@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>إدارة بنك صور سباق الوقت · تفهمني</title>
+<style>
+:root{--bg:#0a0826;--card:#1b1552;--line:#4a35b8;--gold:#ffd23f;--soft:#b9b3ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f1ff;font:15px/1.6 Tajawal,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#06041a;border-bottom:3px solid var(--line)}
+h1{margin:0;font-size:19px;color:var(--gold);flex:1}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:2px solid #000;background:var(--gold);color:#14062a;font-weight:800;padding:6px 12px;border-radius:10px}
+button.g{background:#14103f;color:#f3f1ff;border-color:var(--line)}input,select{background:#07051c;border:2px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
+main{max-width:1150px;margin:0 auto;padding:12px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tabs button[aria-pressed=true]{outline:3px solid #fff}
+.cat{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.it{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px;display:grid;gap:6px}.it.off{opacity:.45}
+.it img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#fff}.it .r{display:flex;gap:6px;align-items:center}.it .r input{flex:1}
+.muted{color:var(--soft)}label.sw{display:flex;gap:6px;align-items:center;font-weight:700}.note{background:#14103f;border:2px dashed var(--line);border-radius:12px;padding:10px;margin-bottom:12px}
+</style></head><body>
+<header><h1>إدارة بنك صور «سباق الوقت»</h1><button class="g" id="addCat">+ فئة جديدة</button><button class="g" id="exp">⬇ تصدير البنك (JSON)</button><button class="g" id="rst">↺ رجّع الأصل</button></header>
+<main>
+<div class="note">التعديلات تنحفظ في هذا المتصفح، وتطبّق على الألعاب اللي تكون أنت الهوست فيها من نفس الجهاز. لو تبغاها تصير دائمة للكل، صدّر البنك وأرسل الملف عشان ينحط بدل <b>data/race_bank.json</b>.</div>
+<div class="tabs" id="tabs"></div><div id="catBar"></div><div class="grid" id="grid"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),K="tfh-rbank-ov";let B={cats:[],items:[]},O={},cur=null;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const load=()=>{try{O=JSON.parse(localStorage.getItem(K)||"{}")}catch(e){O={}}O.cats=O.cats||{};O.items=O.items||{};O.add=O.add||[];O.addCats=O.addCats||[]};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(O))}catch(e){alert("المساحة امتلأت: قلّل الصور المرفوعة")}};
+const cats=()=>[...B.cats,...O.addCats].map(c=>Object.assign({},c,O.cats[c.id]||{}));
+const items=()=>[...B.items,...O.add].map(i=>Object.assign({},i,O.items[i.id]||{}));
+function setI(id,k,v){(O.items[id]=O.items[id]||{})[k]=v;save()}
+function draw(){const C=cats();if(!cur||!C.find(c=>c.id===cur))cur=C[0]&&C[0].id;
+ $("#tabs").innerHTML=C.map(c=>`<button class="g" data-tab="${c.id}" aria-pressed="${c.id===cur}">${esc(c.icon||"")} ${esc(c.nm)} ${c.on===false?"(معطّلة)":""}</button>`).join("");
+ const c=C.find(x=>x.id===cur);if(!c){$("#grid").innerHTML="";return}const L=items().filter(i=>i.cat===cur);
+ $("#catBar").innerHTML=`<div class="cat"><b>${esc(c.nm)}</b><span class="muted">${L.filter(i=>i.on!==false).length} صورة مفعّلة من ${L.length}</span>
+  <label class="sw"><input type="checkbox" data-con ${c.on!==false?"checked":""}> الفئة مفعّلة</label>
+  <input data-cnm value="${esc(c.nm)}" style="width:160px" aria-label="اسم الفئة"><input data-cask value="${esc(c.ask||"")}" style="width:200px" aria-label="سؤال الفئة"><button data-addit>+ صورة جديدة</button></div>`;
+ $("#grid").innerHTML=L.map(i=>`<div class="it${i.on===false?" off":""}" data-id="${esc(i.id)}"><img src="${esc(i.img)}" alt="" loading="lazy" onerror="this.style.opacity=.2">
+  <div class="r"><input data-k="ar" value="${esc(i.ar)}" aria-label="الإجابة"></div>
+  <div class="r"><input data-k="alt" value="${esc((i.alt||[]).join("، "))}" placeholder="إجابات مقبولة مفصولة بفاصلة" aria-label="إجابات مقبولة"></div>
+  <div class="r"><select data-k="lvl"><option value="easy"${i.lvl==="easy"?" selected":""}>سهلة</option><option value="medium"${i.lvl==="medium"?" selected":""}>متوسطة</option><option value="hard"${i.lvl==="hard"?" selected":""}>صعبة</option></select>
+  <label class="sw"><input type="checkbox" data-on ${i.on!==false?"checked":""}> مفعّلة</label><label class="g" style="cursor:pointer;padding:4px 8px;border:2px solid var(--line);border-radius:8px">🖼 استبدال<input type="file" accept="image/*" data-up hidden></label></div></div>`).join("")}
+async function toData(file){const img=await createImageBitmap(file);const W=480,H=360,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);const r=Math.max(W/img.width,H/img.height);g.drawImage(img,(W-img.width*r)/2,(H-img.height*r)/2,img.width*r,img.height*r);return c.toDataURL("image/webp",.8)}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(t){cur=t.dataset.tab;draw();return}
+ if(e.target.closest("[data-addit]")){const id=cur+"_u"+Date.now().toString(36);O.add.push({id,cat:cur,img:"",ar:"",alt:[],lvl:"easy",on:true});save();draw();return}});
+document.addEventListener("change",async e=>{const t=e.target,box=t.closest(".it");
+ if(t.matches("[data-con]")){(O.cats[cur]=O.cats[cur]||{}).on=t.checked;save();draw();return}
+ if(t.matches("[data-cnm]")){(O.cats[cur]=O.cats[cur]||{}).nm=t.value.trim();save();draw();return}
+ if(t.matches("[data-cask]")){(O.cats[cur]=O.cats[cur]||{}).ask=t.value.trim();save();return}
+ if(!box)return;const id=box.dataset.id;
+ if(t.matches("[data-on]")){setI(id,"on",t.checked);draw();return}
+ if(t.matches("[data-up]")&&t.files[0]){setI(id,"img",await toData(t.files[0]));draw();return}
+ if(t.dataset.k==="alt"){setI(id,"alt",t.value.split(/[،,]/).map(x=>x.trim()).filter(Boolean));return}
+ if(t.dataset.k)setI(id,t.dataset.k,t.value.trim())});
+$("#addCat").onclick=()=>{const nm=prompt("اسم الفئة الجديدة؟");if(!nm)return;const id="c"+Date.now().toString(36);O.addCats.push({id,nm,ask:"وش اسمها؟",icon:"🗂",on:true});save();cur=id;draw()};
+$("#rst").onclick=()=>{if(confirm("ترجع البنك للأصل وتمسح كل تعديلاتك في هذا المتصفح؟")){localStorage.removeItem(K);load();draw()}};
+$("#exp").onclick=()=>{const out={v:1,cats:cats(),items:items()};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"application/json"}));a.download="race_bank.json";a.click()};
+(async()=>{load();B=await (await fetch("data/race_bank.json",{cache:"no-cache"})).json();draw()})();
+</script></body></html>

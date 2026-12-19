@@ -954,6 +954,7 @@ button.gt{cursor:pointer}button.gt:hover{transform:translateY(-3px);background:l
     <div class="blk"><b>مين يبدأ؟</b><div class="seg2" id="rcFirst"></div></div>
     <div class="blk"><b>رصيد كل فريق</b><div class="seg2" id="rcTime"></div></div>
     <p class="jmsg" id="rcMsg"></p>
+    <p class="muted" style="margin:8px 0 0">🖼 <a href="race-bank.html" target="_blank" rel="noopener" style="color:#ffd23f;font-weight:800">إدارة بنك صور «سباق الوقت»</a>: تفعيل وتعطيل الفئات والصور، وتعديل الإجابات المقبولة، واستبدال الصور.</p>
     <button class="btn" id="rcStart" type="button">ابدأ اللعبة</button>
   </div>
   <div id="rcPlay" hidden>
@@ -3813,7 +3814,18 @@ const BUILT=[
 let UC=[];try{UC=JSON.parse(localStorage.getItem("ahbdha-cats")||"[]");const old=JSON.parse(localStorage.getItem("ahbdha-imgs")||"[]");if(old.length&&!UC.length)UC=[{id:"u1",nm:"صوري",items:old}]}catch(e){}
 const saveUC=()=>{try{localStorage.setItem("ahbdha-cats",JSON.stringify(UC));$("#rcMsg").textContent=""}catch(e){$("#rcMsg").textContent="الصور كثيرة على الحفظ في المتصفح. بتشتغل الآن، لكن ما راح تنحفظ للمرة الجاية."}};
 let RC={phase:"setup",sel:["flags"],first:0,t:[0,0],T:30000,turn:0,run:false,deck:[],i:0,show:false,last:0,beep:-1};
-const allCats=()=>[...BUILT,...UC.map(c=>({id:c.id,nm:c.nm,ask:"وش اسمها؟",items:c.items.filter(x=>x.nm.trim())}))];
+/* r132: بنك صور «سباق الوقت» (data/race_bank.json) + تعديلات الهوست من صفحة إدارة البنك (race-bank.html) */
+let RBC=[];const RB={cats:[],items:[]};
+function rbOv(){try{return JSON.parse(localStorage.getItem("tfh-rbank-ov")||"{}")}catch(e){return{}}}
+function rbBuild(){const O=rbOv(),oc=O.cats||{},oi=O.items||{};const items=[...RB.items,...(O.add||[])].map(it=>Object.assign({},it,oi[it.id]||{}));
+ RBC=[...RB.cats,...(O.addCats||[])].map(c=>Object.assign({},c,oc[c.id]||{})).filter(c=>c.on!==false&&c.ok!==false).map(c=>({id:"rb_"+c.id,bank:1,nm:c.nm,ask:c.ask||"وش اسمها؟",icon:c.icon||"",img:"",
+  items:items.filter(it=>it.cat===c.id&&it.on!==false&&it.img&&String(it.ar||"").trim()).map(it=>({nm:[it.ar,...(it.alt||[])].filter(Boolean).join("/"),src:it.img,lvl:it.lvl||"easy"}))})).filter(c=>c.items.length>=8);
+ RBC.forEach(c=>{c.img=c.items[0].src})}
+window.TFH_RB={build:rbBuild,get:()=>RB,ov:rbOv};
+(async()=>{try{const d=await (await fetch("data/race_bank.json",{cache:"no-cache"})).json();RB.cats=d.cats||[];RB.items=d.items||[];
+ /* الفئة تنعرض بس إذا صورها موجودة فعلًا في الموقع */
+ await Promise.all(RB.cats.map(async c=>{const it=RB.items.find(x=>x.cat===c.id);if(!it){c.ok=false;return}try{const r=await fetch(it.img,{method:"HEAD",cache:"no-cache"});c.ok=r.ok}catch(e){c.ok=false}}));rbBuild()}catch(e){}})();
+const allCats=()=>[...RBC,...BUILT,...UC.map(c=>({id:c.id,nm:c.nm,ask:"وش اسمها؟",items:c.items.filter(x=>x.nm.trim())}))];
 function drawRc(){const sp=RC.phase==="setup";$("#rcSetup").hidden=!sp;$("#rcPlay").hidden=sp;$("#rcReset").hidden=sp;
  if(sp){$("#rcA").value=S.teams[0];$("#rcB").value=S.teams[1];
   $("#rcCats").innerHTML=allCats().map(c=>`<button type="button" data-c="${esc(c.id)}" aria-pressed="${RC.sel.includes(c.id)}">${esc(c.nm)}<small>${n(c.items.length)}</small></button>`).join("");
@@ -4227,7 +4239,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <script src="js/g_meme.js?v=r129"></script>
 <script src="js/g_khl.js?v=r107"></script>
 <script src="js/fx.js?v=r88"></script>
-<script src="js/g_race.js?v=r101"></script>
+<script src="js/g_race.js?v=r132"></script>
 <script src="js/g_words.js?v=r128"></script>
 <script src="js/rail.js?v=r113"></script>
 <style id="tfh-big">
@@ -4264,7 +4276,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </style>
 <script>
 /* r118: فحص الإصدار — إذا فيه نسخة أحدث من الموقع، نحدّث بأمان (مو وسط لعبة) عشان ما يطلع تصميم قديم من الكاش */
-(function(){"use strict";const BUILD="r131";let busy=false,shown=false;
+(function(){"use strict";const BUILD="r132";let busy=false,shown=false;
  const inGame=()=>{try{const N=window.NET;if(N&&N.H&&N.H.sv&&N.H.sv.game)return true;const v=N&&N.C&&N.C.view;return!!(v&&v.room&&v.room.gid)}catch(e){return false}};
  const go=b=>{try{const k="tfh-rl-"+b;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}const u=new URL(location.href);u.searchParams.set("b",b);location.replace(u.pathname+u.search+u.hash)};
  const bar=b=>{if(shown)return;shown=true;const d=document.createElement("div");d.className="upd-bar";d.setAttribute("role","status");d.innerHTML='<span>فيه تحديث جديد للموقع</span><button type="button">حدّث الحين</button>';d.querySelector("button").onclick=()=>go(b);document.body.appendChild(d)};

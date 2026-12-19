@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>تجهيز صور سباق الوقت · تفهمني</title>
+<style>
+body{margin:0;background:#0a0826;color:#f3f1ff;font:16px/1.6 Tajawal,system-ui,sans-serif;padding:16px}
+h1{color:#ffd23f;margin:0 0 6px}button{font:inherit;font-weight:800;padding:12px 22px;border-radius:999px;border:3px solid #fff1a8;background:linear-gradient(#ffe86a,#ffb800);color:#2a1600;cursor:pointer}
+button:disabled{opacity:.5}.muted{color:#b9b3ff}#log{margin:10px 0;font-weight:700}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:12px}
+.c{background:#14103f;border:2px solid #4a35b8;border-radius:12px;padding:6px;text-align:center;font-size:13px}.c.bad{border-color:#ff7a6b}.c img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#000}
+.c small{display:block;color:#b9b3ff;direction:ltr}
+</style></head><body>
+<h1>تجهيز صور «سباق الوقت»</h1>
+<p class="muted">الصفحة تجيب 210 صورة من ويكيبيديا وتحفظها بصيغة WebP في مجلد تختاره في جهازك. افتحها من متصفح Chrome أو Edge على الكمبيوتر.</p>
+<button id="go">اختر مجلد وابدأ التحميل</button> <button id="rv" hidden>اعرض الصور للمراجعة</button>
+<div id="log"></div><div class="g" id="g"></div>
+<script>
+const $=s=>document.querySelector(s),LOGO=new Set(["apps","football_clubs"]);
+async function bank(){return (await fetch("data/race_bank.json",{cache:"no-store"})).json()}
+async function wiki(q){const u="https://en.wikipedia.org/w/api.php?"+new URLSearchParams({action:"query",generator:"search",gsrsearch:q,gsrlimit:"1",prop:"pageimages|info",inprop:"url",pithumbsize:"800",pilicense:"any",format:"json",origin:"*"});
+ const d=await (await fetch(u)).json();const p=d.query&&Object.values(d.query.pages)[0];if(!p||!p.thumbnail)throw new Error("no image");return{src:p.thumbnail.source,title:p.title,page:p.fullurl}}
+function load(src){return new Promise((ok,no)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=()=>no(new Error("load"));i.src=src})}
+async function toWebp(img,logo){const W=480,H=360,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);
+ const r=logo?Math.min((W-40)/img.width,(H-40)/img.height):Math.max(W/img.width,H/img.height);const w=img.width*r,h=img.height*r;g.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+ return new Promise(ok=>c.toBlob(ok,"image/webp",.82))}
+async function put(dir,path,blob){const parts=path.split("/");let d=dir;for(const p of parts.slice(0,-1))d=await d.getDirectoryHandle(p,{create:true});const f=await d.getFileHandle(parts.at(-1),{create:true});const w=await f.createWritable();await w.write(blob);await w.close()}
+$("#go").onclick=async()=>{if(!window.showDirectoryPicker){$("#log").textContent="المتصفح هذا ما يدعم حفظ المجلدات. افتح الصفحة من Chrome أو Edge على الكمبيوتر.";return}
+ const dir=await showDirectoryPicker({mode:"readwrite"});$("#go").disabled=true;const B=await bank();const rep=[];let ok=0,i=0;
+ for(const it of B.items){i++;$("#log").textContent=`جاري التحميل ${i} من ${B.items.length}… (${it.ar})`;const r={id:it.id,ar:it.ar,q:it.q};
+  try{const w=await wiki(it.q);const img=await load(w.src);const b=await toWebp(img,LOGO.has(it.cat));await put(dir,it.img.replace(/^img\//,""),b);Object.assign(r,{ok:1,src:w.src,title:w.title,page:w.page});ok++;add(it,URL.createObjectURL(b),w.title,1)}
+  catch(e){r.err=String(e.message||e);add(it,"",r.err,0)}rep.push(r)}
+ await put(dir,"race_report.json",new Blob([JSON.stringify(rep,null,1)],{type:"application/json"}));
+ $("#log").textContent=`خلصنا: ${ok} من ${B.items.length} صورة انحفظت في المجلد اللي اخترته (داخل مجلد race). الملف race_report.json فيه مصدر كل صورة.`};
+function add(it,src,t,ok){$("#g").insertAdjacentHTML("beforeend",`<div class="c${ok?"":" bad"}">${src?`<img src="${src}" alt="">`:""}<b>${it.ar}</b><small>${t}</small></div>`)}
+</script></body></html>
