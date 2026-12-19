@@ -682,24 +682,19 @@ function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||SD().map(teamName);
  if(b.k==="start"){const pl=b.pl||[];return`<div class="apb apb-start"><span class="apk blink" dir="ltr">GET READY</span><h2>المسابقة بدأت!</h2><p class="muted">${n(b.of||0)} ألعاب · ${MODE.md==="ind"?"بالتوفيق للجميع":"بالتوفيق للفريقين"}</p>
   <div class="st-board${T.length>2?" many":""}">${T.map((_,t)=>`<div class="st-tm" style="--tc:${tc(t)}"><b class="st-nm">${esc(T[t])}</b><span class="st-sc" dir="ltr">$0</span><div class="st-pl">${pl.filter(x=>x.t===t).map(x=>`<span class="st-p" style="--ac:${x.c||tc(t)}">${x.src?`<img src="${esc(x.src)}" alt="">`:"<i>?</i>"}<small>${esc(x.nm)}</small></span>`).join("")||`<small class="muted">—</small>`}</div></div>`).join(`<span class="st-vs">VS</span>`)}</div>
   <div class="apc">أول لعبة خلال <b class="cin-n" dir="ltr" data-until="${b.until||0}">5</b></div></div>`}
- if(b.k==="draw"){/* قرعة المواجهة: عجلة لكل فريق، السهم يلف ويوقف على اللي يمثل الفريق */
+ if(b.k==="draw"){/* r114: نظام القرعة الموحد — مجسم زجاجي وكرات، كشف ممثل كل فريق بالتتابع، وبعدين VS */
   const AVS=new Set(["tomato","pickle","potato","donut","fish","crab","olive","eggplant"]);
-  const cols=(b.cols||[]).filter(c=>c.ps&&c.ps.some(p=>!p.in)&&c.ps.length>1);const use=cols.length?cols:(b.cols||[]).filter(c=>c.ps&&c.ps.length);
-  const wh=use.map((c,ci)=>{const N=c.ps.length,sl=360/N,base=tc(c.t);
-   const grad=c.ps.map((p,i)=>`var(--s${i%2}) ${(i*sl).toFixed(2)}deg ${((i+1)*sl).toFixed(2)}deg`).join(",");
-   const k=c.ps.filter(p=>p.in).length;
-   return`<div class="drw-w" data-i="${ci}" data-n="${N}" data-win="${c.ps.map((p,i)=>p.in?i:-1).filter(i=>i>=0).join(",")}" style="--tc:${base}">
-    <p class="drw-q">مين ${k>1?"بيمثلون":"بيمثل"} ${esc(T[c.t])}؟</p>
-    <div class="drw-d" style="--sl:${sl}deg;background:conic-gradient(from ${(-90-sl/2+(N===2?0:0)).toFixed(2)}deg,${grad})">
-     <i class="drw-hl" style="background:conic-gradient(from ${(-90-sl/2).toFixed(2)}deg,${c.ps.map((p,i)=>`${p.in?"rgba(255,255,255,.34)":"rgba(0,0,0,.42)"} ${(i*sl).toFixed(2)}deg ${((i+1)*sl).toFixed(2)}deg`).join(",")})"></i>
-     ${N>1?c.ps.map((p,i)=>`<i class="drw-ln" style="--a:${(-90-sl/2+i*sl).toFixed(2)}deg"></i>`).join(""):""}
-     ${c.ps.map((p,i)=>{const ang=(-180+i*sl)*Math.PI/180,r=N===1?0:N===2?.5:.56,x=50+Math.cos(ang)*r*50,y=50+Math.sin(ang)*r*50;
-      return`<div class="drw-p" data-k="${i}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--sz:${N<=2?1:N<=4?.78:N<=6?.62:.5}">${AVS.has(p.av)?`<img src="img/ui/av_${p.av}.webp" alt="">`:`<i>${esc((p.nm||"?").slice(0,1))}</i>`}<b>${esc(p.nm)}</b><span class="drw-sp" aria-hidden="true"></span></div>`}).join("")}
-     <div class="drw-ar" aria-hidden="true"><svg viewBox="0 0 120 70"><defs><linearGradient id="drwG${ci}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".45" stop-color="#ffcb2e"/><stop offset="1" stop-color="#c97a06"/></linearGradient></defs><path d="M6 22h62V6l46 29-46 29V48H6z" fill="url(#drwG${ci})" stroke="#7a4300" stroke-width="5" stroke-linejoin="round"/></svg></div>
-    </div></div>`}).join("");
-  return`<div class="drw" data-t0="${b.t0||0}" data-until="${b.until||0}" data-n="${use.length}" role="status" aria-live="polite">
-   <div class="drw-sc"><span class="drw-st">${esc(b.t||"")}${b.st?` · المرحلة ${n(b.st)} من ${n(b.of)}`:""}</span>${wh}
-   <div class="drw-cd">اللعبة تبدأ خلال <b class="cin-n" dir="ltr" data-until="${b.until||0}">10</b></div></div></div>`}
+  const av=p=>AVS.has(p.av)?`<img src="img/ui/av_${p.av}.webp" alt="">`:`<i>${esc((p.nm||"?").slice(0,1))}</i>`;
+  const cols=(b.cols||[]).filter(c=>c.ps&&c.ps.length);
+  const card=(p,c,k)=>`<div class="udr-c${p.in?" w":""}" data-t="${c.t}" style="--tc:${tc(c.t)}"><span class="udr-av">${av(p)}</span><b>${esc(p.nm)}</b></div>`;
+  let bi=0;const balls=cols.map(c=>c.ps.map(p=>{const k=bi++;return`<span class="udr-b${p.in?" w":""}" data-t="${c.t}" style="--tc:${tc(c.t)};--x:${(18+((k*37)%64))}%;--y:${(22+((k*53)%52))}%;--d:${(k*.13)%1}s;--r:${(k*47)%360}deg">${av(p)}</span>`}).join("")).join("");
+  const side=(c,ci)=>`<div class="udr-col" data-i="${ci}" style="--tc:${tc(c.t)}"><h4>${esc(T[c.t])}</h4><div class="udr-cs">${c.ps.map(p=>card(p,c)).join("")}</div></div>`;
+  const res=cols.map(c=>`<div class="udr-r" style="--tc:${tc(c.t)}">${c.ps.filter(p=>p.in).map(p=>`<div class="udr-rc"><span class="udr-av">${av(p)}</span><b>${esc(p.nm)}</b></div>`).join("")}<small>${esc(T[c.t])}</small></div>`).join(`<span class="udr-vs">VS</span>`);
+  return`<div class="udr" data-t0="${b.t0||0}" data-until="${b.until||0}" data-n="${cols.length}" role="status" aria-live="polite">
+   <h3 class="udr-t">اختيار ممثلي الفرق</h3><span class="udr-st">${esc(b.t||"")}${b.lb?` · ${esc(b.lb)}`:""}${b.st?` · المرحلة ${n(b.st)} من ${n(b.of)}`:""}</span>
+   <div class="udr-stg">${cols[0]?side(cols[0],0):""}<div class="udr-glb"><div class="udr-gl">${balls}</div><i class="udr-ch" aria-hidden="true"></i></div>${cols[1]?side(cols[1],1):""}</div>
+   <div class="udr-res">${res}</div>
+   <div class="drw-cd">اللعبة تبدأ خلال <b class="cin-n" dir="ltr" data-until="${b.until||0}">10</b></div></div>`}
  if(b.k==="rnd")return rndHTML(b);
  if(b.k==="wait")return`<div class="apb"><span class="apk">نجهز اللعبة</span><h2>${esc(b.t)}</h2><p class="apw">⏳ ${esc(b.msg||"")}</p><p class="muted">تبدأ أول ما يكتمل العدد</p></div>`;
  if(b.k==="res")return rrHTML(b,T);
@@ -763,6 +758,9 @@ function rrRows(b,T){const tot=b.tot||[],gain=b.gain||[],m=b.mul||1,pl=b.pl||[];
  return T.map((nm,t)=>{const g=+gain[t]||0,to=+tot[t]||0;return{nm,c:TC[t]||"#ffd23f",pl:pl.filter(p=>p.t===t).slice(0,4),prev:to-g,gain:g,base:Math.round(g/m),tot:to}})}
 function rrAv(p,sz){return`<span class="rr-av" style="--ac:${p.c||"#22e6ff"};--sz:${sz}px">${p.src?`<img src="${esc(p.src)}" alt="">`:`<i>${esc((p.nm||"?").slice(0,1))}</i>`}</span>`}
 function r0gap(rows,l,tie){if(tie)return`<p class="rr-t2s">🤝 الفريقين متعادلين!</p>`;const o=rows[1-l];return`<p class="rr-t2s">${esc(rows[l].nm)} متقدم بفارق <b dir="ltr">${M$(rows[l].tot-o.tot)}</b> · حصة كل لاعب من مكسب فريقه تحت اسمه</p>`}
+/* r114: فائز الجولة (أعلى مكسب بهالجولة) — منفصل عن المتصدر بالثروة */
+function rrWin(rows){const mx=Math.max(0,...rows.map(r=>r.gain));if(mx<=0)return`<div class="rr-win none"><small>ما أحد كسب بهالجولة</small></div>`;const W=rows.filter(r=>r.gain===mx);
+ return`<div class="rr-win"><span class="rr-wk">${W.length>1?"فائزين الجولة":"فائز الجولة"}</span><div class="rr-wp">${W.map(r=>`<div class="rr-wc" style="--tc:${r.c}">${r.pl.slice(0,2).map(p=>rrAv(p,74)).join("")||rrAv({nm:r.nm,c:r.c},74)}<b>${esc(r.nm)}</b><em dir="ltr">${G$(r.gain)}</em></div>`).join("")}</div></div>`}
 function rrHTML(b,T){const rows=rrRows(b,T),m=b.mul||1,N=rows.length,MC={1:"#2f7bff",2:"#22c55e",3:"#a855f7",4:"#f5b70a"}[m]||"#2f7bff";
  const prevOrd=rows.map((r,i)=>i).sort((a,c)=>rows[c].prev-rows[a].prev||a-c),newOrd=rows.map((r,i)=>i).sort((a,c)=>rows[c].tot-rows[a].tot||a-c);
  const ref=Math.max(1,...rows.map(r=>r.tot));const lead0=prevOrd[0],lead1=newOrd[0],tie=N>1&&rows[newOrd[0]].tot===rows[newOrd[1]].tot;
@@ -783,14 +781,14 @@ function rrHTML(b,T){const rows=rrRows(b,T),m=b.mul||1,N=rows.length,MC={1:"#2f7
   <div class="rr-t2p">${r.pl.map(p=>`<span class="rr-t2m">${rrAv(p,58)}<small>${esc(p.nm)}</small><em dir="ltr">${G$(sh)}</em></span>`).join("")}</div></div>`}).join("")}</div>${r0gap(rows,lead1,tie)}`:"";
  return`<div class="rr${b.tb?" tb":""}${TEAM?" t2":""}" data-t0="${b.t0||0}" data-m="${m}" data-po="${prevOrd.join(",")}" data-no="${newOrd.join(",")}" style="--mc:${MC}" role="status" aria-live="polite">
  <div class="rnd-beam l" aria-hidden="true"></div><div class="rnd-beam r" aria-hidden="true"></div>
- <div class="rr-a"><span class="rr-k">${b.tb?"جولة فاصلة":`نتائج الجولة ${n(b.st||1)}`}</span><h2>انتهت الجولة!</h2>${gi?`<img class="rr-gi" src="${esc(gi)}" alt="">`:""}<p class="rr-gt">${esc(b.t||"")}</p></div>
+ <div class="rr-a"><span class="rr-k">${b.tb?"جولة فاصلة":`نتائج الجولة ${n(b.st||1)} من ${n(b.of||1)}`}</span><h2>انتهت الجولة!</h2>${gi?`<img class="rr-gi" src="${esc(gi)}" alt="">`:""}<p class="rr-gt">${esc(b.t||"")}</p>${rrWin(rows)}</div>
  <div class="rr-b"><span class="rr-k">${esc(b.t||"")} · ${b.tb?"جولة فاصلة":`الجولة ${n(b.st||1)} من ${n(b.of||1)}`}</span>
   <div class="rr-cards">${rows.map((r,i)=>`<div class="rr-card" style="--tc:${r.c}"><div class="rr-who">${r.pl.map(p=>rrAv(p,44)).join("")||rrAv({nm:r.nm,c:r.c},44)}<b>${esc(r.nm)}</b></div>
    <div class="rr-calc"><div class="rr-c1"><small>الجائزة الأساسية</small><b dir="ltr" data-cnt="0|${r.base}|${RR.B0}|${RR.B1}">0</b></div><div class="rr-x" dir="ltr">×${n(m)}</div><div class="rr-c2"><small>المكتسب</small><b dir="ltr" data-cnt="${r.base}|${r.gain}|${RR.B2}|${RR.B3}">${G$(r.base)}</b></div></div></div>`).join("")}</div>
   <p class="rr-mt">${m>1?`المضاعف ×${n(m)} طبّق على جائزة هالجولة بس`:"جولة عادية بدون مضاعف"}</p>${mvp}</div>
  <div class="rr-c"><span class="rr-k">تحديث الأرصدة</span><h3>${b.tb?"بعد الجولة الفاصلة":`بعد الجولة ${n(b.st||1)} من ${n(b.of||1)}`}</h3>
   ${tm2}<div class="rr-grid"${TEAM?" hidden":""}>${bank}<div class="rr-lb" style="--n:${N}">${rows.map((r,i)=>`<div class="rr-row" data-i="${i}" data-v="${r.tot}" style="--tc:${r.c}"><span class="rr-rk"></span><span class="rr-cr" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 16h20l1-11-6 5-5-8-5 8-6-5z" fill="#ffd23f" stroke="#7a4a00" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
-   <span class="rr-avs">${r.pl.slice(0,3).map(p=>rrAv(p,40)).join("")||rrAv({nm:r.nm,c:r.c},40)}</span><b class="rr-nm">${esc(r.nm)}</b>
+   <span class="rr-avs">${r.pl.slice(0,3).map(p=>rrAv(p,40)).join("")||rrAv({nm:r.nm,c:r.c},40)}</span><b class="rr-nm">${esc(r.nm)}<small class="rr-pv" dir="ltr">السابق ${M$(r.prev)}</small></b>
    <span class="rr-bar"><i data-w0="${(r.prev/ref*100).toFixed(1)}" data-w1="${(r.tot/ref*100).toFixed(1)}"></i></span>
    <em class="rr-g" dir="ltr">${r.gain?G$(r.gain):""}</em><b class="rr-pt" dir="ltr" data-cnt="${r.prev}|${r.tot}|${RR.C1}|${RR.C2}">${M$(r.prev)}</b><span class="rr-mv"></span>
    <small class="rr-gap">${r.tot===rows[lead1].tot?"المتصدر":`خلف الأول بـ ${M$(rows[lead1].tot-r.tot)}`}</small></div>`).join("")}</div></div>
@@ -822,16 +820,13 @@ function rndFrame(){const el=document.querySelector(".apov:not([hidden]) .rnd");
  const sl=Math.floor(((ang%360)+360)%360/15);if(ph==="spin"&&el._sl!==sl){el._sl=sl;try{SFX.tick&&SFX.tick()}catch(x){}}
  el.querySelectorAll(".rw-bul i").forEach((b,i)=>b.classList.toggle("on",ph==="spin"?((i+Math.floor(t/90))%3===0):ph==="big"?((Math.floor(t/250)+i)%2===0):(i%2===0)))}
 setInterval(()=>{if(!rndFrame.on&&document.querySelector(".apov:not([hidden]) .rnd")){rndFrame.on=1;requestAnimationFrame(rndFrame)}},150);
-function drwFrame(){const el=document.querySelector(".apov:not([hidden]) .drw");if(!el){drwFrame.on=0;return}requestAnimationFrame(drwFrame);
- const t=(RT.role==="host"?Date.now():hnow())-(+el.dataset.t0||0),ws=[...el.querySelectorAll(".drw-w")],n=ws.length||1,tot=(+el.dataset.until-+el.dataset.t0)||DRAW_MS,SEG=Math.max(3400,(tot-1600)/n),SPIN=Math.min(2900,SEG*.62);
- ws.forEach((w,i)=>{const st=300+i*SEG,e=t-st,on=e>=0&&(e<SEG||i===n-1);w.classList.toggle("on",on);if(!on)return;
-  const N=+w.dataset.n,sl=360/N,win=w.dataset.win.split(",").filter(x=>x!=="").map(Number),tg=win.length?win[0]:0;
-  const target=(-180+tg*sl),turns=N>1?4:1,from=target-360*turns,k=Math.max(0,Math.min(1,e/SPIN)),ease=1-Math.pow(1-k,3.2),ang=from+(target-from)*ease;
-  w.querySelector(".drw-ar").style.transform=`translate(-50%,-50%) rotate(${ang.toFixed(1)}deg)`;
-  const cur=((Math.round(((ang+180)%360+360)%360/sl))%N+N)%N;
-  if(w._c!==cur&&k<1){w._c=cur;w.querySelectorAll(".drw-p").forEach((p,j)=>p.classList.toggle("hot",j===cur));try{SFX.tick&&SFX.tick()}catch(x){}}
-  const done=k>=1;if(done&&!w._d){w._d=1;w.classList.add("done");w.querySelectorAll(".drw-p").forEach((p,j)=>{p.classList.remove("hot");p.classList.toggle("win",win.includes(j));p.classList.toggle("out",!win.includes(j))});try{SFX.coin&&SFX.coin();SFX.sparkle&&SFX.sparkle()}catch(x){}}})}
-setInterval(()=>{if(!drwFrame.on&&document.querySelector(".apov:not([hidden]) .drw")){drwFrame.on=1;requestAnimationFrame(drwFrame)}},200);
+function drwFrame(){const el=document.querySelector(".apov:not([hidden]) .udr");if(!el){drwFrame.on=0;return}requestAnimationFrame(drwFrame);
+ const t=(RT.role==="host"?Date.now():hnow())-(+el.dataset.t0||0),n=+el.dataset.n||1,R0=4000,STEP=1400,RES=R0+n*STEP+700;
+ const ph=t<600?"in":t<R0?"mix":t<RES?"rev":"res";if(el._ph!==ph){const o=el._ph;el._ph=ph;el.dataset.ph=ph;if(o)try{if(ph==="mix")SFX.roll&&SFX.roll(3);if(ph==="res"){SFX.bump&&SFX.bump();SFX.sparkle&&SFX.sparkle()}}catch(x){}}
+ for(let i=0;i<n;i++){const on=t>=R0+i*STEP;const col=el.querySelector(`.udr-col[data-i="${i}"]`);if(!col||!!col._on===on)continue;col._on=on;col.classList.toggle("done",on);
+  const tt=col.querySelector(".udr-c")?col.querySelector(".udr-c").dataset.t:null;el.querySelectorAll(`.udr-b.w[data-t="${tt}"]`).forEach(b=>b.classList.toggle("out",on));
+  if(on&&t-(R0+i*STEP)<800)try{SFX.coin&&SFX.coin()}catch(x){}}}
+setInterval(()=>{if(!drwFrame.on&&document.querySelector(".apov:not([hidden]) .udr")){drwFrame.on=1;requestAnimationFrame(drwFrame)}},200);
 setInterval(()=>{
  /* players follow the host: opening a game page (outside an automatic session) shows that game to everyone */
  if(RT.role==="host"&&H.sv&&!H.sv.game&&!H.pend&&!apOn()&&!(H.bn&&(H.bn.k==="intro"||H.bn.k==="draw"||H.bn.k==="rnd"||H.bn.k==="wait"||H.bn.k==="guide"||H.bn.k==="cd"||H.bn.k==="res"||H.bn.k==="final"||H.bn.k==="start"))){const id=curSec();

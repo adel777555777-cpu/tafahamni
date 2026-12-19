@@ -33,13 +33,16 @@ const T={
  thief:{sizes:null,max:99,draw:false,eq:false},
  pen:  {sizes:null,max:99,draw:false,eq:false},
  /* r100: ثقة أم خيانة لاعب من كل فريق، ومداقش كل واحد لحاله (حتى 4 من كل فريق) */
- tob:  {sizes:[1],max:1,draw:true,eq:true},
- mdq:  {sizes:null,max:4,draw:true,eq:false}
+ /* r114: ثقة أم خيانة ومداقش وبرا اللوحة للوضع الفردي بس */
+ tob:  {solo:1},
+ mdq:  {solo:1},
+ bra:  {solo:1}
 };
 const ar=x=>String(x);
 function label(n){return`${ar(n)} ضد ${ar(n)}`}
 /* a,b = عدد اللاعبين الحقيقيين المتصلين بكل فريق (بدون المتفرجين والمحجوزين والمنقطعين) */
 function evaluate(id,a,b){const c=T[id];a=a|0;b=b|0;
+ if(c&&c.solo)return{st:"lock",why:"هذي اللعبة للوضع الفردي بس"};
  if(!c)return a&&b?{st:"ok",n:Math.min(a,b),label:""}:{st:"lock",why:"تحتاج لاعب واحد على الأقل بكل فريق"};
  if(!a||!b)return{st:"lock",why:"تحتاج لاعب واحد على الأقل بكل فريق"};
  if(!c.eq){/* أي عدد: كل الموجودين يلعبون (لحد الأعلى) */const x=Math.min(a,c.max),y=Math.min(b,c.max);
@@ -55,11 +58,13 @@ function pickFair(list,k,part,last){const rnd=new Uint32Array(Math.max(1,list.le
  const L=list.map((p,i)=>({p,c:(part&&part[p.pid])|0,l:last&&last.includes(p.pid)?1:0,r:rnd[i]}));
  L.sort((x,y)=>x.c-y.c||x.l-y.l||x.r-y.r);return L.slice(0,k).map(x=>x.p)}
 /* r84: الوضع الفردي (2 إلى 4 لاعبين، كل لاعب لحاله). on = جاهزة فرديًا، والباقي تنفتح مرحلة مرحلة */
-const IND={tob:{on:1},mdq:{on:1},khl:{on:1},meme:{on:1},pasha:{on:1},glass:{on:1},race:{on:1},trivia:{on:1},quiz:{on:1},ltr:{on:1},clip:{on:1},ball:{on:1}};
+/* r114: الأعداد المسموحة لكل لعبة بالوضع الفردي (2 أو 3 أو 4 لاعبين) */
+const IND={tob:{on:1,c:[2,3,4]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:1,c:[2,3,4]},meme:{on:1,c:[2,3,4]},pasha:{on:1,c:[2,3,4]},glass:{on:1,c:[2,3,4]},race:{on:1,c:[2,3,4]},trivia:{on:1,c:[2,3,4]},quiz:{on:1,c:[2,3,4]},ltr:{on:1,c:[2,3,4]},clip:{on:1,c:[2,3,4]},ball:{on:1,c:[2,3,4]},memo:{on:0,c:[2,3,4]}};
 function evalInd(id,on){const c=IND[id];on=on|0;
  if(!c)return{st:"lock",why:"هذي اللعبة لنظام الفرق بس"};
  if(!c.on)return{st:"lock",why:"قريبًا في الوضع الفردي"};
  if(on<2)return{st:"lock",why:"تحتاج لاعبين اثنين على الأقل"};
+ if(c.c&&!c.c.includes(on)){const need=c.c.find(x=>x>on);return{st:"lock",why:need?`${ar(on)}/${ar(need)} · تحتاج ${need-on===1?"لاعبًا إضافيًا":ar(need-on)+" لاعبين إضافيين"}`:`تنلعب بـ${c.c.map(ar).join(" أو ")} لاعبين بس`}}
  return{st:"ok",n:1,label:`${ar(on)} لاعبين`}}
 window.TFH_GPC={T,evaluate,pickFair,label,IND,evalInd};
 /* حالة كل لعبة بقائمة الهوست: 🟢 متاحة · 🟡 تحتاج قرعة · 🔴 مقفلة (مع السبب)، وتتحدث لحالها مع دخول وخروج اللاعبين */
