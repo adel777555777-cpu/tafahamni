@@ -54,7 +54,7 @@ body.rail-side .view.game-view:not(#host):not(#guide),body.rail-side #live{paddi
 .trl[data-mode="top"] .trl-cr{width:70%}
 .trl[data-mode="top"] .trl-pop{top:2px;inset-inline-start:4px;font-size:13px}
 .trl[data-mode="top"] .trl-more{display:none}
-body.rail-top .view.game-view:not(#host):not(#guide),body.rail-top #live{padding-top:84px!important}
+body.rail-top .view.game-view:not(#host):not(#guide),body.rail-top #live{padding-top:max(84px,calc(var(--trl-b,136px) - 52px + 10px))!important}
 
 /* ===== r93: شاشة الدخول في الوضع الفردي: أربع خانات ملونة ===== */
 #lob.ind .tms{display:none!important}
