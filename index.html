@@ -1828,6 +1828,14 @@ const SFX=(()=>{let c=null,nb=null;const ok=()=>S.set.snd!==false;
   bump(){const t=now();tn(t,523,.05,"square",.08);tn(t+.05,1046,.12,"square",.07);tn(t,180,.08,"triangle",.2,90)},
   heart(){const t=now();tn(t,55,.12,"sine",.3,40);tn(t+.16,50,.14,"sine",.25,35)},
   glass(){const t=now();tn(t,1760,.12,"triangle",.08);tn(t+.05,2350,.18,"triangle",.05);nz(t,.08,.06,6000,2)},
+  /* r112: أصوات «ثقة أم خيانة» و«مداقش» */
+  wheel(dur){const t=now();dur=dur||5;let x=0,g=.03;while(x<dur){tn(t+x,1500,.025,"square",.035);nz(t+x,.015,.04,3800,3);x+=g;g=Math.min(.42,g*1.075+.002)}},
+  trust(){const t=now();[60,64,67,72].forEach((m,i)=>{tn(t+i*.05,m,1.1,"triangle",.07);tn(t+i*.05,m+12,.8,"sine",.04)});bell(t+.25,84,.9,.08)},
+  betray(){const t=now();nz(t,.4,.3,700,.7);tn(t,55,.5,"sawtooth",.1,hz(38));[[70,.15],[69,.32],[66,.5]].forEach(([m,d])=>{tn(t+d,m,.3,"square",.07);tn(t+d,m-12,.3,"triangle",.08)});tn(t+.7,46,.9,"sine",.16,hz(34))},
+  suspense(){const t=now();[0,.5,1,1.5].forEach((d,i)=>{tn(t+d,55,.14,"sine",.22+i*.04,40);tn(t+d+.16,50,.14,"sine",.18+i*.04,35)})},
+  shuffle(){const t=now();for(let i=0;i<14;i++)nz(t+i*.035,.03,.06+Math.random()*.03,2800+Math.random()*1800,1.5);nz(t+.52,.08,.12,1800,1)},
+  card(){const t=now();nz(t,.05,.12,3200,1.2);tn(t,700,.04,"triangle",.05,1200)},
+  dagash(){const t=now();[0,.16,.32].forEach(d=>{tn(t+d,880,.12,"square",.06);tn(t+d+.08,660,.08,"square",.05)});nz(t+.46,.3,.22,900,.6);tn(t+.46,48,.4,"square",.08,hz(36))},
   boom(){const a=X(),t=now();const ws=a.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;cv[i]=Math.tanh(x*6)}ws.curve=cv;const g=a.createGain();g.gain.value=.75;const cp=a.createDynamicsCompressor();cp.threshold.value=-10;cp.ratio.value=8;cp.attack.value=.002;cp.release.value=.3;ws.connect(g);g.connect(cp);cp.connect(window.TFH_AUDIO?TFH_AUDIO.bus(a):a.destination);
    const src=(d,f,type,q,v,at)=>{if(!nb){nb=a.createBuffer(1,a.sampleRate*.6,a.sampleRate);const x=nb.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1}const s=a.createBufferSource(),fl=a.createBiquadFilter(),e=a.createGain();s.buffer=nb;s.loop=true;fl.type=type;fl.frequency.value=f;fl.Q.value=q;e.gain.setValueAtTime(0,at);e.gain.linearRampToValueAtTime(v,at+.008);e.gain.exponentialRampToValueAtTime(.0008,at+d);s.connect(fl);fl.connect(e);e.connect(ws);s.start(at);s.stop(at+d+.05);return fl};
    src(.12,4000,"highpass",.7,.9,t);
@@ -4151,8 +4159,8 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <script src="js/stage.js?v=r88"></script>
 <script src="js/g_taste.js?v=r99"></script><script src="js/g_thief.js?v=r101"></script><script src="js/g_memo.js?v=r101"></script><script src="js/g_sync.js?v=r102"></script><script src="js/g_glass.js?v=r88"></script><script src="js/g_clip.js?v=r102"></script><script src="js/g_pen.js?v=r88"></script><script src="js/g_bet.js?v=r102"></script><script src="js/g_eng.js?v=r88"></script><script src="js/g_ltr.js?v=r102"></script><script src="js/g_ball.js?v=r88"></script><script src="js/theme.js?v=r102"></script>
 <script src="js/g_trivia.js?v=r97"></script>
-<script src="js/g_tob.js?v=r100"></script>
-<script src="js/g_mdq.js?v=r100"></script>
+<script src="js/g_tob.js?v=r112"></script>
+<script src="js/g_mdq.js?v=r112"></script>
 <script src="js/g_quiz.js?v=r102"></script>
 <script src="js/g_pasha.js?v=r98"></script>
 <script src="js/meme_bank.js?v=r88"></script>
