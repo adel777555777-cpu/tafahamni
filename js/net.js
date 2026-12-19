@@ -588,6 +588,7 @@ setTimeout(()=>{const j=LS.get("tfh-join",null);if(!j||!j.code||Date.now()-j.at>
  window.addEventListener("hashchange",()=>{if(location.hash)c.remove()},{once:true})},300);
 window.addEventListener("hashchange",()=>setTimeout(hostRender,0));
 NET.isHost=()=>RT.role==="host"&&!!H.sv;
+NET.clientStop=()=>{clearInterval(C.hi);C.hi=0;C.g=null;C.view=null;C.code="";C.key=null;C.hpub="";C.pend=[]};
 /* r136: النافذة تخلّت عن الغرفة لنافذة أحدث: توقف كل شي (بدون ما تكتب فوق حفظ النافذة الجديدة) */
 NET.hostStop=()=>{clearInterval(H.ai);clearInterval(H.ti);H.ai=H.ti=0;clearTimeout(H.pt);H.pt=0;H.g=null;H.sv=null;H.code="";H.keys.clear();H.last.clear();NET.hostReady=false};
 NET.touch=()=>{if(H.sv)mark()};
