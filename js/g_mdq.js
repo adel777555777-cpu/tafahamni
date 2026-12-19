@@ -211,7 +211,7 @@ function renderMdq(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bind
   /* حدود المزايدة للاعب صاحب الدور: نحسبها من الرصيد المتاح اللي يطلع بالحقل */
   el.innerHTML=`<div class="mdq ph-${v.ph}${me>=0?" is-pl":" is-sp"}">
   <div class="mdq-hd"><div class="mdq-logo"><b>مداقش</b><small>التوزيعة 1</small></div><div class="mdq-meta">${tm?`<span class="mdq-tm" data-tm>⏱ <b>--</b></span>`:""}<span class="mdq-pot">🪙 المجموع: <b>${M$(v.pot)}</b></span></div></div>
-  <div class="mdq-table"><div class="mdq-seats">${v.pl.map((p,i)=>i===me?"":seatHTML(v,p,i,api)).join("")}</div>
+  <div class="mdq-table"><div class="mdq-seats" style="--n:${v.pl.length-(me>=0?1:0)}">${(()=>{let k=0;return v.pl.map((p,i)=>i===me?"":seatHTML(v,p,i,api).replace('style="--sc:',`style="--k:${k++};--sc:`)).join("")})()}</div>
    <div class="mdq-center"><i class="mdq-chips" aria-hidden="true"></i><span>التوزيعة 1</span><b class="mdq-cp">${M$(v.pot)}</b>${v.bet>=0?`<span class="mdq-tag">🎯 ${esc(v.pl[v.bet].nm)} المراهن${v.ph==="neg"&&me!==v.bet&&v.R&&v.R[me]&&v.R[me].st==="offer"?" · يفاوضك":""}</span>`:v.ph==="bid"&&v.pl[v.cur]?`<span class="mdq-tag">الدور: ${esc(v.pl[v.cur].nm)} · آخر مزايدة ${M$(v.top)}</span>`:""}</div>
    ${showing?showHTML(v,api):""}</div>
   ${me>=0?`<div class="mdq-mine">${seatHTML(v,v.pl[me],me,api)}${hand}</div>`:""}
@@ -220,12 +220,13 @@ function renderMdq(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bind
   ${st.zoom&&v.hand&&v.hand.includes(st.zoom)?`<div class="mdq-zoom" data-unzoom>${cardHTML(st.zoom,g.cls[st.zoom],1)}</div>`:""}
   </div>`;
   if(v.ph==="show"&&st.shk!==v.show.at){st.shk=v.show.at;try{api.sfx.roll&&api.sfx.roll(1)}catch(e){}setTimeout(()=>{try{(v.show.win.includes(me)?api.sfx.win:api.sfx.ok)?.call(api.sfx)}catch(e){}if(v.show.win.includes(me)&&window.confetti)try{confetti()}catch(e){}},5200)}
-  if(v.ph==="deal"&&st.dk!==v.dl){st.dk=v.dl;try{api.sfx.coin&&api.sfx.coin()}catch(e){}}
+  if(v.ph==="deal"&&st.dk!==v.dl){st.dk=v.dl;try{(api.sfx.shuffle||api.sfx.coin).call(api.sfx)}catch(e){}}
+  {const nd=v.pl.filter(p=>p.st==="dag").length;if(st.ndg!=null&&nd>st.ndg&&v.ph!=="show"&&v.ph!=="over")try{api.sfx.dagash&&api.sfx.dagash()}catch(e){}st.ndg=nd}
  }
  tickUI(el)}
 function tickUI(el){clearInterval(el._ti);const run=()=>{const st=el._st;if(!st||!el.isConnected){clearInterval(el._ti);return}const v=st.v,api=st.api;
   const t=el.querySelector("[data-tm] b");if(t){const end=v.ph==="bid"?v.dl:v.ndl;const s=Math.max(0,Math.ceil((end-api.now())/1000));const mm=Math.floor(s/60),ss=s%60;t.textContent=`${mm}:${String(ss).padStart(2,"0")}`;t.parentNode.classList.toggle("hot",s<=5)}
-  if((v.ph==="show"||v.ph==="over")&&v.show){const sh=el.querySelector(".mdq-show");if(sh){const e0=v.ph==="over"?99999:api.now()-v.show.at;sh.classList.toggle("go",e0>-200);sh.classList.toggle("lit",e0>4000);sh.classList.toggle("done",e0>5000);sh.querySelectorAll(".mfl").forEach(f=>f.classList.toggle("on",e0>=parseInt(f.style.getPropertyValue("--d"))))}}};run();el._ti=setInterval(run,200)}
+  if((v.ph==="show"||v.ph==="over")&&v.show){const sh=el.querySelector(".mdq-show");if(sh){const e0=v.ph==="over"?99999:api.now()-v.show.at;sh.classList.toggle("go",e0>-200);sh.classList.toggle("lit",e0>4000);sh.classList.toggle("done",e0>5000);let nf=0;sh.querySelectorAll(".mfl").forEach(f=>{const on=e0>=parseInt(f.style.getPropertyValue("--d"));if(on&&!f.classList.contains("on")&&e0<6000)nf++;f.classList.toggle("on",on)});if(nf)try{api.sfx.card&&api.sfx.card()}catch(e){}}}};run();el._ti=setInterval(run,200)}
 function bind(el){if(el._mdqB)return;el._mdqB=1;
  el.addEventListener("click",e=>{const st=el._st;if(!st||!st.v)return;const v=st.v,api=st.api,step=v.cfg.step;const rr=()=>{el._k="";renderMdq(el,v,api)};
   const z=e.target.closest("[data-zoom]");if(z){st.zoom=z.dataset.zoom;rr();return}

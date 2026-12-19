@@ -172,8 +172,9 @@ function renderTob(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bind
   /* دوران العجلة: النتيجة جاهزة من الهوست، والحركة بس توصلها */
   if(v.ph==="spinning"&&v.sp[v.turn]){const s=v.sp[v.turn],rot=el.querySelector(".tobw-rot");const el0=api.now()-s.at,dur=Math.max(0,5200-el0);const tgt=360*6+(360-segMid(v,s.i));
    if(rot){if(dur<=0)rot.style.transform=`rotate(${tgt}deg)`;else{rot.style.transform="rotate(0deg)";requestAnimationFrame(()=>requestAnimationFrame(()=>{rot.style.transition=`transform ${dur}ms cubic-bezier(.13,.72,.18,1)`;rot.style.transform=`rotate(${tgt}deg)`}))}}
-   if(st.spk!==s.at){st.spk=s.at;try{api.sfx.roll&&api.sfx.roll(1)}catch(e){}setTimeout(()=>{try{api.sfx.coin&&api.sfx.coin()}catch(e){}},Math.max(0,dur))}}
-  if(v.out&&v.out!=="cx"&&st.rk!==v.out+v.rvAt){st.rk=v.out+v.rvAt;try{(v.out==="tt"?api.sfx.win:v.out==="bb"?api.sfx.lose:api.sfx.ok)?.call(api.sfx)}catch(e){}if(v.out==="tt"&&window.confetti)try{confetti()}catch(e){}}
+   if(st.spk!==s.at){st.spk=s.at;try{api.sfx.wheel?api.sfx.wheel(dur/1000):api.sfx.roll&&api.sfx.roll(1)}catch(e){}setTimeout(()=>{try{api.sfx.coin&&api.sfx.coin()}catch(e){}},Math.max(0,dur))}}
+  if(v.ph==="dec"&&st.dek!==v.dl){st.dek=v.dl;try{api.sfx.suspense&&api.sfx.suspense()}catch(e){}}
+  if(v.out&&v.out!=="cx"&&st.rk!==v.out+v.rvAt){st.rk=v.out+v.rvAt;try{const S=api.sfx;(v.out==="tt"?(S.trust||S.win):v.out==="bb"?S.lose:(S.betray||S.ok))?.call(S)}catch(e){}if(v.out==="tt"&&window.confetti)try{confetti()}catch(e){}}
  }
  tickUI(el)}
 function tickUI(el){clearInterval(el._ti);const run=()=>{const st=el._st;if(!st||!el.isConnected){clearInterval(el._ti);return}const v=st.v,api=st.api;
