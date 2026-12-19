@@ -32,7 +32,7 @@ function mount(host,o){
  const box=document.createElement("div");box.className="ytp-host";
  const slot=document.createElement("div");box.appendChild(slot);
  host.appendChild(box);
- let P=null,ready=false,dead=false,want=!!o.autoplay,muted=!!o.muted,ended=false;
+ let P=null,ready=false,dead=false,want=!!o.autoplay,muted=true,ended=false;/* r140: بدون صوت */
  let poll=0,stopT=0,lastTU=0,seekTo=null,seekAt=0,errored=false;
  const A={
   ontimeupdate:null,onended:null,onerror:null,onplaying:null,
@@ -43,7 +43,7 @@ function mount(host,o){
   get paused(){return !want},
   get ended(){return ended},
   get muted(){return muted},
-  set muted(v){muted=!!v;if(ready){try{v?P.mute():P.unMute()}catch(_){}}},
+  set muted(v){muted=true;if(ready){try{P.mute()}catch(_){}}},
   get pre(){return -lo},
   get currentTime(){
    if(seekTo!=null&&performance.now()-seekAt<700)return seekTo;
@@ -62,7 +62,7 @@ function mount(host,o){
      if(st===PLAYING||st===BUFFERING)return res();
      if(performance.now()-t0>(ready?2600:15000)){
       /* المتصفح منع التشغيل بالصوت: الكود الحالي يكتم ويعيد المحاولة */
-      if(ready&&!muted){want=false;return rej(new Error("autoplay-blocked"))}
+      if(false){}
       return res()}
      setTimeout(chk,150)};chk()})},
   pause(){want=false;clearTimeout(stopT);if(ready){try{P.pauseVideo()}catch(_){}}},
