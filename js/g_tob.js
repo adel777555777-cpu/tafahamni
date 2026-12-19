@@ -15,7 +15,7 @@ const PRE={s:{t:"صغيرة",v:[10,20,30,50,100,250]},m:{t:"متوسطة",v:[10,
 const WTS=[25,25,20,15,10,5];
 const SEGC=["#1f6bff","#18b45b","#7b3fe4","#e0a100","#e2365b","#ffb300"];
 const DUR={enter:2600,spin:6000,collect:3200,rev:4600};
-const SPIN_WAIT=12000,NEGS=[20,30,45],DECT=15000;
+const DRAWT=8200;const SPIN_WAIT=12000,NEGS=[20,30,45],DECT=15000;
 const M$=v=>{const T=window.TFH_MONEY;return T?T.fmt(v):"$"+Math.round(+v||0)};
 const G$=v=>{const T=window.TFH_MONEY;return T?T.gain(v):(v>0?"+":"")+M$(v)};
 const AVS=k=>/^[a-z]+$/.test(k||"")?`img/ui/av_${k}.webp`:"img/ui/av_potato.webp";
@@ -48,6 +48,8 @@ N.reg({
   const G={gid:N.rid(6),pl:pl.map(p=>p.pid),sd:pl.map(p=>p.side),av:pl.map(p=>p.av||avOf(ctx,p.pid)),
    vals,wts:WTS.slice(),negS:NEGS.includes(+o.neg)?+o.neg:20,ph:"enter",at:ctx.now(),dl:ctx.now()+DUR.enter,
    first:rnd()<.5?0:1,turn:0,sp:[null,null],pot:0,dec:[null,null],out:null,pay:[0,0],b0:pl.map(p=>B?Math.round(B[p.side]||0):null),ev:[],lt:ctx.now(),x:0};
+  /* r116: بالوضع الفردي مع أكثر من لاعبين: شاشة قرعة تكشف المتنافسين */
+  if(ind){const ps=seatPlayers(ctx);const pool=ps.filter(p=>ctx.online(p.pid));if(pool.length>2&&!o.a&&!o.b){G.all=pool.map(p=>({pid:p.pid,av:p.av||avOf(ctx,p.pid),sd:p.side}));G.dl=ctx.now()+DRAWT}}
   ev(G,"بدأت المواجهة: "+pl.map(p=>ctx.pname(p.pid)).join(" ضد "));return G},
 
  view(G,who,ctx){const host=who.role==="host";const me=G.pl.indexOf(who.pid);const now=ctx.now();
@@ -55,6 +57,7 @@ N.reg({
   const v={ph:G.ph,dl:G.dl,at:G.at,turn:G.turn,first:G.first,negS:G.negS,vals:G.vals,wts:G.wts,pot:G.pot,me,
    pl:G.pl.map((pid,i)=>({pid,nm:ctx.pname(pid),av:G.av[i]||"",sd:G.sd[i],on:ctx.online(pid)?1:0,lock:G.dec[i]?1:0,b0:G.b0[i]})),
    sp:G.sp.map(s=>s?{i:s.i,v:s.v,at:s.at}:null),rvAt:G.rvAt||0,ev:G.ev.slice(-8),x:G.x};
+  if(G.all&&G.ph==="enter"){const e=now-G.at;v.all=G.all.map(p=>({nm:ctx.pname(p.pid),av:p.av,sd:p.sd,in:e>=3500&&G.pl.includes(p.pid)?1:0}))}
   /* القرار الخاص بالجهاز نفسه بس، وما يطلع لأحد ثاني قبل الكشف (ولا للهوست) */
   if(me>=0&&G.dec[me])v.mine=G.dec[me];
   if(rv&&G.out){v.out=G.out;v.dec=G.dec.slice();v.pay=G.pay.slice()}
@@ -85,6 +88,7 @@ N.reg({
  tick(G,ctx){const now=ctx.now();
   /* بعد الإيقاف المؤقت: نزحزح المواعيد بقدر وقت الإيقاف عشان ما ينسرق وقت أحد */
   const gap=now-(G.lt||now);G.lt=now;if(gap>1500){G.dl+=gap;if(G.rvAt)G.rvAt+=gap;if(G.sp[G.turn]&&G.ph==="spinning")G.sp[G.turn].at+=gap}
+  if(G.ph==="enter"&&G.all&&!G.drv&&now-G.at>=3500){G.drv=1;return true}
   if(G.ph==="enter"&&now>=G.dl){G.ph="spin";G.turn=G.first;G.dl=now+SPIN_WAIT;G.at=now;return true}
   if(G.ph==="spin"&&now>=G.dl){if(!G.sp[G.turn]){doSpin(G,G.turn,ctx);ev(G,`انلفّت العجلة تلقائيًا عن ${ctx.pname(G.pl[G.turn])}`)}return true}
   if(G.ph==="spinning"&&now>=G.dl){const k=G.turn===G.first?1-G.first:-1;
@@ -113,6 +117,14 @@ function startReveal(G,ctx){const[a,b]=G.dec,P=G.pot;let pay=[0,0],out;
  ev(G,"لحظة الحسم…")}
 
 /* ---------------------------------------------------------------- rendering */
+/* r116: قرعة المواجهة بالوضع الفردي (نفس شكل القرعة الموحدة) */
+function drawOv(el,v){const av=p=>`<img src="${AVS(p.av)}" alt="">`;const key=v.all.map(p=>p.nm+p.in).join("|");if(el._dk===key&&el.querySelector(".udr"))return;el._dk=key;
+ const ch=v.all.filter(p=>p.in);
+ el.innerHTML=`<div class="udr tob-udr" data-ph="in"><h3 class="udr-t">قرعة المواجهة</h3><span class="udr-st">ثقة أم خيانة · مين بيتواجهون؟</span>
+  <div class="udr-stg ind"><div class="udr-col" style="--tc:#ffd23f"><h4>المتنافسون</h4><div class="udr-cs">${v.all.map(p=>`<div class="udr-c${p.in?" w":""}" style="--tc:${TC[p.sd]||"#ffd23f"}"><span class="udr-av">${av(p)}</span><b>${esc(p.nm)}</b></div>`).join("")}</div></div>
+  <div class="udr-glb"><div class="udr-gl">${v.all.map((p,k)=>`<span class="udr-b${p.in?" w":""}" style="--tc:${TC[p.sd]||"#ffd23f"};--x:${18+((k*37)%64)}%;--y:${22+((k*53)%52)}%;--d:${(k*.13)%1}s;--r:${(k*47)%360}deg">${av(p)}</span>`).join("")}</div><i class="udr-ch" aria-hidden="true"></i></div></div>
+  <div class="udr-res">${ch.map(p=>`<div class="udr-r" style="--tc:${TC[p.sd]||"#ffd23f"}"><div class="udr-rc"><span class="udr-av">${av(p)}</span><b>${esc(p.nm)}</b></div></div>`).join(`<span class="udr-vs">VS</span>`)}</div>
+  <p class="muted" style="margin:0">اللي ما تختاره القرعة يتفرج على المواجهة</p></div>`}
 function wheelSVG(v){const tot=v.wts.reduce((a,b)=>a+b,0);let a0=0;const R=100,parts=[];
  v.wts.forEach((w,k)=>{const a1=a0+w/tot*360;const p=(a)=>[R+R*Math.sin(a*Math.PI/180),R-R*Math.cos(a*Math.PI/180)];const[x0,y0]=p(a0),[x1,y1]=p(a1);const lg=a1-a0>180?1:0;const mid=(a0+a1)/2;const[tx,ty]=[R+60*Math.sin(mid*Math.PI/180),R-60*Math.cos(mid*Math.PI/180)];
   parts.push(`<path d="M${R},${R} L${x0.toFixed(2)},${y0.toFixed(2)} A${R},${R} 0 ${lg} 1 ${x1.toFixed(2)},${y1.toFixed(2)} Z" fill="${SEGC[k%SEGC.length]}" stroke="#ffd23f" stroke-width="1.6"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${(mid>180?mid+90:mid-90).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" class="tobw-t">$${v.vals[k]>=1000?(v.vals[k]/1000)+"K":v.vals[k]}</text>`);a0=a1});
@@ -149,6 +161,7 @@ function resLine(v){const P=i=>v.pl[i]?v.pl[i].nm:"";
  if(v.out==="bb")return["خنتوا بعض… راحت عليكم!","الخزنة انقفلت وما أحد أخذ شي"];
  return["",""]}
 function renderTob(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bind(el);
+ if(v&&v.all){drawOv(el,v);tickUI(el);return}
  if(!v||!v.ph){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
  const[h1,h2]=headline(v,api);const rvNow=v.ph==="rev"&&!v.out;
  const showWheel=v.ph==="spin"||v.ph==="spinning";
@@ -178,6 +191,8 @@ function renderTob(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bind
  }
  tickUI(el)}
 function tickUI(el){clearInterval(el._ti);const run=()=>{const st=el._st;if(!st||!el.isConnected){clearInterval(el._ti);return}const v=st.v,api=st.api;
+  const U=el.querySelector(".udr");if(U){const e=api.now()-v.at;const ph=e<600?"in":e<3600?"mix":e<5600?"rev":"res";if(U.dataset.ph!==ph){const old=U.dataset.ph;U.dataset.ph=ph;try{const S=api.sfx||{};if(old&&ph==="mix")S.roll&&S.roll(3);if(ph==="res"){S.bump&&S.bump();S.sparkle&&S.sparkle()}}catch(_){}}
+   const k=e>=4600?2:e>=3600?1:0;if(U._k!==k){U._k=k;const w=[...U.querySelectorAll(".udr-c.w")];w.forEach((c,i)=>c.classList.toggle("on",i<k));U.querySelectorAll(".udr-b.w").forEach((b,i)=>b.classList.toggle("out",i<k));U.classList.toggle("done",k>0);if(k)try{api.sfx.coin&&api.sfx.coin()}catch(_){}}}
   const t=el.querySelector("[data-tm] b");if(t){const s=Math.max(0,Math.ceil((v.dl-api.now())/1000));t.textContent=String(s);t.parentNode.classList.toggle("hot",s<=5)}
   const cd=el.querySelector("[data-cd]");if(cd){const s=Math.ceil((v.rvAt-api.now())/1000);cd.textContent=s>0?String(Math.min(3,s)):"!"}};run();el._ti=setInterval(run,250)}
 function bind(el){if(el._tobB)return;el._tobB=1;
