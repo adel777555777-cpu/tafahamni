@@ -11,7 +11,7 @@ button:disabled{opacity:.5}.muted{color:#b9b3ff}#log{margin:10px 0;font-weight:7
 </style></head><body>
 <h1>تجهيز صور «سباق الوقت»</h1>
 <p class="muted">الصفحة تجيب 210 صورة من ويكيبيديا وتحفظها بصيغة WebP في مجلد تختاره في جهازك. افتحها من متصفح Chrome أو Edge على الكمبيوتر.</p>
-<button id="go">اختر مجلد وابدأ التحميل</button> <button id="rv" hidden>اعرض الصور للمراجعة</button>
+<button id="go">ابدأ التحميل</button> <button id="rv" hidden>اعرض الصور للمراجعة</button>
 <div id="log"></div><div class="g" id="g"></div>
 <script>
 const $=s=>document.querySelector(s),LOGO=new Set(["apps","football_clubs"]);
@@ -23,12 +23,19 @@ async function toWebp(img,logo){const W=480,H=360,c=document.createElement("canv
  const r=logo?Math.min((W-40)/img.width,(H-40)/img.height):Math.max(W/img.width,H/img.height);const w=img.width*r,h=img.height*r;g.drawImage(img,(W-w)/2,(H-h)/2,w,h);
  return new Promise(ok=>c.toBlob(ok,"image/webp",.82))}
 async function put(dir,path,blob){const parts=path.split("/");let d=dir;for(const p of parts.slice(0,-1))d=await d.getDirectoryHandle(p,{create:true});const f=await d.getFileHandle(parts.at(-1),{create:true});const w=await f.createWritable();await w.write(blob);await w.close()}
-$("#go").onclick=async()=>{if(!window.showDirectoryPicker){$("#log").textContent="المتصفح هذا ما يدعم حفظ المجلدات. افتح الصفحة من Chrome أو Edge على الكمبيوتر.";return}
- const dir=await showDirectoryPicker({mode:"readwrite"});$("#go").disabled=true;const B=await bank();const rep=[];let ok=0,i=0;
+/* r134: لو المتصفح ما يدعم اختيار مجلد، نجمع الصور في ملف ZIP واحد ينزل في التنزيلات */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
+function zipDir(){const F=[];return{getDirectoryHandle(n){return sub(n)},async getFileHandle(n){return fh(n)},files:F};function sub(pre){return{getDirectoryHandle:async n=>sub(pre+"/"+n),getFileHandle:async n=>fh(pre+"/"+n)}}function fh(path){path=path.replace(/^\//,"");return{createWritable:async()=>{let blob;return{write:async b=>{blob=b},close:async()=>{F.push({path,data:new Uint8Array(await blob.arrayBuffer())})}}}}}}
+function makeZip(F){const enc=new TextEncoder(),parts=[],cen=[];let off=0;for(const f of F){const nm=enc.encode(f.path),crc=CRC(f.data),h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,f.data.length,true);h.setUint32(22,f.data.length,true);h.setUint16(26,nm.length,true);parts.push(h,nm,f.data);
+ const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,f.data.length,true);c.setUint32(24,f.data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);cen.push(c,nm);off+=30+nm.length+f.data.length}
+ const cs=cen.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,F.length,true);e.setUint16(10,F.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob([...parts,...cen,e],{type:"application/zip"})}
+$("#go").onclick=async()=>{const Z=!window.showDirectoryPicker;
+ const dir=Z?zipDir():await showDirectoryPicker({mode:"readwrite"});$("#go").disabled=true;const B=await bank();const rep=[];let ok=0,i=0;
  for(const it of B.items){i++;$("#log").textContent=`جاري التحميل ${i} من ${B.items.length}… (${it.ar})`;const r={id:it.id,ar:it.ar,q:it.q};
   try{const w=await wiki(it.q);const img=await load(w.src);const b=await toWebp(img,LOGO.has(it.cat));await put(dir,it.img.replace(/^img\//,""),b);Object.assign(r,{ok:1,src:w.src,title:w.title,page:w.page});ok++;add(it,URL.createObjectURL(b),w.title,1)}
   catch(e){r.err=String(e.message||e);add(it,"",r.err,0)}rep.push(r)}
  await put(dir,"race_report.json",new Blob([JSON.stringify(rep,null,1)],{type:"application/json"}));
- $("#log").textContent=`خلصنا: ${ok} من ${B.items.length} صورة انحفظت في المجلد اللي اخترته (داخل مجلد race). الملف race_report.json فيه مصدر كل صورة.`};
+ if(Z){const a=document.createElement("a");a.href=URL.createObjectURL(makeZip(dir.files));a.download="tafahamni-race.zip";document.body.append(a);a.click();$("#log").textContent=`خلصنا: ${ok} من ${B.items.length} صورة. نزل ملف tafahamni-race.zip في التنزيلات (Downloads). قل لـClaude «خلصت».`}
+ else $("#log").textContent=`خلصنا: ${ok} من ${B.items.length} صورة انحفظت في المجلد اللي اخترته (داخل مجلد race). قل لـClaude «خلصت».`};
 function add(it,src,t,ok){$("#g").insertAdjacentHTML("beforeend",`<div class="c${ok?"":" bad"}">${src?`<img src="${src}" alt="">`:""}<b>${it.ar}</b><small>${t}</small></div>`)}
 </script></body></html>
