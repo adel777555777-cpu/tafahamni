@@ -663,18 +663,27 @@ function finShot(){const F=window.__tfhFin;if(!F)return;const W=1080,Hh=1350,cv=
 document.addEventListener("click",e=>{if(e.target.closest("[data-fshot]"))finShot()});
 const FSHOT=`<button type="button" class="btn ghost" data-fshot>📷 حفظ صورة النتيجة</button>`;
 function indFinalHTML(b,T,teams){const tot=(b.tot||[]).slice(0,T.length).map(x=>+x||0);while(tot.length<T.length)tot.push(0);const{ix,rk}=indRank(tot),host=!teams,pl=b.pl||[];window.__tfhFin={tot,T:T.slice(),c:T.map((_,t)=>TC[t])};
- const av=t=>{const x=pl.find(p=>p.t===t);return x&&x.src?`<img src="${esc(x.src)}" alt="">`:`<i>${esc((T[t]||"?").slice(0,1))}</i>`};
- const step=(t,pos)=>`<div class="ipd-s p${pos}" style="--tc:${TC[t]};--d:${(({3:0,2:.6,1:1.2})[pos]||0)}s">${pos===1?`<span class="ipd-cr">${CROWN}</span>`:""}<span class="ipd-av">${av(t)}</span><b class="ipd-nm">${esc(T[t])}</b><span class="ipd-pt" dir="ltr" data-cu="0|${tot[t]}">0</span><div class="ipd-blk"><em>${n(rk[t])}</em></div></div>`;
+ /* r139: التتويج من الرابع للأول، والأغنى يلبس التاج والنظارة السودا فوق شخصيته */
+ const tie0=ix.length>1&&tot[ix[0]]===tot[ix[1]];
+ const av=(t,win)=>{const x=pl.find(p=>p.t===t);if(!(x&&x.src))return`<i>${esc((T[t]||"?").slice(0,1))}</i>`;const k=(String(x.src).match(/av_([a-z]+)\./)||[])[1]||"",E=(window.TFH_EYES||{})[k]||[50,45,52];
+  return`<img src="${esc(x.src)}" alt="">${win&&window.TFH_SHADES?`<i class="ipd-sh" style="left:${E[0]}%;top:${E[1]}%;width:${E[2]}%">${window.TFH_SHADES}</i>`:""}`};
+ const D0=ix.length>3?1.1:0,DL={3:D0,2:D0+1.1,1:D0+2.6};
+ const step=(t,pos)=>`<div class="ipd-s p${pos}${pos===1&&!tie0?" win":""}" style="--tc:${TC[t]};--d:${DL[pos]||0}s">${pos===1?`<span class="ipd-cr">${CROWN}</span>`:""}<span class="ipd-av">${av(t,pos===1&&!tie0)}</span><b class="ipd-nm">${esc(T[t])}</b><span class="ipd-pt" dir="ltr" data-cu="0|${tot[t]}" data-cd="${Math.round(((DL[pos]||0)+.6)*1000)}">0</span><div class="ipd-blk"><em>${n(rk[t])}</em></div></div>`;
  const top=ix.slice(0,3),order=top.length===2?[top[1],top[0]]:[top[1],top[0],top[2]];
  const tie=ix.length>1&&tot[ix[0]]===tot[ix[1]];
  const rows=(b.res||[]).map((r,i)=>{const g=r.g||[];const mx=Math.max(...T.map((_,t)=>+g[t]||0));return`<tr><td>${n(i+1)}</td><td>${esc(r.t)}</td>${T.map((_,t)=>`<td class="${mx>0&&(+g[t]||0)===mx?"hi":""}" dir="ltr">${G$(+g[t]||0)}</td>`).join("")}</tr>`}).join("");
- return`<div class="apb apb-fin2 ipd" style="--wc:${tie?"#ffd23f":TC[ix[0]]}"><span class="apk blink" dir="ltr">GAME OVER</span><h2>${tie?"تعادل على المركز الأول!":`بطل الجلسة وصاحب أكبر ثروة: <span style="color:${TC[ix[0]]}">${esc(T[ix[0]])}</span>`}</h2>
+ return`<div class="apb apb-fin2 ipd" data-n="${ix.length}" data-d1="${DL[1]}" style="--d1:${DL[1]}s;--wc:${tie?"#ffd23f":TC[ix[0]]}"><span class="apk blink" dir="ltr">GAME OVER</span><h2 class="ipd-h" style="--d1:${DL[1]}s"><span class="ipd-h0">مين أغنى لاعب بالبطولة؟</span><span class="ipd-h1">${tie?"تعادل على المركز الأول!":`بطل الجلسة وصاحب أكبر ثروة: <span style="color:${TC[ix[0]]}">${esc(T[ix[0]])}</span>`}</span></h2>
  <div class="ipd-pod">${order.map((t,k)=>step(t,order.length===2?[2,1][k]:[2,1,3][k])).join("")}</div>
- ${ix.length>3?`<div class="ipd-rest">${ix.slice(3).map(t=>`<div style="--tc:${TC[t]}"><em>${n(rk[t])}</em><span class="ipd-av sm">${av(t)}</span><b>${esc(T[t])}</b><span dir="ltr">${M$(tot[t])}</span></div>`).join("")}</div>`:""}
+ ${ix.length>3?`<div class="ipd-rest">${ix.slice(3).map(t=>`<div style="--tc:${TC[t]};--d:0s"><em>${n(rk[t])}</em><span class="ipd-av sm">${av(t)}</span><b>${esc(T[t])}</b><span dir="ltr">${M$(tot[t])}</span></div>`).join("")}</div>`:""}
  ${b.q?`<div class="rs-q"><span>💬</span> ${esc(b.q)}</div>`:""}
  ${rows?`<table class="rs-tb"><thead><tr><th>#</th><th>اللعبة</th>${T.map((nm,t)=>`<th style="color:${TC[t]}">${esc(nm)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td></td><td>الثروة النهائية</td>${T.map((_,t)=>`<td dir="ltr">${M$(tot[t])}</td>`).join("")}</tr></tfoot></table>`:""}
  ${host?`<div class="rs-btns">${FSHOT}<button type="button" class="btn" onclick="window.TFH&&TFH.pkReplay&&TFH.pkReplay()">↺ إعادة المسابقة</button><button type="button" class="btn ghost" onclick="window.TFH&&TFH.pkHome&&TFH.pkHome()">🏠 القائمة الرئيسية</button></div>`:`<div class="rs-btns">${FSHOT}<button type="button" class="btn ghost" data-apgot>🏠 القائمة الرئيسية</button></div>`}</div>`}
 NET.indRank=indRank;
+/* r139: أصوات التتويج: نقرة لكل مركز، طبول قبل الأول، وبعدها احتفال وقصاصات */
+setInterval(()=>{const el=document.querySelector(".apov:not([hidden]) .ipd");if(!el||el._fx)return;el._fx=1;const d1=+el.dataset.d1||1.2,nn=+el.dataset.n||3,RMv=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const at=(s,f)=>setTimeout(()=>{if(document.body.contains(el))try{f()}catch(x){}},s*1000);
+ if(nn>3)at(0,()=>SFX.bump&&SFX.bump());at(d1-2.6>=0?d1-2.6:0,()=>SFX.pop&&SFX.pop(1));at(d1-1.5,()=>SFX.pop&&SFX.pop(2));at(d1-1.2,()=>SFX.roll&&SFX.roll(1.1));
+ at(d1,()=>{SFX.win&&SFX.win();if(!RMv&&window.confetti){window.confetti();setTimeout(()=>window.confetti(),900)}})},300);
 function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||SD().map(teamName);const left=b.until?Math.max(0,Math.ceil((b.until-nowMs)/1000)):0;
  const tc=t=>TC[t]||"#ffd23f";
  if(b.k==="intro"||b.k==="cd")return cinHTML(b);
@@ -732,7 +741,7 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-apgot]");i
 function bnShow(id,html,closable){let el=document.getElementById(id);if(!html){if(el)el.remove();return}
  if(!el){el=document.createElement("div");el.id=id;el.className="apov";document.body.appendChild(el)}
  const h=html+(closable?`<button type="button" class="apx" aria-label="سكّر">✕</button>`:"");if(el._h!==h){const first=!el._h||el._h.split("data-cu").length!==h.split("data-cu").length||!el.querySelector("[data-cu]");el._h=h;el.innerHTML=h;const x=el.querySelector(".apx");if(x)x.onclick=()=>{el.dataset.closed=el._key||"1";el.hidden=true};
-  if(el._cuKey!==(h.match(/STAGE [^<]*/)||[""])[0]){el._cuKey=(h.match(/STAGE [^<]*/)||[""])[0];el.querySelectorAll("[data-cu]").forEach(e=>{const[a0,b0]=e.dataset.cu.split("|").map(Number);if(a0===b0)return;const t0=Date.now();const f=()=>{const k=Math.min(1,(Date.now()-t0)/1400);e.textContent=M$(Math.round(a0+(b0-a0)*(1-Math.pow(1-k,3))));if(k<1)setTimeout(f,30)};setTimeout(f,700)})}else el.querySelectorAll("[data-cu]").forEach(e=>{e.textContent=M$(e.dataset.cu.split("|")[1])})}}
+  if(el._cuKey!==(h.match(/STAGE [^<]*/)||[""])[0]){el._cuKey=(h.match(/STAGE [^<]*/)||[""])[0];el.querySelectorAll("[data-cu]").forEach(e=>{const[a0,b0]=e.dataset.cu.split("|").map(Number);if(a0===b0)return;const t0=Date.now();const f=()=>{const k=Math.min(1,(Date.now()-t0)/1400);e.textContent=M$(Math.round(a0+(b0-a0)*(1-Math.pow(1-k,3))));if(k<1)setTimeout(f,30)};setTimeout(f,+e.dataset.cd||700)})}else el.querySelectorAll("[data-cu]").forEach(e=>{e.textContent=M$(e.dataset.cu.split("|")[1])})}}
 /* قرعة المواجهة: كل عجلة تاخذ دورها (السهم يلف ويوقف على المختار)، كلها على ساعة الهوست عشان الكل يشوف نفس اللحظة */
 /* ===== r82: إعلان الجولة + عجلة المضاعفات =====
    الهوست يقرر المضاعف ويحفظه قبل ما يبدأ المشهد، والمشهد كله محسوب من t0 بساعة الهوست:
@@ -770,6 +779,7 @@ function rrWin(rows){const mx=Math.max(0,...rows.map(r=>r.gain));if(mx<=0)return
  return`<div class="rr-win"><span class="rr-wk">${W.length>1?"فائزين الجولة":"فائز الجولة"}</span><div class="rr-wp">${W.map(r=>`<div class="rr-wc" style="--tc:${r.c}">${r.pl.slice(0,2).map(p=>rrAv(p,74)).join("")||rrAv({nm:r.nm,c:r.c},74)}<b>${esc(r.nm)}</b><em dir="ltr">${G$(r.gain)}</em></div>`).join("")}</div></div>`}
 function rrHTML(b,T){const rows=rrRows(b,T),m=b.mul||1,N=rows.length,MC={1:"#2f7bff",2:"#22c55e",3:"#a855f7",4:"#f5b70a"}[m]||"#2f7bff";
  const prevOrd=rows.map((r,i)=>i).sort((a,c)=>rows[c].prev-rows[a].prev||a-c),newOrd=rows.map((r,i)=>i).sort((a,c)=>rows[c].tot-rows[a].tot||a-c);
+ /* r139: الأرصدة تتحدث لاعب بعد لاعب (مو كلها مرة وحدة) */const rs=i=>RR.C1+prevOrd.indexOf(i)*250;
  const ref=Math.max(1,...rows.map(r=>r.tot));const lead0=prevOrd[0],lead1=newOrd[0],tie=N>1&&rows[newOrd[0]].tot===rows[newOrd[1]].tot;
  const gap=N>1?rows[newOrd[0]].tot-rows[newOrd[1]].tot:0;
  const say=tie?"تعادل في الصدارة! المنافسة ما انتهت":rows.some(r=>r.prev>0)&&lead0!==lead1&&rows[lead0].prev!==rows[lead1].prev?`عندنا متصدر جديد: ${rows[lead1].nm}!`:N>1&&gap>0&&gap<=50?`الفرق بين الأول والثاني ${M$(gap)} بس!`:"المنافسة ما انتهت!";
@@ -794,10 +804,10 @@ function rrHTML(b,T){const rows=rrRows(b,T),m=b.mul||1,N=rows.length,MC={1:"#2f7
    <div class="rr-calc"><div class="rr-c1"><small>الجائزة الأساسية</small><b dir="ltr" data-cnt="0|${r.base}|${RR.B0}|${RR.B1}">0</b></div><div class="rr-x" dir="ltr">×${n(m)}</div><div class="rr-c2"><small>المكتسب</small><b dir="ltr" data-cnt="${r.base}|${r.gain}|${RR.B2}|${RR.B3}">${G$(r.base)}</b></div></div></div>`).join("")}</div>
   <p class="rr-mt">${m>1?`المضاعف ×${n(m)} طبّق على جائزة هالجولة بس`:"جولة عادية بدون مضاعف"}</p>${mvp}</div>
  <div class="rr-c"><span class="rr-k">تحديث الأرصدة</span><h3>${b.tb?"بعد الجولة الفاصلة":`بعد الجولة ${RND_ORD[(b.st||1)-1]||n(b.st||1)}`}</h3>${b.tb?"":`<span class="rr-of">\u2066${n(b.st||1)} / ${n(b.of||1)}\u2069</span>`}
-  ${tm2}<div class="rr-grid"${TEAM?" hidden":""}>${bank}<div class="rr-tbl"><div class="rr-hd" aria-hidden="true"><span class="h-rk">#</span><span class="h-nm">${MODE.md==="ind"?"اللاعب":"الفريق"}</span><span class="h-bf">قبل الجولة</span><span class="h-g">التغيير</span><span class="h-pt">بعد الجولة</span></div><div class="rr-lb" style="--n:${N}">${rows.map((r,i)=>`<div class="rr-row" data-i="${i}" data-v="${r.tot}" style="--tc:${r.c}"><span class="rr-rk"></span><span class="rr-cr" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 16h20l1-11-6 5-5-8-5 8-6-5z" fill="#ffd23f" stroke="#7a4a00" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+  ${tm2}<div class="rr-grid"${TEAM?" hidden":""}>${bank}<div class="rr-tbl"><div class="rr-hd" aria-hidden="true"><span class="h-rk">#</span><span class="h-nm">${MODE.md==="ind"?"اللاعب":"الفريق"}</span><span class="h-bf">قبل الجولة</span><span class="h-g">التغيير</span><span class="h-pt">بعد الجولة</span></div><div class="rr-lb" style="--n:${N}">${rows.map((r,i)=>`<div class="rr-row" data-i="${i}" data-v="${r.tot}" data-s="${rs(i)}" data-g="${r.gain}" style="--tc:${r.c}"><span class="rr-rk"></span><span class="rr-cr" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2 16h20l1-11-6 5-5-8-5 8-6-5z" fill="#ffd23f" stroke="#7a4a00" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
    <span class="rr-avs">${r.pl.slice(0,3).map(p=>rrAv(p,40)).join("")||rrAv({nm:r.nm,c:r.c},40)}</span><b class="rr-nm">${esc(r.nm)}<small class="rr-pv" dir="ltr">السابق ${M$(r.prev)}</small></b>
    <span class="rr-bar"><i data-w0="${(r.prev/ref*100).toFixed(1)}" data-w1="${(r.tot/ref*100).toFixed(1)}"></i></span>
-   <span class="rr-bf" dir="ltr">${M$(r.prev)}</span><em class="rr-g${r.gain<0?" neg":r.gain?"":" z"}" dir="ltr">${G$(r.gain)}</em><i class="rr-ar" aria-hidden="true">←</i><b class="rr-pt" dir="ltr" data-cnt="${r.prev}|${r.tot}|${RR.C1}|${RR.C2}">${M$(r.prev)}</b><span class="rr-mv"></span>
+   <span class="rr-bf" dir="ltr">${M$(r.prev)}</span><em class="rr-g${r.gain<0?" neg":r.gain?"":" z"}" dir="ltr">${G$(r.gain)}</em><i class="rr-ar" aria-hidden="true">←</i><b class="rr-pt" dir="ltr" data-cnt="${r.prev}|${r.tot}|${rs(i)}|${rs(i)+800}">${M$(r.prev)}</b><span class="rr-mv"></span>
    <small class="rr-gap">${r.tot===rows[lead1].tot?"المتصدر":`خلف الأول بـ ${M$(rows[lead1].tot-r.tot)}`}</small></div>`).join("")}</div></div></div>
   <p class="rr-say">${esc(say)}</p>${b.q?`<p class="rr-q">${esc(b.q)}</p>`:""}
   ${b.nx?`<div class="rr-nx">${b.nx.src?`<img src="${esc(b.nx.src)}" alt="">`:""}<span>الجولة الجاية: <b>${esc(b.nx.t||"")}</b> خلال <b class="cin-n" dir="ltr" data-until="${b.nx.until||0}"></b></span></div>`:RT.role==="host"&&!b.tb?`<button type="button" class="rr-go" data-rrgo>${(b.st||0)>=(b.of||0)?"🏆 للتتويج":"متابعة الجولة التالية ▶"}</button>`:`<p class="rr-wait">${(b.st||0)>=(b.of||0)?"خلصت الجولات… التتويج قريب":"الهوست يجهّز الجولة الجاية"}</p>`}</div></div>`}
@@ -811,8 +821,9 @@ function rrFrame(){const el=document.querySelector(".apov:not([hidden]) .rr");if
  const po=el.dataset.po.split(",").map(Number),no=el.dataset.no.split(",").map(Number),moved=t>=RR.C3,ord=moved?no:po;
  el.querySelectorAll(".rr-row").forEach(r=>{const i=+r.dataset.i,pos=ord.indexOf(i),was=po.indexOf(i),now2=no.indexOf(i);
   r.style.setProperty("--pos",pos);{const tv=+r.dataset.v;let rk=pos+1;if(moved){const vals=no.map(j=>+el.querySelector(`.rr-row[data-i="${j}"]`).dataset.v);rk=1+vals.filter(v=>v>tv).length}r.querySelector(".rr-rk").textContent=n(rk)}
-  r.classList.toggle("g",t>=RR.C1);r.classList.toggle("lead",pos===0&&moved);
-  const bar=r.querySelector(".rr-bar i"),k=Math.max(0,Math.min(1,(t-RR.C1)/(RR.C2-RR.C1)));bar.style.width=(+bar.dataset.w0+(+bar.dataset.w1-+bar.dataset.w0)*(1-Math.pow(1-k,3))).toFixed(1)+"%";
+  const rs0=+r.dataset.s||RR.C1;r.classList.toggle("g",t>=rs0);r.classList.toggle("lead",pos===0&&moved);
+  if(t>=rs0&&!r._snd){r._snd=1;const g=+r.dataset.g||0;r.classList.add(g<0?"gdn":g>0?"gup":"gz");if(t-rs0<600)try{g>0?(SFX.coin&&SFX.coin()):g<0?(SFX.blkDn&&SFX.blkDn()):0}catch(x){}}
+  const bar=r.querySelector(".rr-bar i"),k=Math.max(0,Math.min(1,(t-rs0)/800));bar.style.width=(+bar.dataset.w0+(+bar.dataset.w1-+bar.dataset.w0)*(1-Math.pow(1-k,3))).toFixed(1)+"%";
   const mv=r.querySelector(".rr-mv"),d=was-now2,tx=moved&&d?`${d>0?"▲":"▼"} ${n(Math.abs(d))}`:"";if(mv.textContent!==tx){mv.textContent=tx;mv.className="rr-mv"+(d>0?" rr-up":d<0?" rr-dn":"")}});
  if(moved&&!el._mv){el._mv=1;el.classList.add("mv");try{po.join()!==no.join()?(SFX.win&&SFX.win()):(SFX.ok&&SFX.ok())}catch(x){}}
  el.classList.toggle("say",t>=RR.C4)}
