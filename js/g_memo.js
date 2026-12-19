@@ -5,6 +5,8 @@
    ===================================================================== */
 (function(){
 "use strict";
+/* r101: المبالغ بالدولار */
+const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("memo"):1;const v=Math.round((+p||0)*r);return T?T.fmt(v):String(v)};
 const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName,sleep}=N;
 const Q=()=>X.MRQ||[];
@@ -23,7 +25,7 @@ function newQ(G,ctx){G.ph="ready";G.vid=null;G.appr=[false,false];G.sel=[null,nu
 const mapQ=q=>{const ord=window.TFH_MR&&TFH_MR.ord?TFH_MR.ord(q.v):shuffle([0,1,2]);return{v:q.v,p:q.p,y:q.y,q:q.q,o:ord.map(i=>q.o[i]),a:ord.indexOf(q.a)}};
 /* مقطع يوتيوب ما اشتغل: سؤال بديل من الاحتياط، وإذا ما فيه نتجاوزه */
 function swapBroken(G,ctx,v){const q=G.qs[G.rn];if(v!==q.v||G.ph==="rev"||G.ph==="fin"||G.ph==="over")return"";
- (G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"مقطع معطّل: سحب نقاطه"));
+ (G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"مقطع معطّل: سحب مكافأته"));
  const keep=G.part.slice(),nx=(G.res||[]).shift();
  if(nx){G.qs[G.rn]=nx;newQ(G,ctx);G.part=keep;ctx.log("المقطع ما اشتغل، انحط مقطع بديل","sys");return true}
  ctx.log("المقطع ما اشتغل، تجاوزناه","sys");
@@ -39,7 +41,7 @@ N.reg({
  how:"يشتغل مقطع من لعبة <b>بلايستيشن</b> (من الجيل الأول للخامس) عند الكل بنفس اللحظة. بعد ما يخلص، لاعب من كل فريق يضغط <b>موافق</b>، وبعدها تطلع 3 أشرطة. كل لاعب يختار ويثبّت من جهازه بدون ما يشوف اختيار الثاني. الهوست يكشف الاختيارات ثم الإجابة الصحيحة. <b>5 أسئلة</b>، وكل إجابة صح = <b>10</b> نقاط لفريقها (أعلى شي 50)، والخطأ صفر.",
  defaults:()=>({n:5,pts:10,d:"mix"}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${fmt(v)}</button>`).join("")}</div></div>`;
-  return`<div class="nx-opts"><b>عدد الأسئلة</b><span>5 مقاطع، كل إجابة صح 10 نقاط (أعلى شي 50 للفريق)</span></div>`+seg("d",["mix","easy","medium","hard"],"المستوى",v=>({mix:"مختلط",easy:"سهل",medium:"متوسط",hard:"صعب"})[v])+`<p class="muted nx-small">كل مقطع يلعبه لاعب من كل فريق، ويتبدّلون بالدور. تقدر تغيّر اللاعب من لوحة التحكم.</p>`},
+  return`<div class="nx-opts"><b>عدد الأسئلة</b><span>5 مقاطع، كل إجابة صح ${M$(10)} (أعلى شي ${M$(50)} للفريق)</span></div>`+seg("d",["mix","easy","medium","hard"],"المستوى",v=>({mix:"مختلط",easy:"سهل",medium:"متوسط",hard:"صعب"})[v])+`<p class="muted nx-small">كل مقطع يلعبه لاعب من كل فريق، ويتبدّلون بالدور. تقدر تغيّر اللاعب من لوحة التحكم.</p>`},
  check(ctx){for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;if(!Q().length)return"ما لقينا المقاطع";return""},
  init(ctx,o){const cnt=5,A=window.TFH_AUTO,pool=A?A.filterMr(Q(),o.d,cnt):Q();
   const pick=window.TFH_MR?window.TFH_MR.pick:(a,k)=>shuffle(a).slice(0,k);
@@ -91,7 +93,7 @@ N.reg({
   if(c==="next")return advanceRev(G,ctx);
   if(c==="auto"){G.auto=!G.auto;return true}
   if(c==="nextq"&&G.ph==="fin"){if(G.rn>=G.qs.length-1){G.ph="over";return true}G.rn++;G.rot=G.rot.map(x=>x+1);G.part=[null,null];newQ(G,ctx);return true}
-  if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة المقطع: سحب نقاطه"));const keep=G.part.slice();newQ(G,ctx);G.part=keep;ctx.log("الهوست أعاد المقطع","sys");return true}
+  if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة المقطع: سحب مكافأته"));const keep=G.part.slice();newQ(G,ctx);G.part=keep;ctx.log("الهوست أعاد المقطع","sys");return true}
   return""},
  onPause(G,p,ctx){if(!G.vid)return;const now=ctx.now();if(p&&!G.vid.paused){G.vid={...G.vid,paused:true,off:Math.max(0,now-G.vid.at)}}else if(!p&&G.vid.paused&&G.ph==="play"){G.vid={...G.vid,paused:false,at:now-G.vid.off+300}}},
  tick(G,ctx){const now=ctx.now();let ch=false;const q=G.qs[G.rn];

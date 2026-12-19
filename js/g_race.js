@@ -5,6 +5,8 @@
    ===================================================================== */
 (function(){
 "use strict";
+/* r101: المبالغ بالدولار */
+const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("race"):1;const v=Math.round((+p||0)*r);return T?T.fmt(v):String(v)};
 const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName}=N;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -108,7 +110,7 @@ const PAIRS={2:[[0,1]],3:[[0,1],[0,2],[1,2]],4:[[0,1],[2,3],[0,2],[1,3],[0,3],[1
 const sd=(G,i)=>G&&G.mp?G.mp[i]:i;
 let MP=null;const TCx=t=>TC[MP?MP[t]:t]||"#ffd23f",TLx=t=>MP?(TC[MP[t]]||"#ffd23f"):TL[t];
 function lgHTML(v,api){const L=v.lg;if(!L)return"";const S=L.pts.map((p,i)=>i).sort((a,b)=>L.pts[b]-L.pts[a]||a-b);const nm=i=>esc(api.teamName0?api.teamName0(i):api.teamName(i));
- return`<div class="rcl"><b class="rcl-h">جدول الدوري</b><ol class="rcl-tb">${S.map(i=>`<li style="--tc:${TC[i]}"><span>${nm(i)}</span><em>${n(L.w[i]||0)} فوز</em><b dir="ltr">${n(L.pts[i])}</b></li>`).join("")}</ol>
+ return`<div class="rcl"><b class="rcl-h">جدول الدوري</b><ol class="rcl-tb">${S.map(i=>`<li style="--tc:${TC[i]}"><span>${nm(i)}</span><em>${n(L.w[i]||0)} فوز</em><b>${M$(L.pts[i])}</b></li>`).join("")}</ol>
  <div class="rcl-ms">${L.pairs.map((p,k)=>{const r=L.res[k];return`<span class="${k===L.i&&!v.final?"cur":r?"done":""}"><i style="color:${TC[p[0]]}">${nm(p[0])}</i> ضد <i style="color:${TC[p[1]]}">${nm(p[1])}</i>${r!=null?` · ✓ ${nm(r)}`:k===L.i&&!v.final?" · الحين":""}</span>`}).join("")}</div></div>`}
 function rcRoom(){try{return(N.C&&N.C.view&&N.C.view.room)||{}}catch(e){return{}}}
 function mmss(ms){const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}

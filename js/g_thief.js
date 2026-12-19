@@ -11,6 +11,8 @@
 const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName,sleep}=N;
 const TOYS=()=>X.TOYS||[];
+/* r101: المبالغ بالدولار من تسعيرة الموقع */
+const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("thief"):1;const v=Math.round((+p||0)*r);return T?T.fmt(Math.abs(v)):String(Math.abs(v))};
 const PTS={L:50,M:25,S:7},SZN={L:"كبير",M:"وسط",S:"صغير"},RAD={L:9.5,M:6,S:3.6};
 
 /* مستويات الصعوبة: أنواع، إجمالي القطع، مدة الحفظ، إعادة توزيع بعد السرقة، وتصغير القطع لتتسع الطاولة */
@@ -21,7 +23,7 @@ const TT=G=>(G&&G.ext)||TOYS();
 const memoT=G=>G.T||LVL[(G.lv||1)-1].sec;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const REV=["orig","stolen","left","acc","hit","pts"];
-const REV_T={orig:"اعرض الطاولة الأصلية",stolen:"اكشف الأغراض المسروقة",left:"اعرض الطاولة بعد السرقة",acc:"اعرض اتهامات الحرّاس",hit:"اعرض الصح والغلط",pts:"احسب النقاط"};
+const REV_T={orig:"اعرض الطاولة الأصلية",stolen:"اكشف الأغراض المسروقة",left:"اعرض الطاولة بعد السرقة",acc:"اعرض اتهامات الحرّاس",hit:"اعرض الصح والغلط",pts:"احسب المكافآت"};
 const DUR={orig:2600,stolen:3200,left:2600,acc:3000,hit:3400,pts:4200};
 
 function layout(ids,G){const T=TT(G),sc=LVL[((G&&G.lv)||1)-1].sc,pos={},placed=[];const order=ids.slice().sort((a,b)=>"LMS".indexOf(T[a][2])-"LMS".indexOf(T[b][2]));
@@ -40,7 +42,7 @@ function toSteal(G){G.ph="steal";G.tm=null;G.pos2=JSON.parse(JSON.stringify(G.po
 function clampPos(x,y){y=Math.max(12,Math.min(96,+y||50));const inset=9*(1-y/100)+2;x=Math.max(inset+2,Math.min(100-inset-2,+x||50));return{x:+x.toFixed(1),y:+y.toFixed(1)}}
 function score(G,ctx){const T=TT(G),th=G.thief,gd=1-th,led=[];
  G.stolen.forEach(i=>{const t=T[i],p=PTS[t[2]];if(G.accL.includes(i))led.push({t:gd,p,x:`${teamName(gd)} كشفوا ${t[1]}`,i});else led.push({t:th,p,x:`${teamName(th)} هربوا بـ${t[1]}`,i})});
- G.accL.filter(i=>!G.stolen.includes(i)).forEach(i=>{const t=T[i],p=PTS[t[2]];led.push({t:gd,p:-p,x:`${teamName(gd)} اتهموا غلط بـ${t[1]}`,i});led.push({t:th,p,x:`${teamName(th)} ياخذون نقاط الاتهام الغلط`,i})});
+ G.accL.filter(i=>!G.stolen.includes(i)).forEach(i=>{const t=T[i],p=PTS[t[2]];led.push({t:gd,p:-p,x:`${teamName(gd)} اتهموا غلط بـ${t[1]}`,i});led.push({t:th,p,x:`${teamName(th)} ياخذون قيمة الاتهام الغلط`,i})});
  return led}
 function timeLeft(G,now){if(!G.tm)return 0;return G.tm.paused?G.tm.left:Math.max(0,G.tm.end-now)}
 function phaseText(G){const th=teamName(G.thief),gd=teamName(1-G.thief),r=`الجولة ${n(G.rn+1)} من ${n(G.rounds*2)}`;
@@ -110,7 +112,7 @@ N.reg({
   if(c==="next")return advanceRev(G,ctx);
   if(c==="auto"){G.auto=!G.auto;return true}
   if(c==="nextr"&&G.ph==="fin"){if(G.rn>=G.rounds*2-1){G.ph="over";return true}G.rn++;newRound(G);return true}
-  if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة الجولة: سحب نقاطها"));newRound(G);ctx.log("الهوست أعاد الجولة","sys");return true}
+  if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة الجولة: سحب مكافآتها"));newRound(G);ctx.log("الهوست أعاد الجولة","sys");return true}
   return""},
  onPause(G,p,ctx){if(!G.tm)return;const now=ctx.now();if(p&&!G.tm.paused){G.tm.left=Math.max(0,G.tm.end-now);G.tm.paused=true}else if(!p&&G.tm.paused){G.tm.end=now+G.tm.left;G.tm.paused=false}},
  tick(G,ctx){const now=ctx.now();
@@ -185,7 +187,7 @@ function clampLocal(x,y){y=Math.max(12,Math.min(96,y));const inset=9*(1-y/100)+2
 function confirmLike(el){const b=el.querySelector('[data-thx="lock"]');if(!b)return true;if(b.dataset.armed==="1")return true;b.dataset.armed="1";const o=b.textContent;b.textContent="اضغط مرة ثانية للتأكيد ✓";b.classList.add("arm");setTimeout(()=>{if(b.isConnected&&!b.disabled){b.dataset.armed="";b.textContent=o;b.classList.remove("arm")}},3000);return false}
 /* ---------------- cinematic reveal ---------------- */
 function renderRev(el,v,api,st){const R=v.rev;
- if(v.final){if(st.key!=="over"){st.key="over";el.innerHTML=`<div class="thx"><div class="act thx-end"><h3>انتهت اللعبة!</h3><p class="muted">النتيجة النهائية في لوحة النقاط فوق. الهوست يعتمدها وينتقل للعبة الجاية.</p></div></div>`;api.sfx.win&&api.sfx.win();window.confetti&&confetti()}return}
+ if(v.final){if(st.key!=="over"){st.key="over";el.innerHTML=`<div class="thx"><div class="act thx-end"><h3>انتهت اللعبة!</h3><p class="muted">الأرصدة في لوحة المتنافسين. الهوست يعتمدها وينتقل للعبة الجاية.</p></div></div>`;api.sfx.win&&api.sfx.win();window.confetti&&confetti()}return}
  const key=`rev:${v.rn}`;
  if(st.key!==key){st.key=key;st.done=-1;el.innerHTML=`<div class="thx thx-rev">${head(v,api)}<div class="room">${hud("الكشف",'<span class="thx-step"></span>')}<div class="thx-tbl"></div></div><div class="act"><div class="thx-strip"><div class="thx-s1"></div><div class="thx-s3"></div></div><div class="ledger thx-led"></div><h3 class="thx-sum"></h3></div></div>`}
  if(R.i<0){const sp=el.querySelector(".thx-step");if(sp)sp.textContent="جاهز";const tb=el.querySelector(".thx-tbl");if(tb&&!tb.firstChild)tb.innerHTML=`<div class="room thx-cover"><div class="thx-eyes">🎬</div><h3>الاتهام ثبت! الكشف على وشك يبدأ…</h3></div>`;return}
@@ -193,7 +195,7 @@ function renderRev(el,v,api,st){const R=v.rev;
  for(let s=st.done+1;s<=R.i;s++)revStep(el,v,api,s,fresh&&s===R.i);st.done=R.i}
 async function revStep(el,v,api,s,anim){const R=v.rev,S=api.sfx||{},st=el._st;const tb=el.querySelector(".thx-tbl"),step=el.querySelector(".thx-step");if(!tb)return;
  const stale=()=>!el.isConnected||st.done>s||st.key!==`rev:${v.rn}`;
- const lab=["الطاولة الأصلية","المسروقات","بعد السرقة","الاتهامات","الصح والغلط","النقاط"][s];step.textContent=lab;
+ const lab=["الطاولة الأصلية","المسروقات","بعد السرقة","الاتهامات","الصح والغلط","المكافآت"][s];step.textContent=lab;
  const stolen=R.stolen||[],acc=R.acc||[],marks={},it=i=>itemOf(R,i),I2=R.items.map(x=>({...x,p:x.p2||x.p}));
  const chip=(i,cls)=>{const x=it(i),c=R.cmp&&R.cmp[i];return`<span class="thx-it ${cls}" data-i="${i}"><i>${x.e}</i>${esc(x.nm)} · ${n(PTS[x.z]||0)}${c&&cls.indexOf("st")===0?` <small class="thx-cmp">كان ${n(c[0])} · صار ${n(c[1])}</small>`:""}</span>`};
  if(s===0){tb.innerHTML=tableHTML(R.items);if(anim){tb.classList.remove("in");void tb.offsetWidth;tb.classList.add("in");S.open&&S.open()}return}
@@ -208,8 +210,8 @@ async function revStep(el,v,api,s,anim){const R=v.rev,S=api.sfx||{},st=el._st;co
   const esc2=stolen.filter(i=>!acc.includes(i));if(esc2.length)el.querySelector(".thx-s3").insertAdjacentHTML("beforeend",`<div class="thx-acc"><b>هربوا فيها:</b>${esc2.map(i=>chip(i,"st")).join("")}</div>`);
   if(anim){const good=acc.filter(i=>stolen.includes(i)).length;good?S.ok&&S.ok():acc.length?S.no&&S.no():S.pop&&S.pop()}return}
  if(s===5){const led=R.led||[],L=el.querySelector(".thx-led"),sum=el.querySelector(".thx-sum");L.innerHTML="";sum.innerHTML="";
-  for(const l of led){if(anim){await sleep(520);if(!el.isConnected||st.key!==`rev:${v.rn}`)return}L.insertAdjacentHTML("beforeend",`<div class="${anim?"sus1":""}" style="border-inline-start:5px solid ${TC[l.t]}"><span>${esc(l.x)}</span><span class="${l.p>0?"p":"m"}" dir="ltr">${l.p>0?"+":"−"}${n(Math.abs(l.p))}</span></div>`);if(anim)l.p>0?S.coin&&S.coin():S.no&&S.no()}
-  if(!led.length)L.innerHTML=`<div><span>ولا نقطة هالجولة</span><span>0</span></div>`;
-  const tot=[0,1].map(t=>led.filter(l=>l.t===t).reduce((a,b)=>a+b.p,0));sum.innerHTML=[1,0].map(t=>`<span style="color:${TC[t]}">${esc(api.teamName(t))} <b dir="ltr">${tot[t]>=0?"+":"−"}${n(Math.abs(tot[t]))}</b></span>`).join(" · ");if(anim&&led.length)S.win&&S.win()}}
+  for(const l of led){if(anim){await sleep(520);if(!el.isConnected||st.key!==`rev:${v.rn}`)return}L.insertAdjacentHTML("beforeend",`<div class="${anim?"sus1":""}" style="border-inline-start:5px solid ${TC[l.t]}"><span>${esc(l.x)}</span><span class="${l.p>0?"p":"m"}">${l.p>0?"+":"−"}${M$(l.p)}</span></div>`);if(anim)l.p>0?S.coin&&S.coin():S.no&&S.no()}
+  if(!led.length)L.innerHTML=`<div><span>ما أحد كسب شي هالجولة</span><span>${M$(0)}</span></div>`;
+  const tot=[0,1].map(t=>led.filter(l=>l.t===t).reduce((a,b)=>a+b.p,0));sum.innerHTML=[1,0].map(t=>`<span style="color:${TC[t]}">${esc(api.teamName(t))} <b>${tot[t]>=0?"+":"−"}${M$(tot[t])}</b></span>`).join(" · ");if(anim&&led.length)S.win&&S.win()}}
 function itemOf(R,i){return R.items.find(y=>y.i===i)||(R.pool||[]).find(y=>y.i===i)||{e:"❔",nm:"غرض",z:"S"}}
 })();

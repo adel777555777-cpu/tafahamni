@@ -21,6 +21,8 @@ const tcol=(nm,t)=>{const f=COLS.find(([w])=>String(nm).includes(w));return"c-"+
 const firstTurn=(r,K)=>N.MODE.md==="ind"?r%(K||2):(r%2===0?1:0);
 /* r84: الوضع الفردي: الدور يلف على كل اللاعبين الباقين، واللي يخسر قلبينه يطلع، والنقاط حسب ترتيب الخروج */
 const IPTS=[30,15,5,0];
+/* r101: المبالغ بالدولار من تسعيرة الموقع */
+const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("khl"):1;const v=Math.round((+p||0)*r);return T?T.fmt(v):String(v)};
 const IND=()=>N.MODE.md==="ind";
 function nextT(G,t){const K=G.hearts.length;for(let k=1;k<=K;k++){const c=(t+k)%K;if(G.hearts[c]>0)return c}return t}
 const tcolI=t=>"c-"+(["blue","green","red","gold"][t]||"purple");
@@ -56,7 +58,7 @@ function expire(G,ctx){if(G.ph!=="play"||G.paused||G.rv)return;push(G,ctx);const
 
 N.reg({
  id:"khl",title:"خلصها 👑",skin:"kh-skin",
- how:"الهوست يكتب <b>سؤال</b> (مثل: اذكر تطبيق على الجوال). الفريق صاحب الدور <b>يختار حرف</b> و<b>يكتب إجابة</b> تبدأ فيه (أو يقولها بصوت). الهوست يشوف الإجابة ويقبلها أو يرفضها: إذا قبلها <b>ينطفي الحرف</b> وينتقل الدور. لكل فريق <b>قلبين</b> و<b>20 ثانية</b> بكل دور: إذا خلص وقتك تخسر قلب. اللي يخسر قلبينه يخسر الجولة والفريق الثاني ياخذ <b>30 نقطة</b>.",
+ how:"الهوست يكتب <b>سؤال</b> (مثل: اذكر تطبيق على الجوال). الفريق صاحب الدور <b>يختار حرف</b> و<b>يكتب إجابة</b> تبدأ فيه (أو يقولها بصوت). الهوست يشوف الإجابة ويقبلها أو يرفضها: إذا قبلها <b>ينطفي الحرف</b> وينتقل الدور. لكل فريق <b>قلبين</b> و<b>20 ثانية</b> بكل دور: إذا خلص وقتك تخسر قلب. اللي يخسر قلبينه يخسر الجولة والفريق الثاني ياخذ <b>جائزة الجولة</b>.",
  defaults:()=>({rounds:5,T:20}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
   return seg("rounds",[3,5,7,10],"عدد الجولات",v=>`${n(v)} جولات`)+seg("T",[15,20,30],"وقت كل دور",v=>`${n(v)} ثانية`)},
@@ -72,7 +74,7 @@ N.reg({
   if(host){const c=[];
    /* بالمسابقة التلقائية: إذا الهوست ما كتب سؤال خلال 25 ثانية ينتشر سؤال عشوائي (عشان اللعبة ما تعلق) */
    if(G.ph==="q")c.push({c:"qauto",d:QS[(G.round*7+G.ref*3)%QS.length],t:"🎲 انشر سؤال عشوائي"});
-   if(G.ph==="play"){const s=G.sel;c.push({c:"ok",t:`✓ قبول الإجابة${s?` (${s.l}${s.w?`: ${s.w}`:""})`:""}`,off:!s||s.st==="rej",manual:true},{c:"no",t:"✕ رفض الإجابة",off:!s||s.st==="rej",manual:true},{c:G.paused?"resume":"pause",t:G.paused?"▶️ استئناف":"⏸ إيقاف مؤقت",ghost:true})}
+   if(G.ph==="play"){const s=G.sel;c.push({c:"ok",t:`✓ قبول الإجابة${s?` (${s.l}${s.w?`: ${s.w}`:""})`:""}`,off:!s||s.st==="rej",manual:true},{c:"no",t:"✕ رفض الإجابة",off:!s||s.st==="rej",manual:true},{c:G.paused?"resume":"pause",t:G.paused?"▶️ استئناف":"⏸ إيقاف مؤقت",ghost:true},{c:"addt",t:"⏱ زد 10 ثواني للدور",ghost:true,off:!!G.rv})}
    if(G.undo.length&&["play","rw"].includes(G.ph))c.push({c:"undo",t:"↶ تراجع",ghost:true});
    if(G.ph==="rw")c.push({c:"next",t:G.round>=G.R-1&&!G.tie?"🏁 النتيجة النهائية":"🔄 جولة جديدة"});
    if(G.rv)v.hold=true;
@@ -100,6 +102,7 @@ N.reg({
    /* رفض: بدون نقاط، الحرف يصير أحمر، والفريق يقدر يحاول مرة ثانية (والوقت يكمل من حيث وقف) */
    const s=G.sel;fx(G,"no",{l:s.l,t:G.turn,w:s.w||"",nm:s.nm||""});ctx.log(`❌ رفض إجابة ${teamName(G.turn)}${s.w?` «${s.w}»`:""}`,"act");
    G.sel=Object.assign({},s,{st:"rej",w:""});if(G.rv){G.rv=false;G.until=now+Math.max(3000,G.left||0)}return true}
+  if(c==="addt"){if(G.ph!=="play"||G.rv)return"";if(G.paused)G.left+=10000;else G.until+=10000;ctx.log("⏱ الهوست زاد 10 ثواني للدور","sys");return true}
   if(c==="pause"){if(G.ph!=="play"||G.paused)return"";if(!G.rv)G.left=Math.max(0,G.until-now);G.paused=true;return true}
   if(c==="resume"){if(G.ph!=="play"||!G.paused)return"";G.paused=false;if(!G.rv)G.until=now+G.left;return true}
   if(c==="undo"){const s=G.undo.pop();if(!s)return"ما فيه شي ترجع له";const o=JSON.parse(s);
@@ -140,7 +143,7 @@ function sfx(api,k){if(!snd())return;const s=api.sfx||{};const f=s[k]||s.click;t
 const hearts=(h,cls)=>`<span class="kh-hs ${cls||""}" aria-label="${n(h)} من ${n(HEARTS)} قلوب">${Array.from({length:HEARTS},(_,i)=>`<i class="${i<h?"on":"off"}">${i<h?"❤️":"🖤"}</i>`).join("")}</span>`;
 function panel(v,t){const T=v.teams[t];const max=4;const pl=T.pl.slice(0,max);
  return`<section class="kh-tm t${t} ${T.c}${v.ph==="play"&&v.turn===t?" now":""}${v.ind&&v.hearts[t]<=0?" out":""}" aria-label="${esc(T.nm)}">
-  <h3>${esc(T.nm)}</h3>${hearts(v.hearts[t],"h"+t)}<b class="kh-sc" dir="ltr">${n(v.score[t])}</b>
+  <h3>${esc(T.nm)}</h3>${hearts(v.hearts[t],"h"+t)}<b class="kh-sc">${M$(v.score[t])}</b>
   <ul>${pl.map(p=>`<li class="${p.me?"me":""}${p.on?"":" off"}"><img src="img/ui/av_${esc(p.av)}.webp" alt="" draggable="false"><span>${esc(p.nm)}</span></li>`).join("")}${T.pl.length>max?`<li class="more"><span>+${n(T.pl.length-max)}</span></li>`:""}</ul></section>`}
 function ring(){return`<div class="kh-tm-r" aria-live="off"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="bg"/><circle cx="22" cy="22" r="19" class="fg" pathLength="100"/></svg><b>0</b></div>`}
 function shell(v,api){const hostUI=v.host&&!api.disp;
@@ -162,7 +165,7 @@ function patch(el,v,api,st){const R=el.querySelector(".kh");if(!R)return;const h
  R.classList.toggle("paused",!!v.paused);R.dataset.turn=v.turn;
  /* الفرق */
  N.SD().forEach(t=>{const p=R.querySelector(".kh-tm.t"+t);if(!p)return;p.classList.toggle("now",v.ph==="play"&&v.turn===t);p.classList.toggle("out",!!v.ind&&v.hearts[t]<=0);
-  const hs=p.querySelector(".kh-hs");const nh=hearts(v.hearts[t],"h"+t);if(hs.outerHTML!==nh)hs.outerHTML=nh;p.querySelector(".kh-sc").textContent=n(v.score[t]);
+  const hs=p.querySelector(".kh-hs");const nh=hearts(v.hearts[t],"h"+t);if(hs.outerHTML!==nh)hs.outerHTML=nh;p.querySelector(".kh-sc").textContent=M$(v.score[t]);
   const ul=p.querySelector("ul");const nu=panel(v,t).match(/<ul>[\s\S]*<\/ul>/)[0];if(ul.outerHTML!==nu)ul.outerHTML=nu});
  R.querySelector(".kh-rd").textContent=v.tie?"جولة فاصلة":`الجولة ${n(v.rd)} من ${n(v.R)}`;
  const turn=R.querySelector(".kh-turn");turn.className="kh-turn "+(v.ph==="rw"&&v.win!=null?v.teams[v.win].c:v.ph==="play"?v.teams[v.turn].c:"");
@@ -203,13 +206,13 @@ function ctlHTML(v){const s=v.sel;const P=v.ph==="play";const b=(k,t,cls,off)=>`
    <div class="kh-rv-w"><span class="kh-rv-l">${esc(s.l)}</span><b>${s.w?esc(s.w):"إجابة شفهية 🎤"}</b></div>
    <div class="kh-row">${b("ok","قبول الإجابة ✓","kh-acc",v.paused)}${b("no","رفض الإجابة ✕","kh-rej",v.paused)}</div></div>`}
   else h+=`<p class="kh-wait">${s&&s.st==="rej"?"✕ رفضت الإجابة، ينتظرون محاولة ثانية…":"ينتظرون الفريق يختار حرف ويكتب إجابته…"}</p>`}
- h+=`<div class="kh-row sm">${P?b(v.paused?"resume":"pause",v.paused?"▶️ استئناف":"⏸ إيقاف مؤقت","kh-ghost"):""}${["play","rw"].includes(v.ph)?b("undo","↶ تراجع","kh-ghost"):""}${v.ph==="rw"?b("next",v.rd>=v.R&&!v.tie?"🏁 النتيجة النهائية":"🔄 جولة جديدة","kh-gold"):""}${v.ph!=="over"?b("end","🏁 إنهاء المباراة","kh-ghost"):""}</div>`;
+ h+=`<div class="kh-row sm">${P?b(v.paused?"resume":"pause",v.paused?"▶️ استئناف":"⏸ إيقاف مؤقت","kh-ghost")+b("addt","⏱ +10 ثواني","kh-ghost"):""}${["play","rw"].includes(v.ph)?b("undo","↶ تراجع","kh-ghost"):""}${v.ph==="rw"?b("next",v.rd>=v.R&&!v.tie?"🏁 النتيجة النهائية":"🔄 جولة جديدة","kh-gold"):""}${v.ph!=="over"?b("end","🏁 إنهاء المباراة","kh-ghost"):""}</div>`;
  return h}
 function overlay(el,v,api){const o=el.querySelector(".kh-ov");if(!o)return;const hostUI=v.host&&!api.disp;
  let h="";
- if(v.ph==="rw"&&v.win!=null)h=`<div class="kh-win ${v.teams[v.win].c}"><div class="kh-crown">👑</div><h2>${esc(v.teams[v.win].nm)}</h2><p>فاز بالجولة ${n(v.rd)}</p>${v.ind&&v.rk?`<ol class="kh-rk">${v.rk.map((t,i)=>`<li class="${v.teams[t].c}"><em>${n(i+1)}</em><span>${esc(v.teams[t].nm)}</span><b dir="ltr">+${n(IPTS[i]||0)}</b></li>`).join("")}</ol>`:`<b class="kh-plus" dir="ltr">+${n(WIN)}</b>`}<div class="kh-tot">${N.SD().map(t=>`<span class="${v.teams[t].c}">${esc(v.teams[t].nm)} <b dir="ltr">${n(v.score[t])}</b></span>`).join("")}</div>${hostUI?`<button type="button" class="kh-gold" data-kh="ctl" data-c="next">${v.rd>=v.R&&!v.tie?"🏁 النتيجة النهائية":"🔄 جولة جديدة"}</button><button type="button" class="kh-ghost" data-kh="ctl" data-c="undo">↶ تراجع (الفوز ما يُحتسب)</button>`:`<small>الهوست بيبدأ الجولة الجاية…</small>`}</div>`;
+ if(v.ph==="rw"&&v.win!=null)h=`<div class="kh-win ${v.teams[v.win].c}"><div class="kh-crown">👑</div><h2>${esc(v.teams[v.win].nm)}</h2><p>فاز بالجولة ${n(v.rd)}</p>${v.ind&&v.rk?`<ol class="kh-rk">${v.rk.map((t,i)=>`<li class="${v.teams[t].c}"><em>${n(i+1)}</em><span>${esc(v.teams[t].nm)}</span><b>+${M$(IPTS[i]||0)}</b></li>`).join("")}</ol>`:`<b class="kh-plus">+${M$(WIN)}</b>`}<div class="kh-tot">${N.SD().map(t=>`<span class="${v.teams[t].c}">${esc(v.teams[t].nm)} <b>${M$(v.score[t])}</b></span>`).join("")}</div>${hostUI?`<button type="button" class="kh-gold" data-kh="ctl" data-c="next">${v.rd>=v.R&&!v.tie?"🏁 النتيجة النهائية":"🔄 جولة جديدة"}</button><button type="button" class="kh-ghost" data-kh="ctl" data-c="undo">↶ تراجع (الفوز ما يُحتسب)</button>`:`<small>الهوست بيبدأ الجولة الجاية…</small>`}</div>`;
  if(v.ph==="over"){const w=(a=>{const mx=Math.max(...a),t=a.map((x,i)=>x===mx?i:-1).filter(i=>i>=0);return t.length===1?t[0]:-1})(v.score);
-  h=`<div class="kh-win kh-final ${w>=0?v.teams[w].c:""}"><div class="kh-crown">🏆</div><h2>${w<0?"تعادل!":esc(v.teams[w].nm)}</h2><p>${w<0?"النتيجة متعادلة":"بطل المباراة 👑"}</p><div class="kh-tot big">${N.SD().map(t=>`<span class="${v.teams[t].c}">${esc(v.teams[t].nm)} <b dir="ltr">${n(v.score[t])}</b></span>`).join("")}</div></div>`}
+  h=`<div class="kh-win kh-final ${w>=0?v.teams[w].c:""}"><div class="kh-crown">🏆</div><h2>${w<0?"تعادل!":esc(v.teams[w].nm)}</h2><p>${w<0?"النتيجة متعادلة":"بطل المباراة 👑"}</p><div class="kh-tot big">${N.SD().map(t=>`<span class="${v.teams[t].c}">${esc(v.teams[t].nm)} <b>${M$(v.score[t])}</b></span>`).join("")}</div></div>`}
  if(o._h!==h){o._h=h;o.innerHTML=h;o.hidden=!h;if(h)burst(o.querySelector(".kh-crown"),v.ph==="over"?90:60)}}
 function playFx(el,v,api){const f=v.fx;const R=el.querySelector(".kh");if(!f||!R)return;
  const pop=(cls,html,ms)=>{const d=document.createElement("div");d.className="kh-pop "+cls;d.innerHTML=html;R.appendChild(d);setTimeout(()=>d.remove(),ms||1800)};
