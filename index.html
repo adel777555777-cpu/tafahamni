@@ -3303,7 +3303,7 @@ function drDraw(){const el=$("#drf");if(!el)return;const st=drStep(),done=st>=DS
  const IM=gmode()==="ind";if(IM&&DR.on)DR.on=false;
  {let gb=$("#gmBox");if(!gb){gb=document.createElement("div");gb.id="gmBox";el.before(gb)}const gh=`<div class="drm gmode"><b>نوع اللعب:</b><div class="seg2"><button type="button" data-gm="team" aria-pressed="${!IM}">فرق</button><button type="button" data-gm="ind" aria-pressed="${IM}">فردي (2–4)</button></div><span class="muted">${IM?"كل لاعب لحاله بلونه ونقاطه: أزرق، أخضر، أحمر، أصفر":"فريق أخضر ضد فريق أزرق"}</span></div>`;if(gb._h!==gh){gb._h=gh;gb.innerHTML=gh}}
  let h="";
- h+=true?`<div class="drm" hidden style="display:none!important"></div>`:`<div class="drm"><b>طريقة اختيار المراحل:</b><div class="seg2"><button type="button" data-dm="0" aria-pressed="${!DR.on}">الهوست يختار</button><button type="button" data-dm="1" aria-pressed="${DR.on}">الفرق تختار + قرعة 🎲</button></div></div>`;
+ /* r118: خيار مشاركة اللاعبين رجع (الافتراضي: الهوست يختار) */h+=IM?`<div class="drm" hidden style="display:none!important"></div>`:`<div class="drm"><b>طريقة اختيار المراحل:</b><div class="seg2"><button type="button" data-dm="0" aria-pressed="${!DR.on}">الهوست يختار</button><button type="button" data-dm="1" aria-pressed="${DR.on}">الفرق تختار + قرعة 🎲</button></div></div>`;
  h+=`<div class="drm"><b>عدد الألعاب:</b><div class="seg2">${DNS.map(v=>`<button type="button" data-dn="${v}" aria-pressed="${DR.n===v}"${lock?" disabled":""}>${n(v)}</button>`).join("")}</div><span class="muted">${DR.on?(rn?`لعبتين لكل فريق + ${n(rn)} بالقرعة 🎲`:"لعبتين لكل فريق، بدون قرعة"):`الهوست يختار ${n(DR.n)} ألعاب`}</span></div>`;
  if(DR.on){const ks=o=>PK.list.filter((k,i)=>PK.own[i]===o);
   const box=(lab,col,list,cnt,cur,extra)=>`<div class="drt${cur?" cur":""}" style="--tc:${col}"><b><span>${lab}</span><small>${n(list.length)}/${n(cnt)}</small></b>${extra||""}<div class="drsl">${Array.from({length:cnt},(_,i)=>list[i]?`<i class="f"><img src="${artSrc(list[i])}" alt=""><span>${GAMES[list[i]].t}</span></i>`:"<i>?</i>").join("")}</div></div>`;
@@ -3663,9 +3663,9 @@ function pkStart(){const N=window.NET;try{if(N&&N.isHost&&N.isHost()&&N.setBanne
 /* ===== r82: عجلة المضاعفات =====
    الوضع يختاره الهوست: off بدون · all كل جولة · last2 آخر جولتين · last الأخيرة بس · fixed الأخيرة ×2 ثابتة بدون عجلة.
    الاحتمالات ترتفع للمضاعفات الكبيرة كل ما قربنا من النهاية، ومساحة كل قسم بالعجلة = احتماله بالضبط. */
-const MULP={n:[60,30,8,2],p:[30,40,20,10],l:[10,35,35,20]};const MULP0=JSON.parse(JSON.stringify(MULP));
+/* r118: المضاعفات ×1 و×2 و×3 بس (الأوزان قابلة للتعديل من الإعدادات) */const MULP={n:[65,28,7],p:[35,45,20],l:[15,45,40]};const MULP0=JSON.parse(JSON.stringify(MULP));
 /* r95: احتمالات العجلة قابلة للتعديل من الإعدادات (تنحفظ في المتصفح) */
-function mulpLoad(){try{const o=JSON.parse(localStorage.getItem("tfh-mulp")||"null");["n","p","l"].forEach(k=>{MULP[k]=MULP0[k].slice();if(o&&Array.isArray(o[k])&&o[k].length===4&&o[k].some(x=>+x>0))MULP[k]=o[k].map(x=>Math.max(0,Math.min(100,+x||0)))})}catch(e){}}mulpLoad();
+function mulpLoad(){try{const o=JSON.parse(localStorage.getItem("tfh-mulp")||"null");["n","p","l"].forEach(k=>{MULP[k]=MULP0[k].slice();if(o&&Array.isArray(o[k])&&o[k].length===3&&o[k].some(x=>+x>0))MULP[k]=o[k].map(x=>Math.max(0,Math.min(100,+x||0)))})}catch(e){}}mulpLoad();
 const MULM=[["all","كل جولة"],["last2","آخر جولتين"],["last","الأخيرة بس"],["fixed","الأخيرة ×2 ثابتة"],["off","بدون مضاعفات"]];
 function mulMode(){try{const v=localStorage.getItem("tfh-mul");if(MULM.some(m=>m[0]===v))return v}catch(e){}return"all"}
 function mulSet(v){try{localStorage.setItem("tfh-mul",v)}catch(e){}document.querySelectorAll("select.mulSel").forEach(s=>s.value=v)}
@@ -3678,7 +3678,7 @@ function mulPlan(i,of){if(DOL.has(PK.list[i])&&PK.list[i]!=="bra")return{w:0,m:1
 function mulRoll(P){const tot=P.reduce((a,b)=>a+b,0);let r=Math.random()*tot;for(let k=0;k<4;k++){if((r-=P[k])<0)return k+1}return 1}
 /* يحضّر مشهد الجولة: قرار المضاعف أول، بعدين العرض */
 function rndBanner(i){const of=Math.max(PK.list.length,i+1),pl=mulPlan(i,of);let m,segs=[],rot=0,sp=0;
- if(pl.w){m=PK.x2[i]>=1&&PK.x2[i]<=4&&PK.rdm===i?PK.x2[i]:mulRoll(pl.P);
+ if(pl.w){m=PK.x2[i]>=1&&PK.x2[i]<=3&&PK.rdm===i?PK.x2[i]:mulRoll(pl.P);
   /* كل مضاعف قسمين متقابلين، مساحة كل قسم نص احتماله */
   const tot=pl.P.reduce((a,b)=>a+b,0);for(let r=0;r<2;r++)pl.P.forEach((p,k)=>{if(p>0)segs.push({m:k+1,d:p/tot*180})});
   let a=0;const pos=[];segs.forEach((s,j)=>{if(s.m===m)pos.push([a,a+s.d]);a+=s.d});const pk=pos[Math.floor(Math.random()*pos.length)];
@@ -3824,7 +3824,7 @@ function drawSet(){const AM=window.TFH_AUDIO,VL=[["sfx","💥 المؤثرات"]
 /* r95: إعدادات الجوائز المالية والعجلة (للهوست): تتطبق على الجولات الجاية، والجولات اللي خلصت تبقى على سعرها */
 function moneySetHTML(){const ids=Object.keys(GAMES);const ML=[["n","الجولات العادية"],["p","قبل الأخيرة"],["l","جولة الحسم"]];
  return`<details class="opt mset"><summary><span>💰 الجوائز المالية</span><small>قيمة الأداء الكامل لكل لعبة بالدولار</small></summary><div class="mset-g">${ids.map(k=>`<label><span>${esc(GAMES[k].t)}</span><input type="number" min="10" max="5000" step="10" inputmode="numeric" dir="ltr" data-prize="${k}" value="${prizeOf(k)}"><small>${esc(prizeLabel(k,1))}</small></label>`).join("")}</div><button type="button" class="vrst" data-prst>↺ رجّع الجوائز الافتراضية</button></details>
- <details class="opt mset"><summary><span>🎡 احتمالات عجلة المضاعف</span><small>النسبة المئوية لكل مضاعف (إذا المجموع مو 100% تتوزع بنفس النسبة)</small></summary>${ML.map(([k,l])=>`<div class="mset-w"><b>${l}</b>${[0,1,2,3].map(j=>`<label><span dir="ltr">×${j+1}</span><input type="number" min="0" max="100" step="1" inputmode="numeric" dir="ltr" data-mulp="${k}" data-j="${j}" value="${MULP[k][j]}"></label>`).join("")}<em class="mset-sum" data-sum="${k}" dir="ltr">${MULP[k].reduce((a,b)=>a+b,0)}%</em></div>`).join("")}<button type="button" class="vrst" data-mrst>↺ رجّع الاحتمالات الافتراضية</button></details>`}
+ <details class="opt mset"><summary><span>🎡 احتمالات عجلة المضاعف</span><small>النسبة المئوية لكل مضاعف (إذا المجموع مو 100% تتوزع بنفس النسبة)</small></summary>${ML.map(([k,l])=>`<div class="mset-w"><b>${l}</b>${[0,1,2].map(j=>`<label><span dir="ltr">×${j+1}</span><input type="number" min="0" max="100" step="1" inputmode="numeric" dir="ltr" data-mulp="${k}" data-j="${j}" value="${MULP[k][j]}"></label>`).join("")}<em class="mset-sum" data-sum="${k}" dir="ltr">${MULP[k].reduce((a,b)=>a+b,0)}%</em></div>`).join("")}<button type="button" class="vrst" data-mrst>↺ رجّع الاحتمالات الافتراضية</button></details>`}
 $("#setBody").addEventListener("change",e=>{const P=e.target.closest("[data-prize]"),W=e.target.closest("[data-mulp]");
  if(P){let o={};try{o=JSON.parse(localStorage.getItem("tfh-prize")||"{}")||{}}catch(x){}const v=Math.max(10,Math.min(5000,Math.round(+P.value||0)));o[P.dataset.prize]=v;P.value=v;try{localStorage.setItem("tfh-prize",JSON.stringify(o))}catch(x){}const sm=P.parentElement.querySelector("small");if(sm)sm.textContent=prizeLabel(P.dataset.prize,1)}
  if(W){const k=W.dataset.mulp;const arr=[0,1,2,3].map(j=>Math.max(0,Math.min(100,Math.round(+($(`[data-mulp="${k}"][data-j="${j}"]`).value)||0))));if(!arr.some(x=>x>0))arr[0]=100;let o={};try{o=JSON.parse(localStorage.getItem("tfh-mulp")||"{}")||{}}catch(x){}o[k]=arr;try{localStorage.setItem("tfh-mulp",JSON.stringify(o))}catch(x){}mulpLoad();const sm=$(`[data-sum="${k}"]`);if(sm)sm.textContent=arr.reduce((a,b)=>a+b,0)+"%"}});
@@ -4000,7 +4000,7 @@ function plData(d){const nv=plNV(),room=nv&&nv.room;
  const teams=room&&Array.isArray(room.teams)?room.teams:Array.isArray(d.teams)?d.teams:["الفريق الأخضر","الفريق الأزرق"];
  const mine=()=>({me:true,side:RT.side,name:RT.name,av:RT.av||avMine(),rdy:!!RT.rdy});
  let list=[];
- if(room&&Array.isArray(room.ros))list=room.ros.filter(p=>p.on||p.pid===nv.me.pid).map(p=>p.pid===nv.me.pid?{...mine(),side:p.sd,name:p.nm}:{me:false,side:p.sd,name:p.nm,av:p.av,rdy:!!p.rd});
+ if(room&&Array.isArray(room.ros))/* r118: العضوية غير الاتصال: اللاعب اللي انقطع يبقى ظاهر بعلامة «غير متصل» بدل ما يختفي */list=room.ros.filter(p=>!p.mn).map(p=>p.pid===nv.me.pid?{...mine(),side:p.sd,name:p.nm,on:true}:{me:false,side:p.sd,name:p.nm,av:p.av,rdy:!!p.rd,on:!!p.on});
  else{let ps=[];try{ps=RT.g?RT.g.peers().filter(p=>p.kind!=="agent"&&pv(p).role!=="host"):[]}catch(e){}
   list=ps.map(p=>p.isMe?mine():{me:false,side:pv(p).side,name:pv(p).name,av:pv(p).av,rdy:!!pv(p).rdy})}
  list=list.filter(x=>x.name&&(isSeat(x.side)||x.side==="s"));if(!list.some(x=>x.me))list.push(mine());
@@ -4011,7 +4011,8 @@ function plData(d){const nv=plNV(),room=nv&&nv.room;
  const isCap=c=>!!c&&(nv?!!c.pid&&c.pid===nv.me.pid:!!RT.name&&clip(c.nm||"",16)===clip(RT.name,16));
  return{nv,teams,list,dr,picks,draft,seq,st,picking,N,isCap,spin:!!(dr&&(dr.sp||dr.busy)),done:Math.max(0,+d.pi||0)}}
 /* r114: اللاعب ما يشوف مكتبة الألعاب ولا الألعاب الجاية — بس «بانتظار الهوست» */
-const plCK=D=>[];
+/* r118: اللاعب يشوف الألعاب المعتمدة بس (صورها وترتيبها)، وما يشوف المكتبة كاملة إلا إذا الهوست سمح للفرق تختار */
+const plCK=D=>D.picking||D.spin?GORDER.filter(k=>GAMES[k]):D.picks.map(x=>x.k);
 const plOC=o=>o===0||o===1?TC[o]:o==="r"?"#ffd23f":"#1ee8f5";
 function plTurn(D){const dr=D.dr,T=D.teams;if(!dr||!dr.on||dr.started)return"";
  if(D.spin)return`<span style="--tc:#ffd23f"><b>🎲 القرعة تدور…</b></span>`;
@@ -4033,7 +4034,7 @@ function plobDraw(d){const el=$("#plob");if(!el)return;const on=plOn(d);
  /* r100: قبل ما يعتمد الهوست الألعاب ما نعرض فريقين ثابتين: الكل «متنافسون» */const NEU=!IM&&!D.draft&&!D.picks.length;el.classList.toggle("neu",NEU);
  [0,1].forEach(t=>{const nm=IM||NEU?"المتنافسون":clip(teams[t]||"",24);if($("#plN"+t).textContent!==nm)$("#plN"+t).textContent=nm});
  [0,1].forEach(t=>{const m=list.filter(x=>IM?isSeat(x.side)&&x.side%2===t:x.side===t).sort((a,b)=>IM?a.side-b.side:b.me-a.me);
-  plSetH($("#plM"+t),m.map(x=>{const a=avOf(x.av);return`<div class="plm${x.me?" me":""}${x.rdy?" r":""}${IM?" sd":""}" style="--ac:${IM?TC[x.side]||"#9fb3c8":a?a.c:"#9fb3c8"}"><span class="pa">${a?`<img src="${a.src}" alt="">`:"<i>?</i>"}<i class="ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></i></span><b>${esc(clip(x.name,12))}</b>${x.me?`<em>أنت</em>`:""}${x.me&&!x.rdy?`<button type="button" class="st go" data-rdy>أنا جاهز</button>`:`<span class="st${x.rdy?" r":""}">${x.rdy?"✓ جاهز":"ينتظر…"}</span>`}</div>`}).join("")||`<p class="emp">ما فيه لاعبين للحين</p>`)});
+  plSetH($("#plM"+t),m.map(x=>{const a=avOf(x.av);return`<div class="plm${x.me?" me":""}${x.rdy?" r":""}${IM?" sd":""}${x.on===false?" off":""}" style="--ac:${IM?TC[x.side]||"#9fb3c8":a?a.c:"#9fb3c8"}"><span class="pa">${a?`<img src="${a.src}" alt="">`:"<i>?</i>"}<i class="ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></i></span><b>${esc(clip(x.name,12))}</b>${x.me?`<em>أنت</em>`:""}${x.me&&!x.rdy?`<button type="button" class="st go" data-rdy>أنا جاهز</button>`:x.on===false?`<span class="st off">غير متصل</span>`:`<span class="st${x.rdy?" r":""}">${x.rdy?"✓ جاهز":"ينتظر…"}</span>`}</div>`}).join("")||`<p class="emp">ما فيه لاعبين للحين</p>`)});
  const pl=list.filter(x=>isSeat(x.side)),rd=pl.filter(x=>x.rdy).length,sp=list.filter(x=>x.side==="s").length;
  $("#plSp").textContent=n(sp);$("#plRc").textContent=`جاهزون ${n(rd)} من ${n(pl.length)}`;
  plSetH($("#plRd"),pl.slice(0,10).map((x,i)=>`<i class="${i<rd?"y":""}"></i>`).join(""));
@@ -4048,7 +4049,7 @@ function plobDraw(d){const el=$("#plob");if(!el)return;const on=plOn(d);
  {const h=plTurn(D),e=$("#plTurn");e.hidden=!h;plSetH(e,h)}
  const pi=D.picks.findIndex(x=>x.k===k),own=pi>=0?D.picks[pi].o:null,card=$("#plCard");
  const ch=k?`<img src="${plImg(k)}" alt="" draggable="false"><div class="cap"><b>${esc(GAMES[k].t)}</b><small>${esc(GAMES[k].d||"")}</small></div>${pi>=0?`<span class="no">${n(pi+1)}</span>`:""}${D.draft&&pi>=0?`<span class="tkn2" style="--tc:${plOC(own)}">✓ ${own===0||own===1?esc(clip(teams[own],14)):own==="r"?"🎲 قرعة":"مختارة"}</span>`:""}`
-  :`<div class="wait"><span class="spin" aria-hidden="true"></span><b>${D.draft?"الفرق تختار الألعاب…":D.nv||RT.hostSeen?"الهوست يختار الألعاب…":"نتصل بالهوست…"}</b><small>أول ما تنعتمد تطلع لك هنا</small></div>`;
+  :`<div class="wait"><span class="spin" aria-hidden="true"></span><b>${D.draft?"الفرق تختار الألعاب…":D.nv||RT.hostSeen?"الهوست يختار الألعاب…":"نتصل بالهوست…"}</b><small>أول ما تنعتمد تطلع لك هنا</small><span class="pl-md">${IM?"👤 الوضع الفردي: كل لاعب لحسابه":"👥 نظام الفرق"}</span></div>`;
  if(plSetH(card,ch)){card.style.setProperty("--ac",k?(GAC[k]||"#1ee8f5"):"#1ee8f5");card.classList.remove("in");void card.offsetWidth;card.classList.add("in")}
  ["plPrev","plNext","plInfo"].forEach(id=>$("#"+id).disabled=!k);$("#plPrev").hidden=$("#plNext").hidden=ck.length<2;
  {const h=plPickH(D,k),w=$("#plPickW");w.hidden=!h;plSetH(w,h)}
@@ -4152,12 +4153,12 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <link rel="stylesheet" href="css/compat.css?v=r88">
 <link rel="stylesheet" href="css/theme.css?v=r109">
 <link rel="stylesheet" href="css/rail.css?v=r104">
-<link rel="stylesheet" href="css/games2.css?v=r116">
+<link rel="stylesheet" href="css/games2.css?v=r118">
 <script src="js/auto-config.js?v=r88"></script>
 <script src="js/ytp.js?v=r88"></script>
 <script src="js/auto.js?v=r88"></script>
 <script src="js/compat.js?v=r116"></script>
-<script src="js/net.js?v=r115"></script>
+<script src="js/net.js?v=r118"></script>
 <script src="js/show.js?v=r88"></script>
 <script src="js/stage.js?v=r117"></script>
 <script src="js/g_taste.js?v=r99"></script><script src="js/g_thief.js?v=r101"></script><script src="js/g_memo.js?v=r116"></script><script src="js/g_sync.js?v=r102"></script><script src="js/g_glass.js?v=r88"></script><script src="js/g_clip.js?v=r102"></script><script src="js/g_pen.js?v=r88"></script><script src="js/g_bet.js?v=r102"></script><script src="js/g_eng.js?v=r88"></script><script src="js/g_ltr.js?v=r102"></script><script src="js/g_ball.js?v=r88"></script><script src="js/theme.js?v=r114"></script>
@@ -4206,5 +4207,16 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 .chip.nw{animation:chipIn .5s cubic-bezier(.2,1.8,.4,1)}
 .lvdr .pk{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))!important}
 </style>
+<script>
+/* r118: فحص الإصدار — إذا فيه نسخة أحدث من الموقع، نحدّث بأمان (مو وسط لعبة) عشان ما يطلع تصميم قديم من الكاش */
+(function(){"use strict";const BUILD="r118";let busy=false,shown=false;
+ const inGame=()=>{try{const N=window.NET;if(N&&N.H&&N.H.sv&&N.H.sv.game)return true;const v=N&&N.C&&N.C.view;return!!(v&&v.room&&v.room.gid)}catch(e){return false}};
+ const go=b=>{try{const k="tfh-rl-"+b;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}const u=new URL(location.href);u.searchParams.set("b",b);location.replace(u.pathname+u.search+u.hash)};
+ const bar=b=>{if(shown)return;shown=true;const d=document.createElement("div");d.className="upd-bar";d.setAttribute("role","status");d.innerHTML='<span>فيه تحديث جديد للموقع</span><button type="button">حدّث الحين</button>';d.querySelector("button").onclick=()=>go(b);document.body.appendChild(d)};
+ async function check(){if(busy)return;busy=true;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(!j||!j.b||j.b===BUILD)return;
+   if(inGame()){bar(j.b)}else go(j.b)}catch(e){}finally{busy=false}}
+ setTimeout(check,2500);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});window.addEventListener("pageshow",e=>{if(e.persisted)check()});setInterval(check,180000);
+})();
+</script>
 </body>
 </html>
