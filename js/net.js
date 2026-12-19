@@ -560,7 +560,7 @@ function clientRender0(){
 /* ============================================================ wiring */
 function poll(){
  const g=RT.g;
- if(RT.role==="player"&&RT.joinCode&&RT.name){const j=LS.get("tfh-join",null);if(!j||j.code!==RT.joinCode||j.nm!==RT.name||Date.now()-j.at>60000)LS.set("tfh-join",{code:RT.joinCode,nm:RT.name,sd:RT.side,at:Date.now()})}
+ if(RT.role==="player"&&RT.joinCode&&RT.name){const j=LS.get("tfh-join",null);if(!j||j.code!==RT.joinCode||j.nm!==RT.name||j.sd!==RT.side||Date.now()-j.at>15000)LS.set("tfh-join",{code:RT.joinCode,nm:RT.name,sd:RT.side,at:Date.now()})}
  if(RT.role==="host"&&g&&RT.code){hostInit(RT.code,g)}
  else if(RT.role==="player"&&g&&RT.joinCode){if(C.nm!==RT.name)C.nm=RT.name;clientInit(RT.joinCode,g)}}
 setInterval(poll,400);
@@ -581,12 +581,15 @@ setTimeout(()=>{const jc=window.TFH_JOIN;if(!jc||RT.role)return;window.TFH_JOIN=
  if(j&&j.code===jc&&Date.now()-j.at<4*3600e3){doRejoin(j);return}
  const i=$("#jCode"),f=$("#joinF");if(!i||!f)return;i.value=jc;if(f.requestSubmit)f.requestSubmit();else f.dispatchEvent(new Event("submit",{cancelable:true}))},250);
 setTimeout(()=>{const j=LS.get("tfh-join",null);if(!j||!j.code||Date.now()-j.at>4*3600e3||RT.role)return;
- if(location.hash==="#live"){doRejoin(j);return}
+ /* r136: اللاعب كان داخل الغرفة قبل شوي (حدّث الصفحة أو الجوال سكّرها بالخلفية): يرجع لها مباشرة بدل الواجهة الرئيسية */
+ if(location.hash==="#live"||(!location.hash&&Date.now()-j.at<3*60e3)){doRejoin(j);return}
  const c=document.createElement("div");c.className="nx-rj";c.innerHTML=`<button type="button" class="go">↩ ارجع للغرفة <b dir="ltr">${esc(j.code)}</b> باسم ${esc(j.nm)}</button><button type="button" class="x" aria-label="لا، شكرًا">✕</button>`;document.body.appendChild(c);
  c.querySelector(".go").onclick=()=>{c.remove();doRejoin(j)};c.querySelector(".x").onclick=()=>{c.remove();LS.del("tfh-join")};
  window.addEventListener("hashchange",()=>{if(location.hash)c.remove()},{once:true})},300);
 window.addEventListener("hashchange",()=>setTimeout(hostRender,0));
 NET.isHost=()=>RT.role==="host"&&!!H.sv;
+/* r136: النافذة تخلّت عن الغرفة لنافذة أحدث: توقف كل شي (بدون ما تكتب فوق حفظ النافذة الجديدة) */
+NET.hostStop=()=>{clearInterval(H.ai);clearInterval(H.ti);H.ai=H.ti=0;clearTimeout(H.pt);H.pt=0;H.g=null;H.sv=null;H.code="";H.keys.clear();H.last.clear();NET.hostReady=false};
 NET.touch=()=>{if(H.sv)mark()};
 NET.active=id=>RT.role==="host"&&!!NET.games[id]&&!legacyOn(id);
 NET.H=H;NET.C=C;NET.hnow=hnow;NET.bnHTML=(b,tm)=>bnHTML(b,tm,Date.now());
