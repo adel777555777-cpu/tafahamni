@@ -31,7 +31,10 @@ const T={
  taste:{sizes:[2],max:2,draw:false,eq:true,exact:true,why:"تحتاج لاعبين اثنين بكل فريق بالضبط (2 ضد 2)"},
  /* إيش اللي انسرق + ركلات الجزاء: تبقى على تصنيفها السابق (لاعب على الأقل بكل فريق، بدون قرعة) */
  thief:{sizes:null,max:99,draw:false,eq:false},
- pen:  {sizes:null,max:99,draw:false,eq:false}
+ pen:  {sizes:null,max:99,draw:false,eq:false},
+ /* r100: ثقة أم خيانة لاعب من كل فريق، ومداقش كل واحد لحاله (حتى 4 من كل فريق) */
+ tob:  {sizes:[1],max:1,draw:true,eq:true},
+ mdq:  {sizes:null,max:4,draw:true,eq:false}
 };
 const ar=x=>String(x);
 function label(n){return`${ar(n)} ضد ${ar(n)}`}
@@ -52,7 +55,7 @@ function pickFair(list,k,part,last){const rnd=new Uint32Array(Math.max(1,list.le
  const L=list.map((p,i)=>({p,c:(part&&part[p.pid])|0,l:last&&last.includes(p.pid)?1:0,r:rnd[i]}));
  L.sort((x,y)=>x.c-y.c||x.l-y.l||x.r-y.r);return L.slice(0,k).map(x=>x.p)}
 /* r84: الوضع الفردي (2 إلى 4 لاعبين، كل لاعب لحاله). on = جاهزة فرديًا، والباقي تنفتح مرحلة مرحلة */
-const IND={khl:{on:1},meme:{on:1},pasha:{on:1},glass:{on:1},race:{on:1},trivia:{on:1},quiz:{on:1},ltr:{on:1},clip:{on:1},ball:{on:1}};
+const IND={tob:{on:1},mdq:{on:1},khl:{on:1},meme:{on:1},pasha:{on:1},glass:{on:1},race:{on:1},trivia:{on:1},quiz:{on:1},ltr:{on:1},clip:{on:1},ball:{on:1}};
 function evalInd(id,on){const c=IND[id];on=on|0;
  if(!c)return{st:"lock",why:"هذي اللعبة لنظام الفرق بس"};
  if(!c.on)return{st:"lock",why:"قريبًا في الوضع الفردي"};
