@@ -310,3 +310,14 @@ html.th-on .nx-stage .gbw{transform-origin:50% 0}
 .wdx-lv>p{grid-column:1/-1;margin:0 0 2px;text-align:center}
 .wdx-lv .btn{width:auto!important;margin:0!important;min-height:64px;font-size:clamp(16px,2.2vw,20px)!important}
 @media(max-width:420px){.wdx-lv{gap:6px}.wdx-lv .btn{padding-inline:4px!important;font-size:15px!important}}
+/* r110: تحدي الحروف - رأس الجولة بدون الخط الأسود، والجولة في النص */
+html.th-on .nx-stage .lt .lt-hd{box-shadow:none!important;outline:0!important;border:0!important;background:none!important;justify-content:center!important;padding:0!important;margin:0 auto 4px!important}
+html.th-on .nx-stage .lt .lt-hd::before,html.th-on .nx-stage .lt .lt-hd::after{display:none!important}
+.thl[data-g="ltr"].img img{-webkit-mask-image:radial-gradient(ellipse 60% 64% at 50% 50%,#000 80%,transparent 100%);mask-image:radial-gradient(ellipse 60% 64% at 50% 50%,#000 80%,transparent 100%)}
+/* r110: توقع النهاية - المقطع ما ياخذ الشاشة كلها على الكمبيوتر */
+@media(min-width:900px){.cpx .vf{max-width:min(100%,calc(52vh * 16 / 9));margin-inline:auto}}
+/* r110: المهندسون - العنوان مكرر تحت شعار اللعبة، نخليه بس رقم الجولة */
+html.th-p .eg-hd>h3{display:none!important}
+html.th-p .eg-hd{justify-content:space-between;padding-block:6px!important}
+/* r110: تحدي الكرات - الساحة كاملة على شاشة الكمبيوتر */
+@media(min-width:900px){.ob .ob-view{max-width:min(100%,calc(44vh * 1.6))!important}.ob .ob-warn,.ob .ob-note{padding-block:4px!important;font-size:14px!important}}
