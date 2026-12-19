@@ -12,6 +12,8 @@ const {esc,n,TC,teamName}=N;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const I=k=>`img/tech/${k}.webp`;
 const PTS=[10,7,5,3,2,1];
+/* r98: المبالغ بالدولار من تسعيرة الموقع (نفس الحساب البنكي) */
+const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("pasha"):1;const v=Math.round((+p||0)*r);return T?T.fmt(v):String(v)};
 const SPIN=4300,RVMS=9000;
 /* q: السؤال · L/R: الخيار اليسار واليمين · a: 0=اليسار 1=اليمين · d: المستوى · ex: الشرح */
 const BANK=[
@@ -118,7 +120,8 @@ N.reg({
    return v}
   if(G.ph==="over"){v.final=true;v.top=Object.entries(G.pp).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([pid,p])=>({nm:ctx.pname(pid),t:ctx.pside(pid),p}));return v}
   const c=G.cur;v.q=c.q;v.o=c.o;v.d=c.d;v.at=G.at;v.until=G.until;v.T=G.T;
-  const ps=partList(G,ctx);v.board=ps.map(p=>({nm:p.nm,t:p.t,c:!!G.ans[p.pid]}));
+  const ps=partList(G,ctx);const AV={};N.SD().forEach(t=>ctx.team(t).forEach(p=>{AV[p.pid]=p.av||""}));const mx=Math.max(0,...ps.map(p=>G.pp[p.pid]||0));
+  v.board=ps.map(p=>({nm:p.nm,t:p.t,c:!!G.ans[p.pid],av:/^[a-z]+$/.test(AV[p.pid]||"")?AV[p.pid]:"",p:G.pp[p.pid]||0,top:mx>0&&(G.pp[p.pid]||0)===mx}));
   if(isPart){const a=G.ans[who.pid];v.can=G.ph==="q"&&!a;v.mine=a?a.s:null}
   if(G.ph==="spin"||G.ph==="rv"){v.a=c.a;v.spinAt=G.spinAt;v.SPIN=SPIN}
   if(G.ph==="rv"){v.res=G.res.map(r=>({nm:r.nm,t:r.t,s:r.s,ms:r.ms,ok:r.ok,rk:r.rk,pts:r.pts}));v.ex=c.ex}
@@ -141,7 +144,7 @@ N.reg({
   return false},
  render(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bind(el);
   if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
-  const sc=`<div class="psx-sc">${N.SD().map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${n(v.tot[t])}</b></div>`).join("")}</div>`;
+  const sc=`<div class="psx-sc">${N.SD().map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${M$(v.tot[t])}</b></div>`).join("")}</div>`;
   const logo=`<div class="psx-logo"><i>⚡</i>مين الباشا فيكم؟<i>⚡</i></div>`;
   let key,h;
   if(v.ph==="ready"){key="r"+JSON.stringify(v.parts)+v.isPart;
@@ -149,24 +152,24 @@ N.reg({
     <p>${v.isPart?"أنت من المشاركين ✅ اختر بسرعة وأكّد إجابتك":"تقدر تتفرج وتشوف مين الأسرع"}</p>
     ${v.parts&&v.parts.length?`<div class="psx-parts">${v.parts.map(p=>`<span style="--tc:${TC[p.t]}">${esc(p.nm)}</span>`).join("")}</div>`:""}</div></div>`}
   else if(v.final){key="f";const w=(a=>{const mx=Math.max(...a),t=a.map((v,i)=>v===mx?i:-1).filter(i=>i>=0);return t.length===1?t[0]:-1})(v.tot);
-   h=`<div class="psx">${logo}${sc}<div class="psx-wait"><h3>${w<0?"تعادل!":"👑 الباشا: "+esc(api.teamName(w))}</h3>${v.top&&v.top.length?`<ol class="psx-top">${v.top.map(x=>`<li style="--tc:${TC[x.t]||"#fff"}"><b>${esc(x.nm)}</b><span dir="ltr">${n(x.p)}</span></li>`).join("")}</ol>`:""}</div></div>`}
+   h=`<div class="psx">${logo}${sc}<div class="psx-wait"><h3>${w<0?"تعادل!":"👑 الباشا: "+esc(api.teamName(w))}</h3>${v.top&&v.top.length?`<ol class="psx-top">${v.top.map(x=>`<li style="--tc:${TC[x.t]||"#fff"}"><b>${esc(x.nm)}</b><span dir="ltr">${M$(x.p)}</span></li>`).join("")}</ol>`:""}</div></div>`}
   else{const sp=v.ph==="spin"||v.ph==="rv";
    key=`q${v.qi}|${v.ph}|${v.can}|${v.mine}|${v.isPart}`;
    const card=(o,i)=>`<button type="button" class="psx-c" data-s="${i}" ${v.can?"":"tabindex=\"-1\""}><span class="psx-im"><img src="${esc(o.img)}" alt="" draggable="false"></span><span class="psx-nm" dir="ltr">${esc(o.n)}</span><span class="psx-sd">${i?"اليمين ▶":"◀ اليسار"}</span></button>`;
-   h=`<div class="psx"><div class="psx-top2"><span class="k">السؤال ${n(v.qi+1)} من ${n(v.n)}</span>${v.d?`<span class="k lv-${esc(v.d)}">${esc(v.d)}</span>`:""}<span class="psx-tm" dir="ltr"></span></div>
+   h=`<div class="psx psx2">${sc}<div class="psx-top2"><span class="k">السؤال ${n(v.qi+1)} من ${n(v.n)}</span>${v.d?`<span class="k lv-${esc(v.d)}">${esc(v.d)}</span>`:""}<span class="psx-tm" dir="ltr"></span></div>
     <div class="psx-bar"><i></i></div><div class="psx-q">${esc(v.q)}</div>
     <div class="psx-st${v.can?" can":""}${v.mine!=null?" locked":""}${sp?" sp":""}" dir="ltr">${card(v.o[0],0)}<div class="psx-vs"><b>VS</b></div>${card(v.o[1],1)}</div>
     <div class="psx-foot">${v.can?`<button type="button" class="btn psx-ok" disabled>اختر يمين أو يسار</button>`:v.isPart&&v.mine!=null&&!sp?`<p class="psx-msg">أكّدت ✓ «${v.mine?"اليمين":"اليسار"}» · بانتظار الباقين…</p>`:!v.isPart&&!sp?`<p class="psx-msg muted">أنت متفرج بهالسؤال 👀</p>`:v.ph==="spin"?`<p class="psx-msg">🔍 نكشف الإجابة…</p>`:""}</div>
-    <div class="psx-res"></div><div class="psx-board"></div></div>`}
+    <div class="psx-res"></div><div class="psx-bwrap"><h4><i aria-hidden="true">👥</i>المشاركون في اللعبة</h4><div class="psx-board"></div></div></div>`}
   if(st.key!==key){st.key=key;el.innerHTML=h;st.sel=null;st.spk=null;if(v.mine!=null)mark(el,v.mine,true)}
-  const bd=el.querySelector(".psx-board");if(bd&&v.board&&v.ph==="q"){const bh=v.board.map(p=>`<span style="--tc:${TC[p.t]}" class="${p.c?"c":""}">${esc(p.nm)}${p.c?" ✓":" …"}</span>`).join("");if(bd._h!==bh){bd._h=bh;bd.innerHTML=bh}}else if(bd&&bd._h){bd._h="";bd.innerHTML=""}
+  const bd=el.querySelector(".psx-board");if(bd&&v.board&&v.ph==="q"){const bh=v.board.map(p=>`<span style="--tc:${TC[p.t]}" class="psx-pp${p.c?" c":""}${p.top?" top":""}">${p.top?`<i class="psx-cr" aria-hidden="true">👑</i>`:""}${p.av?`<img src="img/ui/av_${esc(p.av)}.webp" alt="">`:`<em>${esc((p.nm||"?").slice(0,1))}</em>`}<b>${esc(p.nm)}</b><small>${p.c?"أكّد ✓":"يفكر…"}</small></span>`).join("");if(bd._h!==bh){bd._h=bh;bd.innerHTML=bh}}else if(bd&&bd._h){bd._h="";bd.innerHTML=""}
   const rs=el.querySelector(".psx-res");if(rs){const rh=v.ph==="rv"?resHTML(v):"";if(rs._h!==rh){rs._h=rh;rs.innerHTML=rh}}
   clearInterval(st.ti);if(v.ph==="q"){const tick=()=>{const tm=el.querySelector(".psx-tm"),bar=el.querySelector(".psx-bar i");if(!tm){clearInterval(st.ti);return}const left=Math.max(0,v.until-api.now());const s=Math.ceil(left/1000);tm.textContent=s+"s";tm.classList.toggle("hot",s<=5);if(bar)bar.style.width=Math.max(0,Math.min(100,left/(v.T*1000)*100))+"%"};tick();st.ti=setInterval(tick,200)}
   if(v.ph==="spin"||v.ph==="rv")spin(el,v,api);else st.spk=null}
 });
 
-function resHTML(v){const rows=(v.res||[]).map(r=>`<tr style="--tc:${TC[r.t]}" class="${r.ok?"ok":r.s==null?"na":"no"}"><td><b>${esc(r.nm)}</b></td><td>${r.s==null?"ما جاوب":r.s?"اليمين":"اليسار"}</td><td dir="ltr">${r.ms==null?"—":(r.ms/1000).toFixed(2)+"s"}</td><td>${r.rk?(r.rk===1?"⚡ الأول":"#"+n(r.rk)):r.s==null?"—":"✗"}</td><td class="p" dir="ltr">${r.pts?"+"+n(r.pts):"0"}</td></tr>`).join("");
- return `<div class="psx-ex">💡 ${esc(v.ex||"")}</div><table class="psx-tb"><thead><tr><th>اللاعب</th><th>اختياره</th><th>السرعة</th><th>الترتيب</th><th>النقاط</th></tr></thead><tbody>${rows}</tbody></table>`}
+function resHTML(v){const rows=(v.res||[]).map(r=>`<tr style="--tc:${TC[r.t]}" class="${r.ok?"ok":r.s==null?"na":"no"}"><td><b>${esc(r.nm)}</b></td><td>${r.s==null?"ما جاوب":r.s?"اليمين":"اليسار"}</td><td dir="ltr">${r.ms==null?"—":(r.ms/1000).toFixed(2)+"s"}</td><td>${r.rk?(r.rk===1?"⚡ الأول":"#"+n(r.rk)):r.s==null?"—":"✗"}</td><td class="p" dir="ltr">${r.pts?"+"+M$(r.pts):M$(0)}</td></tr>`).join("");
+ return `<div class="psx-ex">💡 ${esc(v.ex||"")}</div><table class="psx-tb"><thead><tr><th>اللاعب</th><th>اختياره</th><th>السرعة</th><th>الترتيب</th><th>المكافأة</th></tr></thead><tbody>${rows}</tbody></table>`}
 
 /* الإطار المتنقل: يبدأ سريع ويتباطأ ويوقف دايم على الإجابة الصحيحة */
 function hops(total){const d=[];let t=0,x=55;while(t+x<total-200){d.push(t+=x);x*=1.17}return d}
