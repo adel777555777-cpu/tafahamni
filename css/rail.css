@@ -156,3 +156,6 @@ body.rail-side #nxLive>#nxStage{width:100%!important;max-width:none!important}
 .psx-cr{position:absolute;top:-10px;font-style:normal;font-size:26px;filter:drop-shadow(0 2px 0 #000)}
 @media(max-width:560px){.psx2 .psx-top2{grid-template-columns:1fr auto auto}.psx2 .psx-board{grid-template-columns:repeat(4,1fr)}}
 @media(min-width:1000px){.psx2 .psx-im img{max-height:26vh!important;width:auto!important;margin:0 auto}.psx2 .psx-c{padding:10px!important}}
+
+/* ===== r99: الأرصدة بالدولار في بطاقات المتنافسين، فنخفي لوحة النقاط القديمة فوق اللعبة ===== */
+body.rail-on #nxSc{display:none!important}
