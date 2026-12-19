@@ -328,3 +328,16 @@ html.th-p .eg-hd{justify-content:space-between;padding-block:6px!important}
  .thl.txt .thl-ic{font-size:20px!important;top:-14px!important}
  .thl.img img{max-height:52px!important}
 }
+/* r112: مداقش - اللاعبين جالسين حول الطاولة على قوس بدل صف واحد (الشاشات العريضة) */
+@media(min-width:700px){
+ .mdq-table{min-height:clamp(340px,46vh,480px);display:flex;align-items:flex-end;justify-content:center;padding-bottom:clamp(18px,4vh,40px)}
+ .mdq-seats{position:absolute;inset:0;display:block!important;pointer-events:none;overflow:visible!important}
+ .mdq-seats .mdq-seat{--a:calc(180deg + (var(--k) + 1) * 180deg / (var(--n) + 1));position:absolute;left:calc(50% + cos(var(--a)) * 41%);top:calc(60% + sin(var(--a)) * 34%);transform:translate(-50%,-50%);pointer-events:auto;min-width:0!important;margin:0}
+ .mdq.ph-neg .mdq-seats .mdq-seat:hover{transform:translate(-50%,calc(-50% - 3px))}
+ .mdq-center{position:relative;z-index:1;margin-top:auto}
+}
+/* r112: المواجهة في مداقش فوق كل شي (حتى بطاقات المتنافسين)، والأوراق تصغر على قد الشاشة */
+.mdq-show{z-index:3000!important}
+@media(min-width:700px){.mdq-show .mdq-cards .mdc{width:clamp(40px,calc((100vw - 220px) / 13),92px)}}
+body.rail-side .mdq-show{padding-inline:calc(clamp(170px,14.5vw,250px) + 28px)!important}
+@media(min-width:700px){body.rail-side .mdq-show .mdq-cards .mdc{width:clamp(34px,calc((100vw - 2 * clamp(170px,14.5vw,250px) - 220px) / 11),92px)}}
