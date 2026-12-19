@@ -477,3 +477,11 @@ html.th-p .bra-logo b{display:none}
 .hs-ar{color:#5a55a0;font-size:1.2rem}
 @keyframes hsFl{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 4px #ffd23f}}.hs-flash{animation:hsFl 1s 2;border-radius:14px}
 @media(max-width:600px){.hs-ar{display:none}.hs-st{padding:5px 8px;gap:5px}.hs-st small{display:none}}
+/* r123: ستارة مسرح تنفتح مع كل جولة + ومضة ضوء */
+.rnd-cur{position:absolute;top:0;bottom:0;width:51%;z-index:5;pointer-events:none;background:repeating-linear-gradient(90deg,#7a0d1f 0 26px,#a3142c 26px 44px,#5c0816 44px 60px);box-shadow:inset 0 -40px 60px #0008,0 0 40px #000a;animation:rndCur 1.15s cubic-bezier(.7,0,.25,1) .2s both}
+.rnd-cur::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;background:linear-gradient(#ffd23f,#b07a00);opacity:.85}
+.rnd-cur.l{left:0;--x:-104%}.rnd-cur.r{right:0;--x:104%}
+@keyframes rndCur{0%{transform:translateX(0)}100%{transform:translateX(var(--x))}}
+.rnd-flash{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle at 50% 40%,#fff8 0,#ffd23f33 30%,transparent 60%);opacity:0;animation:rndFl .9s ease-out .95s both}
+@keyframes rndFl{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.rnd-cur,.rnd-flash{display:none}}
