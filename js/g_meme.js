@@ -219,7 +219,7 @@ function grid(list,mode){return`<div class="mm-grid n${list.length} ${mode}">${l
 
 /* ---- شاشة الهوست: تجهيز الموقف ---- */
 function setupBody(v,api){
- if(!v.host||api.disp)return`${logo(v)}<div class="mm-wait"><div class="mm-hush">🤫</div><h3>الهوست يجهّز الموقف…</h3><p>${v.parts.some(p=>p.me)?"أنت من المشاركين بهالجولة ✅ جهّز نفسك":"تقدر تتفرج وتضحك معنا 👀"}</p>
+ if(!v.host||api.disp)return`${logo(v)}<div class="mm-wait mm-w2"><i class="mm-cur l" aria-hidden="true"></i><i class="mm-cur r" aria-hidden="true"></i><h3>الهوست يجهّز الموقف…</h3><span class="mm-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="mm-nx">بعد الموقف، كل مشارك يرفع ميم مناسب</p><p>${v.parts.some(p=>p.me)?"أنت من المشاركين بهالجولة ✅":"تقدر تتفرج وتضحك معنا 👀"}</p>
   <div class="mm-pl">${v.parts.map(p=>`<span style="--tc:${TC[p.t]||"#b9b3ff"}" class="${p.me?"me":""}">${esc(p.nm)}</span>`).join("")}</div></div>${miniBoard(v)}`;
  return`${logo(v)}<div class="mm-setup">
   <p class="mm-priv">🔒 يطلع لك أنت بس، اللاعبين ما يشوفونه لين تبدأ الجولة</p>${sitCard(v.sit)}
