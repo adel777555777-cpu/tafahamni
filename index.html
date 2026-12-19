@@ -3443,7 +3443,7 @@ function pmOpen(){if($("#pmOv"))return;const ov=document.createElement("div");ov
 function pmAfter(t,v,undo){PK.mf={id:Math.random().toString(36).slice(2,9),t,v,u:!!undo};saveRun();try{drawPk()}catch(e){}try{hostPush(true)}catch(e){}(v>0?(SFX.coin||SFX.bump):SFX.bump||SFX.click).call(SFX);tfhToast(`${undo?"تراجع: ":""}<b dir="ltr">${v>0?"+":""}${n(v)}</b> لـ ${esc(clip(S.teams[t],18))}`,TC[t]);pmDraw()}
 let TFT=0;function tfhToast(h,c){let e=$("#tfhToast");if(!e){e=document.createElement("div");e.id="tfhToast";e.className="tfh-toast";e.setAttribute("role","status");document.body.appendChild(e)}e.style.setProperty("--tc",c||"#1ee8f5");e.innerHTML=h;e.classList.remove("on");void e.offsetWidth;e.classList.add("on");clearTimeout(TFT);TFT=setTimeout(()=>e.classList.remove("on"),2800)}
 {const b=document.createElement("button");b.type="button";b.id="pmBtn";b.className="pm-btn";b.hidden=true;b.innerHTML="± الأرصدة";b.setAttribute("aria-label","إدارة الأرصدة");b.onclick=pmOpen;document.body.appendChild(b);setInterval(pmShowBtn,1000);addEventListener("hashchange",pmShowBtn)}
-function stGain(i){const P=(PK.pts||[])[i];if(!P)return ZE();if(DOL.has(PK.list[i]))return SE().map(t=>Math.round(+P[t]||0));const m=PK.x2[i]||1,tm=PK.lk.tm[i]||[1,1],r=(PK.rt&&+PK.rt[i]>0)?+PK.rt[i]:rateOf(PK.list[i]);return SE().map(t=>Math.max(0,Math.round((P[t]||0)*r*m*(tm[t]||1))))}
+function stGain(i){const P=(PK.pts||[])[i];if(!P)return ZE();if(DOL.has(PK.list[i])){/* r116: برا اللوحة: السبنر يتطبق مرة وحدة على مجموع مكافآتها */const m=PK.list[i]==="bra"?(PK.x2[i]||1):1;return SE().map(t=>Math.round((+P[t]||0)*(m>1&&(+P[t]||0)>0?m:1)))}const m=PK.x2[i]||1,tm=PK.lk.tm[i]||[1,1],r=(PK.rt&&+PK.rt[i]>0)?+PK.rt[i]:rateOf(PK.list[i]);return SE().map(t=>Math.max(0,Math.round((P[t]||0)*r*m*(tm[t]||1))))}
 function stGain_old(i){const w=PK.res[i],m=PK.x2[i]||1,tm=PK.lk.tm[i]||[1,1];return[0,1].map(t=>(w===t?100:w===-1?50:0)*m*tm[t])}
 function tugHTML(pts){if(PK.md==="ind")return indBarHTML(pts);const t=pts||pkPts(),sum=t[0]+t[1],a=sum?t[0]/sum*100:50,ld=t[0]===t[1]?-1:t[0]>t[1]?0:1;
  return `<div class="tug"><span class="tn${ld===0?" lead":""}" style="--tc:#4fe88a">${name(0)} <b dir="ltr">${fmt$(t[0])}</b></span><span class="tb"><i style="width:${a}%"></i><i style="width:${100-a}%"></i></span><span class="tn${ld===1?" lead":""}" style="--tc:#6aa8ff"><b dir="ltr">${fmt$(t[1])}</b> ${name(1)}</span><small>${ld<0?(sum?"متعادلين!":"البداية: $0 - $0"):`المتقدم: ${name(ld)} بفارق ${fmt$(Math.abs(t[0]-t[1]))}`}</small></div>`}
@@ -3671,7 +3671,7 @@ function mulMode(){try{const v=localStorage.getItem("tfh-mul");if(MULM.some(m=>m
 function mulSet(v){try{localStorage.setItem("tfh-mul",v)}catch(e){}document.querySelectorAll("select.mulSel").forEach(s=>s.value=v)}
 function mulSelHTML(){return`<label class="mulL"><span>🎡 المضاعفات</span><select class="mulSel" aria-label="نظام المضاعفات">${MULM.map(m=>`<option value="${m[0]}"${m[0]===mulMode()?" selected":""}>${m[1]}</option>`).join("")}</select></label>`}
 document.addEventListener("change",e=>{const s=e.target.closest&&e.target.closest("select.mulSel");if(s)mulSet(s.value)});
-function mulPlan(i,of){if(DOL.has(PK.list[i]))return{w:0,m:1};const mode=mulMode(),last=i>=of-1,pre=i===of-2&&of>2;
+function mulPlan(i,of){if(DOL.has(PK.list[i])&&PK.list[i]!=="bra")return{w:0,m:1};const mode=mulMode(),last=i>=of-1,pre=i===of-2&&of>2;
  if(mode==="off")return{w:0,m:1};if(mode==="fixed")return last?{w:0,m:2,fixed:1}:{w:0,m:1};
  if(mode==="last"&&!last)return{w:0,m:1};if(mode==="last2"&&!last&&!(i===of-2))return{w:0,m:1};
  const P=last?MULP.l:pre||(mode==="last2"&&i===of-2)?MULP.p:MULP.n;return{w:1,P}}
@@ -4152,17 +4152,17 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <link rel="stylesheet" href="css/compat.css?v=r88">
 <link rel="stylesheet" href="css/theme.css?v=r109">
 <link rel="stylesheet" href="css/rail.css?v=r104">
-<link rel="stylesheet" href="css/games2.css?v=r114">
+<link rel="stylesheet" href="css/games2.css?v=r116">
 <script src="js/auto-config.js?v=r88"></script>
 <script src="js/ytp.js?v=r88"></script>
 <script src="js/auto.js?v=r88"></script>
-<script src="js/compat.js?v=r114"></script>
+<script src="js/compat.js?v=r116"></script>
 <script src="js/net.js?v=r115"></script>
 <script src="js/show.js?v=r88"></script>
 <script src="js/stage.js?v=r88"></script>
-<script src="js/g_taste.js?v=r99"></script><script src="js/g_thief.js?v=r101"></script><script src="js/g_memo.js?v=r101"></script><script src="js/g_sync.js?v=r102"></script><script src="js/g_glass.js?v=r88"></script><script src="js/g_clip.js?v=r102"></script><script src="js/g_pen.js?v=r88"></script><script src="js/g_bet.js?v=r102"></script><script src="js/g_eng.js?v=r88"></script><script src="js/g_ltr.js?v=r102"></script><script src="js/g_ball.js?v=r88"></script><script src="js/theme.js?v=r114"></script>
+<script src="js/g_taste.js?v=r99"></script><script src="js/g_thief.js?v=r101"></script><script src="js/g_memo.js?v=r116"></script><script src="js/g_sync.js?v=r102"></script><script src="js/g_glass.js?v=r88"></script><script src="js/g_clip.js?v=r102"></script><script src="js/g_pen.js?v=r88"></script><script src="js/g_bet.js?v=r102"></script><script src="js/g_eng.js?v=r88"></script><script src="js/g_ltr.js?v=r102"></script><script src="js/g_ball.js?v=r88"></script><script src="js/theme.js?v=r114"></script>
 <script src="js/g_trivia.js?v=r97"></script>
-<script src="js/g_tob.js?v=r112"></script>
+<script src="js/g_tob.js?v=r116"></script>
 <script src="js/g_bra.js?v=r115"></script>
 <script src="js/g_mdq.js?v=r112"></script>
 <script src="js/g_quiz.js?v=r102"></script>
