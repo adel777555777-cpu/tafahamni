@@ -247,3 +247,12 @@
 }
 /* عنوان «تحدي الكرات» مكرر مع شعار اللعبة */
 #nxLive .ob-hd h3{display:none}
+/* r106: الجوال بالعرض (الشاشة قصيرة): نصغّر الشعار والشريط ونخفي شريط النتيجة المكرر عشان تبان اللعبة */
+@media (orientation:landscape) and (max-height:520px){
+ html.th-p #thMb{display:none!important}
+ .thl.img img{max-height:64px!important}
+ #thLogo{margin-block:2px!important}
+ .trl[data-mode="top"]{padding:3px 8px!important}
+ .trl[data-mode="top"] .trl-c{flex-direction:row!important;gap:8px!important;padding:3px 10px!important;--av:26px!important}
+ body.rail-top .view.game-view:not(#host):not(#guide),body.rail-top #live{padding-top:max(46px,calc(var(--trl-b,100px) - 52px + 6px))!important}
+}
