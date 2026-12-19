@@ -341,3 +341,16 @@ html.th-p .eg-hd{justify-content:space-between;padding-block:6px!important}
 @media(min-width:700px){.mdq-show .mdq-cards .mdc{width:clamp(40px,calc((100vw - 220px) / 13),92px)}}
 body.rail-side .mdq-show{padding-inline:calc(clamp(170px,14.5vw,250px) + 28px)!important}
 @media(min-width:700px){body.rail-side .mdq-show .mdq-cards .mdc{width:clamp(34px,calc((100vw - 2 * clamp(170px,14.5vw,250px) - 220px) / 11),92px)}}
+/* r113: حركات الشخصيات - تنفّس خفيف، قفزة فرح مع الربح، هزّة زعل مع الخصم */
+@keyframes chBreath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.03)}}
+@keyframes chJoy{0%{transform:none}20%{transform:translateY(-16px) scale(1.12) rotate(-6deg)}40%{transform:translateY(0) scale(.95)}60%{transform:translateY(-8px) scale(1.06) rotate(5deg)}80%{transform:translateY(0)}100%{transform:none}}
+@keyframes chSad{0%,100%{transform:none;filter:none}15%,45%,75%{transform:translateX(-5px) rotate(-4deg);filter:grayscale(.6) brightness(.8)}30%,60%,90%{transform:translateX(5px) rotate(4deg);filter:grayscale(.6) brightness(.8)}}
+.trl-av img,.mdq-av img,.tob-av img,.kh-tm li img{animation:chBreath 3.2s ease-in-out infinite;transform-origin:50% 90%}
+.trl-c:nth-child(2n) .trl-av img,.mdq-seat:nth-child(2n) .mdq-av img{animation-delay:-1.1s}
+.trl-c:nth-child(3n) .trl-av img,.mdq-seat:nth-child(3n) .mdq-av img{animation-delay:-2.1s}
+.trl-c.joy .trl-av img{animation:chJoy .9s cubic-bezier(.3,1.5,.5,1) 1}
+.trl-c.sad .trl-av img{animation:chSad 1s ease-in-out 1}
+.mdq-seat.st-win .mdq-av img,.mdq-seat.st-deal .mdq-av img{animation:chJoy .9s cubic-bezier(.3,1.5,.5,1) 2}
+.mdq-seat.st-lose .mdq-av img{animation:chSad 1s ease-in-out 1}
+.kh-tm.hit li img{animation:chSad 1s ease-in-out 1}
+@media(prefers-reduced-motion:reduce){.trl-av img,.mdq-av img,.tob-av img,.kh-tm li img{animation:none!important}}
