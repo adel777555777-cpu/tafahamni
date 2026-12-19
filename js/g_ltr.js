@@ -212,7 +212,7 @@ function reviewHTML(v,api,st){const hr=v.hr||[];if(!hr.length)return"";if(st.tab
  const col=t=>{const L=R.cols[t];return`<div class="lt-col lt-rc" style="--tc:${TC[t]}"><h4>${esc(api.teamName(t))} <small>(${n(L.length)} كلمة)</small><span class="lt-sum" dir="ltr">${n(R.tot[t])}</span></h4>
   <div class="lt-bulk"><button type="button" data-bulk="1" data-t="${t}">✓ اقبل الباقي</button><button type="button" data-bulk="-1" data-t="${t}">✕ ارفض الباقي</button></div>
   <ul>${L.map(w=>`<li class="s${w.st}${w.dup?" dup":""}"><div class="w"><b>${esc(w.x)}</b><small>${esc(w.nm)}</small></div><div class="m">${chips(w.h)}<span class="p"><bdi dir="ltr">${w.dup?"0":"+"+n(w.pot)}</bdi></span>${w.dup?'<span class="dt">مكررة</span>':""}${stTxt(w)}</div><div class="b"><button type="button" class="y" data-st="1" data-id="${w.id}" aria-pressed="${w.st===1}" aria-label="اقبل ${esc(w.x)}">✓</button><button type="button" class="n" data-st="-1" data-id="${w.id}" aria-pressed="${w.st===-1}" aria-label="ارفض ${esc(w.x)}">✕</button></div></li>`).join("")||'<li class="muted">ما كوّنوا ولا كلمة</li>'}</ul></div>`};
- return`${tabs}<div class="lt-rvh">${mini(R.L,R.gold)}<span>كل حرف ذهبي = <b>${M$(10)}</b> · أعلى شي ${M$(R.gold.length*PPG)} للكلمة</span></div><div class="lt-cols">${col(0)}${col(1)}</div><p class="muted lt-c">${v.ph==="done3"?"راجعت الجولة الأخيرة. تقدر تعدّل أي قرار قبل «اعرض النتائج النهائية».":"كلمات القاموس انقبلت آليًا، والباقي قرارك. تقدر ترفض أي كلمة قبل النتائج النهائية."} النقاط اللي هنا تشوفها أنت بس.</p>`}
+ return`${tabs}<div class="lt-rvh">${mini(R.L,R.gold)}<span>كل حرف ذهبي = <b>${M$(10)}</b> · أعلى شي ${M$(R.gold.length*PPG)} للكلمة</span></div><div class="lt-cols${R.cols.length>2?" lt-many":""}">${R.cols.map((_,t)=>col(t)).join("")}</div><p class="muted lt-c">${v.ph==="done3"?"راجعت الجولة الأخيرة. تقدر تعدّل أي قرار قبل «اعرض النتائج النهائية».":"كلمات القاموس انقبلت آليًا، والباقي قرارك. تقدر ترفض أي كلمة قبل النتائج النهائية."} النقاط اللي هنا تشوفها أنت بس.</p>`}
 
 /* ------------------------------------------------ timing loop (shared clock) */
 function frame(el){const st=el._lt;if(!st)return;if(!el.isConnected){st.raf=0;return}st.raf=requestAnimationFrame(()=>frame(el));
@@ -253,9 +253,9 @@ function bind(el){if(el._ltB)return;el._ltB=1;
    const tl=e.target.closest(".lt-play .lt-t");if(tl&&i&&!i.disabled){if(tl.classList.contains("u")){sfx(api,"no");return}i.value=cn(i.value)+tl.dataset.c;curUpd(el,st);sfx(api,"click");return}
    const k=e.target.closest("[data-k]");if(k&&i&&!i.disabled){if(k.dataset.k==="bs")i.value=[...cn(i.value)].slice(0,-1).join("");else i.value="";curUpd(el,st);sfx(api,"click");return}}
   if(v.role!=="host")return;
-  const tb=e.target.closest("[data-tab]");if(tb){st.tab=+tb.dataset.tab;update(el,st,v,api);return}
-  const s=e.target.closest("[data-st]");if(s){const cur=s.getAttribute("aria-pressed")==="true";api.ctl("st",{r:st.tab,id:+s.dataset.id,s:cur?0:+s.dataset.st});sfx(api,"click");return}
-  const b=e.target.closest("[data-bulk]");if(b){api.ctl("bulk",{r:st.tab,t:+b.dataset.t,s:+b.dataset.bulk});sfx(api,"click")}})}
+  const tb=e.target.closest("button[data-tab]");if(tb){st.tab=+tb.dataset.tab;update(el,st,v,api);return}
+  const s=e.target.closest("button[data-st]");if(s){const cur=s.getAttribute("aria-pressed")==="true";api.ctl("st",{r:st.tab,id:+s.dataset.id,s:cur?0:+s.dataset.st});sfx(api,"click");return}
+  const b=e.target.closest("button[data-bulk]");if(b){api.ctl("bulk",{r:st.tab,t:+b.dataset.t,s:+b.dataset.bulk});sfx(api,"click")}})}
 
 /* ------------------------------------------------ style */
 const CSS=`
@@ -300,7 +300,7 @@ const CSS=`
 .lt-one{grid-template-columns:1fr}
 .lt-wait,.lt-sub,.lt-end{font-weight:800;color:#cfd4ff;margin:0}
 .lt-hc{display:inline-flex;gap:3px}.lt-hc i{font-style:normal;font-weight:900;background:#ffd23f;color:#0a0826;border:2px solid #000;padding:0 6px;line-height:1.5}
-.lt-rv{display:grid;gap:10px}
+.lt-rv{display:grid;gap:10px}.lt-cols.lt-many{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 .lt-tabs{display:flex;gap:6px;flex-wrap:wrap}.lt-tabs button{font:800 15px Tajawal;padding:6px 12px;background:#0a0826;color:#fff;border:3px solid #3b3480;cursor:pointer}.lt-tabs button[aria-pressed="true"]{border-color:#ffd23f;background:#261d6e}
 .lt-rvh{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap;font-weight:800}.lt-rvh .lt-L b{width:54px;font-size:34px}
 .lt-sum{margin-inline-start:auto;font-family:Lalezar,Tajawal;color:#ffd23f;font-size:24px}
