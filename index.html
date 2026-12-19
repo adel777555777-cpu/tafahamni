@@ -1,6 +1,20 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>/* r140: كل الأصوات ملغية بطلب صاحب اللعبة: لا مؤثرات ولا موسيقى ولا صوت مقاطع ولا قراءة صوتية */
+(function(){"use strict";window.TFH_NOSOUND=true;
+ const H={get(t,k){if(k===Symbol.toPrimitive)return()=>0;if(k==="then")return undefined;if(k==="state")return"closed";if(k==="currentTime"||k==="sampleRate"||k==="length"||k==="duration"||k==="numberOfChannels")return 0;return P},apply(){return P},construct(){return P},set(){return true}};
+ const P=new Proxy(function(){},H);
+ function Fake(){return P}
+ try{window.AudioContext=Fake;window.webkitAudioContext=Fake;window.OfflineAudioContext=Fake}catch(e){}
+ try{window.Audio=function(){const a=document.createElement("audio");a.muted=true;return a}}catch(e){}
+ try{const M=HTMLMediaElement.prototype,dm=Object.getOwnPropertyDescriptor(M,"muted"),dv=Object.getOwnPropertyDescriptor(M,"volume"),pl=M.play;
+  Object.defineProperty(M,"muted",{configurable:true,get(){return true},set(){dm.set.call(this,true)}});
+  Object.defineProperty(M,"volume",{configurable:true,get(){return 0},set(){dv.set.call(this,0)}});
+  M.play=function(){try{dm.set.call(this,true);dv.set.call(this,0)}catch(e){}return pl.apply(this,arguments)}}catch(e){}
+ try{if(window.speechSynthesis){window.speechSynthesis.speak=function(){}}}catch(e){}
+ document.documentElement.classList.add("nosnd")})();</script>
+<style>.nosnd #musB,.nosnd #sndB,.nosnd .tv-vol,.nosnd [aria-label="كتم المؤثرات الصوتية"],.nosnd [aria-label="الموسيقى"],.nosnd [aria-label="الصوت"],.nosnd #plSnd,.nosnd [data-snd],.nosnd .snd-btn{display:none!important}</style>
 <script src="js/audio.js?v=r88"></script>
 <script>/* الأسماء ما تنحفظ بين الزيارات: بس الأسماء اللي يدخلها اللاعبين في الجلسة نفسها */(function(){try{["ahbdha-wp","ahbdha-bp","ahbdha-mp","ahbdha-tp","ahbdha-cp","ahbdha-qz"].forEach(function(k){var v=JSON.parse(localStorage.getItem(k)||"null");if(!v||typeof v!=="object")return;["A","B","RA","RB","names"].forEach(function(f){delete v[f]});localStorage.setItem(k,JSON.stringify(v))});localStorage.removeItem("tfh-ros");if(!localStorage.getItem("tfh-nmreset-73")){localStorage.removeItem("ahbdha-nick");localStorage.setItem("tfh-nmreset-73","1")}}catch(e){}})();
 /* join link: …#j1234 opens the join screen with the room code filled in */try{var jm=location.hash.match(/^#j(\d{4,6})$/);if(jm){window.TFH_JOIN=jm[1];history.replaceState(null,"","#")}}catch(e){}</script>
@@ -3886,8 +3900,8 @@ document.addEventListener("keydown",e=>{if(!$("#race").hidden&&RC.phase==="play"
 /* ===== settings ===== */
 const OPTS=[["rcT","رصيد الوقت في سباق الوقت",[[20,"20 ثانية"],[30,"30 ثانية"],[45,"45 ثانية"],[60,"60 ثانية"]]],["snd","الأصوات",[[true,"تشغيل"],[false,"إيقاف"]]]];
 function drawSet(){const AM=window.TFH_AUDIO,VL=[["sfx","💥 المؤثرات"],["ui","🔘 صوت الأزرار"],["count","⏱️ العد التنازلي"],["win","🏆 موسيقى الفوز"]];
- $("#setBody").innerHTML=OPTS.filter(o=>ISHOST||o[0]==="snd").map(([k,l,o])=>`<div class="opt"><span>${l}</span><div class="seg">${o.map(([v,t])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(S.set[k])===String(v)}">${t}</button>`).join("")}</div></div>`).join("")
- +(AM?`<div class="opt vol-opt"><span>مستوى الأصوات</span><div class="vols">${VL.map(([k,l])=>`<label class="vol"><span>${l}</span><input type="range" min="0" max="100" step="5" data-vol="${k}" value="${Math.round(AM.levels[k]*100)}" aria-label="${l}"><b dir="ltr">${Math.round(AM.levels[k]*100)}%</b></label>`).join("")}<button type="button" class="vrst" data-vrst>↺ رجّع الافتراضي</button></div></div>`:"")+(ISHOST?moneySetHTML():"")}
+ $("#setBody").innerHTML=OPTS.filter(o=>(ISHOST||o[0]==="snd")&&!(window.TFH_NOSOUND&&o[0]==="snd")).map(([k,l,o])=>`<div class="opt"><span>${l}</span><div class="seg">${o.map(([v,t])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(S.set[k])===String(v)}">${t}</button>`).join("")}</div></div>`).join("")
+ +(AM&&!window.TFH_NOSOUND?`<div class="opt vol-opt"><span>مستوى الأصوات</span><div class="vols">${VL.map(([k,l])=>`<label class="vol"><span>${l}</span><input type="range" min="0" max="100" step="5" data-vol="${k}" value="${Math.round(AM.levels[k]*100)}" aria-label="${l}"><b dir="ltr">${Math.round(AM.levels[k]*100)}%</b></label>`).join("")}<button type="button" class="vrst" data-vrst>↺ رجّع الافتراضي</button></div></div>`:"")+(ISHOST?moneySetHTML():"")}
 /* r95: إعدادات الجوائز المالية والعجلة (للهوست): تتطبق على الجولات الجاية، والجولات اللي خلصت تبقى على سعرها */
 function moneySetHTML(){const ids=Object.keys(GAMES);const ML=[["n","الجولات العادية"],["p","قبل الأخيرة"],["l","جولة الحسم"]];
  return`<details class="opt mset"><summary><span>💰 الجوائز المالية</span><small>قيمة الأداء الكامل لكل لعبة بالدولار</small></summary><div class="mset-g">${ids.map(k=>`<label><span>${esc(GAMES[k].t)}</span><input type="number" min="10" max="5000" step="10" inputmode="numeric" dir="ltr" data-prize="${k}" value="${prizeOf(k)}"><small>${esc(prizeLabel(k,1))}</small></label>`).join("")}</div><button type="button" class="vrst" data-prst>↺ رجّع الجوائز الافتراضية</button></details>
@@ -4251,11 +4265,11 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <link rel="stylesheet" href="css/rail.css?v=r139">
 <link rel="stylesheet" href="css/games2.css?v=r130">
 <script src="js/auto-config.js?v=r88"></script>
-<script src="js/ytp.js?v=r88"></script>
+<script src="js/ytp.js?v=r140"></script>
 <script src="js/auto.js?v=r88"></script>
 <script src="js/compat.js?v=r116"></script>
 <script src="js/net.js?v=r139"></script>
-<script src="js/show.js?v=r88"></script>
+<script src="js/show.js?v=r140"></script>
 <script src="js/stage.js?v=r117"></script>
 <script src="js/g_taste.js?v=r99"></script><script src="js/g_thief.js?v=r101"></script><script src="js/g_memo.js?v=r116"></script><script src="js/g_sync.js?v=r128"></script><script src="js/g_glass.js?v=r88"></script><script src="js/g_clip.js?v=r133"></script><script src="js/g_pen.js?v=r88"></script><script src="js/g_bet.js?v=r102"></script><script src="js/g_eng.js?v=r88"></script><script src="js/g_ltr.js?v=r124"></script><script src="js/g_ball.js?v=r88"></script><script src="js/theme.js?v=r125"></script>
 <script src="js/g_trivia.js?v=r97"></script>
@@ -4305,7 +4319,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </style>
 <script>
 /* r118: فحص الإصدار — إذا فيه نسخة أحدث من الموقع، نحدّث بأمان (مو وسط لعبة) عشان ما يطلع تصميم قديم من الكاش */
-(function(){"use strict";const BUILD="r139";let busy=false,shown=false;
+(function(){"use strict";const BUILD="r140";let busy=false,shown=false;
  const inGame=()=>{try{const N=window.NET;if(N&&N.H&&N.H.sv&&N.H.sv.game)return true;const v=N&&N.C&&N.C.view;return!!(v&&v.room&&v.room.gid)}catch(e){return false}};
  const go=b=>{try{const k="tfh-rl-"+b;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}const u=new URL(location.href);u.searchParams.set("b",b);location.replace(u.pathname+u.search+u.hash)};
  const bar=b=>{if(shown)return;shown=true;const d=document.createElement("div");d.className="upd-bar";d.setAttribute("role","status");d.innerHTML='<span>فيه تحديث جديد للموقع</span><button type="button">حدّث الحين</button>';d.querySelector("button").onclick=()=>go(b);document.body.appendChild(d)};
