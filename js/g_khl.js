@@ -141,9 +141,10 @@ function answer(G,who,d,ctx){if(G.ph!=="play")return"استنوا السؤال";
 const snd=()=>{try{return localStorage.getItem("tfh-kh-snd")!=="0"}catch(_){return true}};
 function sfx(api,k){if(!snd())return;const s=api.sfx||{};const f=s[k]||s.click;try{f&&f.call(s)}catch(_){}}
 const hearts=(h,cls)=>`<span class="kh-hs ${cls||""}" aria-label="${n(h)} من ${n(HEARTS)} قلوب">${Array.from({length:HEARTS},(_,i)=>`<i class="${i<h?"on":"off"}">${i<h?"❤️":"🖤"}</i>`).join("")}</span>`;
+const lead=(v,t)=>{const m=Math.max(...v.score);return m>0&&v.score[t]===m&&v.score.filter(x=>x===m).length===1};
 function panel(v,t){const T=v.teams[t];const max=4;const pl=T.pl.slice(0,max);
  return`<section class="kh-tm t${t} ${T.c}${v.ph==="play"&&v.turn===t?" now":""}${v.ind&&v.hearts[t]<=0?" out":""}" aria-label="${esc(T.nm)}">
-  <h3>${esc(T.nm)}</h3>${hearts(v.hearts[t],"h"+t)}<b class="kh-sc">${M$(v.score[t])}</b>
+  <i class="kh-lead" aria-hidden="true"${lead(v,t)?"":" hidden"}>👑</i><h3>${esc(T.nm)}</h3>${hearts(v.hearts[t],"h"+t)}<b class="kh-sc">${M$(v.score[t])}</b>
   <ul>${pl.map(p=>`<li class="${p.me?"me":""}${p.on?"":" off"}"><img src="img/ui/av_${esc(p.av)}.webp" alt="" draggable="false"><span>${esc(p.nm)}</span></li>`).join("")}${T.pl.length>max?`<li class="more"><span>+${n(T.pl.length-max)}</span></li>`:""}</ul></section>`}
 function ring(){return`<div class="kh-tm-r" aria-live="off"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="bg"/><circle cx="22" cy="22" r="19" class="fg" pathLength="100"/></svg><b>0</b></div>`}
 function shell(v,api){const hostUI=v.host&&!api.disp;
@@ -164,7 +165,7 @@ function shell(v,api){const hostUI=v.host&&!api.disp;
 function patch(el,v,api,st){const R=el.querySelector(".kh");if(!R)return;const hostUI=v.host&&!api.disp;
  R.classList.toggle("paused",!!v.paused);R.dataset.turn=v.turn;
  /* الفرق */
- N.SD().forEach(t=>{const p=R.querySelector(".kh-tm.t"+t);if(!p)return;p.classList.toggle("now",v.ph==="play"&&v.turn===t);p.classList.toggle("out",!!v.ind&&v.hearts[t]<=0);
+ N.SD().forEach(t=>{const p=R.querySelector(".kh-tm.t"+t);if(!p)return;p.classList.toggle("now",v.ph==="play"&&v.turn===t);p.classList.toggle("out",!!v.ind&&v.hearts[t]<=0);p.classList.toggle("lead",lead(v,t));const cr=p.querySelector(".kh-lead");if(cr)cr.hidden=!lead(v,t);
   const hs=p.querySelector(".kh-hs");const nh=hearts(v.hearts[t],"h"+t);if(hs.outerHTML!==nh)hs.outerHTML=nh;p.querySelector(".kh-sc").textContent=M$(v.score[t]);
   const ul=p.querySelector("ul");const nu=panel(v,t).match(/<ul>[\s\S]*<\/ul>/)[0];if(ul.outerHTML!==nu)ul.outerHTML=nu});
  R.querySelector(".kh-rd").textContent=v.tie?"جولة فاصلة":`الجولة ${n(v.rd)} من ${n(v.R)}`;
