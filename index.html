@@ -4204,7 +4204,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <link rel="stylesheet" href="css/compat.css?v=r88">
 <link rel="stylesheet" href="css/theme.css?v=r109">
 <link rel="stylesheet" href="css/rail.css?v=r104">
-<link rel="stylesheet" href="css/games2.css?v=r127">
+<link rel="stylesheet" href="css/games2.css?v=r128">
 <script src="js/auto-config.js?v=r88"></script>
 <script src="js/ytp.js?v=r88"></script>
 <script src="js/auto.js?v=r88"></script>
@@ -4212,7 +4212,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <script src="js/net.js?v=r126"></script>
 <script src="js/show.js?v=r88"></script>
 <script src="js/stage.js?v=r117"></script>
-<script src="js/g_taste.js?v=r99"></script><script src="js/g_thief.js?v=r101"></script><script src="js/g_memo.js?v=r116"></script><script src="js/g_sync.js?v=r102"></script><script src="js/g_glass.js?v=r88"></script><script src="js/g_clip.js?v=r102"></script><script src="js/g_pen.js?v=r88"></script><script src="js/g_bet.js?v=r102"></script><script src="js/g_eng.js?v=r88"></script><script src="js/g_ltr.js?v=r124"></script><script src="js/g_ball.js?v=r88"></script><script src="js/theme.js?v=r125"></script>
+<script src="js/g_taste.js?v=r99"></script><script src="js/g_thief.js?v=r101"></script><script src="js/g_memo.js?v=r116"></script><script src="js/g_sync.js?v=r128"></script><script src="js/g_glass.js?v=r88"></script><script src="js/g_clip.js?v=r102"></script><script src="js/g_pen.js?v=r88"></script><script src="js/g_bet.js?v=r102"></script><script src="js/g_eng.js?v=r88"></script><script src="js/g_ltr.js?v=r124"></script><script src="js/g_ball.js?v=r88"></script><script src="js/theme.js?v=r125"></script>
 <script src="js/g_trivia.js?v=r97"></script>
 <script src="js/g_tob.js?v=r127"></script>
 <script src="js/g_bra.js?v=r115"></script>
@@ -4224,7 +4224,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <script src="js/g_khl.js?v=r107"></script>
 <script src="js/fx.js?v=r88"></script>
 <script src="js/g_race.js?v=r101"></script>
-<script src="js/g_words.js?v=r102"></script>
+<script src="js/g_words.js?v=r128"></script>
 <script src="js/rail.js?v=r113"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
@@ -4260,7 +4260,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </style>
 <script>
 /* r118: فحص الإصدار — إذا فيه نسخة أحدث من الموقع، نحدّث بأمان (مو وسط لعبة) عشان ما يطلع تصميم قديم من الكاش */
-(function(){"use strict";const BUILD="r127";let busy=false,shown=false;
+(function(){"use strict";const BUILD="r128";let busy=false,shown=false;
  const inGame=()=>{try{const N=window.NET;if(N&&N.H&&N.H.sv&&N.H.sv.game)return true;const v=N&&N.C&&N.C.view;return!!(v&&v.room&&v.room.gid)}catch(e){return false}};
  const go=b=>{try{const k="tfh-rl-"+b;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}const u=new URL(location.href);u.searchParams.set("b",b);location.replace(u.pathname+u.search+u.hash)};
  const bar=b=>{if(shown)return;shown=true;const d=document.createElement("div");d.className="upd-bar";d.setAttribute("role","status");d.innerHTML='<span>فيه تحديث جديد للموقع</span><button type="button">حدّث الحين</button>';d.querySelector("button").onclick=()=>go(b);document.body.appendChild(d)};
