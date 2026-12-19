@@ -52,6 +52,8 @@ function render(){
   else{b.dataset.shown=to;if(!b._a)b.textContent=fmt(to)}
   const P=pops[i],pe=c.querySelector(".trl-pop");if(P&&Date.now()-P.t<2600){if(pe.dataset.t!=String(P.t)){pe.dataset.t=P.t;pe.textContent=gain(P.v);pe.className="trl-pop "+(P.v>0?"up":"dn");void pe.offsetWidth;pe.classList.add("go")}}});
  if(lead!==lastLead){if(lastLead!==-2&&lead>=0){const c=R.querySelector(`.trl-c[data-i="${lead}"]`);if(c){c.classList.add("newlead");setTimeout(()=>c.classList.remove("newlead"),1400)}}lastLead=lead}
- R.hidden=false}
+ R.hidden=false;
+ /* r104: نزل المحتوى بقدر ارتفاع الشريط الفعلي عشان ما يغطي شعار اللعبة */
+ if(mode==="top"){const hb=Math.round(R.getBoundingClientRect().bottom);if(hb>0&&document.body.style.getPropertyValue("--trl-b")!==hb+"px")document.body.style.setProperty("--trl-b",hb+"px")}}
 setInterval(render,400);addEventListener("resize",()=>{lastKey="";render()});addEventListener("hashchange",()=>setTimeout(render,50));
 })();
