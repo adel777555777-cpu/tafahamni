@@ -531,3 +531,39 @@ html.th-p .bra-logo b{display:none}
 @media (min-aspect-ratio:4/3) and (min-width:900px){.rr-grid{grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr)!important}}
 .rr-hd,.rr-row{--cbf:clamp(56px,6.2vw,92px);--cg:clamp(56px,6.2vw,90px);--cpt:clamp(70px,8vw,118px)}
 .rr .rr-row,.rr-hd{gap:clamp(6px,.9vw,12px)}.rr .rr-row .rr-nm{min-width:3.5em}
+/* r127: 03 ممثلي الفرق — علامة ✓ على المختار */
+.udr-col.done .udr-c.w,.udr-c.w.on{position:relative}
+.udr-col.done .udr-c.w::after,.tdr .udr-c.w.on::after{content:"✓";position:absolute;top:-8px;left:-8px;width:24px;height:24px;border-radius:50%;background:#ffd23f;color:#2a1600;font:900 15px/24px Tajawal,sans-serif;text-align:center;box-shadow:0 2px 0 #7a4a00;animation:tdrPop .35s cubic-bezier(.2,1.8,.4,1)}
+@keyframes tdrPop{0%{transform:scale(0)}100%{transform:none}}
+/* r127: 04 قرعة المواجهات الفردية */
+.tdr{max-width:1100px;margin:0 auto}
+.tdr-h{display:flex;align-items:center;justify-content:center;gap:12px}
+.tdr-h .udr-t{margin:0}
+.tdr-ic{display:grid;place-items:center;width:clamp(40px,5vw,54px);aspect-ratio:1;border-radius:14px;border:2px solid #ffd23f;color:#ffd23f;background:#1a1300}.tdr-ic svg{width:62%}
+.tdr-g{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.1fr);gap:clamp(10px,2vw,26px);align-items:center;margin-top:12px}
+.tdr-p{border:2px solid #2b6b80;border-radius:20px;padding:clamp(10px,1.6vw,16px);background:#05202acc;position:relative}
+.tdr-r{border-color:#ffd23f;box-shadow:0 0 18px #ffd23f33}
+.tdr-p h4{margin:-28px auto 10px;width:fit-content;padding:4px 18px;border-radius:999px;border:2px solid currentColor;background:#071b22;color:#bfeaf2;font:400 clamp(15px,1.8vw,20px) var(--th-font,"Lalezar"),sans-serif}
+.tdr-r h4{color:#ffd23f}
+.tdr-l{display:grid;gap:8px}
+.tdr .tdr-li{display:flex!important;flex-direction:row!important;align-items:center;gap:12px;padding:6px 12px!important;border-radius:14px!important;border:2px solid #1c4c5c!important;background:#082a35!important;width:auto!important;opacity:1!important;filter:none!important;transition:.35s}
+.tdr .tdr-li .udr-av{width:clamp(38px,4.4vw,50px)!important;flex:none}.tdr .tdr-li b{font-size:clamp(15px,1.8vw,19px)}
+.tdr.done .tdr-li:not(.on){opacity:.45!important;filter:saturate(.4)!important}
+.tdr .tdr-li.on{border-color:#ffd23f!important;box-shadow:0 0 14px #ffd23f66}
+.tdr-mid{display:grid;justify-items:center;gap:8px}
+.tdr-mid .udr-glb{width:clamp(130px,16vw,200px)!important;height:auto!important;aspect-ratio:1}
+.tdr-sh{display:grid;place-items:center;width:46px;aspect-ratio:1;border-radius:50%;background:#ffd23f;color:#2a1600;box-shadow:0 3px 0 #7a4a00}.tdr-sh svg{width:60%}
+.tdr[data-ph="mix"] .tdr-sh svg{animation:tdrSp .9s linear infinite}@keyframes tdrSp{to{transform:rotate(360deg)}}
+.tdr-m{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.tdr-s{position:relative;display:grid;justify-items:center;gap:6px;padding:12px 6px;border-radius:16px;border:2px dashed #3a5a66;background:#071a22;min-height:120px;align-content:center;transition:.4s}
+.tdr-s .udr-av,.tdr-s b{opacity:0;transform:scale(.6);transition:.4s cubic-bezier(.2,1.6,.4,1)}
+.tdr-s .udr-av{width:clamp(56px,6vw,76px)!important}
+.tdr-q{position:absolute;inset:0;display:grid;place-items:center;font:400 44px var(--th-font,"Lalezar"),sans-serif;color:#3a5a66;transition:.3s}
+.tdr-s.on{border:3px solid var(--tc);background:color-mix(in srgb,var(--tc) 18%,#071a22);box-shadow:0 0 16px color-mix(in srgb,var(--tc) 50%,transparent)}
+.tdr-s.on .udr-av,.tdr-s.on b{opacity:1;transform:none}.tdr-s.on .tdr-q{opacity:0}
+.tdr-vs{font:italic 400 clamp(26px,3.4vw,42px) var(--th-font,"Lalezar"),sans-serif;color:#ffd23f;text-shadow:0 3px 0 #5a2600}
+.tdr-w{margin:10px 0 0;text-align:center;color:#9fc9d4;font-weight:700;font-size:14px}
+@media(max-width:760px){.tdr-g{grid-template-columns:1fr}.tdr-mid{order:0}.tdr-mid .udr-glb{width:110px!important}.tdr-l{grid-template-columns:repeat(2,minmax(0,1fr))}.tdr-p{margin-top:14px}}
+.tdr:not([data-ph="res"]) .tdr-w{visibility:hidden}
+.tdr-q{color:#5c8796}.tdr-sh{justify-self:center}
+@media(max-width:760px){.tdr-sh{display:none}.tdr-mid .udr-glb{width:92px!important}.tdr-s{min-height:96px}.tdr-g{gap:6px}}
