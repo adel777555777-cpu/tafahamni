@@ -567,3 +567,26 @@ html.th-p .bra-logo b{display:none}
 .tdr:not([data-ph="res"]) .tdr-w{visibility:hidden}
 .tdr-q{color:#5c8796}.tdr-sh{justify-self:center}
 @media(max-width:760px){.tdr-sh{display:none}.tdr-mid .udr-glb{width:92px!important}.tdr-s{min-height:96px}.tdr-g{gap:6px}}
+/* r128: 08 نتفق أو نختلف — قائمة وحدة بإطار ذهبي */
+html.th-on .nx-stage .syx-opts{grid-template-columns:1fr!important;width:min(620px,100%)!important}
+html.th-on .nx-stage .syx-o{width:100%!important;min-height:clamp(54px,6vw,70px);background:linear-gradient(#3a1d7a,#1c0d46)!important;border:3px solid #f5b83a!important;box-shadow:0 0 0 2px #120726,0 0 14px #f5b83a44!important;color:#fff!important;font:800 clamp(18px,2.4vw,24px) var(--th-body,"Tajawal"),sans-serif!important}
+html.th-on .nx-stage .syx-o:nth-last-child(1):nth-child(odd){grid-column:auto!important;width:100%!important}
+html.th-on .nx-stage .syx-o[aria-pressed=true]{background:linear-gradient(#ffe27a,#f5b000)!important;color:#2a1600!important;border-color:#fff3b0!important;box-shadow:0 0 0 3px #f5b000,0 0 24px #ffcf4a99!important;transform:scale(1.02)}
+.syx .mode{display:inline-block;padding:8px 22px;border-radius:999px;font-weight:900;font-size:clamp(15px,2vw,19px)}
+.syx .mode.same{background:#0f3d1f;color:#6dff9a;border:2px solid #2fd06a}
+.syx .mode.diff{background:#3d0f16;color:#ff8a94;border:2px solid #ff4d5e}
+.syx .bigq{border:3px solid #f5b83a!important;background:linear-gradient(#2b1660,#160a38)!important;box-shadow:0 0 22px #f5b83a44!important;border-radius:22px!important}
+/* r128: 10 خمّن الكلمة — قوائم الفرق */
+.wdx-r{display:grid!important;grid-template-columns:1fr 1fr;gap:clamp(8px,1.6vw,18px)!important;width:min(820px,100%);margin:0 auto}
+.wdx-r>div{position:relative;display:grid!important;gap:8px;padding:30px 12px 12px!important;border:3px solid var(--tc)!important;border-radius:20px!important;background:color-mix(in srgb,var(--tc) 14%,#0a0b26)!important;box-shadow:0 0 16px color-mix(in srgb,var(--tc) 40%,transparent);transition:.3s}
+.wdx-r>div.on{box-shadow:0 0 0 3px #ffd23f,0 0 26px #ffd23f66}
+.wdx-r>div>b{position:absolute;top:-16px;left:50%;translate:-50% 0;white-space:nowrap;padding:4px 18px;border-radius:12px;background:var(--tc);color:#fff;font:400 clamp(15px,1.8vw,20px) var(--th-font,"Lalezar"),sans-serif;text-shadow:0 2px 0 #0006}
+.wdx-r>div>span{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;border-radius:999px;border:2px solid color-mix(in srgb,var(--tc) 70%,#fff 0%);background:#0b1030;font-weight:800;font-size:clamp(15px,1.8vw,19px)}
+.wdx-r>div>span i{font-style:normal;font-size:.75em;color:#b9c3ff;font-weight:700}
+.wdx-lv{display:grid;gap:10px;justify-items:center}.wdx-lv p{margin:0;padding:6px 20px;border-radius:999px;border:2px solid #f5b83a;font-weight:800}
+.wdx-lv .btn{min-width:min(260px,80vw);border-radius:999px!important;font-size:clamp(17px,2.2vw,22px)!important}
+@media(min-width:700px){.wdx-lv{grid-template-columns:repeat(3,auto);justify-content:center}.wdx-lv p{grid-column:1/-1}.wdx-lv .btn{min-width:200px}}
+.wdx-lv{display:grid!important;grid-template-columns:1fr!important;width:100%;max-width:100%}
+.wdx-lv .btn{min-width:0!important;width:min(320px,100%)!important;margin:0 auto!important}
+.wdx-r>div{min-width:0}.wdx-r>div>span{min-width:0;padding:7px 10px}
+@media(min-width:700px){.wdx-lv{grid-template-columns:repeat(3,minmax(0,200px))!important;justify-content:center}.wdx-lv p{grid-column:1/-1;justify-self:center}.wdx-lv .btn{width:100%!important}}
