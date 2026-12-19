@@ -458,3 +458,9 @@ html.th-p .bra-logo b{display:none}
 .tob-udr.done .udr-c:not(.on){opacity:.4;filter:grayscale(.6)}
 .tob-udr .udr-c.on{transform:scale(1.1);box-shadow:0 0 0 3px #ffd23f,0 0 26px var(--tc);border-color:#ffd23f}
 @media(max-width:620px){.udr-stg.ind{grid-template-columns:1fr;grid-template-areas:"g" "a"}.udr-stg.ind .udr-col{grid-area:a}}
+/* r118: اللوبي — لاعب غير متصل يبقى ظاهر، ونمط الجلسة في منطقة الانتظار */
+#plob .plm.off{opacity:.55;filter:grayscale(.7)}
+#plob .plm .st.off{background:#3a2a2a;color:#ffb3b3}
+#plob .pl-md{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:999px;background:#0d2a3a;border:1px solid #1ee8f555;font-weight:800;font-size:13px}
+.upd-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5000;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border-radius:999px;background:#0b2233;border:2px solid #1ee8f5;color:#fff;font-weight:800;box-shadow:0 10px 30px #000a}
+.upd-bar button{border:0;border-radius:999px;padding:6px 14px;background:#1ee8f5;color:#00131c;font:inherit;font-weight:900;cursor:pointer}
