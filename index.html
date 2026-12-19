@@ -194,7 +194,7 @@ section.game-view#glass{position:relative;isolation:isolate;min-height:calc(100v
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 <style>.pfields{display:none!important}.qzpl{display:none!important}</style>
-<link rel="stylesheet" href="css/home.css?v=r88">
+<link rel="stylesheet" href="css/home.css?v=r141">
 </head>
 <body>
 
@@ -222,7 +222,7 @@ nav a:hover,nav button:hover,nav a.on{color:var(--ink);background:var(--card)}
 
 <main id="home" class="view">
 <div class="lob" id="lob" hidden>
- <div class="pk-band" aria-hidden="true"></div>
+ <div class="pk-band lx-band" aria-hidden="true"><img src="img/logo.webp" alt="" decoding="async"></div>
  <div class="pk">
   <section class="pk-av" aria-labelledby="avH">
    <h2 class="pk-h" id="avH"><span>اختر شخصيتك</span></h2>
@@ -241,21 +241,30 @@ nav a:hover,nav button:hover,nav a.on{color:var(--ink);background:var(--card)}
   </section>
  </div>
 </div>
-<div class="hm" id="hm" data-step="start">
- <div class="hm-fill" aria-hidden="true"></div>
+<div class="hm lx-hm" id="hm" data-step="start">
  <div class="hm-sc" id="hmSc">
   <h1 class="sr">تفهمني</h1>
-  <div class="hm-fx" aria-hidden="true"><i class="bm l"></i><i class="bm r"></i><i class="sgl"></i><i class="dust"></i></div>
-  <button class="hot so hs-start" id="pstB" type="button" aria-label="اضغط للبدء"><span class="fc"></span></button>
-  <a class="hot mo hs-host" id="hmHost" href="#host" aria-label="إنشاء غرفة: ادخل كهوست"><span class="fc"></span></a>
-  <div class="hot mo hs-jp" aria-hidden="true"><span class="fc"></span></div>
-  <form id="joinF" class="mo" autocomplete="off">
-   <label class="hot hs-cells" for="jCode"><span class="sr">كود الغرفة</span><i></i><i></i><i></i><i></i></label>
-   <input id="jCode" class="hs-cells" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="كود الغرفة">
-   <button class="hot hs-join" type="submit" aria-label="انضم للغرفة"><span class="fc"></span></button>
-  </form>
-  <div class="jmsg mo" id="jMsg" aria-live="polite"></div>
-  <button class="hot mo hs-back" id="hmBack" type="button" aria-label="رجوع"><span class="fc"></span></button>
+  <!-- r141: الواجهة الرئيسية بمكونات حية (مو صورة فيها أزرار) -->
+  <div class="lxs" aria-hidden="false">
+   <picture class="lxs-art"><source media="(min-aspect-ratio:1/1)" srcset="img/ui/st_art_d.webp"><img src="img/ui/st_art_m.webp" alt="مذيع تفهمني مع الشخصيات" decoding="async"></picture>
+   <button class="lx-btn lx-big hs-start" id="pstB" type="button"><span>اضغط للبدء</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z"/></svg></button>
+  </div>
+  <div class="lxm">
+   <img class="lxm-logo" src="img/logo.webp" alt="تفهمني" decoding="async">
+   <div class="lxm-row">
+    <a class="lxm-tk hs-host" id="hmHost" href="#host"><span class="lxm-dw"><img src="img/duck.webp" alt="" class="lxm-duck" decoding="async"></span><span class="lxm-tt"><b>إنشاء غرفة</b><em>الهوست</em></span><i class="lxm-nt" aria-hidden="true"></i></a>
+    <span class="lxm-or" aria-hidden="true">أو</span>
+    <form id="joinF" class="lxm-jp" autocomplete="off">
+     <h2 class="lxm-h">الدخول إلى غرفة</h2>
+     <span class="lxm-lb">كود الغرفة</span>
+     <div class="lxm-cw"><label class="hs-cells" for="jCode"><span class="sr">كود الغرفة</span><i></i><i></i><i></i><i></i></label>
+     <input id="jCode" class="hs-cells" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="كود الغرفة"></div>
+     <button class="lx-btn hs-join" type="submit"><span>ادخل الغرفة</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5v10zM4 3h9v2H6v14h7v2H4z"/></svg></button>
+     <div class="jmsg" id="jMsg" aria-live="polite"></div>
+    </form>
+   </div>
+   <button class="lx-back hs-back" id="hmBack" type="button">رجوع</button>
+  </div>
  </div>
 </div>
 
@@ -3105,17 +3114,17 @@ const HVCSS=`
 #host.hv #netSt{margin:0!important;padding:8px 12px!important;border-radius:12px;font-size:14px}
 #host.hv #netSt.hvok{display:none!important}
 .hv-a,.hv-b{display:grid;gap:16px;align-content:start;min-width:0}
-.hv-top{justify-self:center;display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;max-width:100%;padding:4px;border:3px solid #ffd21a;border-radius:999px;background:#03202c;box-shadow:0 0 16px #ffd21a55,inset 0 0 0 2px #000}
+.hv-top{justify-self:center;display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;max-width:100%;padding:4px;border:3px solid #d6a448;border-radius:999px;background:#0b1d30;box-shadow:0 0 8px #d6a44855,inset 0 0 0 2px #000}
 .hv-top>*{position:relative;flex:none;display:inline-flex!important;align-items:center;gap:4px;padding:5px clamp(6px,2.2vw,13px)!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;font:800 clamp(12.5px,3.5vw,15px)/1.2 "Tajawal",sans-serif!important;white-space:nowrap;cursor:default;min-height:0!important}
-.hv-top>*+*::before{content:"";position:absolute;inset-inline-start:0;top:22%;bottom:22%;width:2px;background:#ffd21a88}
+.hv-top>*+*::before{content:"";position:absolute;inset-inline-start:0;top:22%;bottom:22%;width:2px;background:#d6a44888}
 .hv-top button{cursor:pointer!important}.hv-top button:hover{color:#ffe68a!important}
 .hv-top .hv-crown{background:linear-gradient(#ffe86a,#ffb800)!important;color:#2a1600!important;border-radius:999px;font:clamp(15px,4.2vw,19px)/1.2 "Lalezar","Tajawal",sans-serif!important;padding:4px clamp(9px,2.6vw,14px)!important;box-shadow:inset 0 -3px 0 #c98a00!important}
 .hv-top .hv-crown+*::before{display:none}
 .hv-top #rmCode{font:clamp(17px,4.6vw,21px)/1 "Lalezar","Tajawal",sans-serif;color:#fff;letter-spacing:1px}
-.hv-h{display:flex;align-items:center;gap:12px;margin:2px 0 -4px;font:clamp(25px,6.4vw,32px)/1.25 "Lalezar","Tajawal",sans-serif;font-weight:400;color:#ffd21a;text-shadow:2px 2px 0 #000}
-.hv-h::after{content:"";flex:1;height:3px;border-radius:3px;background:linear-gradient(90deg,#1ee8f500,#1ee8f5 35%);box-shadow:0 0 8px #1ee8f5aa}
+.hv-h{display:flex;align-items:center;gap:12px;margin:2px 0 -4px;font:clamp(25px,6.4vw,32px)/1.25 "Lalezar","Tajawal",sans-serif;font-weight:400;color:#d6a448;text-shadow:2px 2px 0 #000}
+.hv-h::after{content:"";flex:1;height:3px;border-radius:3px;background:linear-gradient(90deg,#d6a44800,#d6a448 35%);box-shadow:0 0 8px #d6a448aa}
 .hv-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.hv-team{position:relative;display:grid;gap:9px;align-content:start;padding:12px 9px;border:3px solid var(--tc);border-radius:20px;background:linear-gradient(color-mix(in srgb,var(--tc) 34%,#03202c),color-mix(in srgb,var(--tc) 12%,#021820) 70%);box-shadow:0 0 18px color-mix(in srgb,var(--tc) 55%,transparent),inset 0 0 0 2px #0008}
+.hv-team{position:relative;display:grid;gap:9px;align-content:start;padding:12px 9px;border:3px solid var(--tc);border-radius:20px;background:linear-gradient(color-mix(in srgb,var(--tc) 34%,#0b1d30),color-mix(in srgb,var(--tc) 12%,#021820) 70%);box-shadow:0 0 9px color-mix(in srgb,var(--tc) 55%,transparent),inset 0 0 0 2px #0008}
 .hv-team .sc{justify-self:center;min-width:92px;padding:0 18px;border-radius:11px;background:#020d12;border:2px solid color-mix(in srgb,var(--tc) 55%,#000);text-align:center;box-shadow:inset 0 2px 6px #000}
 .hv-team .sc b{font:30px/1.35 "Px","Lalezar",sans-serif;color:#fff}
 .hv-team .tn{display:flex;align-items:center;gap:6px;margin:0;padding:3px 10px;border:2px solid var(--tc);border-radius:999px;background:#020d12b0;cursor:text}
@@ -3134,22 +3143,22 @@ li.off .hv-av .dot{background:#6b7684;box-shadow:none}li.off .hv-av img{filter:g
 .hv-dots{flex:none;width:30px;height:40px;display:grid;place-items:center;border-radius:9px;color:#fff;font:900 24px/1 "Tajawal",sans-serif;background:none;border:0;cursor:pointer}
 .hv-dots:hover,.hv-dots[aria-expanded=true]{background:#ffffff1f}
 li.hv-emp{justify-content:center;color:#cfd4ffaa;font-weight:700;font-size:14px;border-style:dashed;background:#0003}
-.hv-spec{--tc:#1ee8f5;display:flex;align-items:center;gap:10px;padding:6px 12px;border:2px solid #1ee8f599;border-radius:20px;background:#03202c;box-shadow:0 0 12px #1ee8f533}
-.hv-spec .ttl{flex:none;display:flex;align-items:center;gap:8px;padding-inline-end:12px;border-inline-end:2px solid #1ee8f566;font:19px/1.2 "Lalezar","Tajawal",sans-serif;color:#fff}
+.hv-spec{--tc:#d6a448;display:flex;align-items:center;gap:10px;padding:6px 12px;border:2px solid #d6a44899;border-radius:20px;background:#0b1d30;box-shadow:0 0 12px #d6a44833}
+.hv-spec .ttl{flex:none;display:flex;align-items:center;gap:8px;padding-inline-end:12px;border-inline-end:2px solid #d6a44866;font:19px/1.2 "Lalezar","Tajawal",sans-serif;color:#fff}
 .hv-spec .ttl svg{width:24px;height:24px}
 .hv-spec ul{flex:1;display:flex;flex-wrap:wrap;gap:6px 12px}
 .hv-spec li{background:none;border:0;min-height:52px;padding:2px 0;flex:1 1 150px;max-width:260px}
 .hv-spec li.hv-emp{flex:1;max-width:none;min-height:40px}
-.hv-menu{position:absolute;z-index:120;width:230px;display:grid;gap:6px;padding:8px;border-radius:14px;background:#03202c;border:2px solid #1ee8f5;box-shadow:0 10px 30px #000c,0 0 16px #1ee8f566}
-.hv-menu button{display:block;width:100%;padding:10px 12px;border-radius:10px;text-align:start;color:#fff;font:800 15px "Tajawal",sans-serif;background:#ffffff0f;border:2px solid color-mix(in srgb,var(--bc,#1ee8f5) 60%,transparent);cursor:pointer}
-.hv-menu button:hover{background:color-mix(in srgb,var(--bc,#1ee8f5) 25%,transparent)}
+.hv-menu{position:absolute;z-index:120;width:230px;display:grid;gap:6px;padding:8px;border-radius:14px;background:#0b1d30;border:2px solid #d6a448;box-shadow:0 10px 30px #000c,0 0 8px #d6a44866}
+.hv-menu button{display:block;width:100%;padding:10px 12px;border-radius:10px;text-align:start;color:#fff;font:800 15px "Tajawal",sans-serif;background:#ffffff0f;border:2px solid color-mix(in srgb,var(--bc,#d6a448) 60%,transparent);cursor:pointer}
+.hv-menu button:hover{background:color-mix(in srgb,var(--bc,#d6a448) 25%,transparent)}
 .hv-menu .kk{--bc:#ff3b3b;color:#ffb3b3}
 #host.hv .drf{margin:0!important;gap:14px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
 #host.hv .drm{display:grid!important;gap:8px!important;margin:0!important;padding:0!important;text-align:start!important;justify-items:stretch!important;background:none!important;border:0!important}
 #host.hv .drm>b{font:800 17px/1.3 "Tajawal",sans-serif!important;color:#fff!important;text-align:start}
 #host.hv .drm .seg2{display:flex!important;flex-wrap:nowrap!important;gap:10px!important;margin:0!important;width:100%}
-#host.hv .drm .seg2 button{flex:1 1 0;min-width:0;min-height:54px;margin:0!important;padding:6px 8px!important;border-radius:14px!important;border:2px solid #1ee8f5aa!important;background:#03202c!important;color:#fff!important;font:19px/1.15 "Lalezar","Tajawal",sans-serif!important;box-shadow:inset 0 0 0 2px #0009!important;transform:none!important}
-#host.hv .drm .seg2 button[aria-pressed=true]{background:linear-gradient(#ffe86a,#ffb800)!important;color:#2a1600!important;border-color:#fff1a8!important;box-shadow:0 0 16px #ffd21a88,inset 0 -4px 0 #c98a00!important}
+#host.hv .drm .seg2 button{flex:1 1 0;min-width:0;min-height:54px;margin:0!important;padding:6px 8px!important;border-radius:14px!important;border:2px solid #d6a448aa!important;background:#0b1d30!important;color:#fff!important;font:19px/1.15 "Lalezar","Tajawal",sans-serif!important;box-shadow:inset 0 0 0 2px #0009!important;transform:none!important}
+#host.hv .drm .seg2 button[aria-pressed=true]{background:linear-gradient(#ffe86a,#ffb800)!important;color:#2a1600!important;border-color:#fff1a8!important;box-shadow:0 0 8px #d6a44888,inset 0 -4px 0 #c98a00!important}
 #host.hv .drm .seg2 button:disabled{opacity:.5}
 #host.hv .drm:nth-child(2){grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:16px!important}
 #host.hv .drm:nth-child(2) .seg2 button{min-height:44px;font-family:"Px","Lalezar",sans-serif!important;font-size:20px!important}
@@ -3157,15 +3166,15 @@ li.hv-emp{justify-content:center;color:#cfd4ffaa;font-weight:700;font-size:14px;
 #host.hv .drf.hm .drm:nth-child(2) .muted,#host.hv .drf.hm .drb{display:none!important}
 #host.hv .gfil{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;margin:0!important;padding:0!important}
 #host.hv .gfil .gsp,#host.hv .gfil [data-clr]{display:none!important}
-#host.hv .gfil button{display:flex!important;align-items:center;justify-content:center;gap:6px;min-height:48px;margin:0!important;padding:5px 6px!important;border-radius:13px!important;border:2px solid #1ee8f599!important;background:#03202c!important;color:#fff!important;font:clamp(14.5px,4vw,17px)/1.15 "Lalezar","Tajawal",sans-serif!important;box-shadow:none!important;white-space:normal;text-align:center;transform:none!important}
+#host.hv .gfil button{display:flex!important;align-items:center;justify-content:center;gap:6px;min-height:48px;margin:0!important;padding:5px 6px!important;border-radius:13px!important;border:2px solid #d6a44899!important;background:#0b1d30!important;color:#fff!important;font:clamp(14.5px,4vw,17px)/1.15 "Lalezar","Tajawal",sans-serif!important;box-shadow:none!important;white-space:normal;text-align:center;transform:none!important}
 #host.hv .gfil button small{flex:none;display:inline-grid;place-items:center;min-width:26px;padding:0 6px;border-radius:7px;background:#0a3a48;color:#fff;font:14px/24px "Px",sans-serif}
-#host.hv .gfil button[aria-selected=true]{background:linear-gradient(#ffe86a,#ffb800)!important;color:#2a1600!important;border-color:#fff1a8!important;box-shadow:0 0 14px #ffd21a77!important}
-#host.hv .gfil button[aria-selected=true] small{background:#2a1600;color:#ffd21a}
+#host.hv .gfil button[aria-selected=true]{background:linear-gradient(#ffe86a,#ffb800)!important;color:#2a1600!important;border-color:#fff1a8!important;box-shadow:0 0 7px #d6a44877!important}
+#host.hv .gfil button[aria-selected=true] small{background:#2a1600;color:#d6a448}
 #host.hv .gfil [data-rnd]{grid-column:auto}
 #host.hv .dv-tvw{margin:0!important;padding:0 44px!important;background:none!important;border:0!important;box-shadow:none!important}
 #host.hv .dv-tvw::before,#host.hv .dv-tvw::after,#host.hv .dv-tv::before,#host.hv .dv-tv::after{display:none!important}
-#host.hv .dv-tv{padding:8px!important;border:3px solid #ffd21a!important;border-radius:20px!important;background:#03202c!important;box-shadow:0 0 18px #ffd21a55,inset 0 0 0 2px #000!important}
-#host.hv .gs-ar{width:38px!important;height:46px!important;border-radius:10px!important;background:#03202c!important;border:3px solid #ffd21a!important;color:#ffd21a!important;box-shadow:0 0 10px #ffd21a66!important;font-size:22px!important}
+#host.hv .dv-tv{padding:8px!important;border:3px solid #d6a448!important;border-radius:20px!important;background:#0b1d30!important;box-shadow:0 0 9px #d6a44855,inset 0 0 0 2px #000!important}
+#host.hv .gs-ar{width:38px!important;height:46px!important;border-radius:10px!important;background:#0b1d30!important;border:3px solid #d6a448!important;color:#d6a448!important;box-shadow:0 0 10px #d6a44866!important;font-size:22px!important}
 #host.hv .gs-ar.gs-l{left:-44px!important;right:auto!important}#host.hv .gs-ar.gs-r{right:-44px!important;left:auto!important}
 #host.hv .gs-act{margin:0!important;display:flex;justify-content:center}
 #host.hv .gs-act .arcb{width:auto!important;max-width:100%;min-height:0!important;margin:0!important;padding:8px 18px!important;border-radius:999px!important;background:#0e3b2a!important;border:2px solid #43e06a!important;box-shadow:0 0 12px #43e06a55!important;gap:10px!important}
@@ -3177,22 +3186,22 @@ li.hv-emp{justify-content:center;color:#cfd4ffaa;font-weight:700;font-size:14px;
 #host.hv .hcab::before,#host.hv .hcab::after{display:none!important}
 #host.hv .hcab>h4{display:flex!important;align-items:center;gap:12px;margin:0!important;padding:0!important;background:none!important}
 #host.hv .hcab>h4>i{display:none!important}
-#host.hv #hCabT{white-space:nowrap;font:clamp(23px,6vw,32px)/1.25 "Lalezar","Tajawal",sans-serif;color:#ffd21a;text-shadow:2px 2px 0 #000;letter-spacing:0}
-.hv-cnt{display:inline-flex;align-items:center;gap:6px;padding-inline-start:12px;border-inline-start:2px solid #1ee8f566;color:#fff;font:20px/1 "Px",sans-serif}
+#host.hv #hCabT{white-space:nowrap;font:clamp(23px,6vw,32px)/1.25 "Lalezar","Tajawal",sans-serif;color:#d6a448;text-shadow:2px 2px 0 #000;letter-spacing:0}
+.hv-cnt{display:inline-flex;align-items:center;gap:6px;padding-inline-start:12px;border-inline-start:2px solid #d6a44866;color:#fff;font:20px/1 "Px",sans-serif}
 .hv-cnt i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid #8892a6;color:#8892a6;font:900 13px/1 "Tajawal",sans-serif;font-style:normal;background:none}
 .hv-cnt.full i{border-color:#43e06a;color:#43e06a;box-shadow:0 0 8px #43e06a88}
-.hv-clr{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:11px;border:2px solid #1ee8f599;background:#03202c;color:#fff;font:800 14px "Tajawal",sans-serif;cursor:pointer;white-space:nowrap}
+.hv-clr{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:11px;border:2px solid #d6a44899;background:#0b1d30;color:#fff;font:800 14px "Tajawal",sans-serif;cursor:pointer;white-space:nowrap}
 .hv-clr:disabled{opacity:.45;cursor:default}
 #host.hv #pkChips{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px!important;margin:0!important;padding:10px 4px 0!important;background:none!important;border:0!important;overflow:visible!important}
-#host.hv .hsl{position:relative!important;display:grid!important;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;gap:4px;aspect-ratio:.8;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:14px 5px 7px!important;border-radius:15px!important;border:2px solid color-mix(in srgb,var(--tc,#1ee8f5) 70%,#000)!important;background:linear-gradient(#0a3341,#031a24)!important;box-shadow:0 0 10px color-mix(in srgb,var(--tc,#1ee8f5) 35%,transparent)!important;overflow:visible!important}
-#host.hv .hsl.e{border-style:dashed!important;border-color:#1ee8f566!important;box-shadow:none!important;background:#03202c80!important;grid-template-rows:1fr}
+#host.hv .hsl{position:relative!important;display:grid!important;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;gap:4px;aspect-ratio:.8;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:14px 5px 7px!important;border-radius:15px!important;border:2px solid color-mix(in srgb,var(--tc,#d6a448) 70%,#000)!important;background:linear-gradient(#0a3341,#031a24)!important;box-shadow:0 0 10px color-mix(in srgb,var(--tc,#d6a448) 35%,transparent)!important;overflow:visible!important}
+#host.hv .hsl.e{border-style:dashed!important;border-color:#d6a44866!important;box-shadow:none!important;background:#0b1d3080!important;grid-template-rows:1fr}
 #host.hv .hsl em{position:absolute!important;top:-10px!important;right:-6px!important;left:auto!important;min-width:26px;height:26px;padding:0 6px!important;border-radius:7px!important;background:linear-gradient(#ffe86a,#ffb800)!important;color:#2a1600!important;font:15px/26px "Px",sans-serif!important;font-style:normal;text-align:center;box-shadow:0 2px 0 #000!important;border:0!important}
-#host.hv .hsl.e i{font:28px "Px",sans-serif;color:#1ee8f566;font-style:normal}
+#host.hv .hsl.e i{font:28px "Px",sans-serif;color:#d6a44866;font-style:normal}
 #host.hv .hsl img{width:78%!important;height:auto!important;aspect-ratio:1;object-fit:cover;border-radius:10px;position:static!important}
 #host.hv .hsl b{font:800 13px/1.2 "Tajawal",sans-serif!important;color:#fff!important;text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #host.hv .hsl small{display:none!important}
 #host.hv .hsl [data-rm]{position:absolute!important;top:-10px!important;left:-6px!important;right:auto!important;width:26px!important;height:26px!important;display:grid!important;place-items:center;padding:0!important;border-radius:50%!important;background:#ff3b3b!important;color:#fff!important;border:2px solid #fff!important;font:900 16px/1 "Tajawal",sans-serif!important;box-shadow:0 2px 0 #000!important;opacity:1!important}
-#host.hv #pkGo{display:flex!important;align-items:center;justify-content:center;gap:12px;width:100%!important;min-height:74px;margin:4px 0 0!important;border-radius:24px!important;background:linear-gradient(#ffe86a,#ffb800)!important;color:#2a1600!important;border:3px solid #fff1a8!important;box-shadow:0 7px 0 #8a5a00,0 0 26px #ffd21a88!important;font:clamp(28px,7.5vw,38px)/1 "Lalezar","Tajawal",sans-serif!important;text-shadow:none!important}
+#host.hv #pkGo{display:flex!important;align-items:center;justify-content:center;gap:12px;width:100%!important;min-height:74px;margin:4px 0 0!important;border-radius:24px!important;background:linear-gradient(#ffe86a,#ffb800)!important;color:#2a1600!important;border:3px solid #fff1a8!important;box-shadow:0 7px 0 #8a5a00,0 0 13px #d6a44888!important;font:clamp(28px,7.5vw,38px)/1 "Lalezar","Tajawal",sans-serif!important;text-shadow:none!important}
 #host.hv #pkGo:disabled{filter:saturate(.35) brightness(.7);box-shadow:0 7px 0 #4a3300!important;font-size:clamp(20px,5.5vw,26px)!important}
 #host.hv .drst{margin:0!important}
 @media(max-width:380px){#host.hv .gfil button{font-size:15px!important}.hv-team li,.hv-spec li{gap:5px}.hv-av{width:42px;height:42px}.hv-nm b{font-size:18px}.hv-top>*{padding:5px 8px!important;font-size:14px!important}}
@@ -3208,13 +3217,13 @@ li.hv-emp{justify-content:center;color:#cfd4ffaa;font-weight:700;font-size:14px;
 @media(max-width:600px){#host.hv .hv-team li{padding:5px 3px;gap:4px}#host.hv .hv-av{width:40px;height:40px}#host.hv .hv-dots{width:20px;font-size:20px}#host.hv .hv-nm b{font-size:16.5px}#host.hv .hv-top>*{padding:5px 6px!important;font-size:13px!important}}
 
 /* ===== r76: شاشة الهوست بنفس روح شاشة اللاعب ===== */
-#host.hv{--cy:#1ee8f5}
-.hv-top{border:0!important;border-radius:0!important;background:#021a24!important;padding:6px 10px!important;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%);box-shadow:none!important;filter:drop-shadow(0 0 10px #1ee8f588);outline:3px solid var(--cy);outline-offset:-3px}
+#host.hv{--cy:#d6a448}
+.hv-top{border:0!important;border-radius:0!important;background:#021a24!important;padding:6px 10px!important;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%);box-shadow:none!important;filter:drop-shadow(0 0 10px #d6a44888);outline:3px solid var(--cy);outline-offset:-3px}
 .hv-h{justify-content:center;text-align:center}
-.hv-h::before{content:"";flex:1;height:3px;border-radius:3px;background:linear-gradient(90deg,#1ee8f5 65%,#1ee8f500);box-shadow:0 0 8px #1ee8f5aa}
+.hv-h::before{content:"";flex:1;height:3px;border-radius:3px;background:linear-gradient(90deg,#d6a448 65%,#d6a44800);box-shadow:0 0 8px #d6a448aa}
 .hv-team{border:0!important;border-radius:0!important;padding:12px 10px 14px!important;background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 26%,#06122e),#040b1f 75%)!important;
  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
- box-shadow:inset 0 0 0 3px var(--tc),inset 0 0 26px color-mix(in srgb,var(--tc) 40%,transparent)!important}
+ box-shadow:inset 0 0 0 3px var(--tc),inset 0 0 13px color-mix(in srgb,var(--tc) 40%,transparent)!important}
 .hv-team .tn{border-radius:0!important;border:0!important;border-bottom:3px solid var(--tc)!important;background:none!important;padding:2px 4px 6px!important}
 .hv-team .tn input{font-size:22px!important;text-shadow:0 2px 0 #000}
 .hv-team ul{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))!important;gap:10px!important;justify-items:center}
@@ -3223,18 +3232,18 @@ li.hv-emp{justify-content:center;color:#cfd4ffaa;font-weight:700;font-size:14px;
 .hv-team li:not(.hv-emp) .hv-av img{border-radius:11px!important}
 .hv-team li:not(.hv-emp) .hv-av .dot{top:6px;bottom:auto;left:6px}
 .hv-team li:not(.hv-emp) .hv-nm{justify-items:center;text-align:center;width:100%}
-.hv-team li:not(.hv-emp) .hv-nm b{display:inline-block;max-width:100%;padding:2px 12px;border-radius:999px;border:2px solid #ffd21a;background:#06122e;font-size:17px!important}
+.hv-team li:not(.hv-emp) .hv-nm b{display:inline-block;max-width:100%;padding:2px 12px;border-radius:999px;border:2px solid #d6a448;background:#06122e;font-size:17px!important}
 .hv-team li:not(.hv-emp) .hv-nm small{margin-top:2px}
 .hv-team li:not(.hv-emp) .hv-dots{position:absolute;top:4px;inset-inline-end:4px;width:28px!important;height:28px;border-radius:50%;background:#000a!important;font-size:16px!important;z-index:2}
 .hv-team li.hv-emp{border:0!important;background:none!important;min-height:90px;font-family:"Lalezar","Tajawal",sans-serif;font-size:18px!important;font-weight:400;color:#ffffff66!important;text-align:center}
 .hv-spec{border-radius:0!important;border:0!important;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%);outline:3px solid var(--cy);outline-offset:-3px;background:#021a24!important;padding:6px 22px!important}
-#host.hv .dv-tv{border-radius:0!important;border:0!important;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px);box-shadow:inset 0 0 0 4px var(--cy),inset 0 0 26px #1ee8f544!important;background:#021a24!important}
-#host.hv .gs-ar{border-color:var(--cy)!important;color:var(--cy)!important;box-shadow:0 0 10px #1ee8f566!important}
+#host.hv .dv-tv{border-radius:0!important;border:0!important;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px);box-shadow:inset 0 0 0 4px var(--cy),inset 0 0 13px #d6a44844!important;background:#021a24!important}
+#host.hv .gs-ar{border-color:var(--cy)!important;color:var(--cy)!important;box-shadow:0 0 10px #d6a44866!important}
 #host.hv .hsl em{display:none!important}
-#host.hv .hsl.e i{font-size:0!important;width:40px;height:40px;border-radius:12px;border:2px dashed #1ee8f588;display:grid;place-items:center;animation:plSlot 2.4s ease-in-out infinite}
+#host.hv .hsl.e i{font-size:0!important;width:40px;height:40px;border-radius:12px;border:2px dashed #d6a44888;display:grid;place-items:center;animation:plSlot 2.4s ease-in-out infinite}
 #host.hv .hsl.e i::before{content:"🎮";font-size:20px;filter:grayscale(1) brightness(1.6);opacity:.6}
 #host.hv .hsl{border-radius:14px!important}
-@keyframes plSlot{50%{box-shadow:0 0 16px #1ee8f566;transform:scale(1.05)}}
+@keyframes plSlot{50%{box-shadow:0 0 8px #d6a44866;transform:scale(1.05)}}
 /* بطاقة اللعبة عند الهوست: الصورة أكبر وتبين كاملة */
 @media (max-width:760px){
 #host.hv.arc .dv-tv .gs{--gs:min(620px,calc(100vw - 130px))!important}
@@ -4253,17 +4262,18 @@ const start=d=>{if(d&&d.tr){Object.assign(S,d)}route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
-<link rel="stylesheet" href="css/net.css?v=r139">
+<link rel="stylesheet" href="css/net.css?v=r141">
 <link rel="stylesheet" href="css/show.css?v=r88">
 <link rel="stylesheet" href="css/stage.css?v=r88">
-<link rel="stylesheet" href="css/arcade.css?v=r139">
+<link rel="stylesheet" href="css/arcade.css?v=r141">
 <link rel="stylesheet" href="css/auto.css?v=r88">
 <link rel="stylesheet" href="css/meme.css?v=r94">
 <link rel="stylesheet" href="css/khl.css?v=r88">
 <link rel="stylesheet" href="css/compat.css?v=r88">
-<link rel="stylesheet" href="css/theme.css?v=r109">
-<link rel="stylesheet" href="css/rail.css?v=r139">
+<link rel="stylesheet" href="css/theme.css?v=r141">
+<link rel="stylesheet" href="css/rail.css?v=r141">
 <link rel="stylesheet" href="css/games2.css?v=r130">
+<link rel="stylesheet" href="css/lux.css?v=r141">
 <script src="js/auto-config.js?v=r88"></script>
 <script src="js/ytp.js?v=r140"></script>
 <script src="js/auto.js?v=r88"></script>
@@ -4319,7 +4329,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </style>
 <script>
 /* r118: فحص الإصدار — إذا فيه نسخة أحدث من الموقع، نحدّث بأمان (مو وسط لعبة) عشان ما يطلع تصميم قديم من الكاش */
-(function(){"use strict";const BUILD="r140";let busy=false,shown=false;
+(function(){"use strict";const BUILD="r141";let busy=false,shown=false;
  const inGame=()=>{try{const N=window.NET;if(N&&N.H&&N.H.sv&&N.H.sv.game)return true;const v=N&&N.C&&N.C.view;return!!(v&&v.room&&v.room.gid)}catch(e){return false}};
  const go=b=>{try{const k="tfh-rl-"+b;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}const u=new URL(location.href);u.searchParams.set("b",b);location.replace(u.pathname+u.search+u.hash)};
  const bar=b=>{if(shown)return;shown=true;const d=document.createElement("div");d.className="upd-bar";d.setAttribute("role","status");d.innerHTML='<span>فيه تحديث جديد للموقع</span><button type="button">حدّث الحين</button>';d.querySelector("button").onclick=()=>go(b);document.body.appendChild(d)};
