@@ -626,7 +626,7 @@ function guideCard(b){const id=b.gid,gi=X.gimg?X.gimg(id):"",ac=X.gac?X.gac(id):
  ${(G.who||[]).length?`<div class="gc-who">${G.who.map(w=>`<span>${esc(w)}</span>`).join("")}</div>`:""}
  ${G.goal?`<p class="gc-goal"><b>🎯 الهدف:</b> ${esc(G.goal)}</p>`:""}
  <ol class="gc-steps">${steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
- ${b.k==="guide"?`${G.pts?`<p class="gc-goal gc-pts"><b>🏆 الفوز والنقاط:</b> ${esc(G.pts)}</p>`:""}${X.gtime&&X.gtime(id)?`<p class="gc-goal gc-tm"><b>⏱️ الوقت:</b> ${esc(X.gtime(id))}</p>`:""}${G.ex?`<div class="gc-ex"><b>👀 مثال</b><p>${esc(G.ex)}</p></div>`:""}${rdHTML(b)}`
+ ${b.k==="guide"?`${G.pts?`<p class="gc-goal gc-pts"><b>🏆 النقاط:</b> ${esc(G.pts)}</p>`:""}${!G.short&&X.gtime&&X.gtime(id)?`<p class="gc-goal gc-tm"><b>⏱️ الوقت:</b> ${esc(X.gtime(id))}</p>`:""}${G.ex?`<div class="gc-ex"><b>👀 مثال</b><p>${esc(G.ex)}</p></div>`:""}${rdHTML(b)}`
  :`<button type="button" class="gc-ok" data-apgot>فهمت ✓</button>`}
  ${b.k==="guide"?"":`<small class="gc-note">${b.k==="game"?"اللعبة بدأت! اضغط «فهمت» وابدأ":b.k==="peek"?"تبدأ أول ما يضغط الهوست":"الهوست بيبدأها بعد شوي"}</small>`}</div></div>`}
 function rdHTML(b){const ps=b.ps||[],r=ps.filter(x=>x.r).length,host=RT.role==="host";let mine=false,play=false;

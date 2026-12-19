@@ -110,15 +110,18 @@ function guide(card){if(card.dataset.th)return;const id=card.dataset.game;card.d
  else if(hero.querySelector("img"))hero.classList.add("art");
  else{hero.classList.add("noart");hero.insertAdjacentHTML("beforeend",logoHTML(id,"in-hero"))}
  body.insertAdjacentHTML("afterbegin",`<div class="thg-h"><b>كيف تلعب؟</b></div>`);
+ /* r125: لو فيه شرح مختصر نعتمده وما نغطيه بالشرح الطويل */
+ let sh=false;try{const G=window.TFH&&TFH.gguide&&TFH.gguide(id);sh=!!(G&&G.short)}catch(e){}
  if(t){
   if(t.who){const w=body.querySelector(".gc-who");const h=`<div class="gc-who thg-who"><span>${esc(t.who)}</span></div>`;if(w)w.outerHTML=h;else body.querySelector(".thg-h").insertAdjacentHTML("afterend",h)}
   const g=body.querySelector(".gc-goal:not(.gc-pts):not(.gc-tm)");
-  if(t.goal){const h=`<p class="gc-goal thg-goal"><i aria-hidden="true">🎯</i> ${esc(t.goal)}</p>`;if(g)g.outerHTML=h;else(body.querySelector(".gc-who")||body.querySelector(".thg-h")).insertAdjacentHTML("afterend",h)}
+  if(sh){if(g)g.classList.add("thg-goal")}
+  else if(t.goal){const h=`<p class="gc-goal thg-goal"><i aria-hidden="true">🎯</i> ${esc(t.goal)}</p>`;if(g)g.outerHTML=h;else(body.querySelector(".gc-who")||body.querySelector(".thg-h")).insertAdjacentHTML("afterend",h)}
   else if(g&&t.steps)g.classList.add("thg-hide");
-  if(t.steps){const ol=body.querySelector(".gc-steps");if(ol)ol.innerHTML=t.steps.map(s=>`<li>${esc(s)}</li>`).join("")}
+  if(t.steps&&!sh){const ol=body.querySelector(".gc-steps");if(ol)ol.innerHTML=t.steps.map(s=>`<li>${esc(s)}</li>`).join("")}
   const ol=body.querySelector(".gc-steps");
-  if(ol&&t.note)ol.insertAdjacentHTML("afterend",`<p class="thg-note"><i aria-hidden="true">🔒</i> ${esc(t.note)}</p>`);
-  if(ol&&t.tag)ol.insertAdjacentHTML("afterend",`<p class="thg-tag"><i aria-hidden="true">⚡</i> ${esc(t.tag)} <i aria-hidden="true">⚡</i></p>`)}
+  if(ol&&t.note&&!sh)ol.insertAdjacentHTML("afterend",`<p class="thg-note"><i aria-hidden="true">🔒</i> ${esc(t.note)}</p>`);
+  if(ol&&t.tag&&!sh)ol.insertAdjacentHTML("afterend",`<p class="thg-tag"><i aria-hidden="true">⚡</i> ${esc(t.tag)} <i aria-hidden="true">⚡</i></p>`)}
  card.closest(".apov")&&card.closest(".apov").classList.add("thov");
  const ov=card.closest(".apov");if(ov){ov.dataset.th=id;if(hs)ov.style.setProperty("--hero",`url("${abs(hs)}")`)}}
 
