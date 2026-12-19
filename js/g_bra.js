@@ -53,7 +53,7 @@ N.reg({
   const rv=G.ph==="rev"||G.ph==="next"||G.ph==="over";
   const v={ph:G.ph,rd:G.rd,R:G.R,dl:G.dl,at:G.at,cat:G.cat,turn:G.turn,step:G.step,steps:G.ord.length*2,me,x:G.x,
    pl:G.pl.map((pid,i)=>({pid,nm:ctx.pname(pid),av:G.av[i],c:TC[G.sd[i]]||COLS[i%4],on:ctx.online(pid)?1:0,vt:G.ph==="vote"?(G.vote[i]!=null?1:0):0,tot:G.tot[i]})),
-   cur:G.ph==="draw"?G.ord[G.step%G.ord.length]:-1,sk:G.sk.map(s=>[s.p,s.w,TC[G.sd[s.d]]||COLS[s.d%4]]),sn:G.sk.length,
+   cur:G.ph==="draw"?G.ord[G.step%G.ord.length]:-1,wait:G.ph==="draw"&&G.offAt?1:0,sk:G.sk.map(s=>[s.p,s.w,TC[G.sd[s.d]]||COLS[s.d%4]]),sn:G.sk.length,
    nv:G.vote.filter(x=>x!=null).length};
   /* السر: الكلمة لكل لاعب ما عدا المتخفي، والهوست يشوفها بس إذا ضغط العين */
   if(me>=0){v.role=me===imp?"imp":"in";if(me!==imp)v.word=G.word;if(G.vote[me]!=null)v.myv=G.vote[me]}
@@ -95,6 +95,8 @@ N.reg({
   return""},
 
  tick(G,ctx){const now=ctx.now();const gap=now-(G.lt||now);G.lt=now;if(gap>1500)G.dl+=gap;
+  /* r115: إذا انقطع اللي عليه الدور نوقف وقته لحد 20 ثانية ننتظر رجعته */
+  if(G.ph==="draw"){const cur=G.ord[G.step%G.ord.length];if(!ctx.online(G.pl[cur])){if(!G.offAt)G.offAt=now;if(now-G.offAt<20000){G.dl=Math.max(G.dl,now+1000);if(now-(G.lp||0)>1000){G.lp=now;return true}return false}}else if(G.offAt){G.offAt=0;return true}}
   if(now<G.dl)return false;
   if(G.ph==="role"){G.ph="draw";G.step=0;G.at=now;G.dl=now+G.dt;return true}
   if(G.ph==="draw"){nextTurn(G,ctx);return true}
@@ -136,7 +138,7 @@ function draw(cv,sk,extra){const c=cv.getContext("2d");const W=cv.width,H=cv.hei
  const one=(p,w,col)=>{if(p.length<4)return;c.strokeStyle=col;c.lineWidth=w*W/800;c.beginPath();for(let i=0;i<p.length;i+=4){const x=dec2(p,i)/4095*W,y=dec2(p,i+2)/4095*H;i?c.lineTo(x,y):c.moveTo(x,y)}if(p.length===4){const x=dec2(p,0)/4095*W,y=dec2(p,2)/4095*H;c.lineTo(x+.1,y+.1)}c.stroke()};
  sk.forEach(s=>one(s[0],s[1],s[2]));if(extra)one(extra.p,extra.w,extra.c)}
 function phTitle(v){const P=i=>v.pl[i]?v.pl[i].nm:"";
- switch(v.ph){case"role":return"توزيع الأدوار…";case"draw":return v.cur===v.me?"دورك! ارسم تلميح بدون حروف أو أرقام":`${P(v.cur)} يرسم الحين`;
+ switch(v.ph){case"role":return"توزيع الأدوار…";case"draw":if(v.wait)return`${P(v.cur)} انقطع… ننتظره يرجع`;return v.cur===v.me?"دورك! ارسم تلميح بدون حروف أو أرقام":`${P(v.cur)} يرسم الحين`;
   case"disc":return"نقاش! مين برا السالفة؟";case"vote":return"صوّت بالسر على المتخفي";
   case"guess":return v.me===v.imp||v.opts?"انكشفت! خمّن الكلمة":`${P(v.sus)} انكشف… يحاول يخمّن الكلمة`;
   case"rev":return v.res==="escape"||v.res==="tie"?"نجح في التمويه! 🕵️":v.res==="guess"?"انكشف بس خمّن الكلمة! 🎯":"انمسك المتخفي! 🎉";

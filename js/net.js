@@ -296,7 +296,7 @@ function guideStep(){const I=AP.intro,b=H.bn;if(!b||b.k!=="guide")return;const p
  if(all||!ps.length||AP.force||now()>=I.at){AP.force=0;const t0=now();I.ph="cd";I.at=t0+CD_MS;NET.setBanner({k:"cd",gid:I.id,t:I.t,st:I.st,of:I.of,mul:I.mul,until:t0+CD_MS})}}
 function apTick(){if(!H.sv)return;const sv=H.sv;
  if(AP.intro&&AP.intro.ph==="intro"&&now()>=AP.intro.at&&AP.intro.net&&!AP.intro.drawn){const I=AP.intro;I.drawn=1;if(!apOn()){AP.intro=null;return}
-  const pre=prepLineup(I.id);if(pre.st==="draw"){I.lu=pre.lu;I.lab=pre.label;I.ph="draw";I.at=now()+DRAW_MS;NET.setBanner(Object.assign(drawBanner(I.id,pre),{st:I.st,of:I.of}));return}
+  const pre=prepLineup(I.id);if(pre.st==="draw"){I.lu=pre.lu;I.lab=pre.label;I.ph="draw";I.at=now()+DRAW_MS;{/* r115: نتيجة القرعة ما تطلع للأجهزة إلا لحظة الكشف */const full=Object.assign(drawBanner(I.id,pre),{st:I.st,of:I.of});const hid=Object.assign({},full,{cols:full.cols.map(c=>({t:c.t,ps:c.ps.map(p=>Object.assign({},p,{in:0}))}))});NET.setBanner(hid);setTimeout(()=>{try{if(H.bn&&H.bn.k==="draw"&&H.bn.t0===full.t0)NET.setBanner(full)}catch(e){}},3800)}return}
   if(pre.st==="ok")I.lu=pre.lu}
  if(AP.intro&&AP.intro.ph==="draw"&&now()>=AP.intro.at){AP.intro.ph="intro"}
  if(AP.intro&&AP.intro.ph==="intro"&&now()>=AP.intro.at){const I=AP.intro;if(!apOn()){AP.intro=null;return}I.ph="guide";I.at=now()+GUIDE_MAX;NET.setBanner({k:"guide",gid:I.id,t:I.t,st:I.st,of:I.of,mul:I.mul,rd:[]});guideStep();return}
