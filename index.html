@@ -3379,18 +3379,18 @@ function resetGame(k){if(k==="clip"){cancelAnimationFrame(CPraf);const v=$("#cpV
 
 /* ===== round points, double stages, stage results ===== */
 /* كل لعبة لها سقف نقاط مستهدف = 100. نحوّل نقاط اللعبة الحقيقية لنفس المقياس (بدون مكافأة تلقائية للفائز) */
-const PREF={khl:150,meme:100,ball:100,race:100,pasha:100,quiz:100,trivia:150,words:120,bet:40,clip:60,eng:30,glass:100,memo:50,pen:50,sync:60,taste:200,thief:150,ltr:150};
+const PREF={khl:150,meme:100,ball:100,race:100,pasha:100,quiz:100,trivia:150,words:150,bet:50,clip:150,eng:30,glass:100,memo:50,pen:50,sync:60,taste:200,thief:150,ltr:150};
 /* نظام النقاط المعتمد: هذي الألعاب تنحسب نقاطها الفعلية كما هي في البطولة (بدون سقف 100، بدون نسبة، بدون قص).
    أي لعبة ثانية تبقى على نظامها الحالي. */
 /* r100: ألعاب نتيجتها بالدولار مباشرة (بدون تسعيرة ولا مضاعفات): ثقة أم خيانة ومداقش */
 const DOL=new Set(["tob","mdq"]);
-const RAWPTS=new Set(["khl","meme","quiz","ltr","race","taste","eng","trivia","memo","ball","glass","pen","pasha","thief"]);
+const RAWPTS=new Set(["khl","meme","quiz","ltr","race","taste","eng","trivia","memo","ball","glass","pen","pasha","thief","words","bet","clip","sync"]);
 /* ===== r90: نظام الأموال =====
    كل لعبة تحسب نقاطها الداخلية مثل ما هي، وهنا نحوّلها لدولارات بتسعيرة خاصة لكل لعبة.
    PRIZE = قيمة «الأداء الكامل» بالدولار (المرجع PREF للعبة)، ونقدر نعدّلها من الإعدادات بدون ما نلمس اللعبة. */
 const PRIZE0={khl:150,meme:200,ball:150,race:150,pasha:150,quiz:150,trivia:150,words:150,bet:150,clip:150,eng:150,glass:160,memo:150,pen:150,sync:150,taste:200,thief:150,ltr:150};
 /* ألعاب جائزتها بالوحدة: [نقاط الوحدة الداخلية، الوصف] */
-const PRIZE_UNIT={thief:[50,"للغرض الكبير"],meme:[20,"للمركز الأول بكل جولة"],trivia:[100,"للسؤال"],memo:[10,"لكل إجابة صحيحة"],taste:[10,"لكل بلوك مطابق"],glass:[10,"لكل صف تقطعه"],pen:[50,"للفريق الفائز"],eng:[30,"للفائز"]};
+const PRIZE_UNIT={thief:[50,"للغرض الكبير"],words:[50,"للكلمة الصعبة"],bet:[1,"لكل رقم بالرهان"],clip:[30,"لأعلى توقع صح"],sync:[10,"لكل سؤال صح"],meme:[20,"للمركز الأول بكل جولة"],trivia:[100,"للسؤال"],memo:[10,"لكل إجابة صحيحة"],taste:[10,"لكل بلوك مطابق"],glass:[10,"لكل صف تقطعه"],pen:[50,"للفريق الفائز"],eng:[30,"للفائز"]};
 function prizeOf(id){let v=PRIZE0[id]||150;try{const o=JSON.parse(localStorage.getItem("tfh-prize")||"null");if(o&&+o[id]>0)v=+o[id]}catch(e){}return v}
 /* كم دولار تسوى النقطة الداخلية الوحدة في هذي اللعبة */
 function rateOf(id){if(DOL.has(id))return 1;const F=prizeOf(id);return RAWPTS.has(id)?F/(PREF[id]||100):F/100}
@@ -4141,7 +4141,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <link rel="stylesheet" href="css/compat.css?v=r88">
 <link rel="stylesheet" href="css/theme.css?v=r88">
 <link rel="stylesheet" href="css/rail.css?v=r99">
-<link rel="stylesheet" href="css/games2.css?v=r100">
+<link rel="stylesheet" href="css/games2.css?v=r102">
 <script src="js/auto-config.js?v=r88"></script>
 <script src="js/ytp.js?v=r88"></script>
 <script src="js/auto.js?v=r88"></script>
@@ -4149,18 +4149,18 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <script src="js/net.js?v=r100"></script>
 <script src="js/show.js?v=r88"></script>
 <script src="js/stage.js?v=r88"></script>
-<script src="js/g_taste.js?v=r99"></script><script src="js/g_thief.js?v=r101"></script><script src="js/g_memo.js?v=r101"></script><script src="js/g_sync.js?v=r88"></script><script src="js/g_glass.js?v=r88"></script><script src="js/g_clip.js?v=r88"></script><script src="js/g_pen.js?v=r88"></script><script src="js/g_bet.js?v=r88"></script><script src="js/g_eng.js?v=r88"></script><script src="js/g_ltr.js?v=r88"></script><script src="js/g_ball.js?v=r88"></script><script src="js/theme.js?v=r100"></script>
+<script src="js/g_taste.js?v=r99"></script><script src="js/g_thief.js?v=r101"></script><script src="js/g_memo.js?v=r101"></script><script src="js/g_sync.js?v=r102"></script><script src="js/g_glass.js?v=r88"></script><script src="js/g_clip.js?v=r102"></script><script src="js/g_pen.js?v=r88"></script><script src="js/g_bet.js?v=r102"></script><script src="js/g_eng.js?v=r88"></script><script src="js/g_ltr.js?v=r102"></script><script src="js/g_ball.js?v=r88"></script><script src="js/theme.js?v=r102"></script>
 <script src="js/g_trivia.js?v=r97"></script>
 <script src="js/g_tob.js?v=r100"></script>
 <script src="js/g_mdq.js?v=r100"></script>
-<script src="js/g_quiz.js?v=r88"></script>
+<script src="js/g_quiz.js?v=r102"></script>
 <script src="js/g_pasha.js?v=r98"></script>
 <script src="js/meme_bank.js?v=r88"></script>
 <script src="js/g_meme.js?v=r94"></script>
 <script src="js/g_khl.js?v=r101"></script>
 <script src="js/fx.js?v=r88"></script>
 <script src="js/g_race.js?v=r101"></script>
-<script src="js/g_words.js?v=r88"></script>
+<script src="js/g_words.js?v=r102"></script>
 <script src="js/rail.js?v=r92"></script>
 <style id="tfh-big">
 .nx-add,.rosadd{display:none!important}
