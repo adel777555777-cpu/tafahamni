@@ -1626,14 +1626,14 @@ window.TFHRelay=(function(){
     const known=peers.get(id);
     if(m.t==="pr"){peers.set(id,{presence:(m.p&&typeof m.p==="object")?m.p:{},at:Date.now(),link});if(!known)link.toPeers({t:"peers",list:list(),hi:HI},[id]);peersSoon();fire()}
     else if(m.t==="hb"){if(known){known.at=Date.now();known.link=known.link||link}else link.toPeers({t:"who"},[id])}
-    else if(m.t==="ev"){if(known){known.at=Date.now()}toAll({t:"ev",topic:m.topic,data:m.data,from:id},id);deliver(m.topic,m.data,id)}
+    else if(m.t==="ev"){if(known){known.at=Date.now()}/* r136: أحداث اللاعب للهوست بس: ما تنعاد للاعبين الباقين (ما أحد ينتحل الهوست) */deliver(m.topic,m.data,id)}
     else if(m.t==="bye"){if(peers.delete(id)){peersSoon();fire()}}}
    else{if(from!==HUB)return;hubAt=Date.now();
     if(!best)best=link;
     /* r136: هوست جديد (حدّث صفحته أو انتقل لنافذة ثانية): نعتمده فورًا ونعرّفه بنفسنا على كل الخطوط */
     if(m.hi&&m.hi!==hubHi){const was=hubHi;hubHi=m.hi;best=link;if(was)links.forEach(l=>l.toHub({t:"pr",p:pres}))}
     if(m.t==="peers"){peers=new Map((m.list||[]).filter(x=>x&&x.peer!==myId).map(x=>[x.peer,{presence:x.presence,at:Date.now()}]));setOk(true);fire();if(!(m.list||[]).some(x=>x&&x.peer===myId))links.forEach(l=>l.toHub({t:"pr",p:pres}))}
-    else if(m.t==="ev"){setOk(true);if(m.from!==myId)deliver(m.topic,m.data,m.from)}
+    else if(m.t==="ev"){setOk(true);if(m.from===HUB)deliver(m.topic,m.data,m.from)}
     else if(m.t==="who")links.forEach(l=>l.toHub({t:"pr",p:pres}))}};
   /* open links */
   const pj=pjsLink(myId,HUB,asHub,onMsg);links.push(pj);
@@ -1678,12 +1678,12 @@ window.TFHP2P=(function(){
   await new Promise((res,rej)=>{
    if(asHub){peer=new Peer(PFX+name);peer.on("open",id=>{myId=id;setOk(true);fire();res()});
     peer.on("connection",c=>{c.on("open",()=>{conns.set(c.peer,c);c.send({t:"peers",list:list()})});
-     c.on("data",m=>{if(!m||typeof m!=="object")return;if(m.t==="pr"){peers.set(c.peer,{presence:m.p||{},at:Date.now()});sendPeers();fire()}else if(m.t==="ev"){bcast({t:"ev",topic:m.topic,data:m.data,from:c.peer},c.peer);deliver(m.topic,m.data,c.peer)}});
+     c.on("data",m=>{if(!m||typeof m!=="object")return;if(m.t==="pr"){peers.set(c.peer,{presence:m.p||{},at:Date.now()});sendPeers();fire()}else if(m.t==="ev"){deliver(m.topic,m.data,c.peer)}});
      const gone=()=>{conns.delete(c.peer);if(peers.delete(c.peer)){sendPeers();fire()}};c.on("close",gone);c.on("error",gone)});
     peer.on("error",e=>{if(!ok)rej(e)});peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}})}
    else{peer=new Peer();let tries=0;const connect=()=>{if(dead)return;const c=peer.connect(PFX+name,{reliable:true});hub=c;
      c.on("open",()=>{setOk(true);c.send({t:"pr",p:pres});res()});
-     c.on("data",m=>{if(!m||typeof m!=="object")return;if(m.t==="peers"){peers=new Map(m.list.filter(x=>x.peer!==myId).map(x=>[x.peer,{presence:x.presence,at:Date.now()}]));fire()}else if(m.t==="ev")deliver(m.topic,m.data,m.from)});
+     c.on("data",m=>{if(!m||typeof m!=="object")return;if(m.t==="peers"){peers=new Map(m.list.filter(x=>x.peer!==myId).map(x=>[x.peer,{presence:x.presence,at:Date.now()}]));fire()}else if(m.t==="ev"&&m.from===PFX+name)deliver(m.topic,m.data,m.from)});
      c.on("close",()=>{setOk(false);peers.clear();fire();if(!dead)setTimeout(connect,2500)})};
     peer.on("open",id=>{myId=id;connect()});
     peer.on("error",e=>{if(e&&e.type==="peer-unavailable"){if(++tries>40&&!ok)return rej(e);setTimeout(connect,3000)}else if(!ok&&e&&e.type!=="network")rej(e)})}
@@ -4064,7 +4064,17 @@ let LVMF="";function drawLive(){{const mf=(RT.st||{}).mf;if(mf&&mf.id&&mf.id!==L
  const hs=$("#lvRos").querySelectorAll("h4");hs[0].textContent=clip(teams[0],30);hs[1].textContent=clip(teams[1],30);$("#lvRos").querySelectorAll("li[data-nm]").forEach(l=>l.textContent=l.dataset.nm)}
 function onRv(m){const d=m.data||{};if(!Array.isArray(d.x)||location.hash!=="#live")return;const f=$("#lvFeed");f.innerHTML="";const items=d.x.slice(0,8).map((t,i)=>{const p=document.createElement("p");p.className="it sus0"+(i?" sm":"");p.textContent=clip(t,140);f.appendChild(p);return p});const roll=d.big?1.5:.9;SFX.roll(roll);items.forEach((p,i)=>setTimeout(()=>{p.classList.remove("sus0");p.classList.add("sus1");if(i<items.length-1)SFX.pop(i);else{d.tone==="win"?SFX.win():d.tone==="lose"?SFX.lose():SFX.hit();if(d.big)confetti()}},(roll+i*.4)*1000))}
 async function playerJoin(code,side){const nm=clip($("#lobN").value.replace(/\s+/g," ").trim(),16).trim();if(!nm){$("#lobM").textContent="اكتب اسمك أول";$("#lobN").focus();return}if(nm.length<2||!/\p{L}/u.test(nm)){$("#lobM").textContent="اكتب اسم حقيقي (حرفين على الأقل)";$("#lobN").focus();return}setHost(false);RT.wantHost=false;try{localStorage.setItem("ahbdha-nick",nm)}catch(e){}
- RT.role="player";RT.side=side;RT.name=nm;RT.av=avMine();RT.avt=AVT||Date.now();RT.joinCode=code;JOINED=true;document.body.classList.add("joined");SFX.add();$("#lob").hidden=true;location.hash="live";setTimeout(drawLive,30);rtConnect(code)}
+ RT.role="player";RT.side=side;RT.name=nm;RT.av=avMine();RT.avt=AVT||Date.now();RT.joinCode=code;RT.joinAt=Date.now();RT.lostSn=0;JOINED=true;document.body.classList.add("joined");SFX.add();$("#lob").hidden=true;location.hash="live";setTimeout(drawLive,30);rtConnect(code)}
+/* r136: اللاعب يطلع من الغرفة بقصد (ما يرجع لها لحاله بعدين) */
+function playerLeave(){try{localStorage.removeItem("tfh-join")}catch(e){}JOINED=false;RT.role=null;RT.joinCode="";RT.rdy=false;document.body.classList.remove("joined");
+ try{window.NET&&NET.clientStop&&NET.clientStop()}catch(e){}const g=RT.g;RT.g=null;RT.code="";RT.lis=null;RT.offs.forEach(f=>{try{f()}catch(e){}});RT.offs=[];try{g&&g.leave()}catch(e){}
+ const o=document.getElementById("hostLost");if(o)o.remove();location.hash=""}
+/* الهوست ساكت من دقيقة (قفل الغرفة أو انقطع نته): نقول للاعب بوضوح ونعطيه يختار، بدل ما ينتظر للأبد */
+setInterval(()=>{if(!JOINED||RT.role!=="player")return;const C=window.NET&&NET.C;const last=Math.max(RT.hostSeen||0,(C&&C.hostAt)||0,RT.joinAt||0),o=document.getElementById("hostLost");
+ if(Date.now()-last<60000){if(o)o.remove();return}if(o||Date.now()<(RT.lostSn||0))return;
+ const d=document.createElement("div");d.id="hostLost";d.className="nx-kick";d.setAttribute("role","alertdialog");
+ d.innerHTML=`<div style="max-width:min(560px,92vw);text-align:center"><b>ما نسمع من الهوست من دقيقة</b><p style="margin:0;color:#e9e6ff;font-weight:700;line-height:1.7">يمكن قفل الغرفة أو انقطع النت عنده. نكمل نحاول نتصل لحالنا، وأول ما يرجع ترجع معه.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" type="button" data-k="w">أنتظر</button><button class="btn ghost" type="button" data-k="x">اطلع للرئيسية</button></div></div>`;
+ document.body.appendChild(d);d.onclick=e=>{const k=(e.target.closest("[data-k]")||{}).dataset;if(!k)return;if(k.k==="w"){RT.lostSn=Date.now()+120000;d.remove()}else playerLeave()}},3000);
 function rtListen(g){if(RT.lis===g)return;RT.lis=g;RT.offs.push(g.on("st",onSt),g.on("rv",onRv),g.on("lkx",m=>lkShow(m.data)),g.onPeers(()=>{lobRos();if(location.hash==="#live")drawLive()}))}
 async function rtConnect(code){if(RT.connecting)return;RT.connecting=true;for(;;){if(RT.role!=="player"||RT.joinCode!==code)break;const g=RT.g&&RT.code===code?RT.g:await rtJoin(code);
   if(g){rtListen(g);g.presence({role:RT.side==="s"?"spec":"player",side:RT.side,name:RT.name,av:RT.av||avMine(),avt:RT.avt||Date.now()}).catch(()=>{});RT.offline=false;drawLive();break}
@@ -4244,7 +4254,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <script src="js/ytp.js?v=r88"></script>
 <script src="js/auto.js?v=r88"></script>
 <script src="js/compat.js?v=r116"></script>
-<script src="js/net.js?v=r136"></script>
+<script src="js/net.js?v=r137"></script>
 <script src="js/show.js?v=r88"></script>
 <script src="js/stage.js?v=r117"></script>
 <script src="js/g_taste.js?v=r99"></script><script src="js/g_thief.js?v=r101"></script><script src="js/g_memo.js?v=r116"></script><script src="js/g_sync.js?v=r128"></script><script src="js/g_glass.js?v=r88"></script><script src="js/g_clip.js?v=r133"></script><script src="js/g_pen.js?v=r88"></script><script src="js/g_bet.js?v=r102"></script><script src="js/g_eng.js?v=r88"></script><script src="js/g_ltr.js?v=r124"></script><script src="js/g_ball.js?v=r88"></script><script src="js/theme.js?v=r125"></script>
@@ -4295,7 +4305,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </style>
 <script>
 /* r118: فحص الإصدار — إذا فيه نسخة أحدث من الموقع، نحدّث بأمان (مو وسط لعبة) عشان ما يطلع تصميم قديم من الكاش */
-(function(){"use strict";const BUILD="r136";let busy=false,shown=false;
+(function(){"use strict";const BUILD="r137";let busy=false,shown=false;
  const inGame=()=>{try{const N=window.NET;if(N&&N.H&&N.H.sv&&N.H.sv.game)return true;const v=N&&N.C&&N.C.view;return!!(v&&v.room&&v.room.gid)}catch(e){return false}};
  const go=b=>{try{const k="tfh-rl-"+b;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}const u=new URL(location.href);u.searchParams.set("b",b);location.replace(u.pathname+u.search+u.hash)};
  const bar=b=>{if(shown)return;shown=true;const d=document.createElement("div");d.className="upd-bar";d.setAttribute("role","status");d.innerHTML='<span>فيه تحديث جديد للموقع</span><button type="button">حدّث الحين</button>';d.querySelector("button").onclick=()=>go(b);document.body.appendChild(d)};
