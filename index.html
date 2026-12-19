@@ -1610,7 +1610,7 @@ window.TFHRelay=(function(){
   link.close=()=>{try{cli.end(true)}catch(e){}};
   return link}
  async function join(code,asHub){
-  const HUB="tafahamni-r2-"+code;const myId=asHub?HUB:"tfh-p-"+rid();
+  const HUB="tafahamni-r2-"+code;const myId=asHub?HUB:"tfh-p-"+rid();const HI=rid();let hubHi="";
   const ls={},pl=[],cl=[];let pres={},peers=new Map(),last=[],ok=false,dead=false,hubAt=0,best=null;const links=[];
   const snap=()=>{const m=new Map();peers.forEach((v,k)=>m.set(k,v));m.set(myId,{presence:pres});return Object.freeze([...m].map(([id,v])=>Object.freeze({peer:id,by:null,isMe:id===myId,sameTab:id===myId,kind:"viewer",guest:false,presence:v.presence||{},updatedAt:v.at||Date.now()})))};
   let fq=0;const fire=()=>{if(fq)return;fq=setTimeout(()=>{fq=0;const cur=snap(),pi=new Set(last.map(p=>p.peer)),ci=new Set(cur.map(p=>p.peer));const ch={peers:cur,joined:cur.filter(p=>!pi.has(p.peer)),left:last.filter(p=>!ci.has(p.peer)),updated:cur.filter(p=>pi.has(p.peer))};last=cur;pl.forEach(f=>{try{f(ch)}catch(e){}})},16)};
@@ -1619,20 +1619,22 @@ window.TFHRelay=(function(){
   const list=()=>snap().map(p=>({peer:p.peer,presence:p.presence}));
   /* hub: send to every client over the link it last used */
   const toAll=(obj,except)=>{const by=new Map();peers.forEach((v,id)=>{if(id===except||!v.link)return;if(!by.has(v.link))by.set(v.link,[]);by.get(v.link).push(id)});by.forEach((ids,l)=>l.toPeers(obj,ids))};
-  const sendPeers=()=>toAll({t:"peers",list:list()});
+  const sendPeers=()=>toAll({t:"peers",list:list(),hi:HI});
   let pt=0;const peersSoon=()=>{if(pt)return;pt=setTimeout(()=>{pt=0;sendPeers()},60)};
   const onMsg=(m,from,link)=>{if(!m||typeof m!=="object"||dead)return;
    if(asHub){const id=String(from).slice(0,60);if(!id||id===myId)return;
     const known=peers.get(id);
-    if(m.t==="pr"){peers.set(id,{presence:(m.p&&typeof m.p==="object")?m.p:{},at:Date.now(),link});if(!known)link.toPeers({t:"peers",list:list()},[id]);peersSoon();fire()}
+    if(m.t==="pr"){peers.set(id,{presence:(m.p&&typeof m.p==="object")?m.p:{},at:Date.now(),link});if(!known)link.toPeers({t:"peers",list:list(),hi:HI},[id]);peersSoon();fire()}
     else if(m.t==="hb"){if(known){known.at=Date.now();known.link=known.link||link}else link.toPeers({t:"who"},[id])}
     else if(m.t==="ev"){if(known){known.at=Date.now()}toAll({t:"ev",topic:m.topic,data:m.data,from:id},id);deliver(m.topic,m.data,id)}
     else if(m.t==="bye"){if(peers.delete(id)){peersSoon();fire()}}}
    else{if(from!==HUB)return;hubAt=Date.now();
-    if(!best||best!==link){if(!best)best=link}
-    if(m.t==="peers"){peers=new Map((m.list||[]).filter(x=>x&&x.peer!==myId).map(x=>[x.peer,{presence:x.presence,at:Date.now()}]));setOk(true);fire();if(!(m.list||[]).some(x=>x&&x.peer===myId))best.toHub({t:"pr",p:pres})}
+    if(!best)best=link;
+    /* r136: هوست جديد (حدّث صفحته أو انتقل لنافذة ثانية): نعتمده فورًا ونعرّفه بنفسنا على كل الخطوط */
+    if(m.hi&&m.hi!==hubHi){const was=hubHi;hubHi=m.hi;best=link;if(was)links.forEach(l=>l.toHub({t:"pr",p:pres}))}
+    if(m.t==="peers"){peers=new Map((m.list||[]).filter(x=>x&&x.peer!==myId).map(x=>[x.peer,{presence:x.presence,at:Date.now()}]));setOk(true);fire();if(!(m.list||[]).some(x=>x&&x.peer===myId))links.forEach(l=>l.toHub({t:"pr",p:pres}))}
     else if(m.t==="ev"){setOk(true);if(m.from!==myId)deliver(m.topic,m.data,m.from)}
-    else if(m.t==="who")best.toHub({t:"pr",p:pres})}};
+    else if(m.t==="who")links.forEach(l=>l.toHub({t:"pr",p:pres}))}};
   /* open links */
   const pj=pjsLink(myId,HUB,asHub,onMsg);links.push(pj);
   /* r81: الهوست يسمع على كل الخوادم مع بعض، فاللاعب يوصله على أي خادم اتصل فيه أسرع */
@@ -1646,7 +1648,7 @@ window.TFHRelay=(function(){
    tick=setInterval(()=>{const now=Date.now();let ch=false;peers.forEach((v,k)=>{if(now-v.at>25000){peers.delete(k);ch=true}});if(ch)fire();sendPeers()},5000)}
   else{
    toHub({t:"pr",p:pres});
-   tick=setInterval(()=>{if(dead)return;if(ok)toHub({t:"hb"});else{best=null;links.forEach(l=>l.toHub({t:"pr",p:pres}))}if(ok&&Date.now()-hubAt>18000){setOk(false);best=null;peers.clear();fire()}},4000);
+   tick=setInterval(()=>{if(dead)return;if(ok)links.forEach(l=>l.toHub({t:"hb"}));else{best=null;links.forEach(l=>l.toHub({t:"pr",p:pres}))}if(ok&&Date.now()-hubAt>18000){setOk(false);best=null;peers.clear();fire()}},4000);
    await new Promise((res,rej)=>{if(ok)return res();cl.push(v=>{if(v)res()});setTimeout(()=>{if(!ok)rej(new Error("timeout"))},150000)})}
   fire();
   const bye=()=>{try{if(asHub)toAll({t:"hubbye"});else toHub({t:"bye"})}catch(e){}};
@@ -1654,7 +1656,7 @@ window.TFHRelay=(function(){
   return{name:code,
    emit:async(topic,data)=>{deliver(topic,data,myId);if(asHub){const c=topic==="nv"&&data&&data.c;if(c){const ids=[];peers.forEach((v,id)=>{const pc=v.presence&&v.presence.nx&&v.presence.nx.h&&v.presence.nx.h.cid;if(pc===c)ids.push(id)});if(ids.length){const by=new Map();ids.forEach(id=>{const v=peers.get(id);if(!v||!v.link)return;if(!by.has(v.link))by.set(v.link,[]);by.get(v.link).push(id)});by.forEach((l,lk)=>lk.toPeers({t:"ev",topic,data,from:myId},l));return}}toAll({t:"ev",topic,data,from:myId})}else toHub({t:"ev",topic,data})},
    on:(t,f)=>{(ls[t]=ls[t]||[]).push(f);return()=>{ls[t]=(ls[t]||[]).filter(x=>x!==f)}},
-   presence:async p=>{for(const k in p){if(p[k]===null)delete pres[k];else pres[k]=p[k]}pres={...pres};if(asHub)peersSoon();else toHub({t:"pr",p:pres});fire()},
+   presence:async p=>{for(const k in p){if(p[k]===null)delete pres[k];else pres[k]=p[k]}pres={...pres};if(asHub)peersSoon();else links.forEach(l=>l.toHub({t:"pr",p:pres}));fire()},
    peers:snap,onPeers:f=>{pl.push(f);setTimeout(()=>f({peers:snap(),joined:snap(),left:[],updated:[]}),0);return()=>{}},
    connected:()=>ok,onConnection:f=>{cl.push(f);setTimeout(()=>f(ok),0);return()=>{}},
    leave:async()=>{dead=true;clearInterval(tick);bye();links.forEach(l=>l.close())}}}
@@ -3998,6 +4000,8 @@ async function rtJoin2(code){try{if(RT.g){RT.natp={};await RT.g.leave()}}catch(e
  if(r){for(let k=0;k<3&&!nat;k++){nat=await natJoin(r,code);if(!nat&&k<2)await sleep(1000)}}
  let via="";if(!ONCL&&(host||!nat)){/* on claude.ai players use the native room only: their actions travel in presence */try{p2p=await window.TFHRelay.join(code,host);via="relay"}catch(e){console.error("relay fail",e);p2p=null}
   if(!p2p){try{p2p=await window.TFHP2P.join(code,host);via="p2p"}catch(e){p2p=null}}}
+ /* r136: طلب دخول أحدث (كود ثاني) وصل وهذا لسه يتصل: نتركه، عشان ما يرجع الهوست لغرفة قديمة والكود اللي قدامه غيرها */
+ if(RT.jcode!==code){try{nat&&nat.leave()}catch(e){}try{p2p&&p2p.leave()}catch(e){}return null}
  const g=(nat||p2p)?window.TFHmerge([nat,p2p]):null;if(g){RT.g=g;RT.code=code;RT.lis=null;RT.via=[nat?"claude":"",via].filter(Boolean).join("+");RT.deny=""}
  else if(ONCL&&!host&&RT.deny)rtBlocked(true);
  return RT.g}
@@ -4020,7 +4024,20 @@ function hostState(){const v=document.querySelector("main.view:not([hidden]),sec
  return{q:qe?clip(qe.textContent.replace(/\s+/g," ").trim(),120):"",qs:sub?clip(sub.textContent.replace(/\s+/g," ").trim(),140):"",g:id,t:GAMES[id]?GAMES[id].t:id==="host"?"الهوست يختار المراحل":id==="final"?"النتيجة النهائية":"الغرفة",md:gmode(),teams:gmode()==="ind"?SE().map(t=>clip(sname(t),30)):[clip(S.teams[0],30),clip(S.teams[1],30)],sc,pk:PK.list.map(k=>GAMES[k]?GAMES[k].t:"").slice(0,12),pkk:PK.list.filter(k=>GAMES[k]).slice(0,12),pi:PK.idx,tt:PK.idx>=0?pkPts():null,x2:PK.idx>=0?(PK.x2[PK.idx]||1):1,lk:lkOpen(),lku:(PK.lk.by||[]).slice(0,40),lu:lineup(id),cap:[capName(0),capName(1)],dr:drState(),mf:PK.mf||null,rl:railData(),seats:seatsData()}}
 function hostPush(force){if(RT.role!=="host"||!RT.g)return;const st=hostState(),j=JSON.stringify(st),now=Date.now();if(!force&&j===RT.last&&now-RT.lastAt<2000)return;RT.last=j;RT.lastAt=now;RT.g.emit("st",st).catch(()=>{})}
 function hostReveal(texts,tone,big){if(RT.role!=="host"||!RT.g)return;RT.g.emit("rv",{x:texts.map(t=>clip(t,140)).filter(Boolean).slice(0,8),tone,big:!!big}).catch(()=>{})}
-async function hostStart(){if(!ROOM)return;RT.wantHost=true;const g=await rtJoin(ROOM);if(!g){drawRos();return}RT.role="host";try{localStorage.setItem("ahbdha-hosting",ROOM)}catch(e){}
+/* r136: نافذة وحدة بس تكون الهوست لنفس الغرفة. لو انفتح الموقع كهوست مرة ثانية بنفس المتصفح (والكود محفوظ فيه)
+   كانت تصير غرفتين بنفس الكود: اللاعب يدخل وحدة والهوست يشوف الثانية «0 متصل». الحين النافذة الأحدث تاخذ الغرفة والقديمة توقف */
+const TABID=Math.random().toString(36).slice(2,10);let HUBAT=0;
+const HUBCH=(()=>{try{return new BroadcastChannel("tfh-hub")}catch(e){return null}})();
+function hubClaim(code){HUBAT=Date.now();try{localStorage.setItem("tfh-hub-own",JSON.stringify({code,tab:TABID,at:HUBAT}))}catch(e){}if(HUBCH)try{HUBCH.postMessage({t:"claim",code,tab:TABID,at:HUBAT})}catch(e){}}
+function hubOnClaim(d){if(!d||d.t!=="claim"||d.tab===TABID||!RT.wantHost)return;if(String(d.code)!==String(ROOM)&&String(d.code)!==String(RT.code))return;if(+d.at<HUBAT)return;hubYield()}
+if(HUBCH)HUBCH.onmessage=e=>hubOnClaim(e.data);
+addEventListener("storage",e=>{if(e.key!=="tfh-hub-own"||!e.newValue)return;try{hubOnClaim(Object.assign({t:"claim"},JSON.parse(e.newValue)))}catch(x){}});
+function hubYield(){if(document.getElementById("hubYld"))return;RT.wantHost=false;RT.role=null;clearInterval(RT.tm);RT.tm=0;try{window.NET&&NET.hostStop&&NET.hostStop()}catch(e){}
+ const g=RT.g;RT.g=null;RT.code="";RT.lis=null;RT.offs.forEach(f=>{try{f()}catch(e){}});RT.offs=[];try{g&&g.leave()}catch(e){}
+ const o=document.createElement("div");o.id="hubYld";o.className="nx-kick";o.setAttribute("role","alertdialog");
+ o.innerHTML=`<div style="max-width:min(560px,92vw);text-align:center"><b>الغرفة انفتحت في نافذة ثانية</b><p style="margin:0;color:#e9e6ff;font-weight:700;line-height:1.7">عشان ما يدخل اللاعبين غرفة غلط، الهوست صار في النافذة الثانية وهذي وقفت.<br>تقدر تسكّر هذي النافذة، أو ترجّع الغرفة هنا.</p><button class="btn" type="button">رجّع الغرفة هنا</button></div>`;
+ document.body.appendChild(o);o.querySelector("button").onclick=()=>{o.remove();setHost(true);hostStart()}}
+async function hostStart(){if(!ROOM)return;RT.wantHost=true;const code=ROOM;hubClaim(code);const g=await rtJoin(code);if(!g||code!==ROOM||!RT.wantHost){drawRos();return}RT.role="host";try{localStorage.setItem("ahbdha-hosting",ROOM)}catch(e){}
  g.presence({role:"host"}).catch(()=>{});
  RT.offs.push(g.on("lk",onLkReq));
  RT.offs.push(g.onPeers(c=>{RT.peers=c.peers;RT.seen=RT.seen||{};c.peers.forEach(p=>{if(!RT.seen[p.peer])RT.seen[p.peer]=Date.now()+Math.random();if(!p.isMe)onCapPick(p)});drawRos();if(c.joined.length)hostPush(true);RT.lkSeen=RT.lkSeen||{};c.peers.forEach(p=>{const q=pv(p);if(p.isMe||!q.lk)return;const key=p.peer+"|"+q.lk;if(RT.lkSeen[key])return;RT.lkSeen[key]=1;if(Date.now()-q.lk<60000)onLkReq({data:{name:q.name,side:q.side}})})}));
@@ -4046,7 +4063,7 @@ let LVMF="";function drawLive(){{const mf=(RT.st||{}).mf;if(mf&&mf.id&&mf.id!==L
  $("#lvRos").innerHTML=`<div style="--tc:${TC[0]}"><h4></h4><ul>${li(p=>pv(p).side===0)}</ul></div><div style="--tc:${TC[1]}"><h4></h4><ul>${li(p=>pv(p).side===1)}</ul></div><div><h4>👀 المتفرجين</h4><ul>${li(p=>pv(p).side==="s")}</ul></div>`;
  const hs=$("#lvRos").querySelectorAll("h4");hs[0].textContent=clip(teams[0],30);hs[1].textContent=clip(teams[1],30);$("#lvRos").querySelectorAll("li[data-nm]").forEach(l=>l.textContent=l.dataset.nm)}
 function onRv(m){const d=m.data||{};if(!Array.isArray(d.x)||location.hash!=="#live")return;const f=$("#lvFeed");f.innerHTML="";const items=d.x.slice(0,8).map((t,i)=>{const p=document.createElement("p");p.className="it sus0"+(i?" sm":"");p.textContent=clip(t,140);f.appendChild(p);return p});const roll=d.big?1.5:.9;SFX.roll(roll);items.forEach((p,i)=>setTimeout(()=>{p.classList.remove("sus0");p.classList.add("sus1");if(i<items.length-1)SFX.pop(i);else{d.tone==="win"?SFX.win():d.tone==="lose"?SFX.lose():SFX.hit();if(d.big)confetti()}},(roll+i*.4)*1000))}
-async function playerJoin(code,side){const nm=clip($("#lobN").value.replace(/\s+/g," ").trim(),16).trim();if(!nm){$("#lobM").textContent="اكتب اسمك أول";$("#lobN").focus();return}if(nm.length<2||!/\p{L}/u.test(nm)){$("#lobM").textContent="اكتب اسم حقيقي (حرفين على الأقل)";$("#lobN").focus();return}setHost(false);try{localStorage.setItem("ahbdha-nick",nm)}catch(e){}
+async function playerJoin(code,side){const nm=clip($("#lobN").value.replace(/\s+/g," ").trim(),16).trim();if(!nm){$("#lobM").textContent="اكتب اسمك أول";$("#lobN").focus();return}if(nm.length<2||!/\p{L}/u.test(nm)){$("#lobM").textContent="اكتب اسم حقيقي (حرفين على الأقل)";$("#lobN").focus();return}setHost(false);RT.wantHost=false;try{localStorage.setItem("ahbdha-nick",nm)}catch(e){}
  RT.role="player";RT.side=side;RT.name=nm;RT.av=avMine();RT.avt=AVT||Date.now();RT.joinCode=code;JOINED=true;document.body.classList.add("joined");SFX.add();$("#lob").hidden=true;location.hash="live";setTimeout(drawLive,30);rtConnect(code)}
 function rtListen(g){if(RT.lis===g)return;RT.lis=g;RT.offs.push(g.on("st",onSt),g.on("rv",onRv),g.on("lkx",m=>lkShow(m.data)),g.onPeers(()=>{lobRos();if(location.hash==="#live")drawLive()}))}
 async function rtConnect(code){if(RT.connecting)return;RT.connecting=true;for(;;){if(RT.role!=="player"||RT.joinCode!==code)break;const g=RT.g&&RT.code===code?RT.g:await rtJoin(code);
@@ -4065,10 +4082,10 @@ function plData(d){const nv=plNV(),room=nv&&nv.room;
  const teams=room&&Array.isArray(room.teams)?room.teams:Array.isArray(d.teams)?d.teams:["الفريق الأخضر","الفريق الأزرق"];
  const mine=()=>({me:true,side:RT.side,name:RT.name,av:RT.av||avMine(),rdy:!!RT.rdy});
  let list=[];
- if(room&&Array.isArray(room.ros))/* r118: العضوية غير الاتصال: اللاعب اللي انقطع يبقى ظاهر بعلامة «غير متصل» بدل ما يختفي */list=room.ros.filter(p=>!p.mn).map(p=>p.pid===nv.me.pid?{...mine(),side:p.sd,name:p.nm,on:true}:{me:false,side:p.sd,name:p.nm,av:p.av,rdy:!!p.rd,on:!!p.on});
+ if(room&&Array.isArray(room.ros))/* r118: العضوية غير الاتصال: اللاعب اللي انقطع يبقى ظاهر بعلامة «غير متصل» بدل ما يختفي *//* r136: «جاهز» حقتي تطلع بس لما يأكدها الهوست */list=room.ros.filter(p=>!p.mn).map(p=>p.pid===nv.me.pid?{...mine(),side:p.sd,name:p.nm,on:true,rdy:!!p.rd}:{me:false,side:p.sd,name:p.nm,av:p.av,rdy:!!p.rd,on:!!p.on});
  else{let ps=[];try{ps=RT.g?RT.g.peers().filter(p=>p.kind!=="agent"&&pv(p).role!=="host"):[]}catch(e){}
-  list=ps.map(p=>p.isMe?mine():{me:false,side:pv(p).side,name:pv(p).name,av:pv(p).av,rdy:!!pv(p).rdy})}
- list=list.filter(x=>x.name&&(isSeat(x.side)||x.side==="s"));if(!list.some(x=>x.me))list.push(mine());
+  list=ps.map(p=>p.isMe?{...mine(),rdy:false}:{me:false,side:pv(p).side,name:pv(p).name,av:pv(p).av,rdy:!!pv(p).rdy})}
+ list=list.filter(x=>x.name&&(isSeat(x.side)||x.side==="s"));if(!list.some(x=>x.me))list.push({...mine(),rdy:false,wait:true});
  const dr=(room&&room.dr)||d.dr||null;
  const picks=dr&&Array.isArray(dr.picks)&&(dr.on||dr.picks.length)?dr.picks.filter(x=>x&&GAMES[x.k]):plKeys(d).map(k=>({k,o:"h"}));
  const draft=!!(dr&&dr.on&&!dr.started),seq=dr&&Array.isArray(dr.seq)?dr.seq:[0,0,1,1],st=dr?dr.st|0:0,picking=draft&&st<seq.length;
@@ -4099,11 +4116,11 @@ function plobDraw(d){const el=$("#plob");if(!el)return;const on=plOn(d);
  /* r100: قبل ما يعتمد الهوست الألعاب ما نعرض فريقين ثابتين: الكل «متنافسون» */const NEU=!IM&&!D.draft&&!D.picks.length;el.classList.toggle("neu",NEU);
  [0,1].forEach(t=>{const nm=IM||NEU?"المتنافسون":clip(teams[t]||"",24);if($("#plN"+t).textContent!==nm)$("#plN"+t).textContent=nm});
  [0,1].forEach(t=>{const m=list.filter(x=>IM?isSeat(x.side)&&x.side%2===t:x.side===t).sort((a,b)=>IM?a.side-b.side:b.me-a.me);
-  plSetH($("#plM"+t),m.map(x=>{const a=avOf(x.av);return`<div class="plm${x.me?" me":""}${x.rdy?" r":""}${IM?" sd":""}${x.on===false?" off":""}" style="--ac:${IM?TC[x.side]||"#9fb3c8":a?a.c:"#9fb3c8"}"><span class="pa">${a?`<img src="${a.src}" alt="">`:"<i>?</i>"}<i class="ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></i></span><b>${esc(clip(x.name,12))}</b>${x.me?`<em>أنت</em>`:""}${x.me&&!x.rdy?`<button type="button" class="st go" data-rdy>أنا جاهز</button>`:x.on===false?`<span class="st off">غير متصل</span>`:`<span class="st${x.rdy?" r":""}">${x.rdy?"✓ جاهز":"ينتظر…"}</span>`}</div>`}).join("")||`<p class="emp">ما فيه لاعبين للحين</p>`)});
+  plSetH($("#plM"+t),m.map(x=>{const a=avOf(x.av);return`<div class="plm${x.me?" me":""}${x.rdy?" r":""}${IM?" sd":""}${x.on===false?" off":""}" style="--ac:${IM?TC[x.side]||"#9fb3c8":a?a.c:"#9fb3c8"}"><span class="pa">${a?`<img src="${a.src}" alt="">`:"<i>?</i>"}<i class="ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></i></span><b>${esc(clip(x.name,12))}</b>${x.me?`<em>أنت</em>`:""}${x.me&&!x.rdy&&RT.rdy?`<span class="st">⏳ يوصّل…</span>`:x.me&&!x.rdy?`<button type="button" class="st go" data-rdy>أنا جاهز</button>`:x.on===false?`<span class="st off">غير متصل</span>`:`<span class="st${x.rdy?" r":""}">${x.rdy?"✓ جاهز":"ينتظر…"}</span>`}</div>`}).join("")||`<p class="emp">ما فيه لاعبين للحين</p>`)});
  const pl=list.filter(x=>isSeat(x.side)),rd=pl.filter(x=>x.rdy).length,sp=list.filter(x=>x.side==="s").length;
  $("#plSp").textContent=n(sp);$("#plRc").textContent=`جاهزون ${n(rd)} من ${n(pl.length)}`;
  plSetH($("#plRd"),pl.slice(0,10).map((x,i)=>`<i class="${i<rd?"y":""}"></i>`).join(""));
- const spec=RT.side==="s",rb=$("#plReady");rb.hidden=spec;rb.classList.toggle("on",!!RT.rdy);$("#plReadyT").textContent=RT.rdy?"جاهز! (إلغاء)":"أنا جاهز";
+ const spec=RT.side==="s",rb=$("#plReady");rb.hidden=spec;const meR=list.find(x=>x.me),cf=!!(meR&&meR.rdy);rb.classList.toggle("on",!!RT.rdy&&cf);$("#plReadyT").textContent=RT.rdy?(cf?"جاهز! (إلغاء)":"⏳ نوصّل جاهزيتك للهوست…"):"أنا جاهز";
  $("#plSwap").lastChild.textContent=spec?"ادخل فريق":"تبديل الفريق";/* الفرق يحددها الهوست: اللاعب ما يبدّل بنفسه */$("#plSwap").closest(".pl-sw").hidden=!spec&&!IM;
  {const lb=$("#lvLuck"),pb=$("#plLuck");pb.hidden=!(lb&&!lb.hidden&&!lb.disabled)}
  /* the carousel: while teams pick, every game to browse; otherwise the approved games */
@@ -4227,7 +4244,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <script src="js/ytp.js?v=r88"></script>
 <script src="js/auto.js?v=r88"></script>
 <script src="js/compat.js?v=r116"></script>
-<script src="js/net.js?v=r130"></script>
+<script src="js/net.js?v=r136"></script>
 <script src="js/show.js?v=r88"></script>
 <script src="js/stage.js?v=r117"></script>
 <script src="js/g_taste.js?v=r99"></script><script src="js/g_thief.js?v=r101"></script><script src="js/g_memo.js?v=r116"></script><script src="js/g_sync.js?v=r128"></script><script src="js/g_glass.js?v=r88"></script><script src="js/g_clip.js?v=r133"></script><script src="js/g_pen.js?v=r88"></script><script src="js/g_bet.js?v=r102"></script><script src="js/g_eng.js?v=r88"></script><script src="js/g_ltr.js?v=r124"></script><script src="js/g_ball.js?v=r88"></script><script src="js/theme.js?v=r125"></script>
@@ -4278,7 +4295,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </style>
 <script>
 /* r118: فحص الإصدار — إذا فيه نسخة أحدث من الموقع، نحدّث بأمان (مو وسط لعبة) عشان ما يطلع تصميم قديم من الكاش */
-(function(){"use strict";const BUILD="r133";let busy=false,shown=false;
+(function(){"use strict";const BUILD="r136";let busy=false,shown=false;
  const inGame=()=>{try{const N=window.NET;if(N&&N.H&&N.H.sv&&N.H.sv.game)return true;const v=N&&N.C&&N.C.view;return!!(v&&v.room&&v.room.gid)}catch(e){return false}};
  const go=b=>{try{const k="tfh-rl-"+b;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}const u=new URL(location.href);u.searchParams.set("b",b);location.replace(u.pathname+u.search+u.hash)};
  const bar=b=>{if(shown)return;shown=true;const d=document.createElement("div");d.className="upd-bar";d.setAttribute("role","status");d.innerHTML='<span>فيه تحديث جديد للموقع</span><button type="button">حدّث الحين</button>';d.querySelector("button").onclick=()=>go(b);document.body.appendChild(d)};
