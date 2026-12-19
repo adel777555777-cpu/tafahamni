@@ -452,3 +452,9 @@ html.th-p .bra-logo b{display:none}
 @media(max-width:620px){.udr-stg{grid-template-columns:1fr 1fr;grid-template-areas:"g g" "a b"}.udr-glb{grid-area:g;justify-self:center;width:min(56vw,220px);margin-bottom:26px}.udr-col[data-i="0"]{grid-area:a}.udr-col[data-i="1"]{grid-area:b}.udr-res{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.udr *{animation:none!important}}
 .apov:has(.udr){background:#041018ee;display:grid;place-items:center;padding:12px;overflow:auto}
+/* r116: قرعة ثقة أم خيانة بالوضع الفردي */
+.udr-stg.ind{grid-template-columns:minmax(0,1fr) auto}
+.tob-udr.done .udr-c.w:not(.on){opacity:1}
+.tob-udr.done .udr-c:not(.on){opacity:.4;filter:grayscale(.6)}
+.tob-udr .udr-c.on{transform:scale(1.1);box-shadow:0 0 0 3px #ffd23f,0 0 26px var(--tc);border-color:#ffd23f}
+@media(max-width:620px){.udr-stg.ind{grid-template-columns:1fr;grid-template-areas:"g" "a"}.udr-stg.ind .udr-col{grid-area:a}}
