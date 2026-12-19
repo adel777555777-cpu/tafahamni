@@ -3242,7 +3242,7 @@ function hArc(){const W=document.querySelector("#host .hwrap");if(!W)return;
   const gg=$("#gameGrid"),tw=document.createElement("div");tw.className="dv-tvw";tw.innerHTML='<div class="dv-tv"></div>';tw.firstChild.append(gg);B.append(tw,$("#gsAct"));
   const cab=document.createElement("div");cab.className="hcab";cab.innerHTML='<h4><span id="hCabT">ألعاب الجولة</span><span class="hv-cnt"><i>✓</i><b id="hvCnt" dir="ltr"></b></span><button type="button" class="hv-clr" data-clr>🗑 مسح المراحل</button></h4><div class="dv-nums" id="hNums" hidden></div>';
   cab.append($("#pkChips"),$("#pkGo"));B.append(cab,$("#drSt"));
-  W.prepend(tp);if(ns)tp.after(ns);W.append(A,B);if(tt)W.append(tt);
+  W.prepend(tp);if(ns)tp.after(ns);{const sp=document.createElement("div");sp.id="hvSteps";sp.className="hv-steps";(ns||tp).after(sp)}W.append(A,B);if(tt)W.append(tt);
   const M=document.createElement("div");M.id="hvMenu";M.className="hv-menu";M.hidden=true;M.setAttribute("role","menu");document.body.append(M);
   setInterval(()=>{if(location.hash==="#host")hvTeams()},700);
   setTimeout(()=>{try{HS&&HS.layout()}catch(e){}},60)}
@@ -3705,7 +3705,16 @@ function pkWhy(){const NN=DR.n||6,G=window.TFH_GPC,N=window.NET,L=PK.list;let ha
   else{const a=N.realCount(0),b=N.realCount(1);if(!a||!b)hard="كل فريق يحتاج لاعب واحد على الأقل متصل";
    else if(G&&G.evaluate)L.forEach(k=>{const r=G.evaluate(k,a,b);if(r.st==="lock")soft.push(`«${GAMES[k].t}»: ${r.why}`)})}}
  return{hard,soft}}
-function pkWhyUpd(){const g=$("#pkGo");if(!g||PK.idx>=0&&!PK.done)return;const w=pkWhy();let el=$("#pkWhy");if(!el){el=document.createElement("div");el.id="pkWhy";g.after(el)}
+/* r122: خطوات تجهيز الجلسة للهوست (الوضع ← اللاعبين ← الألعاب ← البدء) */
+function hvStepsUpd(w){const el=$("#hvSteps");if(!el)return;const N=window.NET,ind=gmode()==="ind",run=PK.idx>=0&&!PK.done;let on=0;
+ try{if(N&&N.H&&N.H.sv){if(ind){for(let i=0;i<4;i++)on+=N.realCount(i)?1:0}else on=N.realCount(0)+N.realCount(1)}}catch(e){}
+ const NN=DR.n||6,c=PK.list.length,pOk=ind?on>=2:(()=>{try{return N.realCount(0)>0&&N.realCount(1)>0}catch(e){return false}})(),gOk=c>=NN,ready=!w.hard;
+ const S=[["gm","نوع اللعب",ind?"👤 فردي":"👥 فرق",true,run?"🔒":""],["pl","اللاعبين",`${n(on)} متصل`,pOk,""],["gs","الألعاب",`${n(c)}/${n(NN)}`,gOk,""],["go","البدء",run?"شغالة":ready?"جاهز":"—",run||ready,""]];
+ let cur=S.findIndex(x=>!x[3]);if(cur<0)cur=3;
+ const h=S.map((x,i)=>`<button type="button" class="hs-st${x[3]?" ok":""}${i===cur&&!run?" cur":""}" data-hvst="${x[0]}"><i>${x[3]?"✓":n(i+1)}</i><b>${x[1]}</b><small>${esc(x[2])} ${x[4]}</small></button>`).join('<span class="hs-ar" aria-hidden="true">‹</span>');
+ if(el._h!==h){el._h=h;el.innerHTML=h}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-hvst]");if(!b)return;const T={gm:"#gmBox",pl:"#hvTeams",gs:".dv-tvw",go:"#pkGo"}[b.dataset.hvst];const t=T&&$(T);if(t){t.scrollIntoView({behavior:"smooth",block:"center"});t.classList.remove("hs-flash");void t.offsetWidth;t.classList.add("hs-flash")}});
+function pkWhyUpd(){const g=$("#pkGo");try{hvStepsUpd(pkWhy())}catch(e){}if(!g||PK.idx>=0&&!PK.done)return;const w=pkWhy();let el=$("#pkWhy");if(!el){el=document.createElement("div");el.id="pkWhy";g.after(el)}
  const full=PK.list.length>=(DR.n||6);g.disabled=!!w.hard||PK._go;g.classList.toggle("ready",!w.hard);if(full)g.textContent=w.hard?"ابدأ المسابقة 🔒":"ابدأ المسابقة ▶";
  const h=(w.hard?`<p class="pw-h">🔒 ${esc(w.hard)}</p>`:full?`<p class="pw-ok">✅ ${w.soft.length?"تقدر تبدأ المسابقة":"كل شي جاهز"}</p>`:"")+(w.soft.length?`<p class="pw-s">⚠️ تنبيه: ${w.soft.slice(0,2).map(esc).join(" · ")}${w.soft.length>2?` (+${n(w.soft.length-2)})`:""} — تقدر تبدأ وتنتظرهم قبل اللعبة</p>`:"");if(el._h!==h){el._h=h;el.innerHTML=h}}
 setInterval(()=>{try{pkWhyUpd()}catch(e){}},1500);
@@ -4172,7 +4181,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <link rel="stylesheet" href="css/compat.css?v=r88">
 <link rel="stylesheet" href="css/theme.css?v=r109">
 <link rel="stylesheet" href="css/rail.css?v=r104">
-<link rel="stylesheet" href="css/games2.css?v=r120">
+<link rel="stylesheet" href="css/games2.css?v=r122">
 <script src="js/auto-config.js?v=r88"></script>
 <script src="js/ytp.js?v=r88"></script>
 <script src="js/auto.js?v=r88"></script>
@@ -4228,7 +4237,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </style>
 <script>
 /* r118: فحص الإصدار — إذا فيه نسخة أحدث من الموقع، نحدّث بأمان (مو وسط لعبة) عشان ما يطلع تصميم قديم من الكاش */
-(function(){"use strict";const BUILD="r121";let busy=false,shown=false;
+(function(){"use strict";const BUILD="r122";let busy=false,shown=false;
  const inGame=()=>{try{const N=window.NET;if(N&&N.H&&N.H.sv&&N.H.sv.game)return true;const v=N&&N.C&&N.C.view;return!!(v&&v.room&&v.room.gid)}catch(e){return false}};
  const go=b=>{try{const k="tfh-rl-"+b;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}const u=new URL(location.href);u.searchParams.set("b",b);location.replace(u.pathname+u.search+u.hash)};
  const bar=b=>{if(shown)return;shown=true;const d=document.createElement("div");d.className="upd-bar";d.setAttribute("role","status");d.innerHTML='<span>فيه تحديث جديد للموقع</span><button type="button">حدّث الحين</button>';d.querySelector("button").onclick=()=>go(b);document.body.appendChild(d)};
