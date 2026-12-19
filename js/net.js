@@ -747,7 +747,7 @@ function rndHTML(b){const st=b.st||1,of=Math.max(b.of||st,st),left=of-st,last=st
  const pz0=PZL(b.gid,1),pz1=PZL(b.gid,b.m||1);
  const big=`<div class="rw-big" style="--mc:${RND_COL[b.m||1]}"><b dir="ltr">×${n(b.m||1)}</b><span>${esc(b.fixed?"جائزة هالجولة مضاعفة":RND_SAY[b.m||1])}</span>${pz0?`<div class="rw-pzx"><span><small>الجائزة الأساسية</small><b>${esc(pz0)}</b></span><i aria-hidden="true">«</i><span class="hi"><small>الجائزة بعد المضاعف</small><b>${esc(pz1)}</b></span></div>`:""}</div>`;
  return`<div class="rnd${last?" fin":pre?" pre":""}${segs.length?" hasw":""}" data-t0="${b.t0||0}" data-until="${b.until||0}" data-it="${b.it||2200}" data-sp="${b.sp||0}" data-rot="${(b.rot||0).toFixed(2)}" data-m="${b.m||1}" role="status" aria-live="polite">
-  <div class="rnd-beam l" aria-hidden="true"></div><div class="rnd-beam r" aria-hidden="true"></div>
+  <div class="rnd-cur l" aria-hidden="true"></div><div class="rnd-cur r" aria-hidden="true"></div><div class="rnd-flash" aria-hidden="true"></div><div class="rnd-beam l" aria-hidden="true"></div><div class="rnd-beam r" aria-hidden="true"></div>
   <div class="rnd-in"><span class="rnd-logo">تفهمني</span><h2>${last?"جولة الحسم":`الجولة ${RND_ORD[st-1]||n(st)}`}</h2><div class="rnd-of" dir="ltr">${n(st)} / ${n(of)}</div><p class="rnd-lab">${esc(lab)}</p>${sub?`<p class="rnd-sub">${esc(sub)}</p>`:""}${b.t?`<p class="rnd-g">اللعبة القادمة: <b>${esc(b.t)}</b></p>`:""}${PZL(b.gid)?`<p class="rnd-pz"><small>جائزة قدرها</small><b>${esc(PZL(b.gid))}</b></p>`:""}</div>
   ${wheel}${(segs.length||b.fixed)?big:""}</div>`}
 /* ===== r83: نتيجة الجولة + لوحة الترتيب المتحركة =====
