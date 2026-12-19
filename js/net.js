@@ -93,7 +93,7 @@ try{cloneSkins()}catch(e){console.warn("skins",e)}
 /* ============================================================ HOST (server) */
 const H={sv:null,code:"",hk:null,keys:new Map(),last:new Map(),g:null,dirty:false,full:false,toasts:{},disp:LS.get("tfh-disp",false),pt:0,ui:{tab:"ctl"}};
 const now=()=>Date.now();
-const ONLINE_MS=13000;
+const ONLINE_MS=25000;/* r118: مهلة أطول قبل «غير متصل» (الجوال يوقف الصفحة لما تطلع منها لحظة) */
 function svNew(code){return{v:3,code,hs:rid(8),s:0,players:{},ord:0,cids:{},banned:{},score:[0,0],log:[],keys:{},hist:[],game:null,paused:false}}
 function svSave(){if(!H.sv)return;H.sv.at=now();try{localStorage.setItem("tfh-sv-"+H.code,JSON.stringify(H.sv))}catch(e){}}
 function pOnline(pid){const sv=H.sv;if(!sv)return false;for(const c in sv.cids){const x=sv.cids[c];if(x.pid===pid&&now()-(x.seen||0)<ONLINE_MS)return true}return false}
