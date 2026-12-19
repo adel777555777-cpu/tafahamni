@@ -124,8 +124,10 @@ function blobClear(){BL.m.clear();BL.parts.clear();BL.sent.clear();BL.url.forEac
 NET.blobHas=h=>BL.m.has(String(h));
 NET.blobPublish=list=>{const g=H.sv&&H.sv.game;(list||[]).forEach(h=>{if(BL.m.has(h)){if(g){g._blobPub=g._blobPub||[];if(!g._blobPub.includes(h))g._blobPub.push(h)}BL.sent.delete(h);blobOut(h)}})};
 /* ctx handed to game modules (server side) */
+/* r103: ساعة اللعبة: توقف مع الإيقاف المؤقت، والهوست يقدر يزيد وقت لأي لعبة (كل المؤقتات تتمدد مع بعض) */
+const gnow=()=>{const sv=H.sv;if(!sv)return now();const t=now();return t-(sv.pz||0)-(sv.paused&&sv.pzAt?t-sv.pzAt:0)};
 const ctx={
- now,
+ now:gnow,
  team:t=>{const L=H.sv&&H.sv.lu,ps=playersOf(t);return L&&L[t]?ps.filter(p=>L[t].includes(p.pid)):ps},
  pname:pid=>{const p=H.sv&&H.sv.players[pid];return p?p.name:"—"},
  pside:pid=>{const p=H.sv&&H.sv.players[pid];return p?p.side:null},
@@ -161,7 +163,7 @@ function drawBanner(id,pre){const sv=H.sv,m=NET.games[id]||{};const t0=now();
 NET.prepLineup=prepLineup;NET.realCount=s=>H.sv?realOf(s).length:0;
 function roomPub(){const sv=H.sv;hostMode();return{code:sv.code,md:MODE.md,n:MODE.n,teams:SD().map(teamName),
  ros:Object.values(sv.players).sort((a,b)=>a.ord-b.ord).map(p=>({pid:p.pid,nm:p.name,sd:p.side,on:pOnline(p.pid),mn:!!p.manual,av:p.av||"",rd:!!p.rdy&&!sv.game})),
- sc:sv.score.slice(),paused:!!sv.paused,bn:H.bn||null,gid:sv.game?sv.game.id:"",gk:sv.game?sv.game._k:"",gd:sv.game?!!sv.game._gd:false,gt:sv.game?(NET.games[sv.game.id]||{}).title||"":"",dr:sv.game||!X.drPub?null:(()=>{try{return X.drPub()}catch(e){return null}})()}}
+ sc:sv.score.slice(),paused:!!sv.paused,pz:sv.pz||0,pzAt:sv.paused?(sv.pzAt||0):0,bn:H.bn||null,gid:sv.game?sv.game.id:"",gk:sv.game?sv.game._k:"",gd:sv.game?!!sv.game._gd:false,gt:sv.game?(NET.games[sv.game.id]||{}).title||"":"",dr:sv.game||!X.drPub?null:(()=>{try{return X.drPub()}catch(e){return null}})()}}
 function gameView(who){const m=curMod(),g=H.sv.game;if(!m||!g)return null;try{return m.view(g,who,ctx)}catch(e){console.error(e);return{err:1}}}
 function viewForCid(cid){const sv=H.sv,c=sv.cids[cid];if(!c)return null;const p=sv.players[c.pid];if(!p)return{kicked:1};
  const v={me:{pid:p.pid,nm:p.name,sd:p.side},room:roomPub(),ack:c.seq||0};
@@ -335,7 +337,7 @@ function tickGame(){const m=curMod(),g=H.sv&&H.sv.game;if(!m||!g||!m.tick||H.sv.
 
 /* ---------------- host commands (admin) ---------------- */
 const A={
- pause(v){H.sv.paused=!!v;log(v?"الهوست أوقف اللعب مؤقتًا":"الهوست استأنف اللعب","sys");const g=H.sv.game;const m=curMod();if(m&&g&&m.onPause)m.onPause(g,!!v,ctx);mark()},
+ pause(v){const sv=H.sv;if(!!v!==!!sv.paused){if(v)sv.pzAt=now();else{sv.pz=(sv.pz||0)+(sv.pzAt?now()-sv.pzAt:0);sv.pzAt=0}}H.sv.paused=!!v;log(v?"الهوست أوقف اللعب مؤقتًا":"الهوست استأنف اللعب","sys");const g=H.sv.game;const m=curMod();if(m&&g&&m.onPause)m.onPause(g,!!v,ctx);mark()},
  pts(t,d,why){ctx.add(t,d,why||"تعديل يدوي من الهوست");mark()},
  setPts(t,v){const sv=H.sv;const old=sv.score[t];v=Math.round(+v);if(!isFinite(v))return;sv.score[t]=v;log(`الهوست عدّل مجموع ${teamName(t)} من ${n(old)} إلى ${n(v)}`,"pts");mark()},
  move(pid,side){const p=H.sv.players[pid];if(!p)return;if(H.sv.mode==="ind"&&isSeat(side)){const occ=Object.values(H.sv.players).find(q=>q.side===side&&q.pid!==pid);if(occ||side>=IND_MAX)side=freeSeat();if(side==="s"){flash("الخانات الأربع مليانة");return}if(H.sv.game&&side>=(H.sv.gn||MODE.n)){flash("اللعبة شغالة: يدخل بعد ما تخلص");return}}p.side=side;log(`${p.name} انتقل إلى ${sideName(side)}`,"sys");mark(true)},
@@ -351,7 +353,7 @@ const A={
   const chk=m.check?m.check(ctx,opt||{}):"";if(chk){sv.lu=null;return chk}
   SD().forEach(t=>(sv.lu[t]||[]).forEach(pid=>{sv.part[pid]=(sv.part[pid]|0)+1}));sv.plu=SD().flatMap(t=>sv.lu[t]||[]);
   if(H.bn&&(H.bn.k==="peek"||H.bn.k==="res"||H.bn.k==="final"))H.bn=null;
-  sv.game=m.init(ctx,opt||{});sv.game.id=id;sv.game._k=rid(6);sv.game._st=now();sv.game._got={};if(AP.intro&&AP.intro.ph==="cd"&&AP.intro.id===id){sv.game._gd=1;sv.game._ap1=1}sv.gn=sv.mode==="ind"?MODE.n:0;sv.score=ZZ();sv.keys={};sv.paused=false;log(`بدأت لعبة «${m.title}»`,"sys");mark(true)},
+  sv.game=m.init(ctx,opt||{});sv.game.id=id;sv.game._k=rid(6);sv.game._st=now();sv.game._got={};if(AP.intro&&AP.intro.ph==="cd"&&AP.intro.id===id){sv.game._gd=1;sv.game._ap1=1}sv.gn=sv.mode==="ind"?MODE.n:0;sv.score=ZZ();sv.keys={};sv.paused=false;sv.pz=0;sv.pzAt=0;log(`بدأت لعبة «${m.title}»`,"sys");mark(true)},
  endGame(){const sv=H.sv;H.pend=null;blobClear();if(H.bn&&H.bn.k==="draw")NET.setBanner(null);if(!sv.game)return;log("الهوست أنهى اللعبة","sys");sv.game=null;sv.lu=null;sv.gn=0;mark(true)},
  ctl(cmd,d){const m=curMod(),g=H.sv.game;if(!m||!g)return;if(H.sv.paused&&cmd!=="force")return"استأنف اللعب أول";let r;try{r=m.ctl(g,cmd,d,ctx)}catch(e){console.error(e);r="صار خطأ"}mark();return r},
  approve(){const sv=H.sv,g=sv.game;if(!g)return;const sc=sv.score.slice(),mx=Math.max(...sc),top=sc.map((v,i)=>v===mx?i:-1).filter(i=>i>=0);const w=top.length===1?top[0]:-1;sv.hist.push({id:g.id,t:(NET.games[g.id]||{}).title,sc,w,at:now()});log(`اعتمد الهوست النتيجة: ${sc.map((v,i)=>teamName(i)+" "+n(v)).join(" · ")}`,"sys");
@@ -378,7 +380,7 @@ function hostRender0(){
  const ab=(k,t,c)=>`<button type="button" class="nx-asb${as===k?" on":""}" data-nx="as" data-k="${esc(k)}" style="--bc:${c}" aria-pressed="${as===k}">${t}</button>`;
  const asPl=side=>playersOf(side).filter(p=>!p.manual).map(p=>ab("p:"+p.pid,`${p.on?"":'<i class="off" title="غير متصل"></i>'}${esc(p.name)}`,TC[side])).join("");
  const asBar=`<div class="nx-as"><b>تشاهد كـ:</b>${ab("host","🎛 الهوست (التحكم)","#ffd23f")}${ab("n","📺 شاشة العرض","#b9b3ff")}${SD().map(t=>ab(String(t),"منظور "+esc(teamName(t)),TC[t])).join("")}<span class="sep"></span>${SD().map(asPl).join("")}${asPl("s")}</div>${as==="host"?"":`<div class="nx-asn">👁 ${as==="n"?"تشاهد شاشة العرض الرئيسية":as==="0"||as==="1"?"تشاهد منظور "+esc(teamName(+as)):`تشاهد شاشة ${esc(asP.name)} (${esc(sideName(asP.side))}) كما تظهر له بالضبط`} · للمشاهدة فقط، ما تأثر على أحد</div>`}`;
- const head=`<div class="nx-top"><div class="nx-ttl"><span class="nx-code" dir="ltr">ROOM ${esc(sv.code)}</span><h2>${esc(m.title)}</h2><span class="nx-ph">${esc(hv.phase||"")}</span></div><div class="nx-tools"><button type="button" class="nx-tb${sv.paused?" on":""}" data-nx="pause">${sv.paused?"▶ استئناف":"⏸ إيقاف مؤقت"}</button><button type="button" class="nx-tb${H.disp?" on":""}" data-nx="disp" title="يخفي المعلومات السرية عن شاشة الهوست لو كانت معروضة على تلفزيون">${H.disp?"🙈 وضع العرض العام":"👁 أعرض الأسرار"}</button></div></div>`+asBar;
+ const head=`<div class="nx-top"><div class="nx-ttl"><span class="nx-code" dir="ltr">ROOM ${esc(sv.code)}</span><h2>${esc(m.title)}</h2><span class="nx-ph">${esc(hv.phase||"")}</span></div><div class="nx-tools"><button type="button" class="nx-tb${sv.paused?" on":""}" data-nx="pause">${sv.paused?"▶ استئناف":"⏸ إيقاف مؤقت"}</button><button type="button" class="nx-tb" data-nx="addt" title="يمدد كل المؤقتات الشغالة في اللعبة">⏱ +10 ثواني</button><button type="button" class="nx-tb${H.disp?" on":""}" data-nx="disp" title="يخفي المعلومات السرية عن شاشة الهوست لو كانت معروضة على تلفزيون">${H.disp?"🙈 وضع العرض العام":"👁 أعرض الأسرار"}</button></div></div>`+asBar;
  const sc=`<div class="score nx-sc${MODE.md==="ind"?" ind n"+MODE.n:""}">${SD().map(t=>`<div class="team${hv.turn===t?" on":""}" style="--tc:${TC[t]}"><div><div class="nm">${esc(teamName(t))}</div>${hv.turn===t?'<div class="tag">دورهم الآن</div>':""}</div><div class="pts" dir="ltr">${n(sv.score[t])}</div></div>`).join("")}</div>`;
  let stage=A0.querySelector(".nx-stage");
  if(!stage||A0.dataset.g!==g._k){A0.dataset.g=g._k;A0.innerHTML=`<div class="nx-head"></div><div class="nx-grid"><div class="nx-stage ${m.skin||""}"></div><aside class="nx-admin"></aside></div><div class="nx-pause" hidden><b>⏸ اللعب متوقف مؤقتًا</b></div>`;stage=A0.querySelector(".nx-stage");bindArena(A0)}
@@ -391,8 +393,8 @@ function hostRender0(){
  renderAdmin(A0.querySelector(".nx-admin"),H.disp?{...hv,secret:""}:hv,m)}
 const SFX0=new Proxy({},{get:()=>()=>{}});
 function viewApi(who,p){const nm=p?p.name:"";const ro=()=>flash(p?`تشاهد شاشة ${nm} فقط، التحكم من جهازه`:"هذي شاشة مشاهدة فقط");
- return{role:who.role==="player"?"player":"spec",side:who.side,me:p?p.pid:null,myName:nm,host:false,view:true,send:ro,ctl:ro,now:()=>now(),teamName,name:pid=>ctx.pname(pid),sfx:SFX0,flash,disp:false}}
-function hostApi(who){return{role:who.role,side:who.side,me:null,host:true,send:()=>{},ctl:(c,d)=>{const r=A.ctl(c,d);if(typeof r==="string")flash(r)},now:()=>now(),teamName,name:pid=>ctx.pname(pid),sfx:SFX,flash,disp:H.disp}}
+ return{role:who.role==="player"?"player":"spec",side:who.side,me:p?p.pid:null,myName:nm,host:false,view:true,send:ro,ctl:ro,now:gnow,teamName,name:pid=>ctx.pname(pid),sfx:SFX0,flash,disp:false}}
+function hostApi(who){return{role:who.role,side:who.side,me:null,host:true,send:()=>{},ctl:(c,d)=>{const r=A.ctl(c,d);if(typeof r==="string")flash(r)},now:gnow,teamName,name:pid=>ctx.pname(pid),sfx:SFX,flash,disp:H.disp}}
 function flash(txt){const t=document.createElement("div");t.className="nx-toast";t.textContent=txt;document.body.appendChild(t);setTimeout(()=>t.classList.add("out"),2600);setTimeout(()=>t.remove(),3200)}
 NET.flash=flash;
 function rosterHTML(admin){const sv=H.sv;hostMode();
@@ -431,6 +433,7 @@ function bindArena(A0){if(A0._b)return;A0._b=1;
  A0.addEventListener("click",e=>{const b=e.target.closest("[data-nx]");if(!b)return;const k=b.dataset.nx;let r;
   if(k==="legacy"){LS.set("tfh-legacy-"+curSec(),true);hostRender();try{X.route&&X.route()}catch(e){}return}
   if(k==="pause")return A.pause(!H.sv.paused);
+  if(k==="addt"){H.sv.pz=(H.sv.pz||0)+10000;log("⏱ الهوست زاد 10 ثواني للوقت","sys");mark(true);return}
   if(k==="disp"){H.disp=!H.disp;LS.set("tfh-disp",H.disp);return hostRender()}
   if(k==="tab"){H.ui.tab=b.dataset.k;return hostRender()}
   if(k==="as"){H.ui.as=b.dataset.k;SFX.click&&SFX.click();return hostRender()}
@@ -551,7 +554,7 @@ function clientRender0(){
  /* the game's picture and name on top of every player's screen */
  {let gh=document.getElementById("nxGh");if(!gh){gh=document.createElement("div");gh.id="nxGh";gh.className="nx-gh";St.before(gh)}const gi=X.gimg?X.gimg(room.gid):"";const h=gi?`<img src="${esc(gi)}" alt=""><b>${esc(room.gt||"")}</b>`:"";if(gh._h!==h){gh._h=h;gh.innerHTML=h;gh.hidden=!h}}
  {let bz=document.getElementById("nxBench");if(me.bn){if(!bz){bz=document.createElement("div");bz.id="nxBench";bz.className="nx-bench";bz.setAttribute("role","status");St.before(bz)}bz.innerHTML="🎲 القرعة ما اختارتك بهاللعبة · <b>تتابع فريقك وتشجّعهم</b> · دورك يجي باللعبة الجاية";bz.hidden=false}else if(bz)bz.hidden=true}
- const api={role:spec||me.bn?"spec":"player",side:spec?C.persp:me.sd,me:me.pid,myName:me.nm,host:false,send,ctl:()=>{},now:hnow,teamName:i=>room.teams[i],name:pid=>{const p=room.ros.find(x=>x.pid===pid);return p?p.nm:"—"},sfx:SFX,flash};
+ const api={role:spec||me.bn?"spec":"player",side:spec?C.persp:me.sd,me:me.pid,myName:me.nm,host:false,send,ctl:()=>{},now:()=>{const t=hnow();return t-(room.pz||0)-(room.paused&&room.pzAt?t-room.pzAt:0)},teamName:i=>room.teams[i],name:pid=>{const p=room.ros.find(x=>x.pid===pid);return p?p.nm:"—"},sfx:SFX,flash};
  try{m.render(St,gv||{},api)}catch(e){console.error(e);St.textContent="صار خطأ في العرض"}}
 
 /* ============================================================ wiring */
