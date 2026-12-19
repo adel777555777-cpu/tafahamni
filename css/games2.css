@@ -237,3 +237,6 @@
 #plob.neu .pl-team h3{color:#fff}
 #plob.neu .plm>b{border-color:var(--ac);box-shadow:0 0 10px color-mix(in srgb,var(--ac) 55%,transparent)}
 .pl-sw[hidden]{display:none!important}
+/* r102: نتيجة اللعبة الحالية بالدولار في شريط الجوال: الرقم أصغر عشان ما ينقص اسم الفريق */
+#thMb .thm b{font-size:clamp(15px,4.2vw,22px)!important;min-width:0!important;padding-inline:6px!important;white-space:nowrap}
+#thMb .thm span{min-width:0}
