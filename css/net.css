@@ -1099,3 +1099,28 @@ body.md-ind #host #drf{align-content:start!important}body.md-ind #host #drf>.drm
 .rr-t2s b{color:#ffd23f}
 @media (max-aspect-ratio:3/4){.rr-t2m .rr-av{--sz:44px!important}.rr-t2c{padding-inline:6px}}
 .rr-t2{margin-top:20px}
+/* r139: كل صف يتحدث بدوره: الربح يلمع أخضر، والخصم يرجف أحمر */
+.rr-row.gup{animation:rrUp .7s ease-out}
+.rr-row.gdn{animation:rrDn .5s linear}
+.rr-row.gdn .rr-pt{color:#ff5b6b}
+@keyframes rrUp{0%{box-shadow:0 0 0 0 #7cf06a00}40%{box-shadow:0 0 0 3px #7cf06a,0 0 26px #7cf06a88}100%{box-shadow:0 0 0 0 #7cf06a00}}
+@keyframes rrDn{0%,100%{translate:0 0}20%{translate:-5px 0}40%{translate:5px 0}60%{translate:-3px 0}80%{translate:3px 0}}
+@media (prefers-reduced-motion:reduce){.rr-row.gup,.rr-row.gdn{animation:none}}
+/* r139: التتويج: الرابع ثم الثالث ثم الثاني ثم الأول، والفائز بالنظارة السودا */
+.ipd-rest>div{animation:ipdUp .8s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d,0s)}
+.ipd-av{position:relative}
+.ipd-sh{position:absolute;translate:-50% -50%;display:block;z-index:2;filter:drop-shadow(0 2px 0 #0008);animation:ipdSh .7s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--d) + 1.2s)}
+.ipd-sh svg{display:block;width:100%;height:auto}
+.ipd-s.win .ipd-av{animation:ipdWin 1.2s ease-in-out infinite;animation-delay:calc(var(--d) + 1.6s);box-shadow:0 0 0 4px #ffd23f,0 0 34px #ffd23faa}
+.ipd-s.win .ipd-nm{color:#ffd23f}
+@keyframes ipdSh{0%{opacity:0;transform:translateY(-60px) rotate(-20deg)}100%{opacity:1;transform:none}}
+@keyframes ipdWin{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px) rotate(-2deg)}}
+@media (prefers-reduced-motion:reduce){.ipd-rest>div,.ipd-sh,.ipd-s.win .ipd-av{animation:none}}
+.ipd-h{display:grid}.ipd-h>span{grid-area:1/1}
+.ipd-h0{animation:ipdOut .4s ease-in both;animation-delay:var(--d1)}
+.ipd-h1{animation:ipdIn .6s cubic-bezier(.2,1.5,.4,1) both;animation-delay:var(--d1)}
+@keyframes ipdOut{to{opacity:0;transform:scale(.8)}}
+@keyframes ipdIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ipd-h0{display:none}.ipd-h0,.ipd-h1{animation:none}}
+.ipd .rs-tb{animation:ipdIn .5s ease-out both;animation-delay:calc(var(--d1,0s) + 1s)}
+@media (prefers-reduced-motion:reduce){.ipd .rs-tb{animation:none}}

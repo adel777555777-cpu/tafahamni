@@ -159,3 +159,26 @@ body.rail-side #nxLive>#nxStage{width:100%!important;max-width:none!important}
 
 /* ===== r99: الأرصدة بالدولار في بطاقات المتنافسين، فنخفي لوحة النقاط القديمة فوق اللعبة ===== */
 body.rail-on #nxSc{display:none!important}
+/* r139: ترتيب الثروات: رقم المركز، عدّاد الربح/الخصم، وحركة التجاوز */
+.trl-c:not(.lead) .trl-cr{display:none}
+.trl-rb{position:absolute;top:-9px;inset-inline-end:-6px;min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:#0b0f1a;border:2px solid var(--tc);color:#fff;font:400 15px/20px Lalezar,sans-serif;text-align:center;z-index:3;box-shadow:0 2px 0 #000a}
+.trl-c[data-rk="1"] .trl-rb{background:#ffd23f;color:#2a1400;border-color:#7a4a00}
+.trl-c.cu .trl-v{color:#7cf06a;text-shadow:0 0 12px #7cf06aaa;animation:trlUp .55s cubic-bezier(.2,1.6,.4,1)}
+.trl-c.cd .trl-v{color:#ff5b6b;text-shadow:0 0 12px #ff5b6baa;animation:trlShake .4s linear 2}
+.trl-c.cd{box-shadow:0 0 0 2px #0009,0 0 18px #ff5b6b66}
+.trl-ps{position:absolute;left:50%;top:-16px;translate:-50% 0;padding:2px 9px;border-radius:999px;background:#ffd23f;border:2px solid #7a4a00;color:#2a1400;font:400 13px/1.35 Lalezar,sans-serif;font-style:normal;white-space:nowrap;opacity:0;pointer-events:none;z-index:4}
+.trl-c.pass{z-index:5}
+.trl-c.pass .trl-ps{animation:trlPs 1.6s ease-out both}
+.trl-c.pass .trl-avw{animation:trlHop .65s cubic-bezier(.2,1.6,.4,1)}
+@keyframes trlUp{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+@keyframes trlShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@keyframes trlPs{0%{opacity:0;transform:translateY(8px) scale(.6)}15%{opacity:1;transform:translateY(0) scale(1.1)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+@keyframes trlHop{0%{transform:translateY(0)}40%{transform:translateY(-12px) rotate(-6deg)}70%{transform:translateY(0) rotate(4deg)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.trl-c.cu .trl-v,.trl-c.cd .trl-v,.trl-c.pass .trl-avw,.trl-c.pass .trl-ps{animation:none}.trl-c.pass .trl-ps{opacity:1}}
+.trl[data-mode="top"] .trl-ps{top:auto;bottom:-12px;font-size:12px}
+/* r139: الأرصدة ظاهرة بصفحة الهوست بين الألعاب: ننزل المحتوى تحت الشريط */
+body.rail-top.rail-on #host{padding-top:max(84px,calc(var(--trl-b,136px) - 52px + 10px))!important}
+@media (min-width:900px){.trl[data-mode="top"] .trl-row{max-width:920px;margin-inline:auto}
+ .trl[data-mode="top"] .trl-c{flex-direction:row;justify-content:center;gap:10px;padding:8px 12px;--av:46px;text-align:start}
+ .trl[data-mode="top"] .trl-c .trl-tx{align-items:flex-start}
+ .trl[data-mode="top"] .trl-c .trl-nm{font-size:16px}.trl[data-mode="top"] .trl-c .trl-v{font-size:20px}}

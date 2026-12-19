@@ -332,3 +332,9 @@ body>header,body>.hdr{box-shadow:0 2px 0 #000,0 3px 0 var(--neon-p),0 0 24px #b0
 /* سباق الوقت: شريط الجولات الثلاث */
 .rc-rnd{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;padding:8px 14px;border:3px solid #000;background:#0d1b2a;box-shadow:3px 3px 0 #000;font-weight:800;font-size:clamp(14px,1.6vw,18px)}
 .rc-rnd b{font-size:1.15em}
+/* r139: بطاقة اللعبة المحددة تنط شوي لما يتغير الاختيار (أسلوب قوائم ألعاب الحفلات) */
+#gameGrid .gs-i.on .gc{animation:gsPick .42s cubic-bezier(.2,1.6,.4,1),goldRing 2.2s linear infinite}
+#gameGrid .gs-i.on .gc .gpc img{animation:gsZoom .6s ease-out}
+@keyframes gsPick{0%{transform:scale(.92)}55%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes gsZoom{0%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#gameGrid .gs-i.on .gc,#gameGrid .gs-i.on .gc .gpc img{animation:none}}
