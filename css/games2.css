@@ -282,3 +282,16 @@ body.rail-side #nxStage.kh-skin{container-type:inline-size}
 .kh-tm.lead{box-shadow:0 0 0 3px #ffd34a,0 0 26px #ffd34a88}
 @keyframes khLead{50%{transform:translateX(-50%) translateY(-4px) rotate(-8deg)}}
 @media(prefers-reduced-motion:reduce){.kh-lead{animation:none}}
+
+/* r107: شريط الفريقين داخل اللعبة يكرر شريط المتنافسين فوق، فنخفيه إذا الشريط ظاهر */
+body.rail-top html.th-p #thMb,body.rail-top #thMb,body.rail-side #thMb{display:none!important}
+
+/* r108: «مين يتذكرني» - الشاشة ما تاخذ الصفحة كلها على الكمبيوتر، والمتنافسين صف واحد بينهم VS */
+@media(min-width:900px){.mrx .mrtv{max-width:min(100%,calc(52vh * 16 / 9));margin-inline:auto}}
+.mrx-vs{flex-wrap:nowrap!important;align-items:center}
+.mrx-vs>*:not(.mrx-x){min-width:0;flex:0 1 auto}
+@media(max-width:520px){.mrx-vs{gap:6px!important}.mrx-vs .mrx-x{font-size:22px!important}}
+/* r108: ركلات الجزاء - الملعب يبان كامل مع أزرار التثبيت على شاشة الكمبيوتر */
+@media(min-width:900px){.pnx .pitch{max-width:min(100%,calc(46vh * 16 / 9))}}
+/* r108: عنوان اللعبة النصي على الكمبيوتر بحجم مضمونه بدل ما يمتد على العرض كله */
+@media(min-width:900px){.thl.txt{width:fit-content;max-width:100%;padding:6px 48px 8px}.thl.txt .thl-t{font-size:clamp(28px,3.4vw,42px)}}
