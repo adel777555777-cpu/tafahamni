@@ -240,3 +240,10 @@
 /* r102: نتيجة اللعبة الحالية بالدولار في شريط الجوال: الرقم أصغر عشان ما ينقص اسم الفريق */
 #thMb .thm b{font-size:clamp(15px,4.2vw,22px)!important;min-width:0!important;padding-inline:6px!important;white-space:nowrap}
 #thMb .thm span{min-width:0}
+/* r105: على الكمبيوتر الملعب والساحة ياخذون ارتفاع الشاشة المتاح بدل ما ينزلون تحت */
+@media(min-width:900px){
+ .pitch{max-width:min(100%,calc(55vh * 16 / 9));margin-inline:auto}
+ .ob-view{max-width:min(100%,calc(50vh * 1.6));margin-inline:auto}
+}
+/* عنوان «تحدي الكرات» مكرر مع شعار اللعبة */
+#nxLive .ob-hd h3{display:none}
