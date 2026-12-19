@@ -620,3 +620,6 @@ html.th-on .nx-stage .syx-o[aria-pressed=true]{background:linear-gradient(#ffe27
 .btx .bigq{border-radius:22px!important}
 .btx-nums .nb{border-radius:12px!important}
 .btx-bar{border-radius:999px!important;overflow:hidden}
+/* r130: زر متابعة الجولة للهوست */
+.rr-go{display:inline-flex;align-items:center;gap:10px;margin-top:6px;padding:12px clamp(26px,5vw,48px);border-radius:999px;border:3px solid #fff1a8;background:linear-gradient(#ffe86a,#ffb800);color:#2a1600;font:400 clamp(20px,2.8vw,28px) var(--th-font,"Lalezar"),sans-serif;box-shadow:0 6px 0 #8a5a00,0 0 26px #ffd21a88;cursor:pointer}
+@keyframes rrGoIn{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}.rr-go:active{transform:translateY(3px);box-shadow:0 3px 0 #8a5a00}
