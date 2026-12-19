@@ -580,7 +580,7 @@ NET.joinLink=joinLink;
 setTimeout(()=>{const jc=window.TFH_JOIN;if(!jc||RT.role)return;window.TFH_JOIN="";const j=LS.get("tfh-join",null);
  if(j&&j.code===jc&&Date.now()-j.at<4*3600e3){doRejoin(j);return}
  const i=$("#jCode"),f=$("#joinF");if(!i||!f)return;i.value=jc;if(f.requestSubmit)f.requestSubmit();else f.dispatchEvent(new Event("submit",{cancelable:true}))},250);
-setTimeout(()=>{const j=LS.get("tfh-join",null);if(!j||!j.code||Date.now()-j.at>4*3600e3||RT.role)return;
+setTimeout(()=>{const j=LS.get("tfh-join",null);if(!j||!j.code||Date.now()-j.at>4*3600e3||RT.role){/* r138: صفحة اللاعب بدون غرفة يرجع لها (انطرد أو طلع): نوديه للرئيسية بدل شاشة فاضية */if(!RT.role&&location.hash==="#live")location.hash="";return}
  /* r136: اللاعب كان داخل الغرفة قبل شوي (حدّث الصفحة أو الجوال سكّرها بالخلفية): يرجع لها مباشرة بدل الواجهة الرئيسية */
  if(location.hash==="#live"||(!location.hash&&Date.now()-j.at<3*60e3)){doRejoin(j);return}
  const c=document.createElement("div");c.className="nx-rj";c.innerHTML=`<button type="button" class="go">↩ ارجع للغرفة <b dir="ltr">${esc(j.code)}</b> باسم ${esc(j.nm)}</button><button type="button" class="x" aria-label="لا، شكرًا">✕</button>`;document.body.appendChild(c);
