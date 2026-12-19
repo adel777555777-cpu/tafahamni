@@ -9,6 +9,8 @@
 const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName}=N;
 const HP=()=>X.HP||[];
+/* r97: المبالغ بالدولار من تسعيرة الموقع (نفس الحساب البنكي) */
+const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("trivia"):1;const v=Math.round((+p||0)*r);return T?T.fmt(v):String(v)};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function newQ(G){const k=G.qi,K=G.K||2;G.q={own:(G.first+k)%K,stl:0,p:G.qs[k],team:(G.first+k)%K,open:[],tries:3,gs:[],pend:null,done:false,won:0};G.ph="ready"}
 const potOf=q=>Math.max(0,100-q.open.length*10);
@@ -60,12 +62,13 @@ N.reg({
  render(el,v,api){
   if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
   const st=el._st||(el._st={});st.v=v;st.api=api;bindT(el);
-  const sc=`<div class="trx-sc sm">${N.SD().map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${n(v.sc[t])}</b></div>`).join("")}</div>`;
-  if(v.final){const w=(a=>{const mx=Math.max(...a),t=a.map((x,i)=>x===mx?i:-1).filter(i=>i>=0);return t.length===1?t[0]:-1})(v.sc);const h=`<div class="hz trx-old">${sc}<div class="verdict"><h3>${w<0?"تعادل!":"🏆 فاز "+esc(api.teamName(w))}</h3></div></div>`;if(el._h!==h){el._h=h;el.innerHTML=h}return}
+  /* r97: العنوان ونتيجة الفرق موجودة فوق في إطار اللعبة، فهنا نخلي النتيجة بس للنهاية */
+  const sc=`<div class="trx-sc sm"${v.final?"":" hidden"}>${N.SD().map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${M$(v.sc[t])}</b></div>`).join("")}</div>`;
+  if(v.final){const w=(a=>{const mx=Math.max(...a),t=a.map((x,i)=>x===mx?i:-1).filter(i=>i>=0);return t.length===1?t[0]:-1})(v.sc);const h=`<div class="hz trx-old trx2">${sc}<div class="verdict"><h3>${w<0?"تعادل!":"🏆 فاز "+esc(api.teamName(w))}</h3></div></div>`;if(el._h!==h){el._h=h;el.innerHTML=h}return}
   const T=api.teamName(v.team),mine=v.meT===v.team;
   const who=v.ph==="ready"?"استعدوا… اللوحة جاية":v.done?"":v.stl&&!v.done?(mine?"🎯 السؤال وصلك! محاولة وحدة على النقاط الباقية":`السؤال انتقل لـ ${esc(T)} بمحاولة وحدة`):mine?(N.MODE.md==="ind"?"🎯 دورك! اقشط أي تلميح واكتب الإجابة":"🎯 دوركم! اقشطوا أي تلميح واكتبوا الإجابة"):v.host?`يلعب الحين: ${esc(T)} · تقدر تفك أي تلميح بالضغط عليه`:`يلعب الآن: ${esc(T)}`;
-  const head=`<div class="hhead" style="--tc:${TC[v.team]}"><div><div class="k">السؤال ${n(v.k+1)} من ${n(v.n)} · الفئة</div><div class="cat">${esc(v.cat)}</div><div class="who">${who}</div></div><div class="pot"><b dir="ltr">${n(v.pot)}</b><span>نقطة</span></div></div>`;
-  const hint=v.canOpen?`<p class="scr-hint">${v.host?"اضغط أي مربع عشان تفك التلميح للمتسابقين":"اقشط أي مربع بإصبعك أو اضغطه"}، وكل تلميح ينفتح يخصم 10 نقاط</p>`:"";
+  const head=`<div class="hhead" style="--tc:${TC[v.team]}"><div><div class="k">السؤال ${n(v.k+1)} من ${n(v.n)} · الفئة</div><div class="cat"><i aria-hidden="true">🌐</i>${esc(v.cat)}</div><div class="who">${who}</div></div><div class="pot"><i class="trx2-star" aria-hidden="true">★</i><b dir="ltr">${M$(v.pot)}</b><span>الجائزة</span></div></div>`;
+  const hint=v.canOpen?`<p class="scr-hint">${v.host?"اضغط أي مربع عشان تفك التلميح للمتسابقين":"اقشط أي مربع بإصبعك أو اضغطه"}، وكل تلميح ينفتح يخصم ${M$(10)} من الجائزة</p>`:"";
   const tiles=`<div class="tiles">${v.hints.map(h=>h.o?`<div class="tl o${h.i===v.fresh&&!v.done?" new":""}"><i>${n(h.i+1)}</i><span>${esc(h.x)}</span></div>`
    :v.canOpen?`<div class="tl sc" data-t="${h.i}" tabindex="0" role="button" aria-label="افتح التلميح ${n(h.i+1)} (−10)"><canvas></canvas></div>`
    :`<div class="tl sc lock" data-t="${h.i}" title="التلميحات يفتحها الفريق اللي عليه الدور"><canvas></canvas></div>`).join("")}</div>`;
@@ -73,23 +76,25 @@ N.reg({
   const gs=v.gs.length?`<ul class="trx-gs">${v.gs.map(g=>`<li class="${g.ok?"ok":"no"}"><b>${esc(g.nm)}:</b> ${esc(g.x)} ${g.ok?"✓":"✗"}</li>`).join("")}</ul>`:"";
   const pend=v.pend&&!v.done?`<div class="trx-pend">⏳ ${v.host?"إجابة":"إجابة"} ${esc(v.pend.nm)}: <b>«${esc(v.pend.x)}»</b> ${v.host?"— احكم عليها من الأزرار":"· بانتظار حكم الهوست"}</div>`:"";
   const form=v.canAns?`<form class="trx-f" data-ans="1"><input name="a" maxlength="60" autocomplete="off" placeholder="${N.MODE.md==="ind"?"اكتب إجابتك…":"اكتب إجابة فريقك…"}" dir="auto"><button class="btn" type="submit">أرسل للهوست ✓</button></form>`:"";
-  const res=v.done?`<div class="verdict"><h3>${v.won?`صح! +${n(v.won)} نقطة لـ ${esc(T)}`:"خلصت المحاولات"}</h3><div class="ans">الإجابة: <b>${esc(v.ans||"")}</b></div></div>`:"";
+  const res=v.done?`<div class="verdict"><h3>${v.won?`صح! +${M$(v.won)} لـ ${esc(T)}`:"خلصت المحاولات"}</h3><div class="ans">الإجابة: <b>${esc(v.ans||"")}</b></div></div>`:"";
   const key=JSON.stringify([v.ph,v.k,v.hints.map(h=>h.o),v.tries,v.gs,v.pend,v.done,v.canOpen,v.canAns,v.sc]);
   if(st.key===key)return;const keepTxt=el.querySelector(".trx-f input")?.value||"";const hadFocus=document.activeElement&&el.contains(document.activeElement)&&document.activeElement.name==="a";
   if(st.done!==v.done&&v.done){const f=v.won?api.sfx.ok:api.sfx.no;f&&f.call(api.sfx)}st.done=v.done;
-  st.key=key;el.innerHTML=`<div class="hz trx-old">${sc}${head}${hint}${tiles}${tries}${pend}${gs}${form}${res}</div>`;
+  st.key=key;el.innerHTML=`<div class="hz trx-old trx2">${sc}${head}${hint}${tiles}${tries}${pend}${gs}${form}${res}</div>`;
   el.querySelectorAll(".tl.sc").forEach(scInit);
   const inp=el.querySelector(".trx-f input");if(inp){inp.value=keepTxt;if(hadFocus){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}}}}
 });
 function settle(G,ctx,ok){const q=G.q;q.done=true;G.ph="res";if(ok){q.won=potOf(q);G.sc[q.team]+=q.won;ctx.add(q.team,q.won,"لوحة الأسئلة",`tr:${G.gid}:${G.qi}`)}else q.won=0;
  ctx.log(ok?`لوحة الأسئلة: ${teamName(q.team)} جاوبوا صح +${n(q.won)}`:`لوحة الأسئلة: ما انحلّ السؤال`,"sys")}
 /* القشط: نفس شكل اللوحة القديمة */
-function scInit(el){const cv=el.querySelector("canvas");if(!cv)return;const W=Math.max(20,Math.round(el.clientWidth/4)||30),H=Math.max(20,Math.round(el.clientHeight/4)||28);cv.width=W;cv.height=H;const x=cv.getContext("2d"),i=+el.dataset.t;
- for(let y=0;y<H;y++)for(let q=0;q<W;q++){const v=((q*7+y*13)%11<2)?235:((q+y)%9===0?150:200-((q*3+y*5)%5)*6);x.fillStyle=`rgb(${v},${v},${v+14})`;x.fillRect(q,y,1,1)}
- x.fillStyle="#ffffff55";for(let k=-H;k<W;k+=9){for(let y=0;y<H;y++)x.fillRect(k+y,y,2,1)}
- x.strokeStyle="#6a6a88";x.lineWidth=1;x.setLineDash([2,2]);x.strokeRect(1.5,1.5,W-3,H-3);x.setLineDash([]);
- x.direction="ltr";x.textAlign="center";x.textBaseline="middle";const f=Math.max(8,Math.round(Math.min(W/4,H/3)));x.font=f+"px Px";x.fillStyle="#2a1f7a";x.fillText("-10",W/2+1,H/2+2);x.fillStyle="#ff3d86";x.fillText("-10",W/2,H/2+1);
- x.font=Math.max(6,Math.round(f*.45))+"px Px";x.fillStyle="#2a1f7a";x.textAlign="left";x.fillText(String(i+1),4,Math.max(6,f*.5));
+function scInit(el){const cv=el.querySelector("canvas");if(!cv)return;const W=Math.max(40,Math.round(el.clientWidth/2)||60),H=Math.max(40,Math.round(el.clientHeight/2)||56);cv.width=W;cv.height=H;const x=cv.getContext("2d"),i=+el.dataset.t;
+ /* r97: بطاقة قشط فضية (نفس روح التصميم الجديد): خطوط فضية + علامة استفهام + رقم التلميح */
+ const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#e9e6ff");g.addColorStop(.5,"#b9b4dc");g.addColorStop(1,"#d8d4f2");x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle="#ffffff40";for(let k=-H;k<W;k+=6){for(let y=0;y<H;y++)if((y+k)%3)x.fillRect(k+y,y,1,1)}
+ x.fillStyle="#8a84b844";for(let k=0;k<W*H/40;k++)x.fillRect((k*37)%W,(k*53)%H,1,1);
+ x.direction="ltr";x.textAlign="center";x.textBaseline="middle";const f=Math.max(10,Math.round(Math.min(W/2.4,H/1.5)));x.font="900 "+f+"px Tajawal, sans-serif";x.fillStyle="#ffffffaa";x.fillText("?",W/2+1,H/2+2);x.fillStyle="#5b3fc4";x.fillText("?",W/2,H/2+1);
+ x.fillStyle="#2a1a6e";x.beginPath();x.moveTo(W,0);x.lineTo(W-Math.max(8,W*.22),0);x.lineTo(W,Math.max(8,H*.38));x.closePath();x.fill();
+ x.font="700 "+Math.max(6,Math.round(f*.32))+"px Tajawal, sans-serif";x.fillStyle="#fff";x.textAlign="right";x.textBaseline="top";x.fillText(String(i+1),W-2,1);
  x.globalCompositeOperation="destination-out";el._sc={x,W,H,cnt:0,sent:false}}
 function scPos(el,e){const r=el.getBoundingClientRect(),s=el._sc;return[(e.clientX-r.left)/r.width*s.W,(e.clientY-r.top)/r.height*s.H]}
 function scDot(el,px,py){const s=el._sc,r=Math.max(2,Math.round(s.W/9));s.x.fillRect(Math.round(px-r),Math.round(py-r),r*2,r*2);s.cnt++}
