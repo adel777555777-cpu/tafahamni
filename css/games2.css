@@ -321,3 +321,10 @@ html.th-p .eg-hd>h3{display:none!important}
 html.th-p .eg-hd{justify-content:space-between;padding-block:6px!important}
 /* r110: تحدي الكرات - الساحة كاملة على شاشة الكمبيوتر */
 @media(min-width:900px){.ob .ob-view{max-width:min(100%,calc(44vh * 1.6))!important}.ob .ob-warn,.ob .ob-note{padding-block:4px!important;font-size:14px!important}}
+/* r111: الجوال بالعرض - عنوان اللعبة النصي صغير عشان تبقى مساحة للعب */
+@media (orientation:landscape) and (max-height:520px){
+ .thl.txt{width:fit-content;max-width:100%;padding:2px 26px 3px!important;border-width:3px!important}
+ .thl.txt .thl-t{font-size:22px!important}
+ .thl.txt .thl-ic{font-size:20px!important;top:-14px!important}
+ .thl.img img{max-height:52px!important}
+}
