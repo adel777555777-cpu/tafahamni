@@ -3653,6 +3653,10 @@ function nxStart(){if(PK.nx||PK.idx<0)return;const k=NXS;if(!k||!GAMES[k])return
  const j=PK.idx+1;if(j<PK.list.length)PK.list[j]=k;else{PK.list.push(k);PK.own.push(null);PK.x2.push(1)}PK.x2[j]=PK.x2[j]||1;saveRun();
  try{if(N&&N.H&&N.H.bn&&N.H.bn.k==="res")N.setBanner(Object.assign({},N.H.bn,{nx:{gid:k,t:GAMES[k].t,src:artSrc(k),at,until}}))}catch(e){}
  try{SFX.start()}catch(e){}nxDraw();clearTimeout(PK._nxT);PK._nxT=setTimeout(nxGo,5000);if(RT.role==="host")hostPush(true)}
+/* r130: زر «متابعة الجولة التالية» للهوست في شاشة تحديث الأرصدة (نفس زر لوحة التجهيز) */
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rrgo]");if(!b||RT.role!=="host"||PK.nx||PK.idx<0)return;
+ if(PK.idx+1>=PK.list.length){const f=()=>nxCrown();if(window.thAsk)thAsk("تنهي المسابقة وتتوّج البطل؟",f);else if(confirm("تنهي المسابقة وتتوّج البطل؟"))f();return}
+ if(!NXS||!GAMES[NXS])NXS=PK.list[PK.idx+1];nxStart()});
 function nxCancel(){if(!PK.nx)return;clearTimeout(PK._nxT);PK.nx=null;try{const N=window.NET;if(N.H.bn&&N.H.bn.k==="res"){const b=Object.assign({},N.H.bn);delete b.nx;N.setBanner(b)}}catch(e){}nxDraw()}
 function nxGo(){if(!PK.nx)return;PK.nx=null;PK.tb=0;nxClose();try{NET.setBanner(null)}catch(e){}PK.idx++;pkOpen()}
 function nxClose(){clearTimeout(PK._nxT);const el=$("#nxPanel");if(el)el.remove();nxBody();document.querySelectorAll(".srov").forEach(x=>x.remove())}
@@ -4204,12 +4208,12 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 <link rel="stylesheet" href="css/compat.css?v=r88">
 <link rel="stylesheet" href="css/theme.css?v=r109">
 <link rel="stylesheet" href="css/rail.css?v=r104">
-<link rel="stylesheet" href="css/games2.css?v=r129">
+<link rel="stylesheet" href="css/games2.css?v=r130">
 <script src="js/auto-config.js?v=r88"></script>
 <script src="js/ytp.js?v=r88"></script>
 <script src="js/auto.js?v=r88"></script>
 <script src="js/compat.js?v=r116"></script>
-<script src="js/net.js?v=r126"></script>
+<script src="js/net.js?v=r130"></script>
 <script src="js/show.js?v=r88"></script>
 <script src="js/stage.js?v=r117"></script>
 <script src="js/g_taste.js?v=r99"></script><script src="js/g_thief.js?v=r101"></script><script src="js/g_memo.js?v=r116"></script><script src="js/g_sync.js?v=r128"></script><script src="js/g_glass.js?v=r88"></script><script src="js/g_clip.js?v=r102"></script><script src="js/g_pen.js?v=r88"></script><script src="js/g_bet.js?v=r102"></script><script src="js/g_eng.js?v=r88"></script><script src="js/g_ltr.js?v=r124"></script><script src="js/g_ball.js?v=r88"></script><script src="js/theme.js?v=r125"></script>
@@ -4260,7 +4264,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </style>
 <script>
 /* r118: فحص الإصدار — إذا فيه نسخة أحدث من الموقع، نحدّث بأمان (مو وسط لعبة) عشان ما يطلع تصميم قديم من الكاش */
-(function(){"use strict";const BUILD="r129";let busy=false,shown=false;
+(function(){"use strict";const BUILD="r130";let busy=false,shown=false;
  const inGame=()=>{try{const N=window.NET;if(N&&N.H&&N.H.sv&&N.H.sv.game)return true;const v=N&&N.C&&N.C.view;return!!(v&&v.room&&v.room.gid)}catch(e){return false}};
  const go=b=>{try{const k="tfh-rl-"+b;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}const u=new URL(location.href);u.searchParams.set("b",b);location.replace(u.pathname+u.search+u.hash)};
  const bar=b=>{if(shown)return;shown=true;const d=document.createElement("div");d.className="upd-bar";d.setAttribute("role","status");d.innerHTML='<span>فيه تحديث جديد للموقع</span><button type="button">حدّث الحين</button>';d.querySelector("button").onclick=()=>go(b);document.body.appendChild(d)};
