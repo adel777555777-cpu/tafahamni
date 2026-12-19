@@ -6,6 +6,8 @@
    ===================================================================== */
 (function(){
 "use strict";
+/* r102: المبالغ بالدولار */
+const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("clip"):1;const v=Math.round(Math.abs(+p||0)*r);return T?T.fmt(v):String(v)};
 const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName,sleep}=N;
 const LET=X.LET||["أ","ب","ج","د"];
@@ -14,7 +16,7 @@ const BETS=[10,20,30];
 /* r84: خطوات الكشف لأي عدد (فرق = 2، فردي = 2 إلى 4): إجابة ثم مراهنة لكل طرف، بعدها يكمل المقطع ثم النتيجة */
 const revL=k=>[...Array.from({length:k},(_,t)=>["o"+t,"b"+t]).flat(),"cont","res"];
 const RV=G=>revL(G.pick.length);
-const revT=k=>k==="cont"?"▶ كمّل المقطع للكل":k==="res"?"اعرض النتيجة والنقاط":(k[0]==="o"?"اعرض إجابة ":"اعرض مراهنة ")+teamName(+k.slice(1));
+const revT=k=>k==="cont"?"▶ كمّل المقطع للكل":k==="res"?"اعرض النتيجة والمكافآت":(k[0]==="o"?"اعرض إجابة ":"اعرض مراهنة ")+teamName(+k.slice(1));
 
 const DUR={res:2600};
 /* scene params that do not need the answer index to draw the part before the pause */
@@ -43,7 +45,7 @@ function advanceRev(G,ctx){if(G.ph!=="rev")return"";if(G.rv.i>=RV(G).length-1){G
 
 N.reg({
  id:"clip",title:"توقع النهاية",skin:"gx-clip",
- how:"يشتغل مقطع عند الكل بنفس اللحظة ويوقف <b>قبل النهاية</b>. كل فريق يختار وش بيصير من <b>4 خيارات</b> ويراهن بـ<b>10 أو 20 أو 30</b> بالسر، وما أحد يشوف اختيار الثاني ولا مبلغه. بعد الكشف يكمل المقطع: صح = تكسبون المبلغ، غلط = ينخصم.",
+ how:"يشتغل مقطع عند الكل بنفس اللحظة ويوقف <b>قبل النهاية</b>. كل فريق يختار وش بيصير من <b>4 خيارات</b> ويراهن بـ<b>$10 أو $20 أو $30</b> بالسر، وما أحد يشوف اختيار الثاني ولا مبلغه. بعد الكشف يكمل المقطع: صح = تكسبون المبلغ، غلط = ينخصم.",
  defaults:()=>({n:6,src:"mix"}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
   return seg("n",[3,6,9],"عدد المقاطع",v=>n(v))+seg("src",["mix","real","drawn"],"المقاطع",v=>({mix:"الكل",real:"الحقيقية",drawn:"المرسومة"})[v])+`<p class="muted nx-small">المقاطع اللي ترفعها أنت تشتغل في وضع «شاشة واحدة» بس، لأنها محفوظة على جهازك.</p>`},
@@ -94,7 +96,7 @@ N.reg({
   if(c==="report"){window.TFH_AUTO&&s.q&&TFH_AUTO.reportMenu("clip",s.q);return true}
   if(c==="auto"){G.auto=!G.auto;return true}
   if(c==="nextc"&&G.ph==="fin"){if(G.rn>=G.list.length-1){G.ph="over";return true}G.rn++;newClip(G,ctx);return true}
-  if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة المقطع: سحب نقاطه"));newClip(G,ctx);ctx.log("الهوست أعاد المقطع","sys");return true}
+  if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة المقطع: سحب مكافأته"));newClip(G,ctx);ctx.log("الهوست أعاد المقطع","sys");return true}
   return""},
  onPause(G,p,ctx){const P=G.play;if(!P||P.done)return;const now=ctx.now();if(p&&!P.paused){G.play={...P,paused:true,t:Math.min(P.to,Math.max(P.from,P.from+(now-P.at)/1000)),was:1}}else if(!p&&P.paused&&P.was){G.play={at:now+300-(P.t-P.from)*1000,from:P.from,to:P.to}}},
  tick(G,ctx){const now=ctx.now(),P=G.play;if(srcOf(G).ps==null&&fixPause(srcOf(G)))return true;
@@ -167,17 +169,17 @@ function paintOpts(el,v,api,st){const box=el.querySelector(".cpx-opts");if(!box)
  if(!v.opts){if(box.firstChild){box.innerHTML="";st.optKey=""}return}
  const k=v.ph==="pick"?"pick"+(v.can?"c":v.mine?"t":""):"rev";
  if(st.optKey!==k){st.optKey=k;const click=v.ph==="pick"&&v.can;
-  box.innerHTML=`<div class="copts">${v.opts.map((o,i)=>`<${click?'button type="button"':"div"} class="copt" data-o="${i}"${click?' aria-pressed="false"':""}><b>${LET[i]}</b><span>${esc(o)}</span><span class="who"></span></${click?"button":"div"}>`).join("")}</div>${v.ph==="pick"&&v.mine?`<div class="blk cpx-bet"><b>كم تراهنون؟</b><div class="bets">${BETS.map(b=>`<${click?'button type="button"':"span"} data-b="${b}" aria-pressed="false">${n(b)}</${click?"button":"span"}>`).join("")}</div></div>`:""}`;
+  box.innerHTML=`<div class="copts">${v.opts.map((o,i)=>`<${click?'button type="button"':"div"} class="copt" data-o="${i}"${click?' aria-pressed="false"':""}><b>${LET[i]}</b><span>${esc(o)}</span><span class="who"></span></${click?"button":"div"}>`).join("")}</div>${v.ph==="pick"&&v.mine?`<div class="blk cpx-bet"><b>كم تراهنون؟</b><div class="bets">${BETS.map(b=>`<${click?'button type="button"':"span"} data-b="${b}" aria-pressed="false">${M$(b)}</${click?"button":"span"}>`).join("")}</div></div>`:""}`;
   if(v.ph==="pick")api.sfx.open&&api.sfx.open()}
  if(v.ph==="pick"&&v.mine){const loc=el._cpPick||{};const o=loc.o!=null?loc.o:v.mine.o,b=loc.b!=null?loc.b:v.mine.b;
   box.querySelectorAll(".copt").forEach((c,i)=>c.setAttribute("aria-pressed",o===i?"true":"false"));box.querySelectorAll("[data-b]").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.b===b)))}
  if(v.rev){const R=v.rev;if(R.i<=st.done)return;const fresh=api.now()-R.at<2500;for(let s=st.done+1;s<=R.i;s++)revStep(el,v,api,s,fresh&&s===R.i);st.done=R.i}}
 function revStep(el,v,api,s,anim){const R=v.rev,S=api.sfx||{},step=revL(v.rvn||2)[s];const cs=[...el.querySelectorAll(".cpx-opts .copt")];
  const chip=t=>{const sh=R.show[t];if(sh.o==null)return;const c=cs[sh.o];if(!c)return;const w=c.querySelector(".who");let x=w.querySelector(`[data-t="${t}"]`);if(!x){w.insertAdjacentHTML("beforeend",`<span data-t="${t}" class="cpx-chip${anim?" sus1":""}" style="background:${TC[t]}">${esc(api.teamName(t))}</span>`);x=w.querySelector(`[data-t="${t}"]`)}
-  if(sh.b!=null&&!x.dataset.b){x.dataset.b=sh.b;x.insertAdjacentHTML("beforeend",` · <b dir="ltr">${n(sh.b)}</b>`);if(anim){x.classList.remove("cpx-pop");void x.offsetWidth;x.classList.add("cpx-pop")}}};
+  if(sh.b!=null&&!x.dataset.b){x.dataset.b=sh.b;x.insertAdjacentHTML("beforeend",` · <b>${M$(sh.b)}</b>`);if(anim){x.classList.remove("cpx-pop");void x.offsetWidth;x.classList.add("cpx-pop")}}};
  if(step&&(step[0]==="o"||step[0]==="b")){const t=+step.slice(1);chip(t);if(anim)(step[0]==="o"?S.pop&&S.pop(3):S.coin&&S.coin());return}
  if(step==="cont"){if(anim)S.start?S.start():S.open&&S.open();return}
- if(step==="res"){cs.forEach((c,i)=>{if(i===R.a)c.classList.add("ok")});const L=el.querySelector(".cpx-led");if(L&&!L.firstChild){L.innerHTML=N.SD().map(t=>{const sh=R.show[t];if(sh.o==null)return"";const ok=sh.o===R.a;return`<div class="${anim?"sus1":""}" style="border-inline-start:5px solid ${TC[t]}"><span>${esc(api.teamName(t))} ${ok?"توقعوا صح ✓":"توقعوا غلط ✗"}</span><span class="${ok?"p":"m"}" dir="ltr">${ok?"+":"−"}${n(sh.b)}</span></div>`}).join("")}
+ if(step==="res"){cs.forEach((c,i)=>{if(i===R.a)c.classList.add("ok")});const L=el.querySelector(".cpx-led");if(L&&!L.firstChild){L.innerHTML=N.SD().map(t=>{const sh=R.show[t];if(sh.o==null)return"";const ok=sh.o===R.a;return`<div class="${anim?"sus1":""}" style="border-inline-start:5px solid ${TC[t]}"><span>${esc(api.teamName(t))} ${ok?"توقعوا صح ✓":"توقعوا غلط ✗"}</span><span class="${ok?"p":"m"}">${ok?"+":"−"}${M$(sh.b)}</span></div>`}).join("")}
   if(anim){const any=N.SD().some(t=>R.show[t].o===R.a);any?(S.win&&S.win()):(S.no&&S.no())}}}
 function paintFoot(el,v,api){const f=el.querySelector(".cpx-foot");if(!f)return;let h="";
  if(v.ph==="pick"&&v.can)h=`<button class="btn" type="button" data-cpx="lock">🔒 ثبّتوا التوقع والمبلغ</button><p class="muted nx-small">أي واحد من فريقك يقدر يختار ويثبّت. الفريق الثاني والهوست ما يشوفون اختياركم.</p>`;

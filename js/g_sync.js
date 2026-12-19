@@ -6,6 +6,8 @@
    ===================================================================== */
 (function(){
 "use strict";
+/* r102: المبالغ بالدولار */
+const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("sync"):1;const v=Math.round(Math.abs(+p||0)*r);return T?T.fmt(v):String(v)};
 const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName}=N;
 const BANK=[
@@ -40,7 +42,7 @@ const BANK=[
  ["شيء تاخذه معك للبر",["خيمة","دلة","فحم","كشاف","شواية"]]];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const REV=["b","r","cmp","pts"];
-const REV_T={b:"اعرض إجابات الأزرق",r:"اعرض إجابات الأخضر",cmp:"قارن: اتفقوا أو اختلفوا؟",pts:"احسب النقاط"};
+const REV_T={b:"اعرض إجابات الأزرق",r:"اعرض إجابات الأخضر",cmp:"قارن: اتفقوا أو اختلفوا؟",pts:"احسب المكافآت"};
 const DUR={b:2600,r:2600,cmp:2600,pts:2400};
 const MODE={same:"اتفقوا: لازم تختارون نفس الإجابة",diff:"اختلفوا: لازم كل واحد يختار إجابة مختلفة"};
 const MODE_S={same:"اتفقوا",diff:"اختلفوا"};
@@ -58,7 +60,7 @@ N.reg({
  how:"يطلع سؤال بإجابات محدودة. في تحدي <b>اتفقوا</b> لازم كل أعضاء الفريق يختارون نفس الإجابة، وفي <b>اختلفوا</b> لازم كل واحد يختار إجابة مختلفة. كل لاعب يختار من جهازه بالسر، وما يشوف اختيار زملائه قبل الكشف. نجح التحدي +10، فشل −10.",
  defaults:()=>({n:6,P:10,pen:1,mix:"mix"}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
-  return seg("n",[4,6,8,10],"عدد الأسئلة",v=>`${n(v)} أسئلة`)+seg("mix",["mix","same","diff"],"نوع التحدي",v=>({mix:"مخلوط (نص ونص)",same:"اتفقوا بس",diff:"اختلفوا بس"})[v])+seg("P",[10,20],"نقاط التحدي",v=>n(v))+seg("pen",[1,0],"إذا فشلوا",v=>v?"تنخصم النقاط":"ما ياخذون شي")+`<p class="muted nx-small">تقدر تغيّر نوع التحدي لكل سؤال من لوحة التحكم قبل ما يبدأ.</p>`},
+  return seg("n",[4,6,8,10],"عدد الأسئلة",v=>`${n(v)} أسئلة`)+seg("mix",["mix","same","diff"],"نوع التحدي",v=>({mix:"مخلوط (نص ونص)",same:"اتفقوا بس",diff:"اختلفوا بس"})[v])+seg("P",[10,20],"مكافأة التحدي",v=>M$(v))+seg("pen",[1,0],"إذا فشلوا",v=>v?"تنخصم المكافأة":"ما ياخذون شي")+`<p class="muted nx-small">تقدر تغيّر نوع التحدي لكل سؤال من لوحة التحكم قبل ما يبدأ.</p>`},
  check(ctx){for(const t of [0,1])if(ctx.team(t).length<2)return`${teamName(t)} يحتاج لاعبين اثنين على الأقل`;return""},
  init(ctx,o){const cnt=[4,6,8,10].includes(+o.n)?+o.n:6;const qs=shuffle(BANK).slice(0,cnt).map(([q,op])=>({q,o:op.slice()}));
   let modes;if(o.mix==="same"||o.mix==="diff")modes=qs.map(()=>o.mix);else{modes=qs.map((_,i)=>i%2?"diff":"same");modes=shuffle(modes)}
@@ -102,7 +104,7 @@ N.reg({
   if(c==="next")return advanceRev(G,ctx);
   if(c==="auto"){G.auto=!G.auto;return true}
   if(c==="nextq"&&G.ph==="fin"){if(G.rn>=G.qs.length-1){G.ph="over";return true}G.rn++;newQ(G,ctx);return true}
-  if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة السؤال: سحب نقاطه"));newQ(G,ctx);ctx.log("الهوست أعاد السؤال","sys");return true}
+  if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة السؤال: سحب مكافأته"));newQ(G,ctx);ctx.log("الهوست أعاد السؤال","sys");return true}
   return""},
  tick(G,ctx){if(G.ph==="rev"&&G.auto){const s=REV[G.rv.i];if(ctx.now()-G.rv.at>(DUR[s]||2000)+800){advanceRev(G,ctx);if(G.ph==="fin")G.auto=false;return true}}return false},
  render(el,v,api){
@@ -131,7 +133,7 @@ function revStep(el,v,api,s,anim){const R=v.rev,S=api.sfx||{},step=REV[s];
   p.querySelectorAll(".ac").forEach((c,k)=>{const x=vals[k];const dup=vals.filter(y=>y===x).length>1;c.classList.add(x==null?"syx-miss":dup?"syx-eq":"syx-ne")});
   p.querySelector(".vd").innerHTML=`<span class="syx-sign">${same?"=":alld?"≠":"≈"}</span> ${same?"اتفقوا":alld?"اختلفوا":"ما اتفقوا ولا اختلفوا كلهم"} · <b>${ok?"نجحوا في التحدي ✓":"فشلوا ✗"}</b>`;p.classList.add(ok?"win":"lose")});
   if(anim){const any=R.vd[0]||R.vd[1];any?S.ok&&S.ok():S.no&&S.no()}return}
- if(step==="pts"){[1,0].forEach(t=>{const p=el.querySelector(`.pair[data-t="${t}"]`);if(!p||p.querySelector(".syx-pts"))return;const ok=R.vd[t],val=ok?v.P:(v.pen?-v.P:0);p.insertAdjacentHTML("beforeend",`<div class="syx-pts ${val>0?"p":val<0?"m":""}${anim?" sus1":""}" dir="ltr">${val>0?"+":val<0?"−":""}${n(Math.abs(val))}</div>`)});if(anim){(R.vd[0]||R.vd[1])?S.coin&&S.coin():S.no&&S.no()}}}
+ if(step==="pts"){[1,0].forEach(t=>{const p=el.querySelector(`.pair[data-t="${t}"]`);if(!p||p.querySelector(".syx-pts"))return;const ok=R.vd[t],val=ok?v.P:(v.pen?-v.P:0);p.insertAdjacentHTML("beforeend",`<div class="syx-pts ${val>0?"p":val<0?"m":""}${anim?" sus1":""}" >${val>0?"+":val<0?"−":""}${M$(val)}</div>`)});if(anim){(R.vd[0]||R.vd[1])?S.coin&&S.coin():S.no&&S.no()}}}
 function bind(el){if(el._syxB)return;el._syxB=1;
  el.addEventListener("click",e=>{const st=el._st;if(!st||!st.v)return;const api=st.api,v=st.v;
   const o=e.target.closest("button.syx-o");if(o&&v.can){const i=+o.dataset.i;api.sfx.click&&api.sfx.click();api.send("sel",i);el._syxPick=1;el.querySelectorAll("button.syx-o").forEach((b,j)=>b.setAttribute("aria-pressed",j===i?"true":"false"));const lb=el.querySelector('[data-syx="lock"]');if(lb)lb.disabled=false;return}

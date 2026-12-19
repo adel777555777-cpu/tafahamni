@@ -8,6 +8,8 @@
    ===================================================================== */
 (function(){
 "use strict";
+/* r102: المبالغ بالدولار */
+const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("ltr"):1;const v=Math.round(Math.abs(+p||0)*r);return T?T.fmt(v):String(v)};
 const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName}=N;
 const RN=["الجولة الأولى","الجولة الثانية","الجولة الثالثة والأخيرة"];
@@ -55,7 +57,7 @@ function hold(G,now){if(!G.hz)G.hz=now}
 function resume(G,now){if(!G.hz)return;const d=now-G.hz;G.hz=0;G.hzE=0;const R=G.rounds[G.r];
  if(G.ph==="intro"&&R){R.t0+=d;R.dl+=d}else if(G.ph==="play"&&R)R.dl+=d;else if(G.ph==="show"&&G.sh)G.sh.at+=d;else if(G.ph==="final"&&G.fin)G.fin.at+=d}
 function newRound(G){G.ph="ready";G.hz=0;G.hzE=0;G.sh=null;G.rounds[G.r]=null}
-const okMsg=(c,k)=>c.pts>=(k||4)*PPG?`رائع! استخدمت جميع الحروف الذهبية +${AN(c.pts)}`:c.pts?`ممتاز! حصلت على ${AN(c.pts)} نقطة`:"كلمة صحيحة، لكنها لا تحتوي على حروف ذهبية";
+const okMsg=(c,k)=>c.pts>=(k||4)*PPG?`رائع! استخدمت جميع الحروف الذهبية +${M$(c.pts)}`:c.pts?`ممتاز! حصلت على ${M$(c.pts)}`:"كلمة صحيحة، لكنها لا تحتوي على حروف ذهبية";
 
 N.reg({
  id:"ltr",title:"تحدي الحروف",skin:"gx-ltr",
@@ -196,7 +198,7 @@ function curUpd(el,st){const v=st.v;if(!v||!v.L)return;const i=el.querySelector(
  el.querySelectorAll(".lt-play .lt-t").forEach((b,j)=>{b.classList.toggle("u",used.has(j));b.classList.toggle("x",over.has(v.L[j]))});
  const ep=el.querySelector(".lt-ep");if(!ep)return;let h="",cls="";
  if(w){const c=chk(w,v.L,v.gold);if(c.e){if(c.k==="ln"){h=`${n(w.length)}/3 حروف`;cls="n"}else{h=c.k==="ch"?`«${esc(c.bad)}» مو في الشبكة`:`«${esc(c.bad)}» أكثر من المسموح`;cls="bad"}}
-  else{h=`النقاط المتوقعة: <b dir="ltr">+${n(c.pts)}</b>${c.h.length?chips(c.h):""}`;cls=c.pts?"ok":"z"}}
+  else{h=`المكافأة المتوقعة: <b>+${M$(c.pts)}</b>${c.h.length?chips(c.h):""}`;cls=c.pts?"ok":"z"}}
  ep.className="lt-ep "+cls;ep.innerHTML=h;i.classList.toggle("bad",cls==="bad")}
 function msg(el,st,t,cls){const m=el.querySelector(".lt-msg");if(!m)return;m.className="lt-msg "+(cls||"");m.textContent=t;m.style.animation="none";void m.offsetWidth;m.style.animation="";clearTimeout(st.mt);st.mt=setTimeout(()=>{if(m.textContent===t)m.textContent=""},3800)}
 function update(el,st,v,api){const host=v.role==="host";
@@ -210,7 +212,7 @@ function reviewHTML(v,api,st){const hr=v.hr||[];if(!hr.length)return"";if(st.tab
  const col=t=>{const L=R.cols[t];return`<div class="lt-col lt-rc" style="--tc:${TC[t]}"><h4>${esc(api.teamName(t))} <small>(${n(L.length)} كلمة)</small><span class="lt-sum" dir="ltr">${n(R.tot[t])}</span></h4>
   <div class="lt-bulk"><button type="button" data-bulk="1" data-t="${t}">✓ اقبل الباقي</button><button type="button" data-bulk="-1" data-t="${t}">✕ ارفض الباقي</button></div>
   <ul>${L.map(w=>`<li class="s${w.st}${w.dup?" dup":""}"><div class="w"><b>${esc(w.x)}</b><small>${esc(w.nm)}</small></div><div class="m">${chips(w.h)}<span class="p"><bdi dir="ltr">${w.dup?"0":"+"+n(w.pot)}</bdi></span>${w.dup?'<span class="dt">مكررة</span>':""}${stTxt(w)}</div><div class="b"><button type="button" class="y" data-st="1" data-id="${w.id}" aria-pressed="${w.st===1}" aria-label="اقبل ${esc(w.x)}">✓</button><button type="button" class="n" data-st="-1" data-id="${w.id}" aria-pressed="${w.st===-1}" aria-label="ارفض ${esc(w.x)}">✕</button></div></li>`).join("")||'<li class="muted">ما كوّنوا ولا كلمة</li>'}</ul></div>`};
- return`${tabs}<div class="lt-rvh">${mini(R.L,R.gold)}<span>كل حرف ذهبي = <b>10</b> · أعلى شي ${n(R.gold.length*PPG)} للكلمة</span></div><div class="lt-cols">${col(0)}${col(1)}</div><p class="muted lt-c">${v.ph==="done3"?"راجعت الجولة الأخيرة. تقدر تعدّل أي قرار قبل «اعرض النتائج النهائية».":"كلمات القاموس انقبلت آليًا، والباقي قرارك. تقدر ترفض أي كلمة قبل النتائج النهائية."} النقاط اللي هنا تشوفها أنت بس.</p>`}
+ return`${tabs}<div class="lt-rvh">${mini(R.L,R.gold)}<span>كل حرف ذهبي = <b>${M$(10)}</b> · أعلى شي ${M$(R.gold.length*PPG)} للكلمة</span></div><div class="lt-cols">${col(0)}${col(1)}</div><p class="muted lt-c">${v.ph==="done3"?"راجعت الجولة الأخيرة. تقدر تعدّل أي قرار قبل «اعرض النتائج النهائية».":"كلمات القاموس انقبلت آليًا، والباقي قرارك. تقدر ترفض أي كلمة قبل النتائج النهائية."} النقاط اللي هنا تشوفها أنت بس.</p>`}
 
 /* ------------------------------------------------ timing loop (shared clock) */
 function frame(el){const st=el._lt;if(!st)return;if(!el.isConnected){st.raf=0;return}st.raf=requestAnimationFrame(()=>frame(el));

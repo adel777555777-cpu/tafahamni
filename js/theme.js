@@ -10,6 +10,8 @@
 const X=window.TFH||{},N=()=>window.NET;
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const num=v=>String(v==null?0:v);
+/* r102: نتيجة اللعبة الحالية بالدولار */
+const MON=(v,id)=>{const T=window.TFH_MONEY;if(!T)return num(v);let r=1;try{r=T.rate(id)||1}catch(e){}return T.fmt(Math.max(0,Math.round((+v||0)*r)))};
 const TCOL=["#22d36b","#3b8bff"];
 const AV=k=>/^[a-z]+$/.test(k||"")?`img/ui/av_${k}.webp`:"img/ui/av_potato.webp";
 const ART="img/th/";
@@ -83,17 +85,17 @@ function hud(v,id){const n=N(),w=document.getElementById("nxLive");if(!w)return;
  /* r84: الوضع الفردي: كل لاعب خانة بلونه (الأزرق والأحمر يمين، الأخضر والأصفر يسار) */
  if(room.md==="ind"){const NN=window.NET,C=(NN&&NN.TC)||TCOL,K=Math.max(2,room.n|0||2),seats=Array.from({length:K},(_,i)=>i);
   [0,1].forEach(t=>{const S=document.getElementById("thS"+t);const mine=seats.filter(i=>i%2===t);
-   const h=mine.map(i=>{const p=ros.find(x=>x.sd===i);return`<div class="ths-seat" style="--tc:${C[i]}"><div class="ths-hd"><b class="ths-sc" dir="ltr">${num(sc[i])}</b><span class="ths-nm">${esc(tm[i]||"")}</span></div><ul class="ths-ul">${p?card(p,me,"",C[i]):`<li class="thp emp">—</li>`}</ul></div>`}).join("");
+   const h=mine.map(i=>{const p=ros.find(x=>x.sd===i);return`<div class="ths-seat" style="--tc:${C[i]}"><div class="ths-hd"><b class="ths-sc">${MON(sc[i],id)}</b><span class="ths-nm">${esc(tm[i]||"")}</span></div><ul class="ths-ul">${p?card(p,me,"",C[i]):`<li class="thp emp">—</li>`}</ul></div>`}).join("");
    if(S._h!==h){S._h=h;S.innerHTML=h;S.style.setProperty("--tc","#22e6ff");S.className="ths ind t"+t}});
-  const mb=document.getElementById("thMb"),mbh=seats.map(i=>`<div class="thm" style="--tc:${C[i]}"><b dir="ltr">${num(sc[i])}</b><span>${esc(tm[i]||"")}</span></div>`).join("");if(mb._h!==mbh){mb._h=mbh;mb.innerHTML=mbh;mb.classList.add("ind")}
+  const mb=document.getElementById("thMb"),mbh=seats.map(i=>`<div class="thm" style="--tc:${C[i]}"><b>${MON(sc[i],id)}</b><span>${esc(tm[i]||"")}</span></div>`).join("");if(mb._h!==mbh){mb._h=mbh;mb.innerHTML=mbh;mb.classList.add("ind")}
   const mp=document.getElementById("thMp"),pl=seats.map(i=>ros.find(x=>x.sd===i)).filter(Boolean);
   const mph=`<ul>${pl.map(p=>card(p,me,"sd",C[p.sd])).join("")}</ul>`;if(mp._h!==mph){mp._h=mph;mp.innerHTML=mph;mp.style.setProperty("--n",Math.max(1,pl.length))}
  }else{
  {const mb=document.getElementById("thMb");if(mb)mb.classList.remove("ind")}
  [0,1].forEach(t=>{const S=document.getElementById("thS"+t);const ps=ros.filter(p=>p.sd===t);
-  const h=`<div class="ths-hd"><b class="ths-sc" dir="ltr">${num(sc[t])}</b><span class="ths-nm">${esc(tm[t])}</span></div><ul class="ths-ul">${ps.map(p=>card(p,me)).join("")||`<li class="thp emp">—</li>`}</ul>`;
+  const h=`<div class="ths-hd"><b class="ths-sc">${MON(sc[t],id)}</b><span class="ths-nm">${esc(tm[t])}</span></div><ul class="ths-ul">${ps.map(p=>card(p,me)).join("")||`<li class="thp emp">—</li>`}</ul>`;
   if(S._h!==h){S._h=h;S.innerHTML=h;S.style.setProperty("--tc",TCOL[t]);S.className="ths t"+t}});
- const mb=document.getElementById("thMb"),mbh=[0,1].map(t=>`<div class="thm t${t}" style="--tc:${TCOL[t]}"><b dir="ltr">${num(sc[t])}</b><span>${esc(tm[t])}</span><i class="thm-ic" aria-hidden="true">👥</i></div>`).join("");if(mb._h!==mbh){mb._h=mbh;mb.innerHTML=mbh}
+ const mb=document.getElementById("thMb"),mbh=[0,1].map(t=>`<div class="thm t${t}" style="--tc:${TCOL[t]}"><b>${MON(sc[t],id)}</b><span>${esc(tm[t])}</span><i class="thm-ic" aria-hidden="true">👥</i></div>`).join("");if(mb._h!==mbh){mb._h=mbh;mb.innerHTML=mbh}
  const mp=document.getElementById("thMp"),pl=[...ros.filter(p=>p.sd===0),...ros.filter(p=>p.sd===1)];
  const mph=`<ul>${pl.map(p=>card(p,me,"t"+p.sd)).join("")}</ul>`;if(mp._h!==mph){mp._h=mph;mp.innerHTML=mph;mp.style.setProperty("--n",Math.max(1,pl.length))}}
  const sp=document.getElementById("thSp"),spn=ros.filter(p=>p.sd==="s").length,sph=`<span class="eye" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg></span>المتفرجون <b dir="ltr">${num(spn)}</b>`;if(sp._h!==sph){sp._h=sph;sp.innerHTML=sph}}

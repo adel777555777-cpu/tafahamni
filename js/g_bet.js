@@ -8,6 +8,8 @@
    ===================================================================== */
 (function(){
 "use strict";
+/* r102: المبالغ بالدولار */
+const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("bet"):1;const v=Math.round(Math.abs(+p||0)*r);return T?T.fmt(v):String(v)};
 const N=window.NET,X=window.TFH;if(!N||!X||!X.BQ)return;
 const {esc,n,TC,teamName,sleep}=N;
 const BQ=X.BQ,MAXB=20,CD=3500;
@@ -79,7 +81,7 @@ N.reg({
    if(c==="judge"&&d){const i=+d.i,x=G.al[i];if(!x)return"";x.ok=!!d.ok;if(cnt(G)>=G.bid)finish(G,ctx,true);return true}
    if(c==="stop"){finish(G,ctx,cnt(G)>=G.bid);return true}}
   if(c==="next"&&G.ph==="res"){if(G.rn>=G.N-1){G.ph="over";return true}G.rn++;newRound(G,ctx);return true}
-  if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة الجولة: سحب نقاطها"));newRound(G,ctx,true);ctx.log("الهوست أعاد الجولة بسؤال جديد","sys");return true}
+  if(c==="redo"){(G.applied||[]).forEach(([t,p])=>ctx.add(t,-p,"إعادة الجولة: سحب مكافأتها"));newRound(G,ctx,true);ctx.log("الهوست أعاد الجولة بسؤال جديد","sys");return true}
   return""},
  onPause(G,p,ctx){const r=G.run,now=ctx.now();if(!r)return;
   if(G.ph==="run"){if(p){r.left=Math.max(0,r.end-now)}else if(r.left!=null){r.end=now+r.left;delete r.left}}
@@ -123,7 +125,7 @@ function shell(v,api){const T=api.teamName,H=v.holder;
   ${v.can==="ans"?`<form class="btx-in"><input maxlength="40" placeholder="اكتب الإجابة واضغط إرسال (أو قلها بصوت عالي)" aria-label="إجابة" autocomplete="off" enterkeyhint="send"><button class="btn" type="submit">إرسال</button></form>`:""}
   ${api.host?`<div class="btx-hb"><button class="btn yes" type="button" data-btx="oral">✓ إجابة صحيحة +١</button><button class="btn ghost sm" type="button" data-btx="unoral">↶ تراجع</button></div>`:""}
   <div class="btx-al"></div></div></div>`;
- if(v.ph==="res")return`<div class="btx">${head}<div class="act btx-res ${v.ok?"ok":"no"}"><h3 class="btx-big">${v.ok?`نجح الرهان! +${n(v.bid)} لـ ${esc(T(H))}`:`فشل الرهان! +${n(v.bid)} لـ ${esc(T(1-H))}`}</h3>
+ if(v.ph==="res")return`<div class="btx">${head}<div class="act btx-res ${v.ok?"ok":"no"}"><h3 class="btx-big">${v.ok?`نجح الرهان! +${M$(v.bid)} لـ ${esc(T(H))}`:`فشل الرهان! +${M$(v.bid)} لـ ${esc(T(1-H))}`}</h3>
   <p class="btx-sum">ذكر ${esc(v.ra[H].nm)} <b>${n(v.cnt)}</b> من <b>${n(v.bid)}</b></p><div class="btx-q open"><div class="bigq" style="font-size:clamp(20px,3.2vw,28px)">${esc(v.q||"")}</div></div><div class="btx-al"></div></div></div>`;
  return`<div class="btx"><div class="act"><p class="muted">…</p></div></div>`}
 function update(el,v,api,st){const T=api.teamName,H=v.holder;

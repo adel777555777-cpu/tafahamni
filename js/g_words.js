@@ -6,6 +6,8 @@
    ===================================================================== */
 (function(){
 "use strict";
+/* r102: المبالغ بالدولار */
+const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("words"):1;const v=Math.round(Math.abs(+p||0)*r);return T?T.fmt(v):String(v)};
 const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName}=N;
 const LVL=[["easy","سهلة",10],["mid","متوسطة",25],["hard","صعبة",50]];
@@ -18,7 +20,7 @@ function roles(G,t){const p=G.pl[t];const k=G.wi%2;return{d:p[k%p.length],g:p[(k
 function newWord(G,ctx){G.ph="pick";G.lv=null;G.word="";G.hints=[];G.gs=[];G.won=0;G.turn=(G.first+G.wi)%2;G.pickAt=ctx.now()}
 N.reg({
  id:"words",title:"خمّن الكلمة",
- how:"اثنين ضد اثنين. في كل فريق <b>واصف</b> و<b>مخمّن</b>، والأدوار تتبدل كل كلمة. الكلمة نفسها للفريقين وتطلع <b>للواصفين بس</b> على جوالاتهم. الفريق اللي عليه الدور يختار الصعوبة: سهلة 10، متوسطة 25، صعبة 50. الواصف يكتب <b>تلميحة وحدة</b> تطلع للكل، ومخمّن فريقه يكتب تخمينه. إذا غلط ينتقل الدور للفريق الثاني ويضيف واصفهم تلميحة. أول فريق يعرفها ياخذ النقاط.",
+ how:"اثنين ضد اثنين. في كل فريق <b>واصف</b> و<b>مخمّن</b>، والأدوار تتبدل كل كلمة. الكلمة نفسها للفريقين وتطلع <b>للواصفين بس</b> على جوالاتهم. الفريق اللي عليه الدور يختار الصعوبة: سهلة $10، متوسطة $25، صعبة $50. الواصف يكتب <b>تلميحة وحدة</b> تطلع للكل، ومخمّن فريقه يكتب تخمينه. إذا غلط ينتقل الدور للفريق الثاني ويضيف واصفهم تلميحة. أول فريق يعرفها ياخذ النقاط.",
  defaults:()=>({n:6}),
  setupHTML(o){return`<div class="nx-opts"><b>عدد الكلمات</b><div class="seg2">${[4,6,8,10].map(v=>`<button type="button" data-nx="opt" data-k="n" data-v="${v}" aria-pressed="${String(o.n)===String(v)}">${n(v)} كلمات</button>`).join("")}</div></div>`},
  check(ctx){for(const t of [0,1])if(ctx.team(t).length<2)return`${teamName(t)} يحتاج لاعبين اثنين على الأقل`;return""},
@@ -48,7 +50,7 @@ N.reg({
  tick(G,ctx){if(G.ph==="pick"&&ctx.now()-G.pickAt>25000){pick(G,ctx,"mid");ctx.log("خمّن الكلمة: انختارت «متوسطة» تلقائيًا","sys");return true}return false},
  render(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bindW(el);
   if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
-  const sc=`<div class="trx-sc sm">${[0,1].map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${n(v.sc[t])}</b></div>`).join("")}</div>`;
+  const sc=`<div class="trx-sc sm">${[0,1].map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b>${M$(v.sc[t])}</b></div>`).join("")}</div>`;
   if(v.final){const w=v.sc[0]===v.sc[1]?-1:v.sc[0]>v.sc[1]?0:1;const h=`<div class="qzx">${sc}<div class="qzx-wait"><h3>${w<0?"تعادل!":"🏆 فاز "+esc(api.teamName(w))}</h3></div></div>`;if(el._h!==h){el._h=h;el.innerHTML=h}return}
   const T=api.teamName(v.turn),L=LVL.find(x=>x[0]===v.lv);
   const roles=`<div class="wdx-r">${[0,1].map(t=>`<div style="--tc:${TC[t]}"><b>${esc(api.teamName(t))}</b><span>🗣 ${esc(v.roles[t].d)}</span><span>🤔 ${esc(v.roles[t].g)}</span></div>`).join("")}</div>`;
@@ -56,11 +58,11 @@ N.reg({
   const hints=v.hints.length?`<ol class="wdx-h">${v.hints.map(h=>`<li style="--tc:${TC[h.t]}"><b>${esc(h.x)}</b><small>${esc(h.nm)}</small></li>`).join("")}</ol>`:"";
   const gs=v.gs.length?`<ul class="trx-gs">${v.gs.map(g=>`<li class="${g.ok?"ok":"no"}"><b>${esc(g.nm)}:</b> ${esc(g.x)} ${g.ok?"✓":"✗"}</li>`).join("")}</ul>`:"";
   let act="";
-  if(v.ph==="pick")act=v.canPick?`<div class="wdx-lv"><p>اختر صعوبة الكلمة لفريقك:</p>${LVL.map(l=>`<button type="button" class="btn" data-lv="${l[0]}">${l[1]} · ${n(l[2])}</button>`).join("")}</div>`:`<p class="rcx-who">⏳ ${esc(T)} يختارون الصعوبة…</p>`;
+  if(v.ph==="pick")act=v.canPick?`<div class="wdx-lv"><p>اختر صعوبة الكلمة لفريقك:</p>${LVL.map(l=>`<button type="button" class="btn" data-lv="${l[0]}">${l[1]} · ${M$(l[2])}</button>`).join("")}</div>`:`<p class="rcx-who">⏳ ${esc(T)} يختارون الصعوبة…</p>`;
   else if(v.ph==="hint")act=v.canHint?`<form class="trx-f" data-wd="hint"><input name="a" maxlength="60" autocomplete="off" placeholder="اكتب تلميحة وحدة (بدون الكلمة)…" dir="auto"><button class="btn" type="submit">أرسل</button></form>`:`<p class="rcx-who" style="color:${TC[v.turn]}">✍️ واصف ${esc(T)} يكتب تلميحة…</p>`;
   else if(v.ph==="guess")act=v.canGuess?`<form class="trx-f" data-wd="guess"><input name="a" maxlength="40" autocomplete="off" placeholder="وش الكلمة؟" dir="auto"><button class="btn" type="submit">خمّن</button></form>`:`<p class="rcx-who" style="color:${TC[v.turn]}">🤔 مخمّن ${esc(T)} يفكر…</p>`;
-  else if(v.ph==="res")act=`<div class="trx-v ${v.won?"win":"lose"}"><h3>${v.won?`صح! +${n(v.won)}`:"ما أحد عرفها"}</h3><p>الكلمة: <b>${esc(v.word||"")}</b></p></div>`;
-  const h=`<div class="qzx wdx">${sc}<div class="qzx-top"><span class="k">الكلمة ${n(v.wi+1)} من ${n(v.N)}${L?` · ${L[1]} (${n(L[2])})`:""}</span><span style="color:${TC[v.turn]}">الدور: ${esc(T)}</span></div>${roles}${word}${hints}${gs}${act}</div>`;
+  else if(v.ph==="res")act=`<div class="trx-v ${v.won?"win":"lose"}"><h3>${v.won?`صح! +${M$(v.won)}`:"ما أحد عرفها"}</h3><p>الكلمة: <b>${esc(v.word||"")}</b></p></div>`;
+  const h=`<div class="qzx wdx">${sc}<div class="qzx-top"><span class="k">الكلمة ${n(v.wi+1)} من ${n(v.N)}${L?` · ${L[1]} (${M$(L[2])})`:""}</span><span style="color:${TC[v.turn]}">الدور: ${esc(T)}</span></div>${roles}${word}${hints}${gs}${act}</div>`;
   if(el._h!==h){const inp=el.querySelector(".trx-f input");const kv=inp&&inp.value;el._h=h;el.innerHTML=h;const ni=el.querySelector(".trx-f input");if(ni){if(kv&&st.ph===v.ph)ni.value=kv;try{ni.focus()}catch(e){}}st.ph=v.ph;
    if(v.ph==="res"&&st.res!==v.wi){st.res=v.wi;(v.won?api.sfx.ok:api.sfx.no)?.call(api.sfx)}}}
 });
