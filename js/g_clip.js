@@ -52,7 +52,12 @@ N.reg({
  check(ctx){if(!(X.SCENES||[]).length&&!(X.RCLIPS||[]).length)return"ما لقينا مقاطع";return""},
  init(ctx,o){const S=X.SCENES||[],RC=(X.RCLIPS||[]).filter(c=>c.url||(c.kind==="yta"&&window.TFH_YT));
   const pool=[...(o.src!=="drawn"?RC.map(c=>c.kind==="yta"?ytItem(c):({k:"vid",url:c.url,t:c.title,opts:c.opts.slice(),o:c.o,pause:c.pause})):[]),...(o.src!=="real"?S.map((sc,i)=>({k:"cv",si:i})):[])];
-  const cnt=[3,6,9].includes(+o.n)?+o.n:6;const list=[];while(list.length<cnt)list.push(...shuffle(pool));list.length=cnt;
+  const cnt=[3,6,9].includes(+o.n)?+o.n:6;
+  /* r133: المقاطع اللي انلعبت بهالجلسة تتأخر، عشان ما يتكرر موقف قبل ما تخلص الجديدة */
+  const kOf=x=>x.url||(x.y&&x.y.id)||("cv"+x.si);let U=[];try{U=JSON.parse(sessionStorage.getItem("tfh-clip-used")||"[]")}catch(e){}
+  const fresh=shuffle(pool.filter(x=>!U.includes(kOf(x)))),old=shuffle(pool.filter(x=>U.includes(kOf(x))));
+  const list=[...fresh,...old];while(list.length<cnt)list.push(...shuffle(pool));list.length=cnt;
+  try{sessionStorage.setItem("tfh-clip-used",JSON.stringify([...new Set([...U,...list.map(kOf)])].slice(-200)))}catch(e){}
   const L=list.map(s=>{if(s.k==="cv"){const sc=S[s.si],p=sc.init();return{k:"cv",si:s.si,p,t:sc.t,opts:sc.opts.slice(),o:p.o,pause:sc.pause(p),dur:sc.dur(p)}}return{...s}});
   const usedQ=new Set(L.map(s=>s.q).filter(Boolean));const res=shuffle(pool.filter(s=>s.k==="yt"&&!usedQ.has(s.q))).slice(0,4);
   window.TFH_AUTO&&TFH_AUTO.used("clip",L);
