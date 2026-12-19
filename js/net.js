@@ -67,7 +67,7 @@ function hostSeatN(){const sv=H.sv;if(!sv||sv.mode!=="ind")return 2;if(sv.gn)ret
 function hostMode(){const sv=H.sv;if(!sv)return false;return applyMode(sv.mode||"team",hostSeatN())}
 NET.seatN=()=>(hostMode(),MODE.n);
 /* تبديل الوضع (بين الألعاب فقط): فردي = أول 4 لاعبين بالترتيب ياخذون الخانات، الباقي متفرجين. فرق = الخانة الزوجية للأخضر والفردية للأزرق */
-NET.setMode=md=>{const sv=H.sv;md=md==="ind"?"ind":"team";if(!sv)return"";if((sv.mode||"team")===md)return"";if(sv.game||H.pend)return"ما تقدر تغيّر نوع اللعب وفيه لعبة شغالة";
+NET.setMode=md=>{const sv=H.sv;md=md==="ind"?"ind":"team";if(!sv)return"";if((sv.mode||"team")===md)return"";if(sv.game||H.pend)return"ما تقدر تغيّر نوع اللعب وفيه لعبة شغالة";if(apOn())return"نوع اللعب مقفول بعد بداية المسابقة — يتغير بعد التتويج";
  const ps=Object.values(sv.players).sort((a,b)=>a.ord-b.ord);
  if(md==="ind"){let k=0;ps.forEach(p=>{if(isSeat(p.side)&&!p.manual&&k<IND_MAX)p.side=k++;else if(isSeat(p.side))p.side="s"})}
  else ps.forEach(p=>{if(isSeat(p.side))p.side=p.side%2});
@@ -679,7 +679,7 @@ function bnHTML(b,teams,nowMs){if(!b)return"";const T=teams||SD().map(teamName);
  if(b.k==="intro"){const gi=X.gimg?X.gimg(b.gid):"";return`<div class="apb apb-in"><span class="apk">${b.st?`المرحلة ${n(b.st)} من ${n(b.of)}`:"اللعبة الجاية"}${b.mul>1?` · <b style="color:#ff3d86">الجائزة ×${n(b.mul)}</b>`:""}</span>${b.of?`<div class="apdots">${Array.from({length:b.of},(_,i)=>`<i class="${i<b.st-1?"d":i===b.st-1?"c":""}"></i>`).join("")}</div>`:""}${gi?`<img class="apimg" src="${esc(gi)}" alt="">`:""}<h2>${esc(b.t)}</h2><div class="aph"><b>📖 طريقة اللعب</b><p>${esc(b.how)}</p></div>${b.net?`<div class="apc">تبدأ خلال <b dir="ltr" class="apcd">${n(left)}</b></div><div class="apbar"><i style="width:${Math.max(0,Math.min(100,left/15*100))}%"></i></div>`:`<div class="apc">الهوست بيبدأها بعد شوي</div>`}</div>`;}
  if(b.k==="peek"){const gi=X.gimg?X.gimg(b.gid):"";return`<div class="apb apb-in"><span class="apk">الهوست يجهّز اللعبة</span>${gi?`<img class="apimg" src="${esc(gi)}" alt="">`:""}<h2>${esc(b.t)}</h2><div class="aph"><b>📖 طريقة اللعب</b><p>${esc(b.how)}</p></div><div class="apc">استعدوا… تبدأ أول ما يضغط الهوست</div></div>`}
  /* بداية المسابقة: النتيجة صفر مقابل صفر والفريقين بشخصياتهم */
- if(b.k==="start"){const pl=b.pl||[];return`<div class="apb apb-start"><span class="apk blink" dir="ltr">GET READY</span><h2>المسابقة بدأت!</h2><p class="muted">${n(b.of||0)} ألعاب · ${MODE.md==="ind"?"بالتوفيق للجميع":"بالتوفيق للفريقين"}</p>
+ if(b.k==="start"){const pl=b.pl||[];return`<div class="apb apb-start"><span class="apk blink" dir="ltr">GET READY</span><h2>اجمعوا الأموال 💰</h2><p class="st-zero">الكل يبدأ برصيد <b dir="ltr">$0</b> · ${MODE.md==="ind"?"كل لاعب لحسابه":"كل فريق يجمع لرصيده"}</p><p class="muted">${n(b.of||0)} ألعاب · الأعلى رصيد في الأخير هو البطل</p>
   <div class="st-board${T.length>2?" many":""}">${T.map((_,t)=>`<div class="st-tm" style="--tc:${tc(t)}"><b class="st-nm">${esc(T[t])}</b><span class="st-sc" dir="ltr">$0</span><div class="st-pl">${pl.filter(x=>x.t===t).map(x=>`<span class="st-p" style="--ac:${x.c||tc(t)}">${x.src?`<img src="${esc(x.src)}" alt="">`:"<i>?</i>"}<small>${esc(x.nm)}</small></span>`).join("")||`<small class="muted">—</small>`}</div></div>`).join(`<span class="st-vs">VS</span>`)}</div>
   <div class="apc">أول لعبة خلال <b class="cin-n" dir="ltr" data-until="${b.until||0}">5</b></div></div>`}
  if(b.k==="draw"){/* r114: نظام القرعة الموحد — مجسم زجاجي وكرات، كشف ممثل كل فريق بالتتابع، وبعدين VS */
