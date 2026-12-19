@@ -41,20 +41,23 @@ N.reg({
   if(ind){const ps=seatPlayers(ctx);const on=ps.filter(p=>ctx.online(p.pid));const pool=(on.length>=2?on:ps).slice();
    let a=pool.find(p=>p.pid===o.a),b=pool.find(p=>p.pid===o.b&&p.pid!==(a&&a.pid));
    const rest=pool.filter(p=>p!==a&&p!==b);for(let i=rest.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}
-   if(!a)a=rest.shift();if(!b)b=rest.shift();pl=[a,b]}
+   if(!a)a=rest.shift();if(!b)b=rest.shift();pl=[a,b];
+   /* r131: 4 لاعبين أو أكثر: مواجهات ورا بعض، كل مواجهة لحالها والباقين يتفرجون */
+   if(!o.a&&!o.b&&rest.length>=2)var Q=[];while(Q&&rest.length>=2)Q.push(rest.splice(0,2))}
   else pl=[0,1].map(t=>{const p=ctx.team(t)[0];return p?Object.assign({},p,{side:t}):null});
   pl=pl.filter(Boolean);
   const vals=(PRE[o.wv]||PRE.m).v.slice();const B=bal();
   const G={gid:N.rid(6),pl:pl.map(p=>p.pid),sd:pl.map(p=>p.side),av:pl.map(p=>p.av||avOf(ctx,p.pid)),
    vals,wts:WTS.slice(),negS:NEGS.includes(+o.neg)?+o.neg:20,ph:"enter",at:ctx.now(),dl:ctx.now()+DUR.enter,
-   first:rnd()<.5?0:1,turn:0,sp:[null,null],pot:0,dec:[null,null],out:null,pay:[0,0],b0:pl.map(p=>B?Math.round(B[p.side]||0):null),ev:[],lt:ctx.now(),x:0};
+   first:rnd()<.5?0:1,turn:0,sp:[null,null],pot:0,dec:[null,null],out:null,pay:[0,0],b0:pl.map(p=>B?Math.round(B[p.side]||0):null),ev:[],lt:ctx.now(),x:0,mi:0,mn:1};
+  if(typeof Q!=="undefined"&&Q&&Q.length){G.q=Q.map(pr=>pr.map(p=>({pid:p.pid,sd:p.side,av:p.av||avOf(ctx,p.pid)})));G.mn=1+G.q.length}
   /* r116: بالوضع الفردي مع أكثر من لاعبين: شاشة قرعة تكشف المتنافسين */
   if(ind){const ps=seatPlayers(ctx);const pool=ps.filter(p=>ctx.online(p.pid));if(pool.length>2&&!o.a&&!o.b){G.all=pool.map(p=>({pid:p.pid,av:p.av||avOf(ctx,p.pid),sd:p.side}));G.dl=ctx.now()+DRAWT}}
   ev(G,"بدأت المواجهة: "+pl.map(p=>ctx.pname(p.pid)).join(" ضد "));return G},
 
  view(G,who,ctx){const host=who.role==="host";const me=G.pl.indexOf(who.pid);const now=ctx.now();
-  const rv=G.ph==="over"||(G.ph==="rev"&&now>=G.rvAt);
-  const v={ph:G.ph,dl:G.dl,at:G.at,turn:G.turn,first:G.first,negS:G.negS,vals:G.vals,wts:G.wts,pot:G.pot,me,
+  const rv=G.ph==="over"||G.ph==="mdone"||(G.ph==="rev"&&now>=G.rvAt);
+  const v={nxt:G.ph==="mdone"?1:0,ph:G.ph==="mdone"?"over":G.ph,mt:G.mn>1?`المواجهة ${n(G.mi+1)} من ${n(G.mn)}`:"",dl:G.dl,at:G.at,turn:G.turn,first:G.first,negS:G.negS,vals:G.vals,wts:G.wts,pot:G.pot,me,
    pl:G.pl.map((pid,i)=>({pid,nm:ctx.pname(pid),av:G.av[i]||"",sd:G.sd[i],on:ctx.online(pid)?1:0,lock:G.dec[i]?1:0,b0:G.b0[i]})),
    sp:G.sp.map(s=>s?{i:s.i,v:s.v,at:s.at}:null),rvAt:G.rvAt||0,ev:G.ev.slice(-8),x:G.x};
   if(G.all&&G.ph==="enter"){const e=now-G.at;v.all=G.all.map(p=>({nm:ctx.pname(p.pid),av:p.av,sd:p.sd,in:e>=3500&&G.pl.includes(p.pid)?1:0}))}
@@ -82,12 +85,12 @@ N.reg({
   if(c==="addt"&&(G.ph==="neg"||G.ph==="dec"||G.ph==="spin")){G.dl+=10000;G.x++;ev(G,"الهوست زاد 10 ثواني");return true}
   if(c==="endneg"&&G.ph==="neg"){toDec(G,ctx);return true}
   if(c==="autospin"&&G.ph==="spin"){if(!G.sp[G.turn])doSpin(G,G.turn,ctx);return true}
-  if(c==="cancel"&&G.ph!=="over"&&G.ph!=="rev"){G.ph="over";G.cx=1;G.out="cx";G.at=ctx.now();ev(G,"الهوست ألغى المواجهة، بدون مكافأة");return true}
+  if(c==="cancel"&&G.ph!=="over"&&G.ph!=="rev"&&G.ph!=="mdone"){G.cx=1;G.out="cx";endMatch(G,ctx);ev(G,"الهوست ألغى المواجهة، بدون مكافأة");return true}
   return""},
 
  tick(G,ctx){const now=ctx.now();
   /* بعد الإيقاف المؤقت: نزحزح المواعيد بقدر وقت الإيقاف عشان ما ينسرق وقت أحد */
-  const gap=now-(G.lt||now);G.lt=now;if(gap>1500){G.dl+=gap;if(G.rvAt)G.rvAt+=gap;if(G.sp[G.turn]&&G.ph==="spinning")G.sp[G.turn].at+=gap}
+  const gap=now-(G.lt||now);G.lt=now;if(gap>1500&&G.ph!=="over"){G.dl+=gap;if(G.rvAt)G.rvAt+=gap;if(G.sp[G.turn]&&G.ph==="spinning")G.sp[G.turn].at+=gap}
   if(G.ph==="enter"&&G.all&&!G.drv&&now-G.at>=3500){G.drv=1;return true}
   if(G.ph==="enter"&&now>=G.dl){G.ph="spin";G.turn=G.first;G.dl=now+SPIN_WAIT;G.at=now;return true}
   if(G.ph==="spin"&&now>=G.dl){if(!G.sp[G.turn]){doSpin(G,G.turn,ctx);ev(G,`انلفّت العجلة تلقائيًا عن ${ctx.pname(G.pl[G.turn])}`)}return true}
@@ -97,14 +100,19 @@ N.reg({
   if(G.ph==="collect"&&now>=G.dl){G.ph="neg";G.at=now;G.dl=now+G.negS*1000;return true}
   if(G.ph==="neg"&&now>=G.dl){toDec(G,ctx);return true}
   if(G.ph==="dec"&&now>=G.dl){if(G.dec[0]&&G.dec[1]){startReveal(G,ctx);return true}
-   G.ph="over";G.cx=1;G.out="cx";G.at=now;ev(G,"لم تكتمل القرارات: انلغت المواجهة بدون مكافأة");return true}
-  if(G.ph==="rev"&&now>=G.rvAt+2600){G.ph="over";G.at=now;return true}
+   G.cx=1;G.out="cx";endMatch(G,ctx);ev(G,"لم تكتمل القرارات: انلغت المواجهة بدون مكافأة");return true}
+  if(G.ph==="rev"&&now>=G.rvAt+2600){endMatch(G,ctx);return true}
+  if(G.ph==="mdone"&&now>=G.dl){nextMatch(G,ctx);return true}
   return false},
 
  render(el,v,api){renderTob(el,v,api)}
 });
 
 function doSpin(G,i,ctx){const k=pickW(G.wts);G.sp[i]={i:k,v:G.vals[k],at:ctx.now()};G.ph="spinning";G.dl=ctx.now()+DUR.spin;G.at=ctx.now();ev(G,`${ctx.pname(G.pl[i])} لف العجلة: ${M$(G.vals[k])}`)}
+function endMatch(G,ctx){const now=ctx.now();if(G.q&&G.q.length){G.ph="mdone";G.at=now;G.dl=now+6000;return}G.ph="over";G.at=now}
+function nextMatch(G,ctx){const pr=G.q.shift(),now=ctx.now(),B=bal();G.mi++;G.pl=pr.map(p=>p.pid);G.sd=pr.map(p=>p.sd);G.av=pr.map(p=>p.av);G.b0=pr.map(p=>B?Math.round(B[p.sd]||0):null);
+ Object.assign(G,{ph:"enter",at:now,dl:now+(G.all?DRAWT:DUR.enter),first:rnd()<.5?0:1,turn:0,sp:[null,null],pot:0,dec:[null,null],out:null,pay:[0,0],rvAt:0,cx:0,drv:0,x:0});
+ ev(G,`المواجهة ${n(G.mi+1)}: `+G.pl.map(pid=>ctx.pname(pid)).join(" ضد "))}
 function toDec(G,ctx){G.ph="dec";G.at=ctx.now();G.dl=ctx.now()+DECT;ev(G,"انتهى التفاوض… الحين القرار بيدكم")}
 function startReveal(G,ctx){const[a,b]=G.dec,P=G.pot;let pay=[0,0],out;
  if(a==="t"&&b==="t"){out="tt";pay=[Math.floor(P/2),P-Math.floor(P/2)]}
@@ -113,7 +121,7 @@ function startReveal(G,ctx){const[a,b]=G.dec,P=G.pot;let pay=[0,0],out;
  else{out="bb";pay=[0,0]}
  G.out=out;G.pay=pay;G.ph="rev";G.at=ctx.now();G.rvAt=ctx.now()+3400;
  /* التسوية مرة وحدة بمفتاح ثابت (لو انعاد الطلب ما تنحسب مرتين) */
- pay.forEach((p,i)=>{if(p>0)ctx.add(G.sd[i],p,"ثقة أم خيانة",`tob:${G.gid}:${i}`)});
+ pay.forEach((p,i)=>{if(p>0)ctx.add(G.sd[i],p,"ثقة أم خيانة",`tob:${G.gid}:${G.mi||0}:${i}`)});
  ev(G,"لحظة الحسم…")}
 
 /* ---------------------------------------------------------------- rendering */
@@ -123,7 +131,7 @@ function drawOv(el,v){const av=p=>`<img src="${AVS(p.av)}" alt="">`;const key=v.
  const C=p=>TC[p.sd]||"#ffd23f",rest=v.all.filter(p=>!p.in);
  const SH=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3 .8 4.2 2.6l2.6 4.8C14.5 16.2 15.5 17 17.5 17H21M3 17h3.5c1.4 0 2.3-.4 3.1-1.3M14.4 8.3c.8-.9 1.7-1.3 3.1-1.3H21M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
  const slot=(p,i)=>p?`<div class="tdr-s" data-i="${i}" style="--tc:${C(p)}"><span class="tdr-q" aria-hidden="true">?</span><span class="udr-av">${av(p)}</span><b>${esc(p.nm)}</b></div>`:`<div class="tdr-s" data-i="${i}"><span class="tdr-q" aria-hidden="true">?</span></div>`;
- el.innerHTML=`<div class="udr tob-udr tdr" data-ph="in"><div class="tdr-h"><span class="tdr-ic">${SH}</span><h3 class="udr-t">قرعة المواجهات</h3></div><span class="udr-st">ثقة أم خيانة · تحديد المواجهة بشكل عشوائي</span>
+ el.innerHTML=`<div class="udr tob-udr tdr" data-ph="in"><div class="tdr-h"><span class="tdr-ic">${SH}</span><h3 class="udr-t">قرعة المواجهات</h3></div><span class="udr-st">ثقة أم خيانة · ${v.mt?esc(v.mt):"تحديد المواجهة بشكل عشوائي"}</span>
   <div class="tdr-g"><div class="tdr-p"><h4>قائمة اللاعبين</h4><div class="tdr-l">${v.all.map(p=>`<div class="udr-c tdr-li${p.in?" w":""}" style="--tc:${C(p)}"><span class="udr-av">${av(p)}</span><b>${esc(p.nm)}</b></div>`).join("")}</div></div>
   <div class="tdr-mid"><div class="udr-glb"><div class="udr-gl">${v.all.map((p,k)=>`<span class="udr-b${p.in?" w":""}" style="--tc:${C(p)};--x:${18+((k*37)%64)}%;--y:${22+((k*53)%52)}%;--d:${(k*.13)%1}s;--r:${(k*47)%360}deg">${av(p)}</span>`).join("")}</div><i class="udr-ch" aria-hidden="true"></i></div><span class="tdr-sh">${SH}</span></div>
   <div class="tdr-p tdr-r"><h4>نتيجة القرعة</h4><div class="tdr-m">${slot(ch[0],0)}<span class="tdr-vs">VS</span>${slot(ch[1],1)}</div>${rest.length?`<p class="tdr-w">يتفرجون هالمرة: ${rest.map(p=>esc(p.nm)).join("، ")}</p>`:""}</div></div></div>`}
@@ -154,7 +162,7 @@ function headline(v,api){const me=v.me,P=i=>v.pl[i]?v.pl[i].nm:"";
   case"neg":return["اتفقوا قبل ينتهي الوقت!","هذا المبلغ بينكم… وش قراركم؟ (الوعود بالكلام، والقرار سري)"];
   case"dec":return me>=0?(v.mine?["تم تسجيل قرارك","ننتظر منافسك…"]:["الحين القرار بيدك","اختر بالسر: ثقة أو خيانة"]):["لحظة القرار","المتنافسين يختارون بالسر…"];
   case"rev":return v.out?resLine(v):["لحظة الحسم…",""];
-  case"over":return v.cx?["لم تكتمل المواجهة","انلغت بدون مكافأة لأي طرف"]:resLine(v);
+  case"over":{const r=v.cx?["لم تكتمل المواجهة","انلغت بدون مكافأة لأي طرف"]:resLine(v);return v.nxt?[r[0],(r[1]?r[1]+" · ":"")+"المواجهة الجاية بعد شوي ⏳"]:r}
  }return["",""]}
 function resLine(v){const P=i=>v.pl[i]?v.pl[i].nm:"";
  if(v.out==="tt")return["الثقة فازت! 🤝",`الخزنة انقسمت: ${M$(v.pay[0])} لكل واحد`];
