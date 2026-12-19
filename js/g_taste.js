@@ -8,6 +8,8 @@
 const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName,sleep}=N;
 const K=6,MAX=4;
+/* r99: المبالغ بالدولار من تسعيرة الموقع */
+const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("taste"):1;const v=Math.round((+p||0)*r);return T?T.fmt(v):String(v)};
 const EXTRA=[["ما هي رياضتك المفضلة","كرة القدم","السباحة","كرة السلة","التنس"]];
 const QS=()=>[...EXTRA,...(X.TQ||[])];
 const SEQ=[[1,"q"],[1,"lead"],[1,"follow"],[1,"cmp"],[1,"pts"],[0,"q"],[0,"lead"],[0,"follow"],[0,"cmp"],[0,"pts"],[-1,"final"]];
@@ -37,7 +39,7 @@ N.reg({
  how:"لكل فريق لاعبين: <b>الأول</b> يوزّع <b>6 بلوكات</b> على ذوقه بالسر (بالكثير <b>4</b> في الخيار الواحد)، و<b>الثاني</b> يتوقع توزيعه من جهازه. كل بلوك مطابق = 10 نقاط (من 60). ما ينكشف شي إلا لما يخلص الفريقين، والكشف أنت تتحكم فيه.",
  defaults:ctx=>({rounds:2,a0:"",b0:"",a1:"",b1:""}),
  setupHTML(o,ctx){const sel=(t,k,lab)=>{const ps=ctx.team(t);return`<label class="nx-sel" style="--tc:${TC[t]}"><span>${lab}</span><select data-opt="${k}${t}"><option value="">تلقائي</option>${ps.map(p=>`<option value="${esc(p.pid)}"${o[k+t]===p.pid?" selected":""}>${esc(p.name)}</option>`).join("")}</select></label>`};
-  return`<div class="nx-opts"><b>عدد الجولات</b><span>جولتين، وتتبدّل الأدوار في الثانية (كل بلوك مطابق 10، أعلى شي 60 للجولة و120 للعبة)</span></div>
+  return`<div class="nx-opts"><b>عدد الجولات</b><span>جولتين، وتتبدّل الأدوار في الثانية (كل بلوك مطابق ${M$(10)}، أعلى شي ${M$(60)} للجولة و${M$(120)} للعبة)</span></div>
   <div class="nx-pairs">${[1,0].map(t=>`<div class="nx-pair" style="--tc:${TC[t]}"><b>${esc(teamName(t))}</b>${sel(t,"a","اللاعب الأول (يحط ذوقه)")}${sel(t,"b","اللاعب الثاني (يتوقع)")}</div>`).join("")}</div><p class="muted nx-small">كل سؤال تتبدّل الأدوار تلقائيًا، وإذا الفريق ٣ أو ٤ تدور الأدوار على الكل، والباقين يتابعون من شاشاتهم.</p>`},
  check(ctx,o){for(const t of [0,1]){if(ctx.team(t).length<2)return`${teamName(t)} يحتاج لاعبين اثنين على الأقل`;if(o["a"+t]&&o["a"+t]===o["b"+t])return`اختار لاعبين مختلفين في ${teamName(t)}`}return""},
  init(ctx,o){const G={rounds:2,r:0,deck:shuffle(QS().map((_,i)=>i)),pair:{0:[o.a0||null,o.b0||null],1:[o.a1||null,o.b1||null]},added:{},auto:false};newRound(G,ctx);return G},
@@ -146,7 +148,7 @@ function renderReveal(el,v,api,st){const R=v.rev;
  if(R.s==="final"||v.final){const key="final:"+v.r;if(st.key!==key){st.key=key;el.innerHTML=finalHTML(v,api,false);if(api.now()-R.at<4000)burst(el,v,api)}return}
  const t=R.t,T=R.teams[t];const key=`rev:${v.r}:${t}`;
  if(st.key!==key){st.key=key;st.done=-1;
-  el.innerHTML=`<div class="act tsx tsx-rev" style="--tc:${TC[t]}"><span class="k">الكشف · السؤال ${n(v.r+1)} من ${n(v.rounds)}</span><div class="tsx-team" style="--tc:${TC[t]}">${esc(api.teamName(t))}</div><div class="bigq">${esc(R.q)}؟</div><div class="cmp">${R.o.map(stackDuo).join("")}</div><div class="tsx-who"><span><i class="ka"></i>${esc(T.lead)} <small>(ذوقه الحقيقي)</small></span><span><i class="kb"></i>${esc(T.follow)} <small>(توقّعه)</small></span></div><div class="tsCnt" id="tsxCnt" style="visibility:hidden"><b dir="ltr">+0</b><small>نقطة</small></div><h3 class="tsx-tot" style="visibility:hidden"></h3></div>`}
+  el.innerHTML=`<div class="act tsx tsx-rev" style="--tc:${TC[t]}"><span class="k">الكشف · السؤال ${n(v.r+1)} من ${n(v.rounds)}</span><div class="tsx-team" style="--tc:${TC[t]}">${esc(api.teamName(t))}</div><div class="bigq">${esc(R.q)}؟</div><div class="cmp">${R.o.map(stackDuo).join("")}</div><div class="tsx-who"><span><i class="ka"></i>${esc(T.lead)} <small>(ذوقه الحقيقي)</small></span><span><i class="kb"></i>${esc(T.follow)} <small>(توقّعه)</small></span></div><div class="tsCnt" id="tsxCnt" style="visibility:hidden"><b dir="ltr">+${M$(0)}</b><small>المكافأة</small></div><h3 class="tsx-tot" style="visibility:hidden"></h3></div>`}
  const k=T.k;if(k<=st.done)return;const fresh=api.now()-R.at<3500;
  for(let s=st.done+1;s<=k;s++)playStep(el,v,api,s,fresh&&s===k);st.done=k}
 async function playStep(el,v,api,s,anim){const R=v.rev,t=R.t,T=R.teams[t],cards=[...el.querySelectorAll(".cmp .opt2")];const box=el.querySelector(".tsx-rev");if(!box)return;
@@ -164,11 +166,11 @@ async function playStep(el,v,api,s,anim){const R=v.rev,t=R.t,T=R.teams[t],cards=
    c.classList.remove("act2");c.classList.add(m[i]?"gotit":T.a[i]||T.b[i]?"nope":"zero")}
   return}
  if(s===4){const tot=T.tot||0,cnt=el.querySelector("#tsxCnt"),b=cnt.querySelector("b"),h=el.querySelector(".tsx-tot");cnt.style.visibility="visible";
-  if(anim){S.roll&&S.roll(.9);for(let p=10;p<=tot*10;p+=10){await sleep(260);if(!el.isConnected)return;b.textContent="+"+n(p);cnt.classList.remove("pop");void cnt.offsetWidth;cnt.classList.add("pop");S.coin&&S.coin()}}
-  else b.textContent="+"+n(tot*10);
-  h.innerHTML=`${tot===K?"توافق كامل! ":""}طابق ${n(tot)} من ${n(K)} · <b dir="ltr">${n(tot*10)} / ${n(K*10)}</b>`;h.style.visibility="visible";if(anim){h.classList.add("sus1");tot===K?(S.win&&S.win(),window.confetti&&confetti()):tot>0?S.ok&&S.ok():S.lose&&S.lose()}}}
+  if(anim){S.roll&&S.roll(.9);for(let p=10;p<=tot*10;p+=10){await sleep(260);if(!el.isConnected)return;b.textContent="+"+M$(p);cnt.classList.remove("pop");void cnt.offsetWidth;cnt.classList.add("pop");S.coin&&S.coin()}}
+  else b.textContent="+"+M$(tot*10);
+  h.innerHTML=`${tot===K?"توافق كامل! ":""}طابق ${n(tot)} من ${n(K)} · <b>${M$(tot*10)} من ${M$(K*10)}</b>`;h.style.visibility="visible";if(anim){h.classList.add("sus1");tot===K?(S.win&&S.win(),window.confetti&&confetti()):tot>0?S.ok&&S.ok():S.lose&&S.lose()}}}
 function finalHTML(v,api,over){const R=v.rev||{teams:[{},{}]};const tt=[0,1].map(t=>R.teams[t]&&R.teams[t].tot!=null?R.teams[t].tot*10:null);
  const w=tt[0]==null||tt[1]==null?-1:tt[0]===tt[1]?-1:tt[0]>tt[1]?0:1;
- return`<div class="act tsx tsx-fin"><span class="k">${over?"انتهت اللعبة":`نتيجة السؤال ${n(v.r+1)}`}</span><h3>${over?"النتيجة النهائية":"مين فهم ذوق زميله أكثر؟"}</h3><div class="tsx-vs">${[1,0].map(t=>`<div class="tsx-side${w===t?" win":""}" style="--tc:${TC[t]}"><b>${esc(api.teamName(t))}</b>${over?"":`<span class="big" dir="ltr">${tt[t]==null?"—":n(tt[t])}<small>/${n(K*10)}</small></span>`}${w===t&&!over?'<em>الأعلى 👑</em>':""}</div>`).join('<i class="vs">VS</i>')}</div>${over?'<p class="muted">النتيجة الكاملة فوق في لوحة النقاط. الهوست يعتمدها وينتقل للعبة الجاية.</p>':v.last?'<p class="muted">هذا آخر سؤال</p>':'<p class="muted">الهوست بيبدأ السؤال الجاي…</p>'}</div>`}
+ return`<div class="act tsx tsx-fin"><span class="k">${over?"انتهت اللعبة":`نتيجة السؤال ${n(v.r+1)}`}</span><h3>${over?"النتيجة النهائية":"مين فهم ذوق زميله أكثر؟"}</h3><div class="tsx-vs">${[1,0].map(t=>`<div class="tsx-side${w===t?" win":""}" style="--tc:${TC[t]}"><b>${esc(api.teamName(t))}</b>${over?"":`<span class="big">${tt[t]==null?"—":M$(tt[t])}<small> من ${M$(K*10)}</small></span>`}${w===t&&!over?'<em>الأعلى 👑</em>':""}</div>`).join('<i class="vs">VS</i>')}</div>${over?'<p class="muted">الأرصدة الكاملة فوق في لوحة المتنافسين. الهوست يعتمدها وينتقل للعبة الجاية.</p>':v.last?'<p class="muted">هذا آخر سؤال</p>':'<p class="muted">الهوست بيبدأ السؤال الجاي…</p>'}</div>`}
 function burst(el,v,api){const S=api.sfx||{};setTimeout(()=>{S.win&&S.win();window.confetti&&confetti()},300)}
 })();
