@@ -44,7 +44,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const REV=["b","r","cmp","pts"];
 const REV_T={b:"اعرض إجابات الأزرق",r:"اعرض إجابات الأخضر",cmp:"قارن: اتفقوا أو اختلفوا؟",pts:"احسب المكافآت"};
 const DUR={b:2600,r:2600,cmp:2600,pts:2400};
-const MODE={same:"اتفقوا: لازم تختارون نفس الإجابة",diff:"اختلفوا: لازم كل واحد يختار إجابة مختلفة"};
+const MODE={same:"اتفقوا: لازم تختارون نفس الإجابة",diff:"اختلفوا: لازم تختارون إجابات مختلفة"};
 const MODE_S={same:"اتفقوا",diff:"اختلفوا"};
 
 function verdict(G,t){const a=G.pl[t].map(p=>G.lk[p]?G.sel[p]:null);if(a.some(x=>x==null)||a.length<2)return false;return G.mode==="same"?a.every(x=>x===a[0]):new Set(a).size===a.length}

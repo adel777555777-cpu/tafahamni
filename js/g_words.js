@@ -53,12 +53,12 @@ N.reg({
   const sc=`<div class="trx-sc sm">${[0,1].map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b>${M$(v.sc[t])}</b></div>`).join("")}</div>`;
   if(v.final){const w=v.sc[0]===v.sc[1]?-1:v.sc[0]>v.sc[1]?0:1;const h=`<div class="qzx">${sc}<div class="qzx-wait"><h3>${w<0?"تعادل!":"🏆 فاز "+esc(api.teamName(w))}</h3></div></div>`;if(el._h!==h){el._h=h;el.innerHTML=h}return}
   const T=api.teamName(v.turn),L=LVL.find(x=>x[0]===v.lv);
-  const roles=`<div class="wdx-r">${[0,1].map(t=>`<div style="--tc:${TC[t]}"><b>${esc(api.teamName(t))}</b><span>🗣 ${esc(v.roles[t].d)}</span><span>🤔 ${esc(v.roles[t].g)}</span></div>`).join("")}</div>`;
+  const roles=`<div class="wdx-r">${[0,1].map(t=>`<div class="${t===v.turn?"on":""}" style="--tc:${TC[t]}"><b>${esc(api.teamName(t))}</b><span><i>الملمّح</i>${esc(v.roles[t].d)}</span><span><i>المخمّن</i>${esc(v.roles[t].g)}</span></div>`).join("")}</div>`;
   const word=v.word?`<div class="wdx-w"><small>${v.isD?"الكلمة (لك وللواصف الثاني بس 🤫)":"الكلمة"}</small><b>${esc(v.word)}</b></div>`:"";
   const hints=v.hints.length?`<ol class="wdx-h">${v.hints.map(h=>`<li style="--tc:${TC[h.t]}"><b>${esc(h.x)}</b><small>${esc(h.nm)}</small></li>`).join("")}</ol>`:"";
   const gs=v.gs.length?`<ul class="trx-gs">${v.gs.map(g=>`<li class="${g.ok?"ok":"no"}"><b>${esc(g.nm)}:</b> ${esc(g.x)} ${g.ok?"✓":"✗"}</li>`).join("")}</ul>`:"";
   let act="";
-  if(v.ph==="pick")act=v.canPick?`<div class="wdx-lv"><p>اختر صعوبة الكلمة لفريقك:</p>${LVL.map(l=>`<button type="button" class="btn" data-lv="${l[0]}">${l[1]} · ${M$(l[2])}</button>`).join("")}</div>`:`<p class="rcx-who">⏳ ${esc(T)} يختارون الصعوبة…</p>`;
+  if(v.ph==="pick")act=v.canPick?`<div class="wdx-lv"><p>اختر صعوبة الكلمة لفريقك:</p>${LVL.map(l=>`<button type="button" class="btn" data-lv="${l[0]}">${l[1]}: ${M$(l[2])}</button>`).join("")}</div>`:`<p class="rcx-who">⏳ ${esc(T)} يختارون الصعوبة…</p>`;
   else if(v.ph==="hint")act=v.canHint?`<form class="trx-f" data-wd="hint"><input name="a" maxlength="60" autocomplete="off" placeholder="اكتب تلميحة وحدة (بدون الكلمة)…" dir="auto"><button class="btn" type="submit">أرسل</button></form>`:`<p class="rcx-who" style="color:${TC[v.turn]}">✍️ واصف ${esc(T)} يكتب تلميحة…</p>`;
   else if(v.ph==="guess")act=v.canGuess?`<form class="trx-f" data-wd="guess"><input name="a" maxlength="40" autocomplete="off" placeholder="وش الكلمة؟" dir="auto"><button class="btn" type="submit">خمّن</button></form>`:`<p class="rcx-who" style="color:${TC[v.turn]}">🤔 مخمّن ${esc(T)} يفكر…</p>`;
   else if(v.ph==="res")act=`<div class="trx-v ${v.won?"win":"lose"}"><h3>${v.won?`صح! +${M$(v.won)}`:"ما أحد عرفها"}</h3><p>الكلمة: <b>${esc(v.word||"")}</b></p></div>`;
