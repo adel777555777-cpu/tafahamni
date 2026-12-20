@@ -72,7 +72,8 @@
     return String((m && m.title) || (GD().GAMES[id] || {}).t || id).replace(/\s*[\u{1F300}-\u{1FAFF}\u2600-\u27BF]+\s*$/u, "");
   };
   const gDesc = (id) => (GD().GAMES[id] || {}).d || "";
-  const gCover = (id) => GD().COVER[id] || "img/logo.webp";
+  /* ?v= برقم الإصدار عشان أي صورة لعبة تتحدث تطلع جديدة عند الكل (بدون الكاش القديم) */
+  const gCover = (id) => (GD().COVER[id] || "img/logo.webp") + "?v=" + (window.TFM_BUILD || "1");
   const gShort = (id) => GD().GSHORT[id] || null;
   const forTeams = (id) => {
     const G = window.TFH_GPC;
