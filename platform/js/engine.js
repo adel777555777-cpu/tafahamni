@@ -1141,7 +1141,7 @@
     const sv = H.sv,
       cp = sv && sv.cp;
     if (!cp) return null;
-    const o = { on: !!cp.on, st: cp.st, list: cp.list.slice(), i: cp.i, tot: cp.tot.slice(), n: cp.n, base: cp.base, mult: cp.mult || 1, auto: cp.auto !== false, t0: cp.t0 || 0, until: cp.until || 0, res: cp.res.map((r) => ({ id: r.id, gain: r.gain, mult: r.mult })), rank: cpRank(cp.tot) };
+    const o = { on: !!cp.on, st: cp.st, list: cp.list.slice(), i: cp.i, tot: cp.tot.slice(), n: cp.n, base: cpVal(cp), vals: (cp.vals || []).slice(), mult: cp.mult || 1, auto: cp.auto !== false, t0: cp.t0 || 0, until: cp.until || 0, res: cp.res.map((r) => ({ id: r.id, gain: r.gain, mult: r.mult })), rank: cpRank(cp.tot) };
     if (cp.st === "wheel") o.wheel = { k: cp.wk, opts: WHEEL };
     if (cp.st === "intro" && cp.intro) {
       const I = cp.intro;
@@ -1183,6 +1183,11 @@
     cp.mult = 1;
     log(`🎬 الجولة ${n(i + 1)} من ${n(cp.list.length)}: «${(NET.games[id] || {}).title || id}»`, "sys");
     cpPhase("next", MS.next);
+  }
+  /* قيمة مكافأة اللعبة الحالية */
+  function cpVal(cp) {
+    const v = cp.vals && cp.vals[Math.max(0, cp.i)];
+    return Math.round(v != null ? v : cp.base || 0);
   }
   function cpWheel() {
     const cp = H.sv.cp;
@@ -1344,7 +1349,7 @@
       const vals = seats.map((t) => +(raw || [])[t] || 0);
       const mx = Math.max(...vals);
       if (mx > 0) winners = seats.filter((t) => vals[t] === mx);
-      const prize = Math.round((cp.base || 0) * (cp.mult || 1));
+      const prize = Math.round(cpVal(cp) * (cp.mult || 1));
       winners.forEach((t) => (bonus[t] = Math.round(prize / winners.length)));
     }
     const gain = seats.map((t) => (game[t] || 0) + (bonus[t] || 0));
@@ -1395,6 +1400,9 @@
       hostMode();
       cp.tot = ZZ();
       cp.base = Math.max(0, Math.round(+o.base || 8000));
+      /* قيمة مكافأة كل لعبة (لو الهوست حدد قيمة خاصة للعبة، وإلا القيمة العامة) */
+      const vals = o.vals && typeof o.vals === "object" ? o.vals : {};
+      cp.vals = list.map((id) => (+vals[id] > 0 ? Math.round(+vals[id]) : cp.base));
       cp.wheel = o.wheel !== false;
       cp.auto = o.auto !== false;
       sv.part = {};

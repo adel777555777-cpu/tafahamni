@@ -4323,3 +4323,47 @@ img {
 .tf-nxcash img {
   display: none !important;
 }
+/* قيمة مكافأة كل لعبة تحت بطاقتها في غرفة الهوست */
+.tf-tile .tf-tval {
+  display: block;
+  padding: 3px 4px 5px;
+  font: 900 14px/1.2 "TFMoney", var(--tf-font);
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.tf-tile .tf-tval .tf-num {
+  font-family: "TFMoney", var(--tf-font);
+  color: #fff;
+}
+.tf-valbox {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  border: 1.5px solid var(--tf-line);
+  background: rgba(10, 14, 28, 0.8);
+}
+.tf-valrow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.tf-valrow input {
+  width: 160px;
+  height: 48px;
+  text-align: center;
+  font: 900 24px/1 "TFMoney", var(--tf-font);
+  color: #fff;
+  background: #05070e;
+  border: 2px solid var(--tf-gold);
+  border-radius: 12px;
+  direction: ltr;
+}
+@media (max-width: 700px) {
+  .tf-tile .tf-tval {
+    font-size: 12px;
+  }
+}

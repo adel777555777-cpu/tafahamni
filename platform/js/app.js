@@ -839,7 +839,7 @@ ${U.custom ? customHTML(c, nums) : ""}
             return `<button type="button" class="tf-tile${st.st === "lock" ? " tf-locked" : ""}" data-g="${esc(id)}" aria-pressed="${i >= 0}"${fits ? "" : " disabled"} title="${esc(gDesc(id))}"><span class="tf-cv" style="background-image:url('${esc(gCover(id))}')"></span>${i >= 0 ? `<span class="tf-no tf-num">${i + 1}</span>` : ""}${badge}<span class="tf-t">${esc(gTitle(id))}</span>${(() => {
               const kd = TFM_MODES.kind(MD, id);
               return kd ? `<span class="tf-kind" title="${esc(TFM_MODES.how(MD, id))}">${kd[0]} ${esc(kd[1])}</span>` : "";
-            })()}</button>`;
+            })()}<span class="tf-tval">🏆 <span class="tf-num" dir="ltr">${money(gVal(id))}</span></span></button>`;
           })
           .join(""),
       );
@@ -856,7 +856,7 @@ ${U.custom ? customHTML(c, nums) : ""}
     const list = roundList();
     const lock = [...new Set(list.filter((id) => gStatus(id, cn, room.md).st === "lock"))];
     const goNow = () => {
-      const r = TF.CP.start(list, { base: U.set.base, wheel: U.set.wheel, auto: U.set.auto });
+      const r = TF.CP.start(list, { base: U.set.base, vals: U.set.vals || {}, wheel: U.set.wheel, auto: U.set.auto });
       if (r) {
         toast(r);
         play("no");
@@ -977,7 +977,8 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
         const sel = opt.sel || [];
         h += `<div class="nx-opts"><b>فئات الصور</b><div class="tf-cats">${cats.map((c) => `<button type="button" class="tf-cat" data-cat="${esc(c.id)}" aria-pressed="${sel.includes(c.id)}">${c.img || (c.items[0] && c.items[0].src) ? `<img src="${esc(c.img || c.items[0].src)}" alt="">` : ""}<span>${esc(c.nm)} <small class="tf-num">${c.items.length}</small></span></button>`).join("")}</div></div>`;
       }
-      box.innerHTML = h.trim() ? h : '<p class="tf-muted">هذي اللعبة ما لها إعدادات، تشتغل مباشرة.</p>';
+      const vv = gVal(id);
+      box.innerHTML = `<div class="tf-valbox"><b>🏆 قيمة مكافأة هذه اللعبة</b><div class="tf-valrow"><button type="button" class="tf-icon" data-val="-1000" aria-label="أقل">−</button><input type="number" min="0" step="500" inputmode="numeric" id="gval" value="${vv}" aria-label="قيمة المكافأة بالدولار"><button type="button" class="tf-icon" data-val="1000" aria-label="أكثر">+</button></div><small class="tf-muted">الفائز ياخذها (مضروبة في مضاعف العجلة). القيمة العامة: <span class="tf-num" dir="ltr">${money(+U.set.base || 8000)}</span></small></div>` + (h.trim() ? h : '<p class="tf-muted">هذي اللعبة ما لها إعدادات ثانية، تشتغل مباشرة.</p>');
       $$("[data-nx='opt']", box).forEach((b) => {
         let v = b.dataset.v;
         try {
@@ -998,6 +999,13 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
         play("tap");
         return draw();
       }
+      const vb = e.target.closest("[data-val]");
+      if (vb) {
+        const inp = $("#gval", m);
+        inp.value = Math.max(0, (+inp.value || 0) + +vb.dataset.val);
+        play("tap");
+        return;
+      }
       const c = e.target.closest("[data-cat]");
       if (c) {
         const s = new Set(opt.sel || []);
@@ -1008,6 +1016,11 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
       }
       if (e.target.closest("[data-save]")) {
         if (id === "race" && !(opt.sel || []).length) return toast("اختر فئة وحدة على الأقل");
+        const gv = Math.max(0, Math.round(+$("#gval", m).value || 0));
+        U.set.vals = Object.assign({}, U.set.vals || {});
+        if (gv > 0 && gv !== (+U.set.base || 8000)) U.set.vals[id] = gv;
+        else delete U.set.vals[id];
+        LS.set("tfm-set", U.set);
         const o = Object.assign({}, opt);
         delete o.id;
         TF.CP.setOpt(id, o);
@@ -1018,6 +1031,7 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
         play("ok");
         toast("انحفظت إعدادات " + gTitle(id));
         closeModal(m);
+        render();
       }
     });
     m.addEventListener("change", (e) => {
@@ -1093,6 +1107,11 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
       })
       .join("");
   }
+  /* قيمة مكافأة الفوز لكل لعبة (خاصة باللعبة أو العامة من إعدادات الجولة) */
+  const gVal = (id) => {
+    const v = +((U.set.vals || {})[id] || 0);
+    return v > 0 ? v : +U.set.base || 8000;
+  };
   const roundPill = (cp) => `<div class="tf-round"><span>الجولة <span class="tf-num">${cp.i + 1} / ${cp.list.length}</span></span><span class="tf-dots">${cp.list.map((_, i) => `<i class="${i < cp.i ? "tf-done" : i === cp.i ? "tf-now" : ""}"></i>`).join("")}</span></div>`;
   function hostBar(D, btns) {
     return D.host ? `<div class="tf-hostbar">${btns}</div>` : "";
@@ -1558,7 +1577,7 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
           const cp = TF.sv.cp;
           const list = cp.list.slice();
           TF.CP.reset();
-          const r = TF.CP.start(list, { base: cp.base, wheel: cp.wheel, auto: cp.auto });
+          const r = TF.CP.start(list, { base: cp.base, vals: Object.fromEntries(list.map((id, k) => [id, (cp.vals || [])[k]])), wheel: cp.wheel, auto: cp.auto });
           if (r) toast(r);
           play("fanfare");
         }
