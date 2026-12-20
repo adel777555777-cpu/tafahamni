@@ -3923,5 +3923,5 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 .wdx-lv .btn{min-height:84px!important;font-size:24px!important}
 }
 /* v8: زيادة الفلوس داخل ثقة أم خيانة بنفس شكل المنصة */
-.tob2 .tob-pay.tup,.tob2 .tob-rr.tup em{font-family:"TFMoney",Tajawal,sans-serif;font-weight:900;background:linear-gradient(180deg,#b4ff6e,#5cff1f 42%,#2fdc12 75%,#1fb30a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 3px #49ff1c) drop-shadow(0 0 10px rgba(73,255,28,.7))}
-.tob2-amt{font-family:"TFMoney",Tajawal,sans-serif;color:#5cff1f;text-shadow:0 0 6px #49ff1c,0 0 16px rgba(73,255,28,.6),0 2px 0 #0a5a00}
+.tob2 .tob-pay.tup,.tob2 .tob-rr.tup em{font-family:"TFMoney",Tajawal,sans-serif;font-weight:900;color:#2fb83a;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 6px rgba(47,184,58,.25)}
+.tob2-amt{font-family:"TFMoney",Tajawal,sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}

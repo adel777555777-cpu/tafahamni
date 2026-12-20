@@ -4280,7 +4280,7 @@ img {
 .tf-nxscene {
   padding-top: 0;
 }
-/* ---------- v11: كل الفلوس بلون أخضر الفلوس (نفس الصورة المعتمدة) ---------- */
+/* ---------- v13: الفلوس — الثابتة (الأرصدة) أبيض دائمًا، والمضافة أخضر غامق هادي ---------- */
 .tf-money,
 .tf-plus,
 .tf-r .tf-col b,
@@ -4292,6 +4292,7 @@ img {
 .tf-cash .tf-num,
 .tf-cwin em,
 .tf-reward b,
+.tf-reward [dir],
 .tf-hist2 td.tf-num,
 .tf-facts b,
 .tf-prize .tf-num,
@@ -4299,44 +4300,26 @@ img {
 .tf-pod .tf-blk span {
   font-family: "TFMoney", var(--tf-font) !important;
   font-weight: 900 !important;
-  background: linear-gradient(180deg, #b4ff6e 0%, #5cff1f 42%, #2fdc12 75%, #1fb30a 100%) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  color: transparent !important;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none !important;
-  filter: drop-shadow(0 0 3px #49ff1c) drop-shadow(0 0 9px rgba(73, 255, 28, 0.6));
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45) !important;
+  filter: none !important;
 }
-/* خلفية داكنة خلف الرصيد في البطاقات الملونة عشان الأخضر يبان واضح */
-.tf-nxcash {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+/* الزيادة: أخضر غامق، لمعة خفيفة جدًا */
+.tf-plus,
+.tf-r .tf-gain b,
+.tf-r .tf-nm small,
+.tf-hist2 td.tf-gainx,
+.tf-reward b {
+  color: #2fb83a !important;
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.5),
+    0 0 6px rgba(47, 184, 58, 0.25) !important;
 }
-/* ---------- v12: صورة اللعبة تنعرض كما هي (بدون تقريب ولا لمعة ولا أي إضافة) ---------- */
-.tf-coverframe > div,
-.tf-nextimg > div,
-.tf-nximg > div {
-  animation: none !important;
-  transform: none !important;
-  background-size: cover;
-}
-.tf-nextimg::after,
-.tf-nximg::after,
-.tf-coverframe::after {
+/* بدون أيقونة العملة الذهبية جنب الرصيد */
+.tf-nxcash img {
   display: none !important;
-}
-/* القصاصات الملونة ملغية نهائيًا (لو أي كود قديم حاول يرسمها) */
-.tf-confetti,
-.tf-spark {
-  display: none !important;
-}
-
-/* سطر مكافأة الفوز: الأرقام أخضر صافي، والمجموع بالمتدرج */
-.tf-reward [dir] {
-  font-family: "TFMoney", var(--tf-font) !important;
-  font-weight: 900 !important;
-  color: #5cff1f !important;
-  text-shadow: 0 0 6px rgba(73, 255, 28, 0.7) !important;
 }
