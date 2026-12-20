@@ -411,7 +411,7 @@ function bind(el){if(el._mmB)return;el._mmB=1;
   if(k==="unplace"){api.ctl("unplace",b.dataset.l);return}
   if(k==="ask"){confirmLock(api);return}
   if(k==="open"){st.opened=1;const s=SRC[b.dataset.s]||SRC.g;const q=b.dataset.q||(el.querySelector(".mm-sr input")||{}).value||"reaction meme";window.open(s[2](q),"_blank","noopener");return}
-  if(k==="hit"){sfx(api,"click");setPick(el,st,{u:b.dataset.u});return}
+  if(k==="hit"){sfx(api,"click");setPick(el,st,{u:b.dataset.u});/* الجوال: نرجعه لمعاينة ميمه وزر التأكيد */if(matchMedia("(max-width:860px)").matches){const pv=el.querySelector(".mm-prev");pv&&pv.scrollIntoView({behavior:"smooth",block:"start"})}return}
   if(k==="lib"){const pn=el.querySelector(".mm-libp");const open=b.getAttribute("aria-expanded")==="true";el.querySelectorAll('[data-mm="lib"]').forEach(x=>x.setAttribute("aria-expanded","false"));
    if(open){pn.hidden=true;return}b.setAttribute("aria-expanded","true");pn.innerHTML=libHTML(b.dataset.i==="all"?[0,1,2,3]:[+b.dataset.i]);pn.hidden=false;return}
   if(k==="url"){const f=el.querySelector(".mm-url");f.hidden=!f.hidden;if(!f.hidden)f.querySelector("input").focus();return}

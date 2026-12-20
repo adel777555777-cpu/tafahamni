@@ -11,5 +11,5 @@ window.TFH_AUTO_CFG = {
   url: "",   // مثال: "https://abcdefghijkl.supabase.co"
   key: "",   // مثال: "sb_publishable_..."
   tenorKey: "",  // اختياري (ميمها): بحث GIF داخل اللعبة من Tenor
-  giphyKey: ""   // اختياري (ميمها): أو من GIPHY
+  giphyKey: "YpFmxLfw5v94q1CHUvVt3qa8I3yJaMXO"   // ميمها: بحث GIF داخل اللعبة من GIPHY (مفتاح عام مخصص للمتصفح)
 };
