@@ -348,9 +348,10 @@
     "image/jpeg": [0xff, 0xd8, 0xff],
     "image/webp": [0x52, 0x49, 0x46, 0x46],
   };
-  const BL_MAXN = 340,
-    BL_CH = 1900,
-    BL_PIECE = 2800;
+  /* حدود الصور: تكفي لـGIF متحرك لحد ~1.3 ميجا (بدل ما يتحول صورة ثابتة) */
+  const BL_MAXN = 520,
+    BL_CH = 3600,
+    BL_PIECE = 4800;
   function blobOk(t, b64) {
     try {
       const s = atob(b64.slice(0, 24));
@@ -426,7 +427,7 @@
     (async () => {
       for (let k = 0; k < N2; k++) {
         H.g.emit("nb", { h, t: B.t, k, n: N2, d: s.slice(k * BL_PIECE, (k + 1) * BL_PIECE) }).catch(() => {});
-        if (k % 8 === 7) await sleep(260);
+        if (k % 8 === 7) await sleep(160);
       }
     })();
   }
@@ -457,6 +458,8 @@
     BL.url.clear();
   }
   NET.blobHas = (h) => BL.m.has(String(h));
+  /* حجم الصورة (بالحروف) عشان نقدّر وقت توزيعها قبل العرض */
+  NET.blobLen = (h) => ((BL.m.get(String(h)) || {}).b64 || "").length;
   NET.blobPublish = (list) => {
     const g = H.sv && H.sv.game;
     (list || []).forEach((h) => {
@@ -1940,7 +1943,7 @@
     if (!d || typeof d.h !== "string" || !/^[a-f0-9]{16,40}$/.test(d.h) || CB.url.has(d.h)) return;
     const n = d.n | 0,
       k = d.k | 0;
-    if (!(n > 0 && n <= 400 && k >= 0 && k < n) || typeof d.d !== "string" || !BL_MAGIC[d.t]) return;
+    if (!(n > 0 && n <= 1200 && k >= 0 && k < n) || typeof d.d !== "string" || !BL_MAGIC[d.t]) return;
     let P = CB.parts.get(d.h);
     if (!P) {
       P = { a: new Array(n), c: 0, n, t: d.t };
@@ -2005,7 +2008,7 @@
     for (let round = 0; round < 8 && todo.length; round++) {
       for (let j = 0; j < todo.length; j++) {
         await put(todo[j]);
-        if (j % 5 === 4) await sleep(180);
+        if (j % 6 === 5) await sleep(120);
         const q = CB.q.get(h);
         if (onP) onP(Math.min(0.99, ((q && q.got) || j) / n));
         if (q && q.ok) break;

@@ -2,7 +2,8 @@
    ميمها 😂 — مين عنده أضحك رد؟
    الهوست يعرض موقف، وكل مشارك (3 أو 4) يدوّر ميم أو GIF يعبّر عن ردة فعله
    ويعتمده قبل ما يخلص الوقت. الميمز تنعرض مخلوطة وبدون أسماء (A B C D)،
-   والهوست يرتبها لحاله بالسر، وبعدها حفل إعلان على طريقة الأوسكار.
+   تنعرض كل وحدة كاملة لحالها، وبعدها تصطف كلها والهوست يختار من المركز الأول وينزل،
+   وبعدها حفل الإعلان يبدأ من المركز الأول.
    النقاط: الأول 20 · الثاني 10 · الثالث 5 · الرابع 0، وتنجمع لفريق اللاعب.
    الربط بين الميم وصاحبه يبقى في حالة اللعبة عند جهاز الهوست فقط، وما
    يطلع لأي شاشة (ولا شاشة الهوست) إلا بعد اعتماد الترتيب.
@@ -15,6 +16,7 @@ const SIT=window.TFH_MEME_SIT||{f:[],a:[],s:[]};
 const CATS={mix:"عشوائية",f:"مضحكة 😂",a:"محرجة 🫣",s:"مخيفة 😱"};
 const PTS=[20,10,5,0],MED=["🥇","🥈","🥉","😂"],PLN=["المركز الأول","المركز الثاني","المركز الثالث","المركز الرابع"],FRAME=["gold","silver","bronze","fun"];
 const LAB="ABCD";
+const SOLO=4500;/* عرض كل مشاركة لحالها (تلقائي) قبل ما تصطف كلها */
 const CD=3600,SHOW=1150,GATHER=1700,DRUM=3200,STEP=[5200,4200,4200,3800],POD=7000;
 const QUIPS=["معوض خير يا بطل!","الجاية لك إن شاء الله.","الميم يحتاج شرح شوي.","شكلك تدور الميم من الحين للجولة الجاية.","المهم المشاركة!"];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -46,7 +48,8 @@ function finishSub(G,ctx){if(G.ph!=="sub")return;const now=ctx.now();
  G.order=shuffle(subs).map((s,i)=>({l:LAB[i],u:s.u,pid:s.pid}));
  G.missing=G.parts.filter(pid=>!G.subs[pid]);
  if(G.order.length<2){G.ph="few";ctx.log(`وصل ${n(G.order.length)} ميم بس`,"sys");return}
- G.ph="show";G.showAt=now+700;G.si=0;ctx.log(`انقفلت الردود: ${n(G.order.length)} من ${n(G.parts.length)}`,"sys");
+ /* نعطي الأجهزة وقت توصلها الصور (الـGIF الكبير ياخذ ثواني) قبل ما يبدأ العرض */let est=0;try{const tot=G.order.reduce((t,o)=>t+(blobH(o.u)&&N.blobLen?N.blobLen(blobH(o.u)):0),0);est=Math.min(12000,Math.round(tot/4800)*22)}catch(_){}
+ G.ph="show";G.showAt=now+700+est;G.si=0;G.man=0;ctx.log(`انقفلت الردود: ${n(G.order.length)} من ${n(G.parts.length)}`,"sys");
  /* الصور المرفوعة من الأجهزة تتوزع الحين بس (وقت العرض) */try{N.blobPublish&&N.blobPublish(G.order.map(o=>blobH(o.u)).filter(Boolean))}catch(_){}}
 function lockResults(G,ctx){const k=G.order.length;
  const res=G.rank.slice(0,k).map((l,r)=>{const o=G.order.find(x=>x.l===l);return{l,u:o.u,pid:o.pid,nm:ctx.pname(o.pid),t:sideOf(ctx,o.pid),r,pts:PTS[r]}});
@@ -91,7 +94,7 @@ N.reg({
    const prev=G.prevOrder||[];v.board=standings(G,ctx).map((s,i)=>{const pi=prev.indexOf(s.pid);const g=G.res.find(x=>x.pid===s.pid);return{nm:s.nm,t:s.t,p:s.p,d:g?g.pts:0,mv:(pi<0||G.round<1)?0:pi-i,me:s.pid===who.pid}})}
   if(G.ph==="over")v.final=true;
   if(host){const c=[];
-   if(G.ph==="setup"){c.push({c:"go",t:"▶️ اعتماد وبدء الجولة",off:G.parts.length<2},{c:"change",t:"🔄 تغيير الموقف",ghost:true},{c:"random",t:"🎲 موقف عشوائي",ghost:true});TIMES.forEach(s=>c.push({c:"time",d:s,t:`${G.T===s?"⏱️ ":""}${tName(s)}`,ghost:G.T!==s}))}
+   if(G.ph==="setup"){/* manual: الطيار الآلي ما يبدأ الجولة، الهوست ياخذ وقته يحدد الموقف ويبدأ بنفسه */c.push({c:"go",t:"▶️ اعتماد وبدء الجولة",off:G.parts.length<2,manual:true},{c:"change",t:"🔄 تغيير الموقف",ghost:true},{c:"random",t:"🎲 موقف عشوائي",ghost:true});TIMES.forEach(s=>c.push({c:"time",d:s,t:`${G.T===s?"⏱️ ":""}${tName(s)}`,ghost:G.T!==s}))}
    if(G.ph==="sub"&&G.until)c.push(G.pz?{c:"resume",t:"▶️ استئناف الوقت",manual:true}:{c:"pause",t:"⏸ إيقاف الوقت مؤقتاً",ghost:true},{c:"addt",d:15,t:"⏱ +15 ثانية",ghost:true},{c:"addt",d:-15,t:"⏱ −15 ثانية",ghost:true});
    if(G.ph==="sub"){const got=G.parts.filter(pid=>G.subs[pid]).length;c.push(G.until?{c:"end",t:"⏹ أنهِ الوقت الحين",ghost:true}:{c:"end",t:`⏹ إنهاء الاختيار (${n(got)} من ${n(G.parts.length)})`,manual:true,ask:`تنهي مرحلة الاختيار الحين؟ وصل ${n(got)} من ${n(G.parts.length)} ميمز.`})}
    if(G.ph==="few")c.push(G.order.length>=2?{c:"rank",t:"⚖️ رتّب الموجود"}:{c:"redo",t:"↺ أعد الجولة بدون نقاط"},{c:"redo",t:"↺ أعد الجولة",ghost:true});
@@ -132,10 +135,10 @@ N.reg({
    if(c==="addt"){const dd=Math.max(-60,Math.min(60,+d||0))*1000;if(G.pz)G.pz=Math.max(5000,G.pz+dd);else G.until=Math.max(now+5000,G.until+dd);return true}}
   /* r94: العرض المنفرد يتحكم فيه الهوست (manual: الطيار الآلي ما يضغطها)، والكل يشوف نفس المشاركة بنفس اللحظة */
   if(G.ph==="show"){const k=(G.order||[]).length;
-   if(c==="snext"){G.si=Math.min(k-1,(G.si||0)+1);return true}
-   if(c==="sprev"){G.si=Math.max(0,(G.si||0)-1);return true}
-   if(c==="sgo"&&+d>=0&&+d<k){G.si=+d;return true}}
-  if(c==="sback"&&G.ph==="rank"){G.ph="show";G.si=0;return true}
+   if(c==="snext"){G.man=1;G.si=Math.min(k-1,(G.si||0)+1);return true}
+   if(c==="sprev"){G.man=1;G.si=Math.max(0,(G.si||0)-1);return true}
+   if(c==="sgo"&&+d>=0&&+d<k){G.man=1;G.si=+d;return true}}
+  if(c==="sback"&&G.ph==="rank"){G.ph="show";G.si=0;G.man=1;return true}
   if(c==="redo"){if(["rev","board","over"].includes(G.ph))return"النتائج انعتمدت، ما تقدر تعيد الجولة";const keep=G.sit;newRound(G);G.sit=keep;ctx.log("الهوست أعاد الجولة","sys");return true}
   if(c==="rank"&&G.ph==="few"&&G.order.length>=2){G.ph="rank";G.rank=[];return true}
   if(c==="skipshow"&&G.ph==="show"){G.ph="rank";G.rank=[];return true}
@@ -151,6 +154,9 @@ N.reg({
  tick(G,ctx){const now=ctx.now();
   if(G.ph==="sub"&&G.until&&!G.pz&&now>G.until+1200){finishSub(G,ctx);return true}
   if(G.ph==="rev"&&now>G.revAt+revLen(G)){G.ph="board";return true}
+  /* العرض: كل مشاركة تنعرض كاملة لحالها بترتيب عشوائي وبدون اسم، وبعد آخر وحدة تصطف كلها للتحكيم */
+  if(G.ph==="show"&&!G.man&&G.order){const k=G.order.length;const si=Math.min(k-1,Math.max(0,Math.floor((now-G.showAt)/SOLO)));
+   if(now>=G.showAt+k*SOLO){G.ph="rank";G.rank=[];return true}if(si!==G.si){G.si=si;return true}}
   /* ما وصل ميمين: إذا الهوست ما قرر خلال 25 ثانية تنتقل اللعبة للجولة الجاية بدون نقاط (عشان ما تعلق) */
   if(G.ph==="few"&&(G.order||[]).length<2){if(!G.fdl){G.fdl=now+25000;return true}if(now>=G.fdl){G.fdl=0;ctx.log("ما وصلت ميمز كفاية: الجولة انلغت بدون نقاط","sys");if(G.round>=G.R-1){G.ph="over";return true}G.round++;newRound(G);return true}}
   return false},
@@ -188,7 +194,7 @@ function plist(v){const open=!(window.matchMedia&&matchMedia("(max-width:860px)"
 function patchPL(el,v){const d=el.querySelector(".mm-plist");if(!d)return;const s=d.querySelector("summary"),u=d.querySelector("ul");const a=plSum(v),b=plItems(v);if(s.textContent!==a)s.textContent=a;if(u._h!==b){u._h=b;u.innerHTML=b}}
 function timer(){return`<div class="mm-tm" aria-live="off"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="bg"/><circle cx="22" cy="22" r="19" class="fg" pathLength="100"/></svg><b>0</b><small>ثانية</small></div>`}
 function sitCard(t,cls){return`<div class="mm-sit ${cls||""}"><p>${esc(t||"")}</p></div>`}
-const PX="data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+const PX="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const srcOf=u=>{const h=blobH(u);if(!h)return u;const s=N.blobURL&&N.blobURL(h);if(!s&&N.blobWant)N.blobWant(h);return s||PX};
 const imgTag=(u,alt)=>{const h=blobH(u);return`<img src="${esc(srcOf(u))}"${h?` data-tfhb="${h}" class="${N.blobURL&&N.blobURL(h)?"":"mm-wait"}"`:""} alt="${esc(alt||"ميم")}" loading="eager" decoding="async" referrerpolicy="no-referrer" draggable="false" onerror="this.closest('.mm-m')&&this.closest('.mm-m').classList.add('bad')">`};
 /* صورة مرفوعة من جهاز وصلت: نحدّث كل مكان ينتظرها */
@@ -210,7 +216,7 @@ function body(v,api,st){
   if(pre)return`${logo(v)}${sitCard(v.sit,"drop")}<div class="mm-cd"><b class="mm-cdn">3</b></div>`;
   return`${waitBar(v)}${plist(v)}${v.host&&!api.disp&&!v.T?`<div class="mm-row"><button type="button" class="mm-gold" data-mm="endask">⏹ إنهاء الاختيار</button></div>`:""}<div class="mm-closed n${v.np}">${Array.from({length:v.np},(_,i)=>`<div class="mm-q" data-i="${i}" role="img" aria-label="ميم ${i+1}"><span class="mm-ok">✓</span></div>`).join("")}</div>`}
  if(v.ph==="few")return`${logo(v)}${sitCard(v.sit,"sm")}<div class="mm-done"><h3>${v.got?`وصل ${n(v.got)} ميم بس 😅`:"ما وصل ولا ميم 😅"}</h3><p>${v.host?"تقدر ترتب الموجود أو تعيد الجولة بدون نقاط.":"الهوست بيقرر: نرتب الموجود أو نعيد الجولة."}</p></div>${v.host?`<div class="mm-row"><button type="button" class="mm-gold" data-mm="ctl" data-c="${v.got>=2?"rank":"redo"}">${v.got>=2?"⚖️ رتّب الموجود":"↺ أعد الجولة"}</button>${v.got>=2?`<button type="button" class="mm-ghost" data-mm="ctl" data-c="redo">↺ أعد الجولة بدون نقاط</button>`:""}</div>`:""}`;
- if(v.ph==="show"){const k=v.list.length,si=Math.min(k-1,v.si||0),m=v.list[si];return`${logo(v)}${sitCard(v.sit,"sm")}<div class="mm-solo" style="--i:${si}"><span class="mm-solo-k">المشاركة ${n(si+1)} من ${n(k)}</span><div class="mm-solo-fr">${imgTag(m.u,"المشاركة "+n(si+1))}<em class="mm-bad">ما قدرنا نحمّل الميم</em></div><div class="mm-solo-dots">${v.list.map((_,i)=>`<i class="${i===si?"on":i<si?"d":""}"></i>`).join("")}</div>${v.host&&!api.disp?`<div class="mm-row"><button type="button" class="mm-ghost" data-mm="ctl" data-c="sprev"${si<=0?" disabled":""}>⏮ السابقة</button>${si<k-1?`<button type="button" class="mm-gold" data-mm="ctl" data-c="snext">التالية ⏭</button>`:`<button type="button" class="mm-gold" data-mm="ctl" data-c="skipshow">🖼 عرض الكل للمقارنة</button>`}</div>`:`<p class="mm-judge">الهوست يتنقل بين المشاركات… ركّزوا 👀</p>`}</div>`}
+ if(v.ph==="show"){const k=v.list.length,si=Math.min(k-1,v.si||0),m=v.list[si];return`${logo(v)}${sitCard(v.sit,"sm")}<div class="mm-solo" style="--i:${si}"><span class="mm-solo-k">المشاركة ${n(si+1)} من ${n(k)}</span><div class="mm-solo-fr">${imgTag(m.u,"المشاركة "+n(si+1))}<em class="mm-bad">ما قدرنا نحمّل الميم</em></div><div class="mm-solo-dots">${v.list.map((_,i)=>`<i class="${i===si?"on":i<si?"d":""}"></i>`).join("")}</div>${v.host&&!api.disp?`<div class="mm-row"><button type="button" class="mm-ghost" data-mm="ctl" data-c="sprev"${si<=0?" disabled":""}>⏮ السابقة</button>${si<k-1?`<button type="button" class="mm-gold" data-mm="ctl" data-c="snext">التالية ⏭</button>`:`<button type="button" class="mm-gold" data-mm="ctl" data-c="skipshow">🖼 عرض الكل للمقارنة</button>`}</div>`:`<p class="mm-judge">كل مشاركة تنعرض لحالها… ركّزوا 👀</p>`}</div>`}
  if(v.ph==="rank")return v.host&&!api.disp?rankBody(v):`${logo(v)}${sitCard(v.sit,"sm")}${grid(v.list,"judge")}<p class="mm-judge">الحكم يحتار بين إبداعاتكم... 👀</p>`;
  if(v.ph==="rev")return`<div class="mm-rev"></div>`;
  return boardBody(v,api)}
@@ -261,10 +267,11 @@ function pickBody(v,api,st){const p=st.pick||(st.pick={u:"",file:null,obj:""});c
    <div class="mm-libp" hidden></div>
    <div class="mm-b3"><label class="mm-nb">📁 رفع من الجهاز<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/heic,image/heif,.heic,.heif" hidden></label><button type="button" class="mm-nb" data-mm="url">🔗 إضافة من رابط</button><button type="button" class="mm-nb" data-mm="paste">📋 لصق صورة</button></div>
    <form class="mm-url" hidden><input type="url" inputmode="url" placeholder="https://…/meme.gif" aria-label="رابط الميم"><button type="submit" class="mm-nb">إضافة</button></form>
-   ${es?"":`<p class="mm-tip">البحث يفتح بصفحة جديدة: اضغط مطولاً على الصورة وانسخ <b>رابط الصورة</b>، وارجع اضغط «لصق رابط».</p>`}
+   ${es?"":`<p class="mm-tip">البحث يفتح بصفحة جديدة: اضغط مطولاً على الصورة واختر <b>«نسخ الصورة»</b> أو <b>«نسخ رابط الصورة»</b>، وارجع هنا وتنلصق مباشرة.</p>`}
   </section>
   <section class="mm-pan mm-prev" aria-label="معاينة الميم">
    <h3 class="mm-th">ميمك</h3>
+   <button type="button" class="mm-gold mm-bp" data-mm="paste" hidden>📋 رجعت؟ اضغط هنا وينلصق الميم اللي نسخته</button>
    <div class="mm-tfr mm-drop" tabindex="0" aria-label="اسحب الميم هنا أو الصق الصورة"><div class="mm-ph"><span>🖼️</span><b>اختر ميم: ارفعه من جهازك، أو الصق رابطه، أو اسحبه هنا</b></div></div><div class="mm-prog" hidden><i></i><span>جاري الرفع 0%</span></div>
    <div class="mm-b2 mm-pact" hidden><button type="button" class="mm-nb" data-mm="change">تغيير الصورة</button><button type="button" class="mm-nb" data-mm="del">حذف الصورة</button></div>
    <p class="mm-err" role="alert"></p>
@@ -273,9 +280,9 @@ function pickBody(v,api,st){const p=st.pick||(st.pick={u:"",file:null,obj:""});c
  <button type="button" class="mm-gold xl mm-lock" data-mm="lock" disabled>✓ تأكيد الاختيار</button>`}
 
 /* ---- شاشة الهوست: التحكيم ---- */
-function rankBody(v){const k=v.list.length,R=v.rank||[];const done=R.filter(Boolean).length>=k;
- return`${logo(v,true)}<h2 class="mm-ttl">رتّب الميمز من الأضحك للأقل</h2><p class="mm-priv">🔒 ما تعرف مين أرسل أي ميم، والترتيب ما يطلع لأحد قبل الاعتماد · ${esc(v.sit||"")}</p>
- <div class="mm-grid n${k} rank">${v.list.map(m=>{const r=R.indexOf(m.l);return`<figure class="mm-m${r>=0?" placed p"+r:""}" data-l="${m.l}"><span class="mm-lab">${numOf(m.l)}</span>${r>=0?`<span class="mm-medal">${medImg(r)}</span>`:""}<div class="mm-fr">${imgTag(m.u,"المشاركة "+numOf(m.l))}<em class="mm-bad">ما قدرنا نحمّل الميم</em></div><button type="button" class="mm-zoom" data-mm="zoom" data-u="${esc(m.u)}" aria-label="كبّر المشاركة ${numOf(m.l)}">⤢</button>
+function rankBody(v){const k=v.list.length,R=v.rank||[];const done=R.filter(Boolean).length>=k;let nx=-1;for(let i=0;i<k;i++)if(!R[i]){nx=i;break}
+ return`${logo(v,true)}<h2 class="mm-ttl">${done?"✅ اكتمل الترتيب":`اختر ${PLN[nx]} ${MED[nx]} <small>(اضغط على المشاركة)</small>`}</h2><p class="mm-priv">🔒 ما تعرف مين أرسل أي ميم، والترتيب ما يطلع لأحد قبل الاعتماد · ${esc(v.sit||"")}</p>
+ <div class="mm-grid n${k} rank">${v.list.map(m=>{const r=R.indexOf(m.l);return`<figure class="mm-m${r>=0?" placed p"+r:" mm-pickme"}" data-l="${m.l}" data-mm="${r>=0?"":"pickpl"}"><span class="mm-lab">${numOf(m.l)}</span>${r>=0?`<span class="mm-medal">${medImg(r)}</span>`:""}<div class="mm-fr">${imgTag(m.u,"المشاركة "+numOf(m.l))}<em class="mm-bad">ما قدرنا نحمّل الميم</em></div><button type="button" class="mm-zoom" data-mm="zoom" data-u="${esc(m.u)}" aria-label="كبّر المشاركة ${numOf(m.l)}">⤢</button>
   <div class="mm-places">${Array.from({length:k},(_,i)=>`<button type="button" data-mm="place" data-l="${m.l}" data-r="${i}" aria-pressed="${R[i]===m.l}" aria-label="${PLN[i]}"${R[i]&&R[i]!==m.l?' class="tk"':""}>${i<3?`<img src="img/mm_m${i+1}.webp" alt="" draggable="false">`:`<b>${n(4)}</b>`}</button>`).join("")}</div></figure>`}).join("")}</div>
  <div class="mm-row"><button type="button" class="mm-gold xl" data-mm="ask"${done?"":" disabled"}>🏆 اعتماد الترتيب وإعلان النتائج</button>${R.some(Boolean)?`<button type="button" class="mm-ghost" data-mm="ctl" data-c="clear">↺ صفّر</button>`:""}</div>`}
 
@@ -324,7 +331,7 @@ function revTick(el,v,api,st){const R=el.querySelector(".mm-rev");if(!R)return;c
   else if(sk==="pod"){const by=r=>v.res.find(x=>x.r===r);const P=[1,0,2].map(by).filter(Boolean);const four=by(3);
    R.innerHTML=`<h2 class="mm-nom">🏆 منصة التتويج</h2><div class="mm-pod">${P.map(x=>`<div class="mm-pd p${x.r}"><div class="mm-m in ${FRAME[x.r]}"><div class="mm-fr">${imgTag(x.u)}</div></div><b>${esc(x.nm)}</b><span dir="ltr">+${M$(x.pts)}</span><div class="mm-step">${medImg(x.r)}</div></div>`).join("")}</div>${four?`<div class="mm-four"><div class="mm-m in fun"><div class="mm-fr">${imgTag(four.u)}</div></div><b>😂 ${esc(four.nm)}</b><span dir="ltr">+${M$(0)}</span></div>`:""}${missHTML(v)}`;
    sfx(api,"win");burstAt(R.querySelector(".p0"),50)}
-  else{const r=k-1-step,x=v.res.find(y=>y.r===r);const prev=v.res.filter(y=>y.r>r).sort((a,b)=>a.r-b.r);
+  else{/* الإعلان يبدأ من المركز الأول وينزل */const r=step,x=v.res.find(y=>y.r===r);const prev=v.res.filter(y=>y.r<r).sort((a,b)=>a.r-b.r);
    R.innerHTML=`<div class="mm-rail">${prev.map(p=>`<div class="mm-m in sm ${FRAME[p.r]}"><span class="mm-medal">${medImg(p.r)}</span><div class="mm-fr">${imgTag(p.u)}</div><small>${esc(p.nm)}</small></div>`).join("")}</div>
     <div class="mm-win r${r}"><h2>${r<3?medImg(r,"h"):""} ${PLN[r]}</h2>${r===0?'<div class="mm-crown">👑</div>':""}<div class="mm-m in hero ${FRAME[r]}"><div class="mm-fr">${imgTag(x.u)}</div></div><b class="mm-nm">${esc(x.nm)}</b><span class="mm-pts" dir="ltr">+<b>${M$(0)}</b></span>${r===3?`<p class="mm-quip">${esc(v.quip)}</p>`:""}</div>`;
    sfx(api,r===0?"win":r===3?"lose":"coin");if(r<3)burstAt(R.querySelector(".mm-win .hero"),r===0?70:36);
@@ -335,7 +342,7 @@ function burstAt(node,c){try{if(!node||!window.TFH_FX)return;const r=node.getBou
 
 /* ---------------------------------------------------------------- اختيار الميم */
 function pkKey(st){const v=st.v||{};return"tfh-meme-pick|"+(v.rd||0)+"|"+(v.sit||"").length}
-function setPick(el,st,src){const p=st.pick;if(p.obj){URL.revokeObjectURL(p.obj);p.obj=""}
+function setPick(el,st,src){const bp=el.querySelector(".mm-bp");if(bp&&(src.u||src.file))bp.hidden=true;const p=st.pick;if(p.obj){URL.revokeObjectURL(p.obj);p.obj=""}
  p.u=src.u||"";p.file=src.file||null;p.sent="";if(p.file){p.obj=URL.createObjectURL(p.file);
   if(p.file.type==="image/gif"&&p.file.size>ROOM_GIF&&!canUpload()){const er=el.querySelector(".mm-err");setTimeout(()=>{if(er)er.textContent="الـGIF كبير على الإرسال داخل الغرفة: بينرسل صورة ثابتة. للـGIF المتحرك الكبير استخدم «إضافة من رابط»."},50)}}
  /* نحفظ الاختيار عشان ما يضيع لو تحدثت الصفحة أو انقطع الاتصال شوي */
@@ -356,6 +363,7 @@ async function normUrl0(u){u=String(u||"").trim();if(!/^https?:\/\//i.test(u))re
  m=u.match(/media\d*\.giphy\.com\/media\/(?:v1\.[^/]+\/)?([A-Za-z0-9]{6,})\//);if(m)return`https://media.giphy.com/media/${m[1]}/giphy.gif`;
  m=u.match(/tenor\.com\/(?:[a-z-]+\/)?view\/[^?#]*-(\d{6,})/);if(m&&CFG().tenorKey){try{const r=await fetch(`https://tenor.googleapis.com/v2/posts?ids=${m[1]}&key=${encodeURIComponent(CFG().tenorKey)}&client_key=tafahamni&media_filter=gif`);const j=await r.json();const g=j.results&&j.results[0]&&j.results[0].media_formats&&j.results[0].media_formats.gif;if(g&&g.url)return g.url}catch(_){}}
  if(m&&!CFG().tenorKey)throw new Error("رابط صفحة Tenor: افتح الـGIF، اضغط عليه مطولًا واختر «نسخ رابط الصورة» ثم الصقه هنا");
+ m=u.match(/imgflip\.com\/(?:i|gif)\/([A-Za-z0-9]{4,})/);if(m&&!/i\.imgflip\.com/.test(u))return`https://i.imgflip.com/${m[1]}.${/\/gif\//.test(u)?"gif":"jpg"}`;
  if(!okUrl(u))throw new Error("الرابط غير صالح أو يشير لعنوان داخلي");return u}
 /* رفع صورة من الجهاز: الصور الثابتة ترجع ترسم (تنمسح البيانات الوصفية)، والـGIF يبقى متحرك، والاسم عشوائي */
 async function prepFile(file,room){if(!file||!/^image\//.test(file.type)&&!/\.(heic|heif)$/i.test(file.name||""))throw new Error("الملف مو صورة (المدعوم: PNG وJPG وWebP وGIF وHEIC)");
@@ -375,7 +383,7 @@ async function upload(file,onP){const c=CFG();if(!canUpload())throw new Error("�
  await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("POST",`${base}/storage/v1/object/memes/${name}`);for(const k in h)x.setRequestHeader(k,h[k]);x.upload.onprogress=e=>{if(e.lengthComputable&&onP)onP(e.loaded/e.total)};x.onload=()=>x.status>=200&&x.status<300?res():rej(new Error("فشل رفع الصورة، جرّب مرة ثانية"));x.onerror=()=>rej(new Error("فشل رفع الصورة، تأكد من الإنترنت"));x.send(f.blob)});
  return`${base}/storage/v1/object/public/memes/${name}`}
 /* الرفع داخل الغرفة (بدون أي خدمة خارجية): GIF لحد 450 كيلو يبقى متحرك، والأكبر ينرسل صورة ثابتة */
-const ROOM_GIF=450*1024,ROOM_IMG=110*1024;
+const ROOM_GIF=1350*1024,ROOM_IMG=110*1024;
 async function roomUpload(file,onP){if(!N.blobUpload)throw new Error("الرفع غير متاح");const f=await prepFile(file,true);const u8=new Uint8Array(await f.blob.arrayBuffer());
  const h=await N.blobUpload(u8,f.type,onP);return"tfhb:"+h}
 async function doSearch(el,st,q){const box=el.querySelector(".mm-res");const s=inSearch();if(!box||!s)return;box.innerHTML='<p class="muted">يدوّر…</p>';
@@ -399,9 +407,10 @@ function bind(el){if(el._mmB)return;el._mmB=1;
   if(k==="ctl"){if(!api.host)return;let d=b.dataset.d;if(b.dataset.c==="time")d=+d;sfx(api,"click");api.ctl(b.dataset.c,d);return}
   if(k==="custom"){const f=el.querySelector(".mm-cus");f.hidden=!f.hidden;if(!f.hidden)f.querySelector("textarea").focus();return}
   if(k==="place"){sfx(api,"click");api.ctl("place",{l:b.dataset.l,r:+b.dataset.r});return}
+  if(k==="pickpl"){if(e.target.closest(".mm-zoom,.mm-places"))return;const R=v.rank||[],kk=(v.list||[]).length;let nx=-1;for(let i=0;i<kk;i++)if(!R[i]){nx=i;break}if(nx<0)return;sfx(api,"click");api.ctl("place",{l:b.dataset.l,r:nx});return}
   if(k==="unplace"){api.ctl("unplace",b.dataset.l);return}
   if(k==="ask"){confirmLock(api);return}
-  if(k==="open"){const s=SRC[b.dataset.s]||SRC.g;const q=b.dataset.q||(el.querySelector(".mm-sr input")||{}).value||"reaction meme";window.open(s[2](q),"_blank","noopener");return}
+  if(k==="open"){st.opened=1;const s=SRC[b.dataset.s]||SRC.g;const q=b.dataset.q||(el.querySelector(".mm-sr input")||{}).value||"reaction meme";window.open(s[2](q),"_blank","noopener");return}
   if(k==="hit"){sfx(api,"click");setPick(el,st,{u:b.dataset.u});return}
   if(k==="lib"){const pn=el.querySelector(".mm-libp");const open=b.getAttribute("aria-expanded")==="true";el.querySelectorAll('[data-mm="lib"]').forEach(x=>x.setAttribute("aria-expanded","false"));
    if(open){pn.hidden=true;return}b.setAttribute("aria-expanded","true");pn.innerHTML=libHTML(b.dataset.i==="all"?[0,1,2,3]:[+b.dataset.i]);pn.hidden=false;return}
@@ -432,5 +441,11 @@ function bind(el){if(el._mmB)return;el._mmB=1;
   const u=await normUrl(e.dataTransfer.getData("text/uri-list")||e.dataTransfer.getData("text/plain"));if(u)setPick(el,st,{u})});
  const pz=async e=>{if(!el.isConnected){document.removeEventListener("paste",pz);return}const st=S();if(!st||!st.v||!st.v.can||e.target.closest&&e.target.closest("input,textarea"))return;
   const it=[...(e.clipboardData&&e.clipboardData.items||[])];const im=it.find(x=>x.type.startsWith("image/"));
-  if(im){setPick(el,st,{file:im.getAsFile()});return}const tx=e.clipboardData.getData("text");const u=await normUrl(tx);if(u)setPick(el,st,{u})};document.addEventListener("paste",pz)}
+  if(im){setPick(el,st,{file:im.getAsFile()});return}const tx=e.clipboardData.getData("text");const u=await normUrl(tx);if(u)setPick(el,st,{u})};document.addEventListener("paste",pz);
+ /* رجع اللاعب من موقع الميمز: نطلع له زر لصق كبير، ولو المتصفح سامح بقراءة الحافظة ينلصق لحاله */
+ const back=async()=>{if(!el.isConnected){document.removeEventListener("visibilitychange",back);removeEventListener("focus",back);return}
+  const st=S();if(!st||!st.v||!st.v.can||document.visibilityState!=="visible"||!st.opened)return;const p=st.pick||{};if(p.u||p.file)return;
+  const bp=el.querySelector(".mm-bp");if(bp){bp.hidden=false;bp.classList.remove("pulse");void bp.offsetWidth;bp.classList.add("pulse")}
+  try{const pr=navigator.permissions&&await navigator.permissions.query({name:"clipboard-read"});if(pr&&pr.state==="granted"&&navigator.clipboard&&navigator.clipboard.read){const items=await navigator.clipboard.read();for(const it of items){const ty=it.types.find(t=>t.startsWith("image/"));if(ty){const bl=await it.getType(ty);setPick(el,st,{file:new File([bl],"p."+ty.split("/")[1],{type:ty})});return}if(it.types.includes("text/plain")){const tx=await (await it.getType("text/plain")).text();const u=await normUrl(tx);if(u){setPick(el,st,{u});return}}}}}catch(_){}};
+ document.addEventListener("visibilitychange",back);addEventListener("focus",back)}
 })();

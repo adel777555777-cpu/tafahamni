@@ -3935,3 +3935,17 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 .trx-cat:disabled{cursor:default;opacity:.75}
 .trx-cat.on{opacity:1;border-color:#ffd23f;box-shadow:0 0 0 3px #ffd23f,0 0 30px #ffd23f88}
 @media (max-width:620px){.trx-cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ميمها: زر اللصق بعد الرجوع من مواقع الميمز */
+.mm-bp{width:100%;margin:0 0 10px;font-size:18px!important}
+.mm-bp.pulse{animation:mmBp 1s ease-in-out 3}
+@keyframes mmBp{50%{transform:scale(1.04);box-shadow:0 0 26px #ffd23f}}
+/* ميمها: الصورة كاملة دائمًا (بدون قص) في كل مكان */
+.mm-fr>img,.mm-tfr>img,.mm-solo-fr img,.mm-hit img{object-fit:contain!important;background:#14093a}
+.mm-solo-fr{display:grid;place-items:center}
+.mm-solo-fr img{max-width:100%;max-height:100%;width:auto;height:auto;border-radius:14px}
+.mm-m.mm-pickme{cursor:pointer}
+.mm-m.mm-pickme:hover .mm-fr{box-shadow:0 0 0 3px #ffd23f,0 0 30px #ffd23f88}
+.mm-ttl small{font-size:.55em;opacity:.8}
+/* ميمها: الصورة لسا توصل → نص تحميل بدل أيقونة صورة مكسورة */
+.mm-fr:has(img.mm-wait),.mm-solo-fr:has(img.mm-wait){position:relative}
+.mm-fr:has(img.mm-wait)::after,.mm-solo-fr:has(img.mm-wait)::after{content:"⏳ جاري تحميل الميم…";position:absolute;inset:0;display:grid;place-items:center;font:800 16px Tajawal,sans-serif;color:#d9d3ff;pointer-events:none}
