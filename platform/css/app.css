@@ -3758,3 +3758,525 @@ img {
   filter: drop-shadow(0 3px 0 rgba(90, 55, 0, 0.9)) drop-shadow(0 0 10px rgba(255, 200, 50, 0.45));
   text-shadow: none !important;
 }
+/* =====================================================================
+   v10 — شاشة «اللعبة القادمة» بالتصميم المعتمد (كمبيوتر بالعرض · جوال بالطول)
+   ===================================================================== */
+.tf-scene-in:has(.tf-nx) {
+  max-width: 1480px;
+}
+.tf-nx {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 0 0 10px;
+  isolation: isolate;
+}
+/* الأرضية والإضاءة */
+.tf-nx::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  left: -6%;
+  right: -6%;
+  top: -40px;
+  bottom: -30px;
+  background:
+    radial-gradient(60% 45% at 50% 30%, rgba(255, 214, 120, 0.1), transparent 70%),
+    radial-gradient(80% 30% at 50% 100%, rgba(255, 200, 90, 0.12), transparent 70%),
+    linear-gradient(180deg, #0c0d12, #07080c 60%, #0b0b10);
+  border-radius: 0 0 40px 40px;
+}
+.tf-nx::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -6%;
+  right: -6%;
+  bottom: -30px;
+  height: 160px;
+  background:
+    linear-gradient(162deg, transparent 47%, rgba(255, 200, 90, 0.55) 49.6%, transparent 51%) left bottom / 40% 100% no-repeat,
+    linear-gradient(-162deg, transparent 47%, rgba(255, 200, 90, 0.55) 49.6%, transparent 51%) right bottom / 40% 100% no-repeat;
+  opacity: 0.7;
+  pointer-events: none;
+}
+/* الأعمدة والفوانيس على الأطراف */
+.tf-nxpil {
+  position: absolute;
+  z-index: -1;
+  top: -30px;
+  bottom: 120px;
+  width: 54px;
+  background:
+    radial-gradient(28px 46px at 50% 70px, rgba(255, 226, 150, 0.95), rgba(255, 190, 80, 0.35) 60%, transparent 75%),
+    linear-gradient(90deg, #15161c, #2a2b33 40%, #121318);
+  border-inline: 2px solid rgba(245, 189, 60, 0.35);
+  box-shadow: 0 0 40px rgba(255, 200, 90, 0.18);
+}
+.tf-nxpil.tf-l {
+  left: -4%;
+}
+.tf-nxpil.tf-r {
+  right: -4%;
+}
+/* الرايات (أيقونة اللعب وأيقونة الكأس) */
+.tf-nxpen {
+  position: absolute;
+  z-index: 0;
+  top: -26px;
+  width: 78px;
+  height: 108px;
+  display: grid;
+  place-items: center;
+  padding-bottom: 14px;
+  background: linear-gradient(180deg, #ffe38a, #b4760f 50%, #ffd760);
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+}
+.tf-nxpen::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background: linear-gradient(180deg, #1b1c22, #0d0e12);
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+}
+.tf-nxpen span {
+  position: relative;
+  font-size: 34px;
+  filter: grayscale(1) sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.15);
+}
+.tf-nxpen.tf-l {
+  left: 6%;
+}
+.tf-nxpen.tf-r {
+  right: 6%;
+}
+/* الشعار بالتاج */
+.tf-nxlogo {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin-bottom: 4px;
+}
+.tf-nxlogo img {
+  width: clamp(150px, 14vw, 205px);
+  filter: drop-shadow(0 0 18px rgba(245, 189, 60, 0.45));
+}
+.tf-nxcr {
+  font-size: clamp(30px, 3vw, 44px);
+  line-height: 1;
+  margin-bottom: -10px;
+  filter: drop-shadow(0 0 10px rgba(255, 210, 80, 0.8));
+}
+/* الشبكة: بطاقات | الصورة | بطاقات */
+.tf-nxgrid {
+  display: grid;
+  grid-template-columns: minmax(170px, 230px) minmax(0, 1fr) minmax(170px, 230px);
+  gap: clamp(14px, 2.2vw, 34px);
+  align-items: center;
+  width: 100%;
+}
+.tf-nxcol {
+  display: grid;
+  gap: 18px;
+  align-content: center;
+}
+.tf-nxmid {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+.tf-nxkick {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  padding: 8px 26px;
+  margin-bottom: -20px;
+  font: 800 clamp(17px, 1.6vw, 22px) / 1.2 var(--tf-font);
+  color: #fff;
+  background: linear-gradient(180deg, #1d1e25, #0b0c10);
+  border: 2px solid #d9a63a;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+  box-shadow: 0 0 16px rgba(245, 189, 60, 0.3);
+}
+.tf-nxkick i {
+  font-style: normal;
+  color: #ffcf5a;
+  font-size: 1.3em;
+  line-height: 1;
+}
+.tf-nxframe {
+  position: relative;
+  width: 100%;
+  max-width: min(760px, calc((100dvh - 330px) * 1.6));
+  padding: clamp(12px, 1.4vw, 20px);
+  border-radius: 30px;
+  background:
+    linear-gradient(180deg, #1b1c22, #0b0c10) padding-box,
+    linear-gradient(135deg, #ffe38a, #9a620a 30%, #ffd760 52%, #7a4c05 78%, #ffe38a) border-box;
+  border: 4px solid transparent;
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.8),
+    0 0 50px rgba(245, 189, 60, 0.3),
+    0 30px 60px rgba(0, 0, 0, 0.7);
+  animation: tfNextIn 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.tf-nximg {
+  position: relative;
+  aspect-ratio: 16/9;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 3px solid #e2b04a;
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.5),
+    0 0 24px rgba(245, 189, 60, 0.35);
+  background: #070a15;
+}
+.tf-nximg > div {
+  position: absolute;
+  inset: 0;
+  background: center/cover no-repeat;
+  animation: tfZoom 7s ease-out both;
+}
+.tf-nximg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: tfShine 1.6s 0.7s ease-out both;
+}
+.tf-nxped {
+  width: 70%;
+  max-width: 560px;
+  height: 26px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(255, 220, 140, 0.5), transparent),
+    linear-gradient(180deg, #2a2b33, #0c0d11);
+  border: 2px solid rgba(245, 189, 60, 0.55);
+  box-shadow: 0 0 24px rgba(245, 189, 60, 0.35);
+}
+.tf-nxtitle {
+  margin: 10px 0 4px;
+  font: 400 clamp(26px, 2.6vw, 38px) / 1.2 var(--tf-disp);
+  color: var(--tf-gold-hi);
+  text-shadow: 0 3px 0 #5a3a05;
+}
+.tf-nxtitle small {
+  font: 800 16px/1 var(--tf-font);
+  color: var(--tf-mute);
+  text-shadow: none;
+}
+.tf-nxround {
+  position: relative;
+  z-index: 2;
+  padding: 7px 34px;
+  margin-bottom: -14px;
+  border-radius: 999px;
+  font: 800 clamp(18px, 1.7vw, 23px) / 1.2 var(--tf-font);
+  color: #fff;
+  background: linear-gradient(180deg, #1d1e25, #0b0c10);
+  border: 2px solid #d9a63a;
+}
+.tf-nxdots {
+  padding: 3px;
+  width: min(560px, 92%);
+  background: linear-gradient(135deg, #ffe38a, #9a620a 40%, #ffd760 60%, #7a4c05);
+  clip-path: polygon(26px 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 26px 100%, 0 50%);
+}
+.tf-nxdots > div {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 22px 40px 14px;
+  background: linear-gradient(180deg, #1a1b21, #0b0c10);
+  clip-path: polygon(25px 0, calc(100% - 25px) 0, 100% 50%, calc(100% - 25px) 100%, 25px 100%, 0 50%);
+  direction: ltr;
+}
+.tf-nxdots i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 220, 140, 0.55);
+  background: rgba(0, 0, 0, 0.4);
+}
+.tf-nxdots i.tf-done {
+  border-color: #ffd04a;
+  background: radial-gradient(circle at 40% 35%, #fff3b0, #ffc928 55%, #c98a12);
+}
+.tf-nxdots i.tf-now {
+  border-color: #fff;
+  background: radial-gradient(circle at 40% 35%, #fff8d0, #ffd84a 55%, #e0a100);
+  box-shadow: 0 0 12px #ffd84a;
+  animation: tfPulseDot 1.2s ease-in-out infinite;
+}
+@keyframes tfPulseDot {
+  50% {
+    transform: scale(1.2);
+  }
+}
+/* بطاقة اللاعب/الفريق (الكمبيوتر) */
+.tf-nxc {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px 12px 12px;
+  border-radius: 26px;
+  border: 3px solid color-mix(in srgb, var(--tc) 85%, #fff);
+  background:
+    radial-gradient(90% 60% at 50% 20%, color-mix(in srgb, var(--tc) 55%, transparent), transparent 75%),
+    linear-gradient(180deg, color-mix(in srgb, var(--tc) 55%, #0b0c10), color-mix(in srgb, var(--tc) 22%, #07080c));
+  box-shadow:
+    0 0 28px color-mix(in srgb, var(--tc) 55%, transparent),
+    inset 0 2px 0 rgba(255, 255, 255, 0.3),
+    inset 0 0 22px rgba(0, 0, 0, 0.35);
+  animation: tfSideIn 0.7s var(--d, 0.3s) cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.tf-nxgrid > .tf-nxcol:last-child .tf-nxc {
+  animation-name: tfSideInL;
+}
+.tf-nxc::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -16px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  filter: blur(4px);
+  z-index: -1;
+}
+.tf-nxr {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  inset-inline-start: 10px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: 900 19px/1 var(--tf-font);
+  color: #fff;
+  background: radial-gradient(circle at 40% 35%, #3a3b44, #121318);
+  border: 2.5px solid #e2b04a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.tf-nxav {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+.tf-nxav img {
+  width: clamp(92px, 8.5vw, 126px);
+  aspect-ratio: 264/240;
+  height: auto;
+  object-fit: cover;
+  border-radius: 22px;
+  border: 3px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+  background: #0b1020;
+}
+.tf-nxav.tf-multi img {
+  width: clamp(70px, 6vw, 92px);
+  margin-inline: -8px;
+}
+.tf-nxcrown {
+  position: absolute;
+  z-index: 2;
+  top: -22px;
+  inset-inline-end: -10px;
+  font-size: 34px;
+  rotate: 18deg;
+  filter: drop-shadow(0 0 8px rgba(255, 210, 80, 0.9));
+}
+.tf-nxn {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 12px;
+  font: 800 clamp(17px, 1.5vw, 21px) / 1.2 var(--tf-font);
+  color: #fff;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tf-nxcash {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  direction: ltr;
+  font: 900 clamp(20px, 1.9vw, 28px) / 1.1 "TFMoney", var(--tf-font);
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+.tf-nxcash img {
+  width: 1.25em;
+  height: 1.25em;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+}
+.tf-nxc.tf-lead,
+.tf-nxrow.tf-lead {
+  box-shadow:
+    0 0 0 3px rgba(255, 210, 63, 0.85),
+    0 0 34px rgba(255, 210, 63, 0.5),
+    inset 0 2px 0 rgba(255, 255, 255, 0.3);
+}
+/* قسم الترتيب (الجوال فقط) */
+.tf-nxrank {
+  display: none;
+}
+@media (max-width: 900px) {
+  .tf-nxgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tf-nxcol {
+    display: none;
+  }
+  .tf-nxpil {
+    display: none;
+  }
+  .tf-nxpen {
+    top: -18px;
+    width: 52px;
+    height: 74px;
+  }
+  .tf-nxpen span {
+    font-size: 22px;
+  }
+  .tf-nxpen.tf-l {
+    left: 0;
+  }
+  .tf-nxpen.tf-r {
+    right: 0;
+  }
+  .tf-nxlogo img {
+    width: 150px;
+  }
+  .tf-nxkick {
+    font-size: 16px;
+    margin-bottom: -16px;
+  }
+  .tf-nxframe {
+    padding: 10px;
+    border-radius: 22px;
+  }
+  .tf-nximg {
+    border-radius: 14px;
+  }
+  .tf-nxtitle {
+    font-size: 24px;
+  }
+  .tf-nxtitle small {
+    display: block;
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  .tf-nxdots > div {
+    gap: 9px;
+    padding: 20px 28px 12px;
+  }
+  .tf-nxdots i {
+    width: 16px;
+    height: 16px;
+  }
+  .tf-nxrank {
+    display: grid;
+    gap: 14px;
+    width: 100%;
+    margin-top: 16px;
+  }
+  .tf-nxrank h3 {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 2px;
+    font: 800 20px/1.2 var(--tf-font);
+    color: var(--tf-gold-hi);
+  }
+  .tf-nxrank h3::before,
+  .tf-nxrank h3::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(245, 189, 60, 0.7), transparent);
+  }
+  /* صف اللاعب: الصورة يسار · الاسم بالوسط · الرصيد يمين (مثل التصميم) */
+  .tf-nxrow {
+    position: relative;
+    direction: ltr;
+    display: grid;
+    grid-template-columns: 30% 1fr auto;
+    align-items: center;
+    min-height: 72px;
+    padding: 0 14px 0 0;
+    border-radius: 16px;
+    border: 2.5px solid color-mix(in srgb, var(--tc) 80%, #fff);
+    background:
+      linear-gradient(105deg, transparent 29%, rgba(0, 0, 0, 0.28) 29.4%, rgba(0, 0, 0, 0.28) 62%, transparent 62.4%),
+      linear-gradient(180deg, color-mix(in srgb, var(--tc) 62%, #0b0c10), color-mix(in srgb, var(--tc) 30%, #07080c));
+    box-shadow:
+      0 0 18px color-mix(in srgb, var(--tc) 45%, transparent),
+      inset 0 2px 0 rgba(255, 255, 255, 0.25);
+    animation: tfIn 0.6s var(--d, 0.3s) both;
+  }
+  .tf-nxrow .tf-nxr {
+    top: -12px;
+    left: -8px;
+    inset-inline-start: auto;
+    width: 32px;
+    height: 32px;
+    font-size: 17px;
+  }
+  .tf-nxrav {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-self: end;
+  }
+  .tf-nxrav img {
+    width: 66px;
+    aspect-ratio: 264/240;
+    height: auto;
+    object-fit: cover;
+    border-radius: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    margin: -10px 0 6px;
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5);
+  }
+  .tf-nxrav.tf-multi img {
+    width: 50px;
+    margin-inline: -6px;
+  }
+  .tf-nxrow .tf-nxcrown {
+    top: -24px;
+    right: 4px;
+    inset-inline-end: auto;
+    font-size: 26px;
+  }
+  .tf-nxrow .tf-nxn {
+    background: none;
+    border: 0;
+    direction: rtl;
+    font-size: 20px;
+  }
+  .tf-nxrow .tf-nxcash {
+    font-size: 21px;
+  }
+}
+.tf-nxscene .tf-hostbar {
+  position: relative;
+  z-index: 3;
+  margin-top: 8px;
+}
+.tf-nxscene {
+  padding-top: 0;
+}
