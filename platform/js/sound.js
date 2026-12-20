@@ -1,0 +1,298 @@
+/* =====================================================================
+   تفهمني — الصوت (جديد بالكامل)
+   كل الأصوات مولّدة بالمتصفح (WebAudio) بدون ملفات:
+   - مؤثرات قصيرة ناعمة لكل إجراء (نفس الأسماء اللي تستدعيها الألعاب: click, win, tick…)
+   - موسيقى خلفية هادئة للقوائم وغرفة الانتظار فقط، تختفي أثناء الألعاب
+   - زرّين مستقلين: المؤثرات والموسيقى (يتذكرهم المتصفح)
+   ===================================================================== */
+(function () {
+  "use strict";
+  const LS = {
+    get(k, d) {
+      try {
+        const v = localStorage.getItem(k);
+        return v == null ? d : JSON.parse(v);
+      } catch (e) {
+        return d;
+      }
+    },
+    set(k, v) {
+      try {
+        localStorage.setItem(k, JSON.stringify(v));
+      } catch (e) {}
+    },
+  };
+  const ST = { fx: LS.get("tfm-fx", true), mus: LS.get("tfm-mus", true) };
+  let AC = null,
+    OUT = null,
+    FXG = null,
+    MUSG = null;
+  function ctx() {
+    if (AC) return AC;
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    try {
+      AC = new C();
+      OUT = AC.createDynamicsCompressor();
+      OUT.threshold.value = -14;
+      OUT.ratio.value = 4;
+      OUT.connect(AC.destination);
+      FXG = AC.createGain();
+      FXG.gain.value = ST.fx ? 0.55 : 0;
+      FXG.connect(OUT);
+      MUSG = AC.createGain();
+      MUSG.gain.value = 0;
+      MUSG.connect(OUT);
+    } catch (e) {
+      AC = null;
+    }
+    return AC;
+  }
+  /* المتصفح يسمح بالصوت بعد أول لمسة فقط */
+  const unlock = () => {
+    const c = ctx();
+    if (c && c.state === "suspended") c.resume().catch(() => {});
+    if (c) Music.sync();
+  };
+  ["pointerdown", "keydown", "touchstart"].forEach((e) => addEventListener(e, unlock, { passive: true }));
+
+  /* ---------- building blocks ---------- */
+  function tone(f, d, o) {
+    const c = ctx();
+    if (!c || !ST.fx) return;
+    o = o || {};
+    const t = c.currentTime + (o.at || 0);
+    const osc = c.createOscillator(),
+      g = c.createGain();
+    osc.type = o.type || "sine";
+    osc.frequency.setValueAtTime(f, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + d);
+    const v = o.vol == null ? 0.35 : o.vol;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + (o.att || 0.008));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    osc.connect(g);
+    if (o.lp) {
+      const fl = c.createBiquadFilter();
+      fl.type = "lowpass";
+      fl.frequency.value = o.lp;
+      g.connect(fl);
+      fl.connect(FXG);
+    } else g.connect(FXG);
+    osc.start(t);
+    osc.stop(t + d + 0.05);
+  }
+  let NB = null;
+  function noiseBuf() {
+    const c = ctx();
+    if (!c) return null;
+    if (NB) return NB;
+    NB = c.createBuffer(1, c.sampleRate * 1.2, c.sampleRate);
+    const d = NB.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return NB;
+  }
+  function noise(d, o) {
+    const c = ctx();
+    if (!c || !ST.fx) return;
+    o = o || {};
+    const t = c.currentTime + (o.at || 0);
+    const s = c.createBufferSource();
+    s.buffer = noiseBuf();
+    const f = c.createBiquadFilter();
+    f.type = o.ft || "bandpass";
+    f.frequency.setValueAtTime(o.f || 1800, t);
+    if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + d);
+    f.Q.value = o.q || 1;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(o.vol || 0.3, t + (o.att || 0.005));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(f);
+    f.connect(g);
+    g.connect(FXG);
+    s.start(t);
+    s.stop(t + d + 0.05);
+  }
+  const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const arp = (notes, step, o) => notes.forEach((m, i) => tone(N(m), (o && o.d) || 0.22, Object.assign({ type: "triangle", vol: 0.22 }, o, { at: i * step })));
+
+  /* ---------- the palette ---------- */
+  const FX = {
+    tap: () => tone(1250, 0.05, { type: "sine", vol: 0.16, to: 900 }),
+    click: () => tone(1100, 0.05, { type: "sine", vol: 0.15, to: 820 }),
+    pick: () => tone(880, 0.07, { type: "triangle", vol: 0.18, to: 1320 }),
+    key: () => tone(1500, 0.03, { type: "square", vol: 0.05, lp: 3000 }),
+    open: () => noise(0.22, { f: 500, f2: 2600, q: 0.7, vol: 0.12, ft: "bandpass" }),
+    close: () => noise(0.2, { f: 2400, f2: 500, q: 0.7, vol: 0.1 }),
+    hide: () => noise(0.25, { f: 1800, f2: 400, q: 0.6, vol: 0.08 }),
+    ok: () => arp([76, 83], 0.07, { d: 0.25, vol: 0.2 }),
+    success: () => arp([72, 76, 79, 84], 0.06, { d: 0.3, vol: 0.18 }),
+    no: () => tone(220, 0.22, { type: "square", vol: 0.1, to: 160, lp: 900 }),
+    deny: () => (tone(200, 0.1, { type: "square", vol: 0.1, lp: 800 }), tone(180, 0.14, { type: "square", vol: 0.1, lp: 800, at: 0.11 })),
+    lockIn: () => (tone(660, 0.06, { type: "triangle", vol: 0.2 }), tone(990, 0.16, { type: "triangle", vol: 0.18, at: 0.06 })),
+    lock: () => noise(0.06, { f: 3000, q: 2, vol: 0.2 }),
+    tick: () => tone(1800, 0.03, { type: "sine", vol: 0.1 }),
+    tock: () => tone(1200, 0.03, { type: "sine", vol: 0.08 }),
+    start: () => arp([67, 74, 79], 0.08, { d: 0.25, vol: 0.2 }),
+    go: () => (tone(N(79), 0.35, { type: "sawtooth", vol: 0.12, lp: 3000 }), tone(N(86), 0.4, { type: "triangle", vol: 0.15, at: 0.02 })),
+    count: () => tone(N(72), 0.14, { type: "triangle", vol: 0.2 }),
+    pop: () => tone(520, 0.09, { type: "sine", vol: 0.22, to: 1200 }),
+    coin: () => (tone(N(88), 0.08, { type: "square", vol: 0.07, lp: 5000 }), tone(N(95), 0.25, { type: "square", vol: 0.07, lp: 5000, at: 0.07 })),
+    cash: () => [0, 0.08, 0.16, 0.24].forEach((a, i) => tone(N(88 + (i % 2) * 7), 0.12, { type: "square", vol: 0.05, lp: 5000, at: a })),
+    win: () => (arp([72, 76, 79, 84, 88], 0.08, { d: 0.35, vol: 0.2 }), tone(N(84), 0.6, { type: "sine", vol: 0.12, at: 0.4 })),
+    lose: () => arp([67, 63, 60], 0.14, { d: 0.3, vol: 0.16, type: "triangle" }),
+    sparkle: () => arp([96, 100, 103, 108], 0.04, { d: 0.18, vol: 0.08, type: "sine" }),
+    card: () => noise(0.06, { f: 4200, q: 1.5, vol: 0.18 }),
+    shuffle: () => [0, 0.05, 0.1, 0.15, 0.2, 0.25].forEach((a) => noise(0.05, { f: 3800, q: 1.5, vol: 0.12, at: a })),
+    roll: () => [0, 0.06, 0.12, 0.18, 0.24, 0.3, 0.36].forEach((a, i) => noise(0.05, { f: 250 + i * 30, q: 2, vol: 0.18, at: a, ft: "lowpass" })),
+    drum: () => {
+      for (let i = 0; i < 18; i++) noise(0.05, { f: 300, q: 1, vol: 0.06 + i * 0.008, at: i * 0.055, ft: "lowpass" });
+    },
+    wheel: () => [0, 0.07, 0.15, 0.24, 0.35, 0.48].forEach((a) => tone(2200, 0.02, { type: "square", vol: 0.05, at: a, lp: 4000 })),
+    suspense: () => (tone(N(45), 1.4, { type: "sawtooth", vol: 0.06, lp: 500, att: 0.5 }), tone(N(52), 1.4, { type: "sawtooth", vol: 0.04, lp: 500, att: 0.5 })),
+    boom: () => (noise(0.6, { f: 160, q: 0.8, vol: 0.5, ft: "lowpass" }), tone(70, 0.5, { type: "sine", vol: 0.4, to: 35 })),
+    bump: () => tone(120, 0.12, { type: "sine", vol: 0.3, to: 60 }),
+    hit: () => (tone(150, 0.1, { type: "sine", vol: 0.3, to: 70 }), noise(0.05, { f: 1200, vol: 0.1 })),
+    glass: () => [0, 0.03, 0.07, 0.12].forEach((a, i) => tone(2600 + i * 500, 0.18, { type: "sine", vol: 0.06, at: a })),
+    heart: () => (tone(90, 0.1, { type: "sine", vol: 0.35, to: 60 }), tone(90, 0.12, { type: "sine", vol: 0.28, to: 55, at: 0.16 })),
+    blkUp: () => tone(600, 0.06, { type: "triangle", vol: 0.15, to: 900 }),
+    blkDn: () => tone(700, 0.06, { type: "triangle", vol: 0.15, to: 450 }),
+    trust: () => arp([60, 64, 67, 72], 0.05, { d: 0.5, vol: 0.12, type: "sine" }),
+    betray: () => (tone(N(49), 0.5, { type: "sawtooth", vol: 0.1, lp: 1200 }), tone(N(52), 0.5, { type: "sawtooth", vol: 0.1, lp: 1200 })),
+    dagash: () => (noise(0.12, { f: 900, vol: 0.25 }), tone(N(45), 0.3, { type: "square", vol: 0.1, lp: 900 })),
+    join: () => arp([79, 84], 0.07, { d: 0.18, vol: 0.14 }),
+    ready: () => arp([84, 91], 0.06, { d: 0.2, vol: 0.14 }),
+    whoosh: () => noise(0.45, { f: 300, f2: 3000, q: 0.5, vol: 0.12 }),
+    reveal: () => (noise(0.5, { f: 600, f2: 5000, q: 0.5, vol: 0.1 }), arp([79, 84, 91], 0.06, { d: 0.4, vol: 0.12, at: 0.2 })),
+    fanfare: () => {
+      arp([67, 72, 76, 79], 0.12, { d: 0.3, vol: 0.18, type: "sawtooth", lp: 2600 });
+      [72, 76, 79, 84].forEach((m) => tone(N(m), 1.2, { type: "triangle", vol: 0.1, at: 0.55, att: 0.05 }));
+    },
+  };
+  /* أي اسم تطلبه لعبة وما عندنا له صوت خاص = نقرة خفيفة بدل الصمت أو الخطأ */
+  const sfx = new Proxy(FX, {
+    get(o, k) {
+      if (typeof k !== "string") return undefined;
+      return o[k] || (() => FX.tap());
+    },
+  });
+
+  /* ---------- music: calm generative loop (lobby / menus / results) ---------- */
+  const Music = (function () {
+    let want = "",
+      on = "",
+      timer = 0,
+      step = 0;
+    /* تتابع هادئ: Cmaj7 → Am7 → Fmaj7 → G6 */
+    const PROG = [
+      [48, 55, 64, 71],
+      [45, 52, 60, 67],
+      [41, 48, 57, 64],
+      [43, 50, 59, 64],
+    ];
+    const LEAD = [76, 79, 83, 79, 76, 72, 74, 76, 72, 76, 79, 76, 74, 71, 72, 74];
+    function voice(f, at, d, type, vol, lp) {
+      const c = AC;
+      const t = at;
+      const o = c.createOscillator(),
+        g = c.createGain(),
+        fl = c.createBiquadFilter();
+      o.type = type;
+      o.frequency.value = f;
+      fl.type = "lowpass";
+      fl.frequency.value = lp;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.4, d / 3));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(fl);
+      fl.connect(g);
+      g.connect(MUSG);
+      o.start(t);
+      o.stop(t + d + 0.1);
+    }
+    const BEAT = 0.42;
+    function bar() {
+      if (!AC || !on) return;
+      const t0 = AC.currentTime + 0.05;
+      const ch = PROG[Math.floor(step / 4) % PROG.length];
+      if (step % 4 === 0) ch.forEach((m, i) => voice(N(m), t0, BEAT * 4.2, i ? "triangle" : "sine", i ? 0.05 : 0.08, 900));
+      for (let k = 0; k < 2; k++) {
+        const m = LEAD[(step * 2 + k) % LEAD.length];
+        if ((step * 2 + k) % 3 !== 2) voice(N(m), t0 + k * (BEAT / 2), BEAT * 0.9, "sine", 0.035, 2400);
+      }
+      if (step % 2 === 0) {
+        /* نبضة خفيفة */
+        const s = AC.createBufferSource();
+        s.buffer = noiseBuf();
+        const f = AC.createBiquadFilter();
+        f.type = "highpass";
+        f.frequency.value = 7000;
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.02, t0 + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.06);
+        s.connect(f);
+        f.connect(g);
+        g.connect(MUSG);
+        s.start(t0);
+        s.stop(t0 + 0.1);
+      }
+      step++;
+    }
+    function apply() {
+      const c = ctx();
+      if (!c) return;
+      const play = ST.mus && want && !document.hidden;
+      const target = play ? 0.5 : 0;
+      try {
+        MUSG.gain.cancelScheduledValues(c.currentTime);
+        MUSG.gain.setTargetAtTime(target, c.currentTime, 0.6);
+      } catch (e) {}
+      if (play && !on) {
+        on = want;
+        clearInterval(timer);
+        timer = setInterval(bar, BEAT * 1000);
+      } else if (!play && on) {
+        const was = timer;
+        on = "";
+        setTimeout(() => {
+          if (!on) clearInterval(was);
+        }, 2500);
+      }
+    }
+    document.addEventListener("visibilitychange", apply);
+    return {
+      set(mode) {
+        want = mode || "";
+        apply();
+      },
+      sync: apply,
+    };
+  })();
+
+  window.TFH_SOUND = {
+    sfx,
+    play: (k) => {
+      try {
+        sfx[k]();
+      } catch (e) {}
+    },
+    muted: () => !ST.fx,
+    fxOn: () => ST.fx,
+    musOn: () => ST.mus,
+    setFx(v) {
+      ST.fx = !!v;
+      LS.set("tfm-fx", ST.fx);
+      if (FXG) FXG.gain.value = ST.fx ? 0.55 : 0;
+    },
+    setMus(v) {
+      ST.mus = !!v;
+      LS.set("tfm-mus", ST.mus);
+      Music.sync();
+    },
+    music: (mode) => Music.set(mode),
+  };
+  /* مشهد ركلات الجزاء له سياق صوت خاص فيه ويتبع زر المؤثرات */
+  window.TFH_AUDIO = { track() {} };
+})();

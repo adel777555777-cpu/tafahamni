@@ -1,9 +1,0 @@
-/* تفهمني — هوية كل مرحلة (طبقة متحركة + إطار مضيء + انتقالات) */
-#stFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-#stTr{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9500;display:none}
-#stFr{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .6s}
-body:not([data-st=""])[data-st] #stFr{opacity:1;box-shadow:inset 0 0 110px -30px var(--s1),inset 0 0 0 2px color-mix(in srgb,var(--s2) 40%,transparent)}
-body:not([data-st=""])[data-st] #live{background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--s1) 28%,transparent),transparent 60%),radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--s2) 20%,transparent),transparent 55%)}
-body:not([data-st=""])[data-st] #live .btn:not(.ghost){box-shadow:0 0 0 2px color-mix(in srgb,var(--s2) 60%,transparent),0 0 22px color-mix(in srgb,var(--s1) 45%,transparent)}
-.pl-team.t0,.tmc.t0{--c:#22d36b}
-@media (prefers-reduced-motion:reduce){#stFx,#stTr{display:none!important}}

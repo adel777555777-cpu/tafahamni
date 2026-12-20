@@ -1,0 +1,2360 @@
+/* =====================================================================
+   تفهمني — محرك المنصة (Engine)
+   - جهاز الهوست هو «الخادم»: يملك حالة الغرفة والمسابقة واللعبة الحالية،
+     يتحقق من كل إجراء، ويحسب النقاط، ويحفظ الجلسة في جهازه.
+   - كل جهاز ياخذ منظوره الخاص فقط، مشفّر بمفتاح خاص فيه (ECDH + AES-GCM).
+   - الألعاب تتسجّل بـ NET.reg({id,title,how,init,view,act,ctl,render,...})
+     وتشتغل هنا بنفس عقدها السابق بدون أي تعديل.
+   - الواجهة (platform/js/app.js) تسمع أحداث المحرك عبر TFM.on(...)
+   ===================================================================== */
+(function () {
+  "use strict";
+  /* ---- events for the UI ---- */
+  const EVL = {};
+  function emit(t, d) {
+    (EVL[t] || []).forEach((f) => {
+      try {
+        f(d);
+      } catch (e) {
+        console.error(e);
+      }
+    });
+  }
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const NOOP = new Proxy({}, { get: () => () => {} });
+  const SFX = () => (window.TFH_SOUND && window.TFH_SOUND.sfx) || NOOP;
+  const TC = ["#3b8bff", "#ff4d5e"];
+  /* r84: الوضع الفردي. فرق = خانتين (0 أخضر،1 أزرق) مثل قبل بالضبط. فردي = كل لاعب خانة برقم ولون ثابت طول الجلسة */
+  const PAL = { team: ["#3b8bff", "#ff4d5e"], ind: ["#3b8bff", "#22d36b", "#ff4d5e", "#f5c518"] },
+    INDN = ["الأزرق", "الأخضر", "الأحمر", "الأصفر"],
+    IND_MAX = 4;
+  const MODE = { md: "team", n: 2 };
+  const SD = () => (MODE.md === "ind" ? Array.from({ length: MODE.n }, (_, i) => i) : [0, 1]);
+  const ZZ = () => SD().map(() => 0);
+  const isSeat = (s) => typeof s === "number" && s >= 0;
+  function applyMode(md, nn) {
+    md = md === "ind" ? "ind" : "team";
+    const n2 = md === "ind" ? Math.max(2, Math.min(IND_MAX, nn | 0 || 2)) : 2;
+    const ch = md !== MODE.md || n2 !== MODE.n;
+    MODE.md = md;
+    MODE.n = n2;
+    const P = PAL[md];
+    if (TC.length !== P.length || TC.some((c, i) => c !== P[i])) {
+      TC.length = 0;
+      P.forEach((c) => TC.push(c));
+    }
+    try {
+      document.body.classList.toggle("md-ind", md === "ind");
+      document.body.dataset.seats = String(n2);
+    } catch (e) {}
+    return ch;
+  }
+  const n = (x) => String(x);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const LS = {
+    get(k, d) {
+      try {
+        const v = localStorage.getItem(k);
+        return v == null ? d : JSON.parse(v);
+      } catch (e) {
+        return d;
+      }
+    },
+    set(k, v) {
+      try {
+        localStorage.setItem(k, JSON.stringify(v));
+      } catch (e) {}
+    },
+    del(k) {
+      try {
+        localStorage.removeItem(k);
+      } catch (e) {}
+    },
+  };
+  const ALPH = "abcdefghijkmnpqrstuvwxyz23456789";
+  const rid = (k = 10) => {
+    const a = crypto.getRandomValues(new Uint8Array(k));
+    let s = "";
+    for (const x of a) s += ALPH[x % 32];
+    return s;
+  };
+  const clip = (x, k) =>
+    String(x == null ? "" : x)
+      .replace(/[\u0000-\u001f​-‏‪-‮⁦-⁩]/g, "")
+      .trim()
+      .slice(0, k || 40);
+  const normName = (s) => clip(s, 16).replace(/\s+/g, " ").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
+  const TEAM0 = ["الفريق الأزرق", "الفريق الأحمر"];
+  const teamName = (i) => {
+    if (MODE.md === "ind") return seatName(i);
+    try {
+      if (H.sv) return clip((H.sv.teams || TEAM0)[i] || TEAM0[i] || "", 30);
+      if (C.view && C.view.room && C.view.room.teams && C.view.room.teams[i]) return clip(C.view.room.teams[i], 30);
+    } catch (e) {}
+    return TEAM0[i] || "";
+  };
+  function seatName(i) {
+    try {
+      if (H.sv) {
+        const p = Object.values(H.sv.players).find((p) => p.side === i);
+        if (p) return clip(p.name, 30);
+      } else if (C.view && C.view.room && C.view.room.teams && C.view.room.teams[i]) return clip(C.view.room.teams[i], 30);
+    } catch (e) {}
+    return "اللاعب " + (INDN[i] || String(i + 1));
+  }
+  const sideName = (s) => (s === "s" ? "المتفرجين" : teamName(s));
+  const deep = (o) => JSON.parse(JSON.stringify(o));
+
+  /* ------------------------------------------------------------------ crypto */
+  const b64 = (u8) => {
+    u8 = u8 instanceof Uint8Array ? u8 : new Uint8Array(u8);
+    let s = "";
+    for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  const ub64 = (s) => {
+    const b = atob(s),
+      u = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return u;
+  };
+  const CS = !!(window.crypto && crypto.subtle && window.isSecureContext !== false);
+  const EC = { name: "ECDH", namedCurve: "P-256" };
+  async function kpLoad(lsKey) {
+    if (!CS) return { kp: null, pub: "plain-" + rid(12) };
+    const j = LS.get(lsKey, null);
+    if (j && j.pub && j.priv && j.raw) {
+      try {
+        return {
+          kp: {
+            publicKey: await crypto.subtle.importKey("jwk", j.pub, EC, true, []),
+            privateKey: await crypto.subtle.importKey("jwk", j.priv, EC, false, ["deriveKey"]),
+          },
+          pub: j.raw,
+        };
+      } catch (e) {}
+    }
+    const kp = await crypto.subtle.generateKey(EC, true, ["deriveKey"]);
+    const raw = b64(await crypto.subtle.exportKey("raw", kp.publicKey));
+    LS.set(lsKey, {
+      pub: await crypto.subtle.exportKey("jwk", kp.publicKey),
+      priv: await crypto.subtle.exportKey("jwk", kp.privateKey),
+      raw,
+    });
+    return { kp, pub: raw };
+  }
+  async function derive(priv, pubB64) {
+    if (!CS || !priv || /^plain-/.test(pubB64)) return { plain: true };
+    const pub = await crypto.subtle.importKey("raw", ub64(pubB64), EC, false, []);
+    return crypto.subtle.deriveKey({ name: "ECDH", public: pub }, priv, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  const TE = new TextEncoder(),
+    TD = new TextDecoder();
+  async function seal(key, obj) {
+    if (!key || key.plain) return { p: obj };
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, TE.encode(JSON.stringify(obj)));
+    return { iv: b64(iv), ct: b64(ct) };
+  }
+  async function unseal(key, box) {
+    if (!box) throw new Error("box");
+    if (box.p !== undefined) {
+      if (key && !key.plain) throw new Error("plain refused");
+      return box.p;
+    }
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(box.iv) }, key, ub64(box.ct));
+    return JSON.parse(TD.decode(pt));
+  }
+  /* ------------------------------------------------------------- registry */
+  const NET = (window.NET = {
+    games: {},
+    CS,
+    teamName,
+    sideName,
+    clip,
+    esc,
+    n,
+    sleep,
+    TC,
+    deep,
+    rid,
+    MODE,
+    SD,
+    ZZ,
+    isSeat,
+    PAL,
+    INDN,
+    IND_MAX,
+    applyMode,
+  });
+  /* عدد الخانات عند الهوست: أثناء المسابقة ثابت، وبرّاها = أعلى خانة مشغولة */
+  function hostSeatN() {
+    const sv = H.sv;
+    if (!sv || sv.mode !== "ind") return 2;
+    if (sv.gn) return sv.gn;
+    if (sv.cp && sv.cp.on && sv.cp.n) return sv.cp.n;
+    let m = 1;
+    for (const k in sv.players) {
+      const p = sv.players[k];
+      if (isSeat(p.side)) m = Math.max(m, p.side);
+    }
+    return Math.min(IND_MAX, m + 1);
+  }
+  function hostMode() {
+    const sv = H.sv;
+    if (!sv) return false;
+    return applyMode(sv.mode || "team", hostSeatN());
+  }
+  NET.seatN = () => (hostMode(), MODE.n);
+  /* تبديل الوضع (بين الألعاب فقط): فردي = أول 4 لاعبين بالترتيب ياخذون الخانات، الباقي متفرجين. فرق = الخانة الزوجية للأخضر والفردية للأزرق */
+  NET.setMode = (md) => {
+    const sv = H.sv;
+    md = md === "ind" ? "ind" : "team";
+    if (!sv) return "";
+    if ((sv.mode || "team") === md) return "";
+    if (sv.game || (sv.cp && sv.cp.st === "intro")) return "ما تقدر تغيّر نوع اللعب وفيه لعبة شغالة";
+    if (sv.cp && sv.cp.on) return "نوع اللعب مقفول بعد بداية المسابقة";
+    const ps = Object.values(sv.players).sort((a, b) => a.ord - b.ord);
+    if (md === "ind") {
+      let k = 0;
+      ps.forEach((p) => {
+        if (isSeat(p.side) && !p.manual && k < IND_MAX) p.side = k++;
+        else if (isSeat(p.side)) p.side = "s";
+      });
+    } else
+      ps.forEach((p) => {
+        if (isSeat(p.side)) p.side = p.side % 2;
+      });
+    sv.mode = md;
+    LS.set("tfm-mode", md);
+    sv.gn = 0;
+    sv.score = [0, 0];
+    hostMode();
+    log(md === "ind" ? "الهوست حوّل اللعب إلى الوضع الفردي" : "الهوست حوّل اللعب إلى نظام الفرق", "sys");
+    mark(true);
+    emit("roster");
+    return "";
+  };
+  NET.getMode = () => (H.sv ? H.sv.mode || "team" : MODE.md);
+  /* أول خانة فاضية (الوضع الفردي) */
+  function freeSeat() {
+    const sv = H.sv,
+      used = new Set(Object.values(sv.players).map((p) => p.side));
+    const lim = sv.cfg && sv.cfg.md === "ind" ? Math.min(IND_MAX, sv.cfg.n || IND_MAX) : IND_MAX;
+    for (let i = 0; i < lim; i++) if (!used.has(i)) return i;
+    return "s";
+  }
+  NET.freeSeat = () => (H.sv ? freeSeat() : "s");
+  /* نظام الفرق: كل فريق له حد أعلى (من إعدادات الغرفة)، واللاعب الجديد يروح للفريق الأقل */
+  function teamCap(t) {
+    const c = H.sv && H.sv.cfg;
+    return c && c.cap ? Math.max(1, Math.min(3, c.cap[t] | 0 || 3)) : 3;
+  }
+  function teamCount(t, except) {
+    return Object.values(H.sv.players).filter((p) => p.side === t && p.pid !== except).length;
+  }
+  function autoTeam(want, except) {
+    if ((want === 0 || want === 1) && teamCount(want, except) < teamCap(want)) return want;
+    const c = [0, 1].map((t) => teamCount(t, except));
+    const ok = [0, 1].filter((t) => c[t] < teamCap(t));
+    if (!ok.length) return "s";
+    ok.sort((a, b) => c[a] / teamCap(a) - c[b] / teamCap(b) || c[a] - c[b]);
+    return ok[0];
+  }
+  NET.autoTeam = autoTeam;
+  NET.teamCap = teamCap;
+  NET.reg = (m) => {
+    NET.games[m.id] = m;
+  };  /* ============================================================ HOST (server) */
+  const H = {
+    sv: null,
+    code: "",
+    hk: null,
+    keys: new Map(),
+    last: new Map(),
+    g: null,
+    dirty: false,
+    full: false,
+    toasts: {},
+    disp: LS.get("tfm-disp", false),
+    pt: 0,
+    ui: { tab: "ctl" },
+  };
+  const now = () => Date.now();
+  const ONLINE_MS = 25000; /* r118: مهلة أطول قبل «غير متصل» (الجوال يوقف الصفحة لما تطلع منها لحظة) */
+  function svNew(code) {
+    return {
+      v: 4,
+      code,
+      hs: rid(8),
+      s: 0,
+      players: {},
+      ord: 0,
+      cids: {},
+      banned: {},
+      score: [0, 0],
+      log: [],
+      keys: {},
+      hist: [],
+      game: null,
+      paused: false,
+    };
+  }
+  function svSave() {
+    if (!H.sv) return;
+    H.sv.at = now();
+    try {
+      localStorage.setItem("tfm-sv-" + H.code, JSON.stringify(H.sv));
+    } catch (e) {}
+  }
+  function pOnline(pid) {
+    const sv = H.sv;
+    if (!sv) return false;
+    for (const c in sv.cids) {
+      const x = sv.cids[c];
+      if (x.pid === pid && now() - (x.seen || 0) < ONLINE_MS) return true;
+    }
+    return false;
+  }
+  function playersOf(side) {
+    const sv = H.sv;
+    return Object.values(sv.players)
+      .filter((p) => p.side === side)
+      .sort((a, b) => a.ord - b.ord)
+      .map((p) => ({ pid: p.pid, name: p.name, on: pOnline(p.pid), manual: !!p.manual, av: p.av || "" }));
+  }
+  function log(txt, kind) {
+    const sv = H.sv;
+    if (!sv) return;
+    sv.log.push({ t: now(), x: clip(txt, 140), k: kind || "" });
+    if (sv.log.length > 160) sv.log.splice(0, sv.log.length - 160);
+  }
+  function mark(full) {
+    H.dirty = true;
+    if (full) H.full = true;
+    if (!H.pt)
+      H.pt = setTimeout(() => {
+        H.pt = 0;
+        flushHost();
+      }, 40);
+  }
+  /* ============ صور اللاعبين (رفع من الجهاز بدون أي خدمة خارجية) ============
+   اللاعب يقسم الصورة لقطع صغيرة ويرسلها للهوست، والهوست يتأكد من نوعها وحجمها،
+   وبعدين يوزعها على الأجهزة وقت ما تنعرض (مو قبل، عشان ما تنكشف بدري). */
+  const BL = { m: new Map(), parts: new Map(), sent: new Map(), url: new Map() };
+  const BL_MAGIC = {
+    "image/gif": [0x47, 0x49, 0x46, 0x38],
+    "image/png": [0x89, 0x50, 0x4e, 0x47],
+    "image/jpeg": [0xff, 0xd8, 0xff],
+    "image/webp": [0x52, 0x49, 0x46, 0x46],
+  };
+  const BL_MAXN = 340,
+    BL_CH = 1900,
+    BL_PIECE = 2800;
+  function blobOk(t, b64) {
+    try {
+      const s = atob(b64.slice(0, 24));
+      const by = [...s].map((c) => c.charCodeAt(0));
+      const mg = BL_MAGIC[t];
+      if (!mg || !mg.every((x, i) => by[i] === x)) return false;
+      if (t === "image/webp" && s.slice(8, 12) !== "WEBP") return false;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function blobIn(cid, pid, d) {
+    if (!d || typeof d !== "object") return;
+    const h = String(d.h || ""),
+      n = d.n | 0,
+      i = d.i | 0,
+      ty = String(d.t || ""),
+      x = String(d.d || "");
+    const ack = (o) => {
+      try {
+        H.g && H.g.emit("nq", Object.assign({ c: cid, h }, o)).catch(() => {});
+      } catch (e) {}
+    };
+    if (!/^[a-f0-9]{16,40}$/.test(h)) return;
+    if (BL.m.has(h)) {
+      ack({ ok: 1 });
+      return;
+    }
+    if (!(n >= 1 && n <= BL_MAXN && i >= 0 && i < n) || !BL_MAGIC[ty] || x.length > BL_CH || !/^[A-Za-z0-9+/=]*$/.test(x)) return;
+    let P = BL.parts.get(h);
+    if (!P) {
+      if (BL.parts.size > 30) {
+        const old = [...BL.parts.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+        BL.parts.delete(old[0]);
+      }
+      P = { a: new Array(n), c: 0, n, t: ty, pid, at: now() };
+      BL.parts.set(h, P);
+    }
+    if (P.n !== n || P.pid !== pid || P.t !== ty) return;
+    P.at = now();
+    if (P.a[i] == null) {
+      P.a[i] = x;
+      P.c++;
+    }
+    if (P.c === n) {
+      BL.parts.delete(h);
+      const b64 = P.a.join("");
+      if (!blobOk(ty, b64)) {
+        ack({ bad: 1 });
+        return;
+      }
+      /* كل لاعب له حد معقول من الصور */ const mine = [...BL.m.entries()].filter(([k, v]) => v.pid === pid);
+      if (mine.length >= 6) BL.m.delete(mine[0][0]);
+      BL.m.set(h, { t: ty, b64, pid, at: now() });
+      ack({ ok: 1 });
+      return;
+    }
+    if (P.c % 6 === 0 || i === n - 1) {
+      const miss = [];
+      for (let k = 0; k < n && miss.length < 60; k++) if (P.a[k] == null) miss.push(k);
+      ack({ got: P.c, n, miss });
+    }
+  }
+  function blobOut(h) {
+    const B = BL.m.get(h);
+    if (!B || !H.g) return;
+    const t0 = BL.sent.get(h) || 0;
+    if (now() - t0 < 3500) return;
+    BL.sent.set(h, now());
+    const s = B.b64,
+      N2 = Math.ceil(s.length / BL_PIECE);
+    (async () => {
+      for (let k = 0; k < N2; k++) {
+        H.g.emit("nb", { h, t: B.t, k, n: N2, d: s.slice(k * BL_PIECE, (k + 1) * BL_PIECE) }).catch(() => {});
+        if (k % 8 === 7) await sleep(260);
+      }
+    })();
+  }
+  function hostBlobURL(h) {
+    if (BL.url.has(h)) return BL.url.get(h);
+    const B = BL.m.get(h);
+    if (!B) return "";
+    try {
+      const bin = atob(B.b64),
+        u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const u = URL.createObjectURL(new Blob([u8], { type: B.t }));
+      BL.url.set(h, u);
+      return u;
+    } catch (e) {
+      return "";
+    }
+  }
+  function blobClear() {
+    BL.m.clear();
+    BL.parts.clear();
+    BL.sent.clear();
+    BL.url.forEach((u) => {
+      try {
+        URL.revokeObjectURL(u);
+      } catch (e) {}
+    });
+    BL.url.clear();
+  }
+  NET.blobHas = (h) => BL.m.has(String(h));
+  NET.blobPublish = (list) => {
+    const g = H.sv && H.sv.game;
+    (list || []).forEach((h) => {
+      if (BL.m.has(h)) {
+        if (g) {
+          g._blobPub = g._blobPub || [];
+          if (!g._blobPub.includes(h)) g._blobPub.push(h);
+        }
+        BL.sent.delete(h);
+        blobOut(h);
+      }
+    });
+  };
+  /* ctx handed to game modules (server side) */
+  /* r103: ساعة اللعبة: توقف مع الإيقاف المؤقت، والهوست يقدر يزيد وقت لأي لعبة (كل المؤقتات تتمدد مع بعض) */
+  const gnow = () => {
+    const sv = H.sv;
+    if (!sv) return now();
+    const t = now();
+    return t - (sv.pz || 0) - (sv.paused && sv.pzAt ? t - sv.pzAt : 0);
+  };
+  const ctx = {
+    now: gnow,
+    team: (t) => {
+      const L = H.sv && H.sv.lu,
+        ps = playersOf(t);
+      return L && L[t] ? ps.filter((p) => L[t].includes(p.pid)) : ps;
+    },
+    pname: (pid) => {
+      const p = H.sv && H.sv.players[pid];
+      return p ? p.name : "—";
+    },
+    pside: (pid) => {
+      const p = H.sv && H.sv.players[pid];
+      return p ? p.side : null;
+    },
+    online: (pid) => pOnline(pid),
+    /* idempotent scoring: the same key is never counted twice */
+    add(t, pts, why, key) {
+      const sv = H.sv;
+      if (key) {
+        if (sv.keys[key]) return false;
+        sv.keys[key] = 1;
+      }
+      pts = Math.round(+pts || 0);
+      sv.score[t] += pts;
+      log(`${pts >= 0 ? "+" : "−"}${n(Math.abs(pts))} ${teamName(t)}${why ? " · " + why : ""}`, "pts");
+      return true;
+    },
+    log,
+    toast(pid, txt) {
+      H.toasts[pid] = { id: rid(4), x: clip(txt, 120) };
+    },
+    save: () => mark(),
+  };
+  NET.ctx = ctx;
+  function curMod() {
+    const g = H.sv && H.sv.game;
+    return g ? NET.games[g.id] : null;
+  }
+  function benched(p) {
+    const L = H.sv && H.sv.lu;
+    return !!(H.sv && H.sv.game && L && isSeat(p.side) && L[p.side] && !L[p.side].includes(p.pid));
+  }
+  function whoOf(pid) {
+    const p = H.sv.players[pid];
+    if (benched(p)) return { role: "spec", pid, side: p.side, name: p.name, bench: true };
+    return { role: p.side === "s" ? "spec" : "player", pid, side: p.side, name: p.name };
+  }
+  /* اللاعبين الحقيقيين: بالفريق، متصلين الحين، ومو محجوزين بالاسم بس */
+  function realOf(side) {
+    return Object.values(H.sv.players)
+      .filter((p) => p.side === side && !p.manual && pOnline(p.pid))
+      .sort((a, b) => a.ord - b.ord);
+  }
+  const DRAW_MS = 11000;
+  /* يحدد مين يلعب: مباشرة، أو قرعة، أو اللعبة مقفلة (من جدول js/compat.js) */
+  function prepLineup(id) {
+    const sv = H.sv,
+      G = window.TFH_GPC;
+    if (sv.mode === "ind") {
+      hostMode();
+      const S = SD(),
+        lu = {};
+      let on = 0;
+      S.forEach((t) => {
+        lu[t] = realOf(t)
+          .slice(0, 1)
+          .map((p) => p.pid);
+        if (lu[t].length) on++;
+      });
+      const r = G && G.evalInd ? G.evalInd(id, on) : { st: on >= 2 ? "ok" : "lock", why: "تحتاج لاعبين اثنين على الأقل" };
+      if (r.st === "lock") return r;
+      return { st: "ok", lu, label: "", n: 1 };
+    }
+    const A0 = realOf(0),
+      B0 = realOf(1);
+    const f = H.forceLu;
+    if (
+      f &&
+      f.id === id &&
+      [0, 1].every((t) => f.lu[t].length && f.lu[t].every((pid) => sv.players[pid] && sv.players[pid].side === t && pOnline(pid)))
+    ) {
+      return { st: f.st || "ok", lu: f.lu, label: f.label || "", keep: 1 };
+    }
+    const r = G
+      ? G.evaluate(id, A0.length, B0.length)
+      : { st: A0.length && B0.length ? "ok" : "lock", why: "تحتاج لاعب واحد على الأقل بكل فريق" };
+    if (r.st === "lock") return r;
+    const all = { 0: A0.map((p) => p.pid), 1: B0.map((p) => p.pid) };
+    if (r.st === "ok") return { ...r, lu: all };
+    const c = G.T[id] || {};
+    const lu = {};
+    const last = sv.plu || [];
+    [0, 1].forEach((t) => {
+      const L = t ? B0 : A0;
+      const k = c.eq === false ? Math.min(L.length, r.n) : r.n;
+      lu[t] = (k >= L.length ? L : G.pickFair(L, k, sv.part, last)).map((p) => p.pid);
+    });
+    return { ...r, lu, all };
+  }
+  NET.prepLineup = prepLineup;
+  NET.realCount = (s) => (H.sv ? realOf(s).length : 0);
+  function roomPub() {
+    const sv = H.sv;
+    hostMode();
+    return {
+      code: sv.code,
+      md: MODE.md,
+      n: MODE.n,
+      teams: SD().map(teamName),
+      ros: Object.values(sv.players)
+        .sort((a, b) => a.ord - b.ord)
+        .map((p) => ({ pid: p.pid, nm: p.name, sd: p.side, on: pOnline(p.pid), mn: !!p.manual, av: p.av || "", rd: !!p.rdy && !sv.game })),
+      sc: sv.score.slice(),
+      paused: !!sv.paused,
+      pz: sv.pz || 0,
+      pzAt: sv.paused ? sv.pzAt || 0 : 0,
+      gid: sv.game ? sv.game.id : "",
+      gk: sv.game ? sv.game._k : "",
+      gd: sv.game ? !!sv.game._gd : false,
+      gt: sv.game ? (NET.games[sv.game.id] || {}).title || "" : "",
+      cp: cpPub(),
+      cfg: sv.cfg || null,
+    };
+  }
+  function gameView(who) {
+    const m = curMod(),
+      g = H.sv.game;
+    if (!m || !g) return null;
+    try {
+      return m.view(g, who, ctx);
+    } catch (e) {
+      console.error(e);
+      return { err: 1 };
+    }
+  }
+  function viewForCid(cid) {
+    const sv = H.sv,
+      c = sv.cids[cid];
+    if (!c) return null;
+    const p = sv.players[c.pid];
+    if (!p) return { kicked: 1 };
+    const v = { me: { pid: p.pid, nm: p.name, sd: p.side }, room: roomPub(), ack: c.seq || 0 };
+    if (p.side === "s") {
+      v.gv = { n: gameView({ role: "spec", side: "n" }) };
+      SD().forEach((t) => {
+        v.gv[t] = gameView({ role: "spec", side: t });
+      });
+    } else {
+      const w = whoOf(p.pid);
+      if (w.bench) {
+        v.me.bn = 1;
+        v.g = gameView({ role: "spec", side: p.side });
+      } else v.g = gameView(w);
+    }
+    const t = H.toasts[p.pid];
+    if (t) v.toast = t;
+    return v;
+  }
+  async function keyOf(cid) {
+    if (H.keys.has(cid)) return H.keys.get(cid);
+    const c = H.sv.cids[cid];
+    if (!c) throw new Error("nokey");
+    const k = derive(H.hk.kp && H.hk.kp.privateKey, c.pub);
+    H.keys.set(cid, k);
+    return k;
+  }
+  let flushing = false;
+  async function flushHost() {
+    if (!H.sv) return;
+    if (flushing) {
+      H.pt =
+        H.pt ||
+        setTimeout(() => {
+          H.pt = 0;
+          flushHost();
+        }, 60);
+      return;
+    }
+    flushing = true;
+    try {
+      const full = H.full;
+      H.full = false;
+      H.dirty = false;
+      svSave();
+      const sv = H.sv,
+        batch = {};
+      let cnt = 0;
+      for (const cid in sv.cids) {
+        const c = sv.cids[cid];
+        if (now() - (c.seen || 0) > ONLINE_MS * 4 && !full) continue;
+        const v = viewForCid(cid);
+        if (!v) continue;
+        const j = JSON.stringify(v);
+        if (!full && H.last.get(cid) === j) continue;
+        H.last.set(cid, j);
+        v.now = now();
+        try {
+          batch[cid] = await seal(await keyOf(cid), v);
+          cnt++;
+        } catch (e) {}
+      }
+      for (const cid in sv.banned) {
+        if (sv.banned[cid] > now() - 60000 && sv.cids[cid] === undefined && H.keys.has(cid)) {
+          try {
+            batch[cid] = await seal(await H.keys.get(cid), { kicked: 1, now: now() });
+            cnt++;
+          } catch (e) {}
+        }
+      }
+      H.toasts = {};
+      if (cnt && H.g) {
+        sv.s++;
+        await sendViews(batch);
+      }
+      emit("host");
+    } finally {
+      flushing = false;
+    }
+  }
+  /* claude.ai's room carries at most 4 KiB per message: every device's sealed view goes on its own, cut into pieces
+   well under that, and the device puts them back together (pieces of an older send are dropped there) */
+  const PIECE = 3200;
+  function pieces(s) {
+    const out = [];
+    let cur = "",
+      b = 0;
+    for (const ch of s) {
+      const cb = ch.charCodeAt(0) < 128 ? 1 : ch.codePointAt(0) < 2048 ? 2 : ch.codePointAt(0) < 65536 ? 3 : 4;
+      if (b + cb > PIECE) {
+        out.push(cur);
+        cur = "";
+        b = 0;
+      }
+      cur += ch;
+      b += cb;
+    }
+    if (cur || !out.length) out.push(cur);
+    return out;
+  }
+  H.sentP = new Map();
+  async function emitPieces(cid, p) {
+    const g = H.g;
+    if (!g) return;
+    for (let k = 0; k < p.ps.length; k++) {
+      g.emit("nv", { hs: p.hs, s: p.s, c: cid, k, n: p.ps.length, d: p.ps[k] }).catch(() => {});
+      /* stay inside the room's budget (about 40 messages a second, shared with everything else) */
+      if (++H.sentN % 12 === 0) await sleep(320);
+    }
+  }
+  H.sentN = 0;
+  async function sendViews(batch) {
+    const sv = H.sv,
+      s = sv.s,
+      hs = sv.hs;
+    for (const cid in batch) {
+      const p = { hs, s, ps: pieces(JSON.stringify(batch[cid])) };
+      H.sentP.set(cid, p);
+      const c = sv.cids[cid];
+      if (c) {
+        c.vs = s;
+        c.vt = now();
+      }
+      await emitPieces(cid, p);
+    }
+  }
+  async function onHello(d) {
+    const sv = H.sv;
+    if (!sv || !d || d.code !== sv.code) return;
+    const cid = String(d.cid || "");
+    if (!/^[a-z0-9]{8,24}$/.test(cid)) return;
+    const pub = String(d.pub || "").slice(0, 200);
+    if (!pub) return;
+    if (sv.banned[cid]) {
+      H.keys.has(cid) || H.keys.set(cid, derive(H.hk.kp && H.hk.kp.privateKey, pub));
+      mark(true);
+      return;
+    }
+    let c = sv.cids[cid];
+    if (c && c.pub !== pub) return; /* a different key for a known device: refuse (no hijacking) */
+    if (c && !sv.players[c.pid]) {
+      delete sv.cids[cid];
+      c = null;
+    }
+    if (!c) {
+      const nm = clip(String(d.nm || "").replace(/\s+/g, " "), 16).trim();
+      if (nm.length < 2 || !/\p{L}/u.test(nm)) return;
+      d = { ...d, nm };
+      let side = d.sd === 0 || d.sd === 1 || d.sd === "a" ? d.sd : "s";
+      let p = Object.values(sv.players).find((p) => normName(p.name) === normName(nm));
+      /* نفس الاسم والجهاز القديم ساكت من 6 ثواني (تحديث الصفحة أو مسح بيانات المتصفح): نفس اللاعب، ما ننشئ واحد جديد */
+      if (p && pOnline(p.pid)) {
+        let last = 0;
+        for (const k in sv.cids) {
+          const x = sv.cids[k];
+          if (x.pid === p.pid) last = Math.max(last, x.seen || 0);
+        }
+        if (now() - last > 6000) {
+          for (const k in sv.cids) if (sv.cids[k].pid === p.pid) delete sv.cids[k];
+        }
+      }
+      if (p && pOnline(p.pid)) {
+        /* name in use right now by another device */ let k = 2,
+          nm2;
+        do {
+          nm2 = clip(nm, 13) + " " + n(k++);
+        } while (Object.values(sv.players).some((q) => normName(q.name) === normName(nm2)));
+        p = null;
+        d = { ...d, nm: nm2 };
+      }
+      if (!p) {
+        if (sv.mode === "ind" && side !== "s") side = freeSeat();
+        else if (sv.mode !== "ind" && side !== "s") side = autoTeam(side === "a" ? -1 : side);
+        p = { pid: rid(8), name: clip(d.nm, 16), side, ord: ++sv.ord };
+        sv.players[p.pid] = p;
+        log(`${p.name} دخل ${side === "s" ? "كمتفرج" : "مع " + teamName(side)}`, "in");
+      } else {
+        const was = p.manual;
+        p.manual = false;
+        log(was ? `${p.name} دخل مكانه المحجوز في ${sideName(p.side)}` : `${p.name} رجع للغرفة`, "in");
+      }
+      c = sv.cids[cid] = { pid: p.pid, pub, seq: 0, seen: 0 };
+      emit("join", p);
+    }
+    /* a player switched team from the lobby (only between games) */
+    if (d.swt && d.swt !== c.swt && (d.sd === 0 || d.sd === 1) && sv.mode === "ind") {
+      c.swt = d.swt;
+      const p = sv.players[c.pid];
+      if (p && p.side === "s" && !sv.game) {
+        const f = freeSeat();
+        if (f !== "s") {
+          p.side = f;
+          p.rdy = false;
+          log(`${p.name} دخل يلعب`, "in");
+          mark(true);
+        }
+      }
+    } else if (d.swt && d.swt !== c.swt && (d.sd === 0 || d.sd === 1)) {
+      c.swt = d.swt;
+      const p = sv.players[c.pid];
+      if (p && p.side !== d.sd && !sv.game && teamCount(d.sd, p.pid) < teamCap(d.sd)) {
+        p.side = d.sd;
+        p.rdy = false;
+        log(`${p.name} انتقل إلى ${teamName(d.sd)}`, "in");
+        mark(true);
+      }
+    }
+    /* the lobby: the player's character and «أنا جاهز» */
+    {
+      const p = sv.players[c.pid];
+      if (p) {
+        const av = typeof d.av === "string" ? d.av.replace(/[^a-z]/g, "").slice(0, 16) : "",
+          rd = !!d.rd;
+        let ch = false;
+        if (av !== (p.av || "") && !(av && Object.values(sv.players).some((q) => q.pid !== p.pid && q.av === av))) {
+          p.av = av;
+          ch = true;
+        }
+        if (rd !== !!p.rdy) {
+          p.rdy = rd;
+          ch = true;
+        }
+        if (ch) mark(true);
+      }
+    }
+    const wasOff = !pOnline(c.pid);
+    c.seen = now();
+    /* the device says which view it last put together: if it missed the latest (a piece was dropped), send it again */
+    const behind = c.vs && (d.vh !== sv.hs || !(+d.vs >= c.vs)) && now() - (c.vt || 0) > 3000;
+    /* same pieces again (the device keeps the ones it has), a fresh view only if those are gone */
+    if (behind && !wasOff) {
+      const p = H.sentP.get(cid);
+      if (p && p.s === c.vs && p.hs === sv.hs) {
+        c.vt = now();
+        emitPieces(cid, p);
+        return;
+      }
+    }
+    if (wasOff || behind) H.last.delete(cid);
+    mark(wasOff || behind);
+    /* r81: اللاعب الجديد يطلع عند الهوست فورًا، ومفتاح الهوست يوصله على طول بدل ما ينتظر الإعلان الدوري (3 ثواني) */
+    if (wasOff) {
+      H.annSoon && H.annSoon();
+      rosSoon();
+    }
+  }
+  let rosQ = 0;
+  function rosSoon() {
+    if (rosQ) return;
+    rosQ = setTimeout(() => {
+      rosQ = 0;
+      emit("roster");
+    }, 30);
+  }
+  async function onAct(d) {
+    const sv = H.sv;
+    if (!sv || !d) return;
+    const cid = String(d.cid || "");
+    const c = sv.cids[cid];
+    if (!c) return;
+    let m;
+    try {
+      m = await unseal(await keyOf(cid), d.b);
+    } catch (e) {
+      return;
+    }
+    /* قطع الصور ما تمشي على ترتيب الرسائل (توصل بأي ترتيب وتتجمع عند الهوست) */
+    if (m && m.a === "blob") {
+      c.seen = now();
+      blobIn(cid, c.pid, m.d);
+      return;
+    }
+    if (!m || typeof m.s !== "number" || m.s <= (c.seq || 0)) return;
+    c.seq = m.s;
+    c.seen = now();
+    const p = sv.players[c.pid];
+    if (!p) {
+      mark();
+      return;
+    }
+    const a = String(m.a || "");
+    if (a === "ping") {
+      mark();
+      return;
+    }
+    if (a === "blobneed") {
+      const h = String((m.d && m.d.h) || "");
+      const g = sv.game;
+      if (g && g._blobPub && g._blobPub.includes(h)) blobOut(h);
+      mark();
+      return;
+    }
+    /* اللاعب ضغط «فهمت» على شرح اللعبة */
+    if (a === "got") {
+      const I = sv.cp && sv.cp.st === "intro" ? sv.cp.intro : null;
+      if (I && I.ph === "guide") {
+        I.rd = I.rd || [];
+        if (!I.rd.includes(p.pid)) I.rd.push(p.pid);
+        emit("cp");
+      } else {
+        const g = sv.game;
+        if (g) {
+          g._got = g._got || {};
+          g._got[p.pid] = 1;
+        }
+      }
+      mark();
+      return;
+    }
+    const mod = curMod();
+    if (!mod || !sv.game) {
+      mark();
+      return;
+    }
+    if (benched(p)) {
+      ctx.toast(p.pid, "🎲 القرعة ما اختارتك بهاللعبة، تابع فريقك وشجّعهم");
+      mark();
+      return;
+    }
+    if (sv.paused) {
+      ctx.toast(p.pid, "اللعبة متوقفة مؤقتًا من الهوست");
+      mark();
+      return;
+    }
+    let r;
+    try {
+      r = mod.act(sv.game, whoOf(p.pid), a, m.d, ctx);
+    } catch (e) {
+      console.error(e);
+      r = "صار خطأ";
+    }
+    if (typeof r === "string") ctx.toast(p.pid, r);
+    mark();
+  }
+  function onPresence(peers) {
+    for (const p of peers) {
+      if (p.isMe) continue;
+      const q = (p.presence || {}).nx;
+      if (!q || typeof q !== "object") continue;
+      if (q.h) onHello(q.h);
+      if (Array.isArray(q.a)) q.a.slice(0, 4).forEach((b) => b && b.cid && onAct(b));
+    }
+  }
+  async function hostInit(code, g) {
+    if (H.code !== code || !H.sv) {
+      H.code = code;
+      H.keys.clear();
+      H.last.clear();
+      let sv = LS.get("tfm-sv-" + code, null);
+      /* جلسة قديمة (أكثر من 6 ساعات بدون نشاط) = غرفة جديدة: ما تطلع أسماء من مسابقات سابقة */
+      if (!sv || sv.v !== 4 || sv.code !== code || (sv.at && now() - sv.at > 6 * 3600 * 1000)) sv = svNew(code);
+      sv.part = sv.part || {};
+      sv.lu = sv.game ? sv.lu || null : null;
+      if (!sv.mode) sv.mode = LS.get("tfm-mode", "team") === "ind" ? "ind" : "team";
+      if (!sv.teams) sv.teams = TEAM0.slice();
+      if (!sv.cp) sv.cp = cpNew();
+      H.sv = sv;
+      H.hk = await kpLoad("tfm-hk-" + code);
+    }
+    if (H.g === g) return;
+    H.g = g;
+    g.on("nh", (m) => onHello(m.data));
+    g.on("na", (m) => onAct(m.data));
+    g.onPeers((c) => onPresence(c.peers || []));
+    const announce = () => {
+      if (H.g === g && H.sv) {
+        const sv = H.sv;
+        g.emit("nk", { code, pub: H.hk.pub, hs: sv.hs, md: sv.mode || "team", cfg: sv.cfg || null, on: !!(sv.cp && sv.cp.on), avs: Object.values(sv.players).filter((p) => p.av).map((p) => [p.av, clip(p.name, 16)]), tn: Object.values(sv.players).length }).catch(() => {});
+      }
+    };
+    announce();
+    let annT = 0;
+    H.annSoon = () => {
+      const t = Date.now();
+      if (t - annT < 250) return;
+      annT = t;
+      announce();
+    };
+    g.on("nkq", () => H.annSoon());
+    g.onPeers((c) => {
+      if (c && c.joined && c.joined.some((p) => !p.isMe)) H.annSoon();
+    });
+    clearInterval(H.ai);
+    H.ai = setInterval(() => {
+      announce();
+      tickHost();
+    }, 3000);
+    clearInterval(H.ti);
+    H.ti = setInterval(() => {
+      tickGame();
+      try {
+        cpTick();
+      } catch (e) {
+        console.error(e);
+      }
+      try {
+        apTick();
+      } catch (e) {
+        console.error(e);
+      }
+    }, 500);
+    mark(true);
+    NET.hostReady = true;
+    emit("roster");
+  }
+  let lastOn = "";
+  function tickHost() {
+    if (!H.sv) return;
+    pruneRoom();
+    const on = Object.keys(H.sv.players).filter(pOnline).sort().join(",");
+    if (on !== lastOn) {
+      lastOn = on;
+      mark();
+      emit("roster");
+    }
+    if (now() % 15000 < 3000) mark(true);
+  }
+  /* تنظيف الغرفة: اللي غاب أكثر من 5 دقايق (بين الألعاب) أو 15 دقيقة (وقت لعبة وما هو مشارك) ينشال، عشان ما تطلع أسماء وهمية */
+  function pruneRoom() {
+    const sv = H.sv;
+    if (!sv) return;
+    const t = now();
+    let ch = false;
+    for (const pid in sv.players) {
+      const p = sv.players[pid];
+      if (pOnline(pid)) {
+        p.ls = t;
+        continue;
+      }
+      if (p.manual) {
+        if (!p.ls) p.ls = t;
+        continue;
+      }
+      if (!p.ls) p.ls = t;
+      const inLu = sv.game && sv.lu && isSeat(p.side) && sv.lu[p.side] && sv.lu[p.side].includes(pid);
+      const away = t - p.ls,
+        lim = sv.game ? (inLu ? Infinity : 15 * 60000) : 5 * 60000;
+      if (inLu && away > 30000 && !p.warn) {
+        p.warn = 1;
+        log(`⚠️ ${p.name} منقطع من 30 ثانية (اللعبة تكمل، ولو ما رجع تقدر تنهيها أو تعيد الجولة)`, "sys");
+        ch = true;
+      }
+      if (!inLu && p.warn) p.warn = 0;
+      if (away > lim) {
+        for (const c in sv.cids) if (sv.cids[c].pid === pid) delete sv.cids[c];
+        delete sv.players[pid];
+        log(`${p.name} انشال من الغرفة (غاب ${n(Math.round(away / 60000))} دقيقة)`, "sys");
+        ch = true;
+      }
+    }
+    for (const c in sv.cids) {
+      if (!sv.players[sv.cids[c].pid]) {
+        delete sv.cids[c];
+        ch = true;
+      }
+    }
+    if (ch) {
+      mark(true);
+      emit("roster");
+    }
+  }
+  /* ============================================================ COMPETITION
+     مسار واحد لكل الجولات:
+     اجمعوا الأموال (مرة بالبداية) ← اللعبة القادمة ← عجلة المضاعف ← شرح اللعبة و«فهمت»
+     ← اختيار المشاركين (قرعة إذا لزم) ← عد تنازلي ← اللعبة ← تحديث الأرصدة ← الجولة التالية … ← التتويج
+     الأموال: مكاسب اللعبة نفسها (نقاطها × تسعيرتها) + مكافأة الفوز = قيمة اللعبة الأساسية × المضاعف
+  ============================================================ */
+  const MS = { money: 6000, next: 6500, wheel: 7000, guide: 60000, go: 3200, result: 9000, draw: 9000, reveal: 3200 };
+  const WHEEL = [1, 1.5, 2, 3];
+  const WHEEL_W = [40, 30, 20, 10];
+  function cpNew() {
+    return { on: false, st: "lobby", list: [], i: -1, tot: [0, 0], res: [], n: 2, base: 8000, wheel: true, auto: true, adj: [], intro: null, result: null, mult: 1 };
+  }
+  const RATES = () => window.TFH_RATES || null;
+  /* مكاسب اللعبة نفسها بالدولار (حسب تسعيرة كل لعبة) */
+  function gainOf(id, raw) {
+    const R = RATES();
+    const isDol = R && R.DOL && R.DOL.has(id);
+    const rate = R ? R.rateOf(id) : 1;
+    return SD().map((t) => {
+      const v = +(raw || [])[t] || 0;
+      return isDol ? Math.round(v) : Math.max(0, Math.round(v * rate));
+    });
+  }
+  function cpRank(tot) {
+    const S = SD().map((t) => ({ t, v: tot[t] || 0 }));
+    S.sort((a, b) => b.v - a.v || a.t - b.t);
+    let r = 0,
+      last = null;
+    return S.map((x, i) => {
+      if (last === null || x.v !== last) r = i + 1;
+      last = x.v;
+      return { t: x.t, v: x.v, r };
+    });
+  }
+  function rint(k) {
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return a[0] % k;
+  }
+  function cpPub() {
+    const sv = H.sv,
+      cp = sv && sv.cp;
+    if (!cp) return null;
+    const o = { on: !!cp.on, st: cp.st, list: cp.list.slice(), i: cp.i, tot: cp.tot.slice(), n: cp.n, base: cp.base, mult: cp.mult || 1, auto: cp.auto !== false, t0: cp.t0 || 0, until: cp.until || 0, res: cp.res.map((r) => ({ id: r.id, gain: r.gain, mult: r.mult })), rank: cpRank(cp.tot) };
+    if (cp.st === "wheel") o.wheel = { k: cp.wk, opts: WHEEL };
+    if (cp.st === "intro" && cp.intro) {
+      const I = cp.intro;
+      o.intro = { gid: I.gid, ph: I.ph, t0: I.t0, until: I.until, msg: I.msg || "", lab: I.lab || "" };
+      if (I.ph === "guide" || I.ph === "go") o.intro.ps = cpReadyList().map((p) => ({ pid: p.pid, nm: clip(p.name, 16), sd: p.side, av: p.av || "", r: (I.rd || []).includes(p.pid) ? 1 : 0 }));
+      if (I.ph === "draw") {
+        const shown = now() >= I.t0 + MS.reveal;
+        o.intro.shown = shown ? 1 : 0;
+        o.intro.cols = SD().map((t) => ({ t, ps: realOf(t).map((p) => ({ nm: clip(p.name, 16), av: p.av || "", in: shown && I.lu && (I.lu[t] || []).includes(p.pid) ? 1 : 0 })) }));
+      }
+    }
+    if (cp.st === "result" && cp.result) o.result = Object.assign({}, cp.result);
+    return o;
+  }
+  /* اللي لازم يضغطون «فهمت»: كل اللاعبين المتصلين (مو المتفرجين) */
+  function cpReadyList() {
+    return Object.values(H.sv.players).filter((p) => isSeat(p.side) && !p.manual && pOnline(p.pid));
+  }
+  function cpPhase(st, ms, extra) {
+    const cp = H.sv.cp,
+      t = now();
+    cp.st = st;
+    cp.t0 = t;
+    cp.until = ms ? t + ms : 0;
+    Object.assign(cp, extra || {});
+    mark(true);
+    emit("cp");
+  }
+  function cpNextRound(i) {
+    const sv = H.sv,
+      cp = sv.cp;
+    if (sv.game) A.endGame();
+    if (i >= cp.list.length) return cpFinal();
+    const id = cp.list[i];
+    if (!NET.games[id]) return cpNextRound(i + 1);
+    cp.i = i;
+    cp.intro = null;
+    cp.result = null;
+    cp.mult = 1;
+    log(`🎬 الجولة ${n(i + 1)} من ${n(cp.list.length)}: «${(NET.games[id] || {}).title || id}»`, "sys");
+    cpPhase("next", MS.next);
+  }
+  function cpWheel() {
+    const cp = H.sv.cp;
+    if (!cp.wheel) return cpGuide();
+    let x = rint(100),
+      k = 0;
+    while (k < WHEEL_W.length - 1 && x >= WHEEL_W[k]) x -= WHEEL_W[k++];
+    cp.wk = k;
+    cp.mult = WHEEL[k];
+    log(`🎡 مضاعف مكافأة الفوز: ×${cp.mult}`, "sys");
+    cpPhase("wheel", MS.wheel);
+  }
+  function cpGuide() {
+    const cp = H.sv.cp,
+      t = now();
+    cp.intro = { gid: cp.list[cp.i], ph: "guide", t0: t, until: t + MS.guide, rd: [] };
+    cpPhase("intro", 0);
+  }
+  function cpFinal() {
+    const sv = H.sv,
+      cp = sv.cp;
+    if (sv.game) A.endGame();
+    cp.intro = null;
+    cp.result = null;
+    log("🏆 انتهت المسابقة", "sys");
+    cpPhase("final", 0);
+  }
+  /* بعد «فهمت»: نحدد المشاركين (قرعة إذا لزم) */
+  function cpLineup(I) {
+    const pre = prepLineup(I.gid);
+    if (pre.st === "lock") {
+      I.ph = "wait";
+      I.msg = pre.why || "عدد اللاعبين ما يناسب هاللعبة";
+      I.until = 0;
+      return;
+    }
+    I.msg = "";
+    I.lu = pre.lu;
+    I.lab = pre.label || "";
+    const t = now();
+    if (pre.st === "draw") {
+      I.ph = "draw";
+      I.t0 = t;
+      I.until = t + MS.draw;
+      log(`🎲 قرعة «${(NET.games[I.gid] || {}).title}»: ${SD().map((s) => (pre.lu[s] || []).map(ctx.pname).join("، ")).join(" ضد ")}`, "sys");
+      return;
+    }
+    I.ph = "go";
+    I.t0 = t;
+    I.until = t + MS.go;
+  }
+  function cpLaunch(I) {
+    const sv = H.sv,
+      cp = sv.cp,
+      id = I.gid,
+      m = NET.games[id];
+    if (I.lu) H.forceLu = { id, lu: I.lu, st: "draw", label: I.lab || "" };
+    const opt = Object.assign({ id }, m.defaults ? m.defaults(ctx) : {}, (cp.opt && cp.opt[id]) || {});
+    const r = A.startGame(id, opt);
+    H.forceLu = null;
+    if (typeof r === "string") {
+      I.fail = (I.fail || 0) + 1;
+      if (m.strict || I.fail > 15) {
+        log(`ما بدأت «${m.title}»: ${r} · تم تخطّيها`, "sys");
+        I.ph = "skip";
+        I.msg = r + " · تم تخطّي اللعبة";
+        I.until = now() + 3500;
+      } else {
+        I.ph = "wait";
+        I.msg = r;
+        I.until = 0;
+      }
+      mark(true);
+      emit("cp");
+      return;
+    }
+    cp.intro = null;
+    cpPhase("play", 0);
+  }
+  /* the competition clock (every 500 ms on the host) */
+  function cpTick() {
+    const sv = H.sv;
+    if (!sv || !sv.cp || !sv.cp.on) return;
+    const cp = sv.cp,
+      t = now();
+    if (cp.st === "money" && t >= cp.until) return cpNextRound(0);
+    if (cp.st === "next" && t >= cp.until) return cpWheel();
+    if (cp.st === "wheel" && t >= cp.until) return cpGuide();
+    if (cp.st === "intro" && cp.intro) {
+      const I = cp.intro;
+      if (I.ph === "guide") {
+        const ps = cpReadyList(),
+          all = ps.length > 0 && ps.every((p) => (I.rd || []).includes(p.pid));
+        const sig = ps.map((p) => p.pid + ((I.rd || []).includes(p.pid) ? 1 : 0)).join();
+        if (sig !== I._sig) {
+          I._sig = sig;
+          mark();
+        }
+        if (all || !ps.length || t >= I.until) {
+          cpLineup(I);
+          mark(true);
+          emit("cp");
+        }
+        return;
+      }
+      if (I.ph === "wait") {
+        if (!I.chk || t - I.chk > 1500) {
+          I.chk = t;
+          const pre = prepLineup(I.gid);
+          if (pre.st !== "lock") {
+            if (I.fail) {
+              if (t - (I.at || 0) > 3000) {
+                I.at = t;
+                cpLaunch(I);
+              }
+            } else {
+              cpLineup(I);
+              mark(true);
+              emit("cp");
+            }
+          } else if (I.msg !== pre.why) {
+            I.msg = pre.why || I.msg;
+            mark(true);
+          }
+        }
+        return;
+      }
+      if (I.ph === "draw") {
+        if (!I._shown && t >= I.t0 + MS.reveal) {
+          I._shown = 1;
+          mark(true);
+        }
+        if (t >= I.until) {
+          I.ph = "go";
+          I.t0 = t;
+          I.until = t + MS.go;
+          mark(true);
+          emit("cp");
+        }
+        return;
+      }
+      if (I.ph === "go" && t >= I.until) return cpLaunch(I);
+      if (I.ph === "skip" && t >= I.until) return cpNextRound(cp.i + 1);
+      return;
+    }
+    if (cp.st === "play" && !sv.game) return cpGameDone(cp.list[cp.i], ZZ(), -1, true);
+    if (cp.st === "result" && cp.auto !== false && cp.until && t >= cp.until) return cpNextRound(cp.i + 1);
+  }
+  /* اعتماد نتيجة لعبة: مكاسب اللعبة + مكافأة الفوز (القيمة الأساسية × المضاعف) للفائز */
+  function cpGameDone(id, raw, w, cancelled) {
+    const sv = H.sv,
+      cp = sv.cp;
+    if (!cp || !cp.on || cp.st !== "play") return;
+    const seats = SD();
+    const game = cancelled ? ZZ() : gainOf(id, raw);
+    const bonus = ZZ();
+    let winners = [];
+    if (!cancelled) {
+      const vals = seats.map((t) => +(raw || [])[t] || 0);
+      const mx = Math.max(...vals);
+      if (mx > 0) winners = seats.filter((t) => vals[t] === mx);
+      const prize = Math.round((cp.base || 0) * (cp.mult || 1));
+      winners.forEach((t) => (bonus[t] = Math.round(prize / winners.length)));
+    }
+    const gain = seats.map((t) => (game[t] || 0) + (bonus[t] || 0));
+    const before = cp.tot.slice();
+    seats.forEach((t) => {
+      cp.tot[t] = Math.max(0, Math.round((cp.tot[t] || 0) + (gain[t] || 0)));
+    });
+    cp.res.push({ id, raw: (raw || []).slice(), gain, game, bonus, mult: cp.mult || 1, w: winners });
+    cp.result = { gid: id, gain, game, bonus, before, after: cp.tot.slice(), win: winners, mult: cp.mult || 1, last: cp.i >= cp.list.length - 1 ? 1 : 0, x: cancelled ? 1 : 0 };
+    log(`💰 نتيجة «${(NET.games[id] || {}).title || id}»: ${seats.map((t) => teamName(t) + " +$" + n(gain[t] || 0)).join(" · ")}`, "pts");
+    cpPhase("result", MS.result);
+  }
+  /* ---- host commands ---- */
+  const CP = {
+    setTeams(names) {
+      const sv = H.sv;
+      sv.teams = [0, 1].map((i) => clip((names || [])[i] || "", 24) || TEAM0[i]);
+      mark(true);
+      emit("roster");
+    },
+    setOpt(id, o) {
+      const cp = H.sv.cp;
+      cp.opt = cp.opt || {};
+      cp.opt[id] = Object.assign({}, cp.opt[id] || {}, o || {});
+      mark();
+    },
+    /* list = ألعاب الجولات بالترتيب (تقدر تتكرر) */
+    start(list, o) {
+      const sv = H.sv;
+      o = o || {};
+      list = (list || []).filter((id) => NET.games[id]);
+      if (!list.length) return "اختر لعبة وحدة على الأقل";
+      if (sv.game) A.endGame();
+      /* الفردي: نرتب المقاعد بدون فراغات (كل لاعب يبقى بلونه طول المسابقة) */
+      if (sv.mode === "ind") {
+        Object.values(sv.players)
+          .filter((p) => isSeat(p.side))
+          .sort((a, b) => a.side - b.side)
+          .forEach((p, i) => (p.side = i));
+        sv.gn = 0;
+      }
+      const cp = sv.cp;
+      const keep = { opt: cp.opt || {} };
+      Object.assign(cp, cpNew(), keep);
+      cp.on = true;
+      cp.list = list;
+      cp.n = sv.mode === "ind" ? Math.max(2, Object.values(sv.players).filter((p) => isSeat(p.side)).length) : 2;
+      hostMode();
+      cp.tot = ZZ();
+      cp.base = Math.max(0, Math.round(+o.base || 8000));
+      cp.wheel = o.wheel !== false;
+      cp.auto = o.auto !== false;
+      sv.part = {};
+      log(`🚀 بدأت المسابقة: ${n(list.length)} جولات`, "sys");
+      cpPhase("money", MS.money);
+      return "";
+    },
+    /* الهوست يتخطى الانتظار في أي شاشة بين الجولات */
+    now() {
+      const cp = H.sv.cp,
+        I = cp.intro;
+      if (cp.st === "money") return cpNextRound(0), "";
+      if (cp.st === "next") return cpWheel(), "";
+      if (cp.st === "wheel") return cpGuide(), "";
+      if (cp.st === "result") return cpNextRound(cp.i + 1), "";
+      if (cp.st !== "intro" || !I) return "";
+      if (I.ph === "guide") cpLineup(I);
+      else if (I.ph === "draw") {
+        I.ph = "go";
+        I.t0 = now();
+        I.until = now() + MS.go;
+      } else if (I.ph === "wait") {
+        const pre = prepLineup(I.gid);
+        if (pre.st === "lock") return pre.why || "عدد اللاعبين ما يناسب";
+        if (!I.lu) cpLineup(I);
+        else cpLaunch(I);
+      } else if (I.ph === "go") return cpLaunch(I), "";
+      mark(true);
+      emit("cp");
+      return "";
+    },
+    /* تخطي الجولة الحالية بدون مكافأة */
+    skip() {
+      const cp = H.sv.cp;
+      if (!cp.on) return;
+      log("⏭ الهوست تخطّى الجولة", "sys");
+      if (cp.st === "play") {
+        if (H.sv.game) A.endGame();
+        cpGameDone(cp.list[cp.i], ZZ(), -1, true);
+        return;
+      }
+      cpNextRound(cp.i + 1);
+    },
+    /* الجولة التالية مباشرة: أثناء اللعب = اعتماد النتيجة الحالية */
+    next() {
+      const cp = H.sv.cp;
+      if (cp.st === "play" && H.sv.game) return A.approve();
+      if (cp.st === "result") return cpNextRound(cp.i + 1);
+      return CP.now();
+    },
+    /* إعادة اللعبة من أولها (المكافأة ما تنحسب إلا مرة وحدة عند الاعتماد) */
+    redo() {
+      const sv = H.sv,
+        cp = sv.cp;
+      if (cp.st !== "play") return "ما فيه لعبة شغالة";
+      const id = cp.list[cp.i];
+      if (sv.game) A.endGame();
+      const t = now();
+      cp.intro = { gid: id, ph: "go", t0: t, until: t + MS.go, rd: [] };
+      const pre = prepLineup(id);
+      if (pre.st !== "lock") {
+        cp.intro.lu = pre.lu;
+        cp.intro.lab = pre.label || "";
+      }
+      log("↺ الهوست أعاد اللعبة من البداية", "sys");
+      cpPhase("intro", 0);
+      return "";
+    },
+    finish() {
+      if (H.sv.cp.on) cpFinal();
+    },
+    adjust(t, d) {
+      const cp = H.sv.cp;
+      if (!cp.on || !isSeat(t)) return;
+      d = Math.round(+d || 0);
+      cp.tot[t] = Math.max(0, (cp.tot[t] || 0) + d);
+      cp.adj.push({ t, d, at: now() });
+      log(`الهوست ${d >= 0 ? "أضاف" : "خصم"} $${n(Math.abs(d))} ${d >= 0 ? "لـ" : "من"} ${teamName(t)}`, "pts");
+      mark(true);
+      emit("cp");
+    },
+    auto(on) {
+      const cp = H.sv.cp;
+      cp.auto = !!on;
+      if (cp.st === "result" && on) cp.until = now() + 4000;
+      mark(true);
+      emit("cp");
+    },
+    reset() {
+      const sv = H.sv;
+      if (sv.game) A.endGame();
+      const opt = sv.cp.opt || {};
+      sv.cp = cpNew();
+      sv.cp.opt = opt;
+      sv.score = ZZ();
+      log("رجعنا لغرفة اللعبة", "sys");
+      mark(true);
+      emit("cp");
+    },
+    /* إعدادات الغرفة: نوع اللعب وعدد اللاعبين */
+    config(c) {
+      const sv = H.sv;
+      if (sv.cp && sv.cp.on) return "ما تتغير بعد بداية المسابقة";
+      const md = c.md === "ind" ? "ind" : "team";
+      sv.cfg = { md, n: Math.max(2, Math.min(4, c.n | 0 || 4)), cap: [0, 1].map((t) => Math.max(1, Math.min(3, ((c.cap || [])[t] | 0) || 3))) };
+      if ((sv.mode || "team") !== md) NET.setMode(md);
+      LS.set("tfm-cfg", sv.cfg);
+      mark(true);
+      emit("roster");
+      return "";
+    },
+  };
+  NET.CP = CP;
+  NET.gainOf = gainOf;
+  NET.rank = cpRank;
+  NET.WHEEL = WHEEL;
+  /* رصيد كل جهة (للألعاب اللي تخصم رسوم) */
+  window.TFH_BAL = () => {
+    try {
+      const cp = H.sv && H.sv.cp;
+      return cp && cp.on ? cp.tot.slice() : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  /* ===== تشغيل اللعبة تلقائيًا: نفس منطق r141 (يضغط أزرار التقدم بعد مهلة، حارس التعليق، اعتماد النتيجة في النهاية) ===== */
+  const AP = { key: "", t: 0, overAt: 0 };
+  const AP_SKIP = new Set(["hold", "redo", "oral", "run", "stop", "swap", "skip", "skipq", "force", "forcewalk", "forcesteal", "forceacc", "pass", "revall", "replay", "endvid", "auto", "mode", "dur", "end", "back", "plus", "unoral"]);
+  const WD_MS = 75000,
+    WD_OK = new Set(["pass", "skip", "skipq", "force", "forceacc", "forcesteal", "forcewalk", "endvid", "close", "give"]);
+  const AP_DWELL = { again: 8000, qauto: 25000, next: 8000, nextq: 8000, nextr: 8000, nextc: 8000, fin: 8000, ok: 6000, reveal: 2500, play: 3500, start: 3500, go: 3500, memo: 3500, draw: 3500, walk: 2500, hold: 5000, endmemo: 999999 };
+  const stripTags = (h) =>
+    String(h || "")
+      .replace(/<br\s*\/?>/g, " ")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&nbsp;/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  function apOn() {
+    const cp = H.sv && H.sv.cp;
+    return !!(cp && cp.on && cp.st === "play");
+  }
+  function apTick() {
+    if (!H.sv) return;
+    const sv = H.sv;
+    const g = sv.game,
+      m = curMod();
+    if (!g || !m || sv.paused || !apOn()) return;
+    /* r87: «end» بين جولات لعبة فيها أكثر من جولة (مثل زراعة الألغام) مو نهاية اللعبة */ const over =
+      g.ph === "over" ||
+      g.ph === "final" ||
+      (g.ph === "end" && !(Array.isArray(g.rounds) && typeof g.r === "number" && g.r < g.rounds.length - 1) && !(g.res && g.res.more));
+    if (over) {
+      if (!AP.overAt) AP.overAt = now();
+      if (now() - AP.overAt > (g.ph === "final" ? 16000 : 7000)) {
+        AP.overAt = 0;
+        A.approve();
+      }
+      return;
+    }
+    AP.overAt = 0;
+    if (g._st && !g._ap1) {
+      const ps = Object.values(sv.players).filter((p) => isSeat(p.side) && !p.manual && pOnline(p.pid) && !benched(p));
+      const all = ps.every((p) => g._got && g._got[p.pid]);
+      if (!all && now() - g._st < 25000) return;
+    }
+    /* اللاعبين اللي ما اختارتهم القرعة ما ننتظرهم أبد */
+    let hv = null;
+    try {
+      hv = m.view(g, { role: "host" }, ctx);
+    } catch (e) {
+      return;
+    }
+    /* حارس التعليق: اللعبة ما تحركت 75 ثانية (لاعب غايب أو ما جاوب) = نضغط زر التخطي المتاح عشان المسابقة ما توقف */
+    /* لعبة بوقت مفتوح (مثل ميمها ∞): ما نتدخل، الهوست هو اللي ينهي */
+    if (hv && hv.hold) {
+      AP.sigT = now();
+      AP.key = "";
+      return;
+    }
+    {
+      let sig = "";
+      try {
+        sig = JSON.stringify(g);
+      } catch (e) {}
+      if (AP.wdG !== g._k) {
+        AP.wdG = g._k;
+        AP.wdN = 0;
+        AP.wdSig = "";
+      }
+      if (AP.sig !== sig) {
+        if (sig !== AP.wdSig) AP.wdN = 0;
+        AP.sig = sig;
+        AP.sigT = now();
+      } else if (now() - AP.sigT > WD_MS) {
+        AP.sigT = now();
+        /* تخطّينا 4 مرات وما أحد تفاعل: اللعبة تنعتمد بنتيجتها الحالية والمسابقة تكمل */
+        if (AP.wdN >= 4) {
+          log("⏱️ ما فيه تفاعل من اللاعبين: انعتمدت اللعبة بنتيجتها الحالية", "sys");
+          AP.wdN = 0;
+          A.approve();
+          return;
+        }
+        const w = ((hv && hv.ctl) || []).find((x) => x && !x.off && WD_OK.has(x.c));
+        if (w) {
+          const r = A.ctl(w.c, w.d);
+          AP.wdN++;
+          try {
+            AP.wdSig = JSON.stringify(H.sv.game);
+          } catch (e) {}
+          log(
+            `⏱️ ما صار شي من ${n(WD_MS / 1000)} ثانية: «${stripTags(w.t)}» تلقائيًا${typeof r === "string" && r ? " (" + r + ")" : ""}`,
+            "sys",
+          );
+        } else {
+          AP.wdN++;
+        }
+      }
+    }
+    const b = ((hv && hv.ctl) || []).find((x) => x && !x.ghost && !x.off && !x.manual && !AP_SKIP.has(x.c));
+    if (!b) {
+      AP.key = "";
+      return;
+    }
+    const key = g.ph + "|" + b.c + "|" + JSON.stringify(b.d == null ? "" : b.d) + "|" + (g.rn != null ? g.rn : g.r != null ? g.r : "");
+    if (AP.key !== key) {
+      AP.key = key;
+      AP.t = now();
+      return;
+    }
+    if (now() - AP.t >= (AP_DWELL[b.c] || 5000)) {
+      AP.key = "";
+      g._ap1 = 1;
+      const r = A.ctl(b.c, b.d);
+      if (typeof r === "string" && r) ctx.log("تلقائي: " + r, "sys");
+    }
+  }
+  NET.apTick = apTick;
+  function tickGame() {
+    const m = curMod(),
+      g = H.sv && H.sv.game;
+    if (!m || !g || !m.tick || H.sv.paused) return;
+    try {
+      if (m.tick(g, ctx)) mark();
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  /* ---------------- host commands (admin) ---------------- */
+  const A = {
+    pause(v) {
+      const sv = H.sv;
+      if (!!v !== !!sv.paused) {
+        if (v) sv.pzAt = now();
+        else {
+          sv.pz = (sv.pz || 0) + (sv.pzAt ? now() - sv.pzAt : 0);
+          sv.pzAt = 0;
+        }
+      }
+      H.sv.paused = !!v;
+      log(v ? "الهوست أوقف اللعب مؤقتًا" : "الهوست استأنف اللعب", "sys");
+      const g = H.sv.game;
+      const m = curMod();
+      if (m && g && m.onPause) m.onPause(g, !!v, ctx);
+      mark();
+    },
+    pts(t, d, why) {
+      ctx.add(t, d, why || "تعديل يدوي من الهوست");
+      mark();
+    },
+    setPts(t, v) {
+      const sv = H.sv;
+      const old = sv.score[t];
+      v = Math.round(+v);
+      if (!isFinite(v)) return;
+      sv.score[t] = v;
+      log(`الهوست عدّل مجموع ${teamName(t)} من ${n(old)} إلى ${n(v)}`, "pts");
+      mark();
+    },
+    move(pid, side) {
+      const p = H.sv.players[pid];
+      if (!p) return;
+      if (H.sv.mode === "ind" && isSeat(side)) {
+        const occ = Object.values(H.sv.players).find((q) => q.side === side && q.pid !== pid);
+        if (occ || side >= IND_MAX) side = freeSeat();
+        if (side === "s") {
+          flash("الخانات الأربع مليانة");
+          return;
+        }
+        if (H.sv.game && side >= (H.sv.gn || MODE.n)) {
+          flash("اللعبة شغالة: يدخل بعد ما تخلص");
+          return;
+        }
+      }
+      p.side = side;
+      log(`${p.name} انتقل إلى ${sideName(side)}`, "sys");
+      mark(true);
+    },
+    kick(pid) {
+      const sv = H.sv,
+        p = sv.players[pid];
+      if (!p) return;
+      for (const c in sv.cids)
+        if (sv.cids[c].pid === pid) {
+          sv.banned[c] = now();
+          delete sv.cids[c];
+        }
+      delete sv.players[pid];
+      log(`الهوست طرد ${p.name}`, "sys");
+      const g = sv.game,
+        m = curMod();
+      if (m && g && m.onKick) m.onKick(g, pid, ctx);
+      mark(true);
+    },
+    addManual(name, side) {
+      const sv = H.sv;
+      const nm = clip(name, 16);
+      if (!nm) return "اكتب الاسم";
+      if (Object.values(sv.players).some((p) => normName(p.name) === normName(nm))) return "الاسم موجود";
+      const p = { pid: rid(8), name: nm, side, ord: ++sv.ord, manual: true };
+      sv.players[p.pid] = p;
+      log(`الهوست أضاف ${nm} إلى ${sideName(side)} (ينتظر دخوله بنفس الاسم)`, "sys");
+      mark(true);
+    },
+    startGame(id, opt) {
+      const m = NET.games[id];
+      if (!m) return "اللعبة غير موجودة";
+      const sv = H.sv;
+      if (sv.game && sv.game.id === id) return "اللعبة شغالة";
+      const pre = prepLineup(id);
+      if (pre.st === "lock") return pre.why;
+      sv.lu = {};
+      SD().forEach((t) => {
+        sv.lu[t] = (pre.lu[t] || []).slice();
+      });
+      const chk = m.check ? m.check(ctx, opt || {}) : "";
+      if (chk) {
+        sv.lu = null;
+        return chk;
+      }
+      SD().forEach((t) =>
+        (sv.lu[t] || []).forEach((pid) => {
+          sv.part[pid] = (sv.part[pid] | 0) + 1;
+        }),
+      );
+      sv.plu = SD().flatMap((t) => sv.lu[t] || []);
+      sv.game = m.init(ctx, opt || {});
+      sv.game.id = id;
+      sv.game._k = rid(6);
+      sv.game._st = now();
+      sv.game._got = {};
+      sv.game._gd = 1;
+      sv.game._ap1 = 1;
+      sv.gn = sv.mode === "ind" ? MODE.n : 0;
+      sv.score = ZZ();
+      sv.keys = {};
+      sv.paused = false;
+      sv.pz = 0;
+      sv.pzAt = 0;
+      log(`بدأت لعبة «${m.title}»`, "sys");
+      mark(true);
+    },
+    endGame() {
+      const sv = H.sv;
+      blobClear();
+      if (!sv.game) return;
+      log("الهوست أنهى اللعبة", "sys");
+      sv.game = null;
+      sv.lu = null;
+      sv.gn = 0;
+      mark(true);
+    },
+    ctl(cmd, d) {
+      const m = curMod(),
+        g = H.sv.game;
+      if (!m || !g) return;
+      if (H.sv.paused && cmd !== "force") return "استأنف اللعب أول";
+      let r;
+      try {
+        r = m.ctl(g, cmd, d, ctx);
+      } catch (e) {
+        console.error(e);
+        r = "صار خطأ";
+      }
+      mark();
+      return r;
+    },
+    approve() {
+      const sv = H.sv,
+        g = sv.game;
+      if (!g) return;
+      const sc = sv.score.slice(),
+        mx = Math.max(...sc),
+        top = sc.map((v, i) => (v === mx ? i : -1)).filter((i) => i >= 0);
+      const w = top.length === 1 ? top[0] : -1;
+      sv.hist.push({ id: g.id, t: (NET.games[g.id] || {}).title, sc, w, at: now() });
+      log(`اعتمد الهوست النتيجة: ${sc.map((v, i) => teamName(i) + " " + n(v)).join(" · ")}`, "sys");
+      sv.game = null;
+      sv.lu = null;
+      sv.gn = 0;
+      blobClear();
+      mark(true);
+      try {
+        cpGameDone(g.id, sv.score.slice(), w);
+      } catch (e) {
+        console.error(e);
+      }
+    },
+  };
+  NET.A = A;  const SFX0 = new Proxy({}, { get: () => () => {} });
+  function viewApi(who, p) {
+    const nm = p ? p.name : "";
+    const ro = () => flash(p ? `تشاهد شاشة ${nm} فقط، التحكم من جهازه` : "هذي شاشة مشاهدة فقط");
+    return {
+      role: who.role === "player" ? "player" : "spec",
+      side: who.side,
+      me: p ? p.pid : null,
+      myName: nm,
+      host: false,
+      view: true,
+      send: ro,
+      ctl: ro,
+      now: gnow,
+      teamName,
+      name: (pid) => ctx.pname(pid),
+      sfx: SFX0,
+      flash,
+      disp: false,
+    };
+  }
+  function hostApi(who) {
+    return {
+      role: who.role,
+      side: who.side,
+      me: null,
+      host: true,
+      send: () => {},
+      ctl: (c, d) => {
+        const r = A.ctl(c, d);
+        if (typeof r === "string") flash(r);
+      },
+      now: gnow,
+      teamName,
+      name: (pid) => ctx.pname(pid),
+      sfx: SFX(),
+      flash,
+      disp: H.disp,
+    };
+  }
+  function flash(txt) {
+    emit("toast", String(txt || ""));
+  }
+  NET.flash = flash;  /* ============================================================ CLIENT */
+  const C = {
+    code: "",
+    cid: "",
+    hk: null,
+    hpub: "",
+    key: null,
+    seq: 0,
+    hs: "",
+    s: 0,
+    view: null,
+    persp: LS.get("tfm-persp", "n"),
+    off: null,
+    offs: [],
+    pend: [],
+    g: null,
+    nm: "",
+    sd: null,
+    hostAt: 0,
+    lastToast: "",
+  };
+  function clock(hostNow) {
+    const d = hostNow - Date.now();
+    C.offs.push(d);
+    if (C.offs.length > 24) C.offs.shift();
+    C.off = Math.max(...C.offs);
+  }
+  const hnow = () => Date.now() + (C.off || 0);
+  async function clientInit(code, g) {
+    if (C.code !== code) {
+      C.code = code;
+      C.cid = LS.get("tfm-cid-" + code, "");
+      if (!/^[a-z0-9]{8,24}$/.test(C.cid)) {
+        C.cid = rid(12);
+        LS.set("tfm-cid-" + code, C.cid);
+      }
+      C.seq = LS.get("tfm-seq-" + code, 0) || 0;
+      C.hk = await kpLoad("tfm-ck-" + code);
+      C.key = null;
+      C.hpub = "";
+      C.ann = null;
+      C.view = null;
+      C.hs = "";
+      C.s = 0;
+      C.pend = [];
+    }
+    if (C.g === g) return;
+    C.g = g;
+    g.on("nk", (m) => onHK(m.data));
+    g.on("nv", (m) => onNV(m.data));
+    g.on("nb", (m) => cbPiece(m.data));
+    g.on("nq", (m) => cbAck(m.data));
+    clearInterval(C.hi);
+    C.hi = setInterval(() => {
+      hello();
+      resend();
+      emit("status");
+    }, 3500);
+    hello();
+    /* r81: أول ما يدخل: يطلب مفتاح الهوست ويكرر السلام بسرعة لين يوصله رد، عشان يطلع للكل بأقل من ثانية */
+    const g0 = g;
+    [0, 250, 700, 1200, 1700, 2200, 2700, 3200, 4000, 5000, 6500].forEach((ms) =>
+      setTimeout(() => {
+        if (C.g !== g0 || C.view) return;
+        g0.emit("nkq", { code: C.code }).catch(() => {});
+        hello();
+      }, ms),
+    );
+  }
+  /* ---- صور اللاعبين عند الأجهزة ---- */
+  const CB = { url: new Map(), parts: new Map(), ask: new Map(), q: new Map() };
+  function cbPiece(d) {
+    if (!d || typeof d.h !== "string" || !/^[a-f0-9]{16,40}$/.test(d.h) || CB.url.has(d.h)) return;
+    const n = d.n | 0,
+      k = d.k | 0;
+    if (!(n > 0 && n <= 400 && k >= 0 && k < n) || typeof d.d !== "string" || !BL_MAGIC[d.t]) return;
+    let P = CB.parts.get(d.h);
+    if (!P) {
+      P = { a: new Array(n), c: 0, n, t: d.t };
+      CB.parts.set(d.h, P);
+    }
+    if (P.n !== n) return;
+    if (P.a[k] == null) {
+      P.a[k] = d.d;
+      P.c++;
+    }
+    if (P.c === n) {
+      CB.parts.delete(d.h);
+      const b64 = P.a.join("");
+      if (!blobOk(P.t, b64)) return;
+      try {
+        const bin = atob(b64),
+          u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        CB.url.set(d.h, URL.createObjectURL(new Blob([u8], { type: P.t })));
+        window.dispatchEvent(new CustomEvent("tfh-blob", { detail: d.h }));
+      } catch (e) {}
+    }
+  }
+  function cbAck(d) {
+    if (!d || d.c !== C.cid || typeof d.h !== "string") return;
+    CB.q.set(d.h, d);
+  }
+  NET.blobURL = (h) => {
+    h = String(h || "");
+    if (H.sv) return hostBlobURL(h);
+    return CB.url.get(h) || "";
+  };
+  NET.blobWant = (h) => {
+    h = String(h || "");
+    if (!h || H.sv || CB.url.has(h)) return;
+    const t0 = CB.ask.get(h) || 0;
+    if (Date.now() - t0 < 5000) return;
+    CB.ask.set(h, Date.now());
+    send("blobneed", { h });
+  };
+  /* يرفع صورة (Uint8Array) للهوست على شكل قطع، ويرجع رمزها لما توصل كاملة */
+  NET.blobUpload = async (u8, type, onP) => {
+    if (!C.key || !C.g) throw new Error("مو متصل بالغرفة");
+    if (!BL_MAGIC[type]) throw new Error("نوع الصورة غير مدعوم");
+    const dg = await crypto.subtle.digest("SHA-256", u8);
+    const h = [...new Uint8Array(dg)]
+      .slice(0, 12)
+      .map((x) => x.toString(16).padStart(2, "0"))
+      .join("");
+    let s = "";
+    for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    const b64 = btoa(s);
+    const n = Math.ceil(b64.length / BL_CH);
+    if (n > BL_MAXN) throw new Error("الصورة كبيرة على الإرسال داخل الغرفة");
+    CB.q.delete(h);
+    const put = async (i) => {
+      const m = { s: 0, a: "blob", d: { h, i, n, t: type, d: b64.slice(i * BL_CH, (i + 1) * BL_CH) } };
+      const box = await seal(C.key, m);
+      C.g.emit("na", { cid: C.cid, b: box }).catch(() => {});
+    };
+    let todo = [...Array(n).keys()];
+    for (let round = 0; round < 8 && todo.length; round++) {
+      for (let j = 0; j < todo.length; j++) {
+        await put(todo[j]);
+        if (j % 5 === 4) await sleep(180);
+        const q = CB.q.get(h);
+        if (onP) onP(Math.min(0.99, ((q && q.got) || j) / n));
+        if (q && q.ok) break;
+      }
+      const t0 = Date.now();
+      while (Date.now() - t0 < 3500) {
+        const q = CB.q.get(h);
+        if (q && (q.ok || q.bad)) break;
+        await sleep(150);
+      }
+      const q = CB.q.get(h);
+      if (q && q.bad) throw new Error("الصورة ما انقبلت (نوعها غير صحيح)");
+      if (q && q.ok) {
+        if (onP) onP(1);
+        return h;
+      }
+      todo = q && q.miss && q.miss.length ? q.miss : todo;
+    }
+    throw new Error("ما وصلت الصورة كاملة، جرّب مرة ثانية");
+  };
+  function helloData() {
+    return {
+      code: C.code,
+      cid: C.cid,
+      pub: C.hk.pub,
+      nm: C.nm,
+      sd: C.sd,
+      vh: C.hs,
+      vs: C.s,
+      swt: C.swt || 0,
+      av: String(C.av || "").slice(0, 16),
+      rd: C.rd || 0,
+    };
+  }
+  NET.swapSide = (sd) => {
+    C.sd = sd;
+    C.swt = Date.now();
+    C.rd = 0;
+    presenceSync();
+  };
+  NET.setReady = (on) => {
+    const v = on ? Date.now() : 0;
+    if (!!v === !!C.rd) return;
+    C.rd = v;
+    hello();
+  };
+  /* guests cannot send events, so their hello and actions travel in presence; a heartbeat keeps it fresh so the host never marks them offline */
+  function hello() {
+    if (!C.g) return;
+    C.hb = Date.now();
+    C.g.emit("nh", helloData()).catch(() => {});
+    presenceSync();
+  }
+  async function onHK(d) {
+    if (!d || d.code !== C.code) return;
+    C.hostAt = Date.now();
+    C.ann = d;
+    emit("ann", d);
+    if (d.pub !== C.hpub) {
+      C.hpub = d.pub;
+      C.key = await derive(C.hk.kp && C.hk.kp.privateKey, d.pub);
+      hello();
+      resend();
+    }
+  }
+  /* a view comes in pieces addressed to this device; put them together, keep only the newest unfinished one */
+  const PCS = new Map();
+  function onPiece(d) {
+    if (d.c !== C.cid || typeof d.d !== "string" || !(d.n > 0 && d.n <= 64) || !(d.k >= 0 && d.k < d.n)) return null;
+    if (d.hs === C.hs && d.s <= C.s) return null;
+    const key = d.hs + "|" + d.s;
+    let b = PCS.get(key);
+    if (!b) {
+      b = { a: new Array(d.n), got: 0, n: d.n };
+      PCS.set(key, b);
+    }
+    if (b.n !== d.n) return null;
+    if (b.a[d.k] === undefined) {
+      b.a[d.k] = d.d;
+      b.got++;
+    }
+    if (PCS.size > 6) PCS.delete(PCS.keys().next().value);
+    if (b.got < b.n) return null;
+    PCS.delete(key);
+    try {
+      return JSON.parse(b.a.join(""));
+    } catch (e) {
+      return null;
+    }
+  }
+  async function onNV(d) {
+    if (!d || !C.key) return;
+    let box;
+    if (d.c !== undefined) {
+      box = onPiece(d);
+      if (!box) return;
+    } else {
+      if (!d.m) return;
+      box = d.m[C.cid];
+      if (!box) return;
+    }
+    if (d.hs === C.hs && d.s <= C.s) return;
+    let v;
+    try {
+      v = await unseal(C.key, box);
+    } catch (e) {
+      return;
+    }
+    if (d.hs === C.hs && d.s <= C.s) return;
+    C.hs = d.hs;
+    C.s = d.s;
+    C.hostAt = Date.now();
+    if (v.now) clock(v.now);
+    if (v.kicked) {
+      kicked();
+      return;
+    }
+    C.view = v;
+    if (v.room) {
+      applyMode(v.room.md, v.room.n);
+    }
+    if (v.me) {
+      if (C.sd !== v.me.sd) C.sd = v.me.sd;
+    }
+    const ack = v.ack || 0;
+    C.pend = C.pend.filter((m) => m.s > ack);
+    presenceSync();
+    if (v.toast && v.toast.id !== C.lastToast) {
+      C.lastToast = v.toast.id;
+      flash(v.toast.x);
+    }
+    emit("view", v);
+  }
+  function kicked() {
+    LS.del("tfm-join");
+    C.view = null;
+    try {
+      C.g && C.g.presence({ nx: null }).catch(() => {});
+    } catch (e) {}
+    const code = C.code;
+    LS.del("tfm-cid-" + code);
+    NET.clientStop();
+    emit("kicked", code);
+  }
+  async function send(a, d) {
+    if (!C.code) return;
+    const m = { s: ++C.seq, a, d };
+    LS.set("tfm-seq-" + C.code, C.seq);
+    C.pend.push(m);
+    if (C.pend.length > 12) C.pend.shift();
+    await resend();
+  }
+  async function resend() {
+    if (!C.key || !C.g || !C.pend.length) return;
+    const boxes = [];
+    for (const m of C.pend) {
+      if (!m.box) m.box = await seal(C.key, m);
+      boxes.push({ cid: C.cid, b: m.box });
+    }
+    for (const b of boxes) C.g.emit("na", b).catch(() => {});
+    presenceSync(boxes);
+  }
+  function presenceSync(boxes) {
+    if (!C.g || !C.hk) return;
+    const nx = { h: helloData(), t: C.hb || 0 };
+    if (boxes || C.pend.length) nx.a = (boxes || C.pend.filter((m) => m.box).map((m) => ({ cid: C.cid, b: m.box }))).slice(-3);
+    C.g.presence({ nx }).catch(() => {});
+  }
+  NET.send = send;  /* ============================================================ PUBLIC API (للواجهة) */
+  const T = { room: null, code: "", role: null, via: "" };
+  NET.isHost = () => T.role === "host" && !!H.sv;
+  NET.clientStop = () => {
+    clearInterval(C.hi);
+    C.hi = 0;
+    C.g = null;
+    C.view = null;
+    C.code = "";
+    C.key = null;
+    C.hpub = "";
+    C.pend = [];
+  };
+  NET.hostStop = () => {
+    clearInterval(H.ai);
+    clearInterval(H.ti);
+    H.ai = H.ti = 0;
+    clearTimeout(H.pt);
+    H.pt = 0;
+    H.g = null;
+    H.sv = null;
+    H.code = "";
+    H.keys.clear();
+    H.last.clear();
+    NET.hostReady = false;
+  };
+  NET.touch = () => {
+    if (H.sv) mark();
+  };
+  NET.H = H;
+  NET.C = C;
+  NET.hnow = hnow;
+  NET.A = A;
+  NET.ctx = ctx;
+  /* test hooks (كانت موجودة للألعاب واختباراتها) */
+  NET._t = { onHello, onAct, flushHost, viewForCid, seal, unseal, derive, kpLoad, hostInit, pruneRoom, whoOf, gameView };
+
+  async function leaveRoom() {
+    const r = T.room;
+    T.room = null;
+    try {
+      r && (await r.leave());
+    } catch (e) {}
+  }
+  const TFM = (window.TFM = {
+    on(t, f) {
+      (EVL[t] = EVL[t] || []).push(f);
+      return () => (EVL[t] = (EVL[t] || []).filter((x) => x !== f));
+    },
+    emit,
+    get role() {
+      return T.role;
+    },
+    get code() {
+      return T.code;
+    },
+    get via() {
+      return T.via;
+    },
+    connected() {
+      try {
+        return !!(T.room && T.room.connected());
+      } catch (e) {
+        return false;
+      }
+    },
+    /* ---------- host ---------- */
+    async host(code, cfg) {
+      if (T.role === "host" && T.code === code && H.sv) return true;
+      await TFM.leave();
+      T.role = "host";
+      T.code = code;
+      const j = await window.TFMTransport.join(code, true);
+      if (T.code !== code || T.role !== "host") {
+        try {
+          j.room && j.room.leave();
+        } catch (e) {}
+        return false;
+      }
+      if (!j.room) {
+        T.role = null;
+        return false;
+      }
+      T.room = j.room;
+      T.via = j.via;
+      j.room.presence({ role: "host" }).catch(() => {});
+      await hostInit(code, j.room);
+      if (cfg && !(H.sv.cp && H.sv.cp.on)) CP.config(cfg);
+      else if (!H.sv.cfg) CP.config({ md: H.sv.mode || "team", n: 4, cap: [3, 3] });
+      return true;
+    },
+    /* ---------- player ---------- */
+    async join(code, prof) {
+      await TFM.leave();
+      T.role = "player";
+      T.code = code;
+      C.nm = clip(prof.nm, 16);
+      C.sd = prof.sd === 0 || prof.sd === 1 || prof.sd === "s" ? prof.sd : "a";
+      C.av = prof.av || "";
+      C.rd = 0;
+      const j = await window.TFMTransport.join(code, false);
+      if (T.code !== code || T.role !== "player") {
+        try {
+          j.room && j.room.leave();
+        } catch (e) {}
+        return false;
+      }
+      if (!j.room) {
+        T.role = null;
+        return false;
+      }
+      T.room = j.room;
+      T.via = j.via;
+      await clientInit(code, j.room);
+      return true;
+    },
+    async leave() {
+      if (T.role === "host") NET.hostStop();
+      if (T.role === "player") {
+        try {
+          C.g && C.g.presence({ nx: null }).catch(() => {});
+        } catch (e) {}
+        NET.clientStop();
+      }
+      T.role = null;
+      T.code = "";
+      await leaveRoom();
+    },
+    profile(p) {
+      /* player: name, character, team, ready (the host validates) */
+      if (p.nm !== undefined) C.nm = clip(p.nm, 16);
+      if (p.av !== undefined) C.av = p.av || "";
+      if (p.sd !== undefined && p.sd !== C.sd) {
+        NET.swapSide(p.sd);
+        return;
+      }
+      if (p.rd !== undefined) {
+        NET.setReady(!!p.rd);
+        return;
+      }
+      hello();
+    },
+    send: (a, d) => send(a, d),
+    get view() {
+      return C.view;
+    },
+    get ann() {
+      return C.ann || null;
+    },
+    get sv() {
+      return H.sv;
+    },
+    persp(v) {
+      if (v !== undefined) {
+        C.persp = v;
+        LS.set("tfm-persp", v);
+      }
+      return C.persp;
+    },
+    hostNow: () => hnow(),
+    gnow,
+    /* ---------- rendering helpers for the UI ---------- */
+    gameView,
+    whoOf,
+    playersOf,
+    pOnline,
+    roomPub: () => (H.sv ? roomPub() : null),
+    hostApi,
+    viewApi,
+    clientApi(room, me, spec) {
+      return {
+        role: spec || me.bn ? "spec" : "player",
+        side: spec ? C.persp : me.sd,
+        me: me.pid,
+        myName: me.nm,
+        host: false,
+        send,
+        ctl: () => {},
+        now: () => {
+          const t = hnow();
+          return t - (room.pz || 0) - (room.paused && room.pzAt ? t - room.pzAt : 0);
+        },
+        teamName: (i) => room.teams[i],
+        name: (pid) => {
+          const p = room.ros.find((x) => x.pid === pid);
+          return p ? p.nm : "—";
+        },
+        sfx: SFX(),
+        flash,
+      };
+    },
+    A,
+    CP,
+    teamName,
+    sideName,
+    MODE,
+    SD,
+    TC,
+    PAL,
+    INDN,
+    IND_MAX,
+    clip,
+    esc,
+    n,
+    disp(v) {
+      if (v !== undefined) {
+        H.disp = !!v;
+        LS.set("tfm-disp", H.disp);
+        mark();
+      }
+      return H.disp;
+    },
+    addTime() {
+      if (!H.sv) return;
+      H.sv.pz = (H.sv.pz || 0) + 10000;
+      log("⏱ الهوست زاد 10 ثواني للوقت", "sys");
+      mark(true);
+    },
+  });
+  NET.flash = flash;
+})();

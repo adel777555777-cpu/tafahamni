@@ -1,0 +1,7 @@
+/* خطوط تفهمني */
+@font-face{font-family:"Px";font-weight:normal;font-style:normal;font-display:swap;src:url(../fonts/px-normal.woff2) format("woff2");unicode-range:U+21-7E,U+D7}
+@font-face{font-family:"PxD";font-weight:normal;font-style:normal;font-display:swap;src:url(../fonts/pxd-normal.woff2) format("woff2");unicode-range:U+30-39,U+25,U+2B,U+D7}
+@font-face{font-family:"Lalezar";font-weight:normal;font-style:normal;font-display:swap;src:url(../fonts/lalezar-normal.woff2) format("woff2");unicode-range:U+600-6FF,U+750-77F,U+8A0-8FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Tajawal";font-weight:400;font-style:normal;font-display:swap;src:url(../fonts/tajawal-400.woff2) format("woff2")}
+@font-face{font-family:"Tajawal";font-weight:700;font-style:normal;font-display:swap;src:url(../fonts/tajawal-700.woff2) format("woff2")}
+@font-face{font-family:"Tajawal";font-weight:800;font-style:normal;font-display:swap;src:url(../fonts/tajawal-800.woff2) format("woff2")}
