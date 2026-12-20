@@ -41,7 +41,7 @@ N.reg({
  setupHTML(o){const seg=(k,vals,lab,f)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${f(v)}</button>`).join("")}</div></div>`;
   return seg("r",[2,3,4],"عدد الجولات",v=>n(v)+" جولات")+seg("dt",[10,15,20],"وقت كل دور رسم",v=>n(v)+" ثانية")+seg("ds",[30,45,60],"وقت النقاش",v=>n(v)+" ثانية")+seg("vt",[15,20],"وقت التصويت",v=>n(v)+" ثانية")
    +`<p class="muted nx-small">الكلمة ما تطلع على الشاشة العامة. المتخفي يتغير كل جولة.</p>`},
- check(ctx){if(N.MODE.md!=="ind")return"برا اللوحة للوضع الفردي بس";const ps=seatPlayers(ctx).filter(p=>ctx.online(p.pid));if(ps.length<3)return"تحتاج 3 لاعبين داخلين على الأقل";if(ps.length>4)return"تنلعب بـ3 أو 4 لاعبين بس";return""},
+ check(ctx){if(N.MODE.md!=="ind"&&[0,1].some(t=>ctx.team(t).filter(p=>!p.manual&&ctx.online(p.pid)).length<1))return"برا اللوحة بالفرق تحتاج لاعبين من كل فريق";const ps=seatPlayers(ctx).filter(p=>ctx.online(p.pid));if(ps.length<3)return"تحتاج 3 لاعبين داخلين على الأقل";if(ps.length>4)return"تنلعب بـ3 أو 4 لاعبين بس";return""},
  strict:true,
  init(ctx,o){const ps=seatPlayers(ctx);const on=ps.filter(p=>ctx.online(p.pid));const pl=(on.length>=3?on:ps).slice(0,4);
   const G={gid:N.rid(6),pl:pl.map(p=>p.pid),sd:pl.map(p=>p.side),av:pl.map(p=>p.av||""),
@@ -52,8 +52,8 @@ N.reg({
  view(G,who,ctx){const host=who.role==="host";const me=G.pl.indexOf(who.pid);const now=ctx.now();const imp=G.imp;
   const rv=G.ph==="rev"||G.ph==="next"||G.ph==="over";
   const v={ph:G.ph,rd:G.rd,R:G.R,dl:G.dl,at:G.at,cat:G.cat,turn:G.turn,step:G.step,steps:G.ord.length*2,me,x:G.x,
-   pl:G.pl.map((pid,i)=>({pid,nm:ctx.pname(pid),av:G.av[i],c:TC[G.sd[i]]||COLS[i%4],on:ctx.online(pid)?1:0,vt:G.ph==="vote"?(G.vote[i]!=null?1:0):0,tot:G.tot[i]})),
-   cur:G.ph==="draw"?G.ord[G.step%G.ord.length]:-1,wait:G.ph==="draw"&&G.offAt?1:0,sk:G.sk.map(s=>[s.p,s.w,TC[G.sd[s.d]]||COLS[s.d%4]]),sn:G.sk.length,
+   pl:G.pl.map((pid,i)=>({pid,nm:ctx.pname(pid),av:G.av[i],c:(N.MODE.md==="ind"&&TC[G.sd[i]])||COLS[i%4],on:ctx.online(pid)?1:0,vt:G.ph==="vote"?(G.vote[i]!=null?1:0):0,tot:G.tot[i]})),
+   cur:G.ph==="draw"?G.ord[G.step%G.ord.length]:-1,wait:G.ph==="draw"&&G.offAt?1:0,sk:G.sk.map(s=>[s.p,s.w,(N.MODE.md==="ind"&&TC[G.sd[s.d]])||COLS[s.d%4]]),sn:G.sk.length,
    nv:G.vote.filter(x=>x!=null).length};
   /* السر: الكلمة لكل لاعب ما عدا المتخفي، والهوست يشوفها بس إذا ضغط العين */
   if(me>=0){v.role=me===imp?"imp":"in";if(me!==imp)v.word=G.word;if(G.vote[me]!=null)v.myv=G.vote[me]}

@@ -34,9 +34,11 @@ const T={
  pen:  {sizes:null,max:99,draw:false,eq:false},
  /* r100: ثقة أم خيانة لاعب من كل فريق، ومداقش كل واحد لحاله (حتى 4 من كل فريق) */
  /* r114: ثقة أم خيانة ومداقش وبرا اللوحة للوضع الفردي بس */
- tob:  {solo:1},
+ /* نظام الأوضاع: ثقة أم خيانة بالفرق = ممثل من كل فريق يقرر عن فريقه (والممثل يتبدل بين الألعاب بالقرعة العادلة) */
+ tob:  {sizes:[1],max:1,draw:true,eq:true},
  mdq:  {solo:1},
- bra:  {solo:1}
+ /* برا اللوحة بالفرق = 2 ضد 2، كل لاعب يرسم ويصوت ومكسبه يروح لرصيد فريقه */
+ bra:  {sizes:[2],max:2,draw:true,eq:true,exact:true,why:"تنلعب بالفرق 2 ضد 2"}
 };
 const ar=x=>String(x);
 function label(n){return`${ar(n)} ضد ${ar(n)}`}
@@ -59,7 +61,9 @@ function pickFair(list,k,part,last){const rnd=new Uint32Array(Math.max(1,list.le
  L.sort((x,y)=>x.c-y.c||x.l-y.l||x.r-y.r);return L.slice(0,k).map(x=>x.p)}
 /* r84: الوضع الفردي (2 إلى 4 لاعبين، كل لاعب لحاله). on = جاهزة فرديًا، والباقي تنفتح مرحلة مرحلة */
 /* r114: الأعداد المسموحة لكل لعبة بالوضع الفردي (2 أو 3 أو 4 لاعبين) */
-const IND={tob:{on:1,c:[2,3,4]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:1,c:[2,3,4]},meme:{on:1,c:[2,3,4]},pasha:{on:1,c:[2,3,4]},glass:{on:1,c:[2,3,4]},race:{on:1,c:[2,3,4]},trivia:{on:1,c:[2,3,4]},quiz:{on:1,c:[2,3,4]},ltr:{on:1,c:[2,3,4]},clip:{on:1,c:[2,3,4]},ball:{on:1,c:[2,3,4]},memo:{on:1,c:[2,3,4]}};
+const IND={tob:{on:1,c:[2,3,4]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:1,c:[2,3,4]},meme:{on:1,c:[2,3,4]},pasha:{on:1,c:[2,3,4]},glass:{on:1,c:[2,3,4]},race:{on:1,c:[2,3,4]},trivia:{on:1,c:[2,3,4]},quiz:{on:1,c:[2,3,4]},ltr:{on:1,c:[2,3,4]},clip:{on:1,c:[2,3,4]},ball:{on:1,c:[2,3,4]},memo:{on:1,c:[2,3,4]},
+ /* ألعاب الفرق اللي تنلعب لاعب ضد لاعب (1 ضد 1) */
+ pen:{on:1,c:[2]},thief:{on:1,c:[2]},eng:{on:1,c:[2]}};
 function evalInd(id,on){const c=IND[id];on=on|0;
  if(!c)return{st:"lock",why:"هذي اللعبة لنظام الفرق بس"};
  if(!c.on)return{st:"lock",why:"قريبًا في الوضع الفردي"};

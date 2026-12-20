@@ -579,6 +579,25 @@
     return { ...r, lu, all };
   }
   NET.prepLineup = prepLineup;
+  /* نظام الأوضاع: الألعاب اللي فيها ممثل واحد من كل فريق وأكثر من جولة، الممثل يتبدل مع كل جولة جديدة
+     (الأقل مشاركة أولًا) عشان العضوين يشاركون. القرعة عند الهوست بس، فالنتيجة وحدة عند الكل */
+  const ROT = { race: "nextr" };
+  function rotateRep(g, cmd) {
+    const sv = H.sv,
+      G = window.TFH_GPC;
+    if (!g || ROT[g.id] !== cmd || sv.mode !== "team" || !sv.lu || !G) return;
+    [0, 1].forEach((t) => {
+      const cur = sv.lu[t] || [],
+        L = realOf(t);
+      if (cur.length !== 1 || L.length < 2) return;
+      const pool = L.filter((p) => !cur.includes(p.pid));
+      const nx = G.pickFair(pool, 1, sv.part, cur)[0];
+      if (!nx) return;
+      sv.lu[t] = [nx.pid];
+      sv.part[nx.pid] = (sv.part[nx.pid] | 0) + 1;
+      log(`🔄 تبديل الممثل: ${nx.name} يلعب عن ${teamName(t)}`, "sys");
+    });
+  }
   NET.realCount = (s) => (H.sv ? realOf(s).length : 0);
   function roomPub() {
     const sv = H.sv;
@@ -1480,9 +1499,18 @@
       const sv = H.sv;
       if (sv.cp && sv.cp.on) return "ما تتغير بعد بداية المسابقة";
       const md = c.md === "ind" ? "ind" : "team";
-      sv.cfg = { md, n: Math.max(2, Math.min(4, c.n | 0 || 4)), cap: [0, 1].map((t) => Math.max(1, Math.min(3, ((c.cap || [])[t] | 0) || 3))) };
+      sv.cfg = { md, n: Math.max(2, Math.min(4, c.n | 0 || 4)), cap: [0, 1].map((t) => Math.max(1, Math.min(3, ((c.cap || [])[t] | 0) || 3))), pre: ["1v1", "3p", "2v2"].includes(c.pre) ? c.pre : "" };
       if ((sv.mode || "team") !== md) NET.setMode(md);
-      LS.set("tfm-cfg", sv.cfg);
+      /* تصغير العدد (مثلًا من 3 لاعبين إلى 1 ضد 1): الزايدين يصيرون متفرجين، وتقدر ترجعهم من قائمة اللاعبين */
+      const ps = Object.values(sv.players).sort((a, b) => a.ord - b.ord);
+      if (md === "ind") ps.forEach((p) => isSeat(p.side) && p.side >= sv.cfg.n && (p.side = "s"));
+      else
+        [0, 1].forEach((t) =>
+          ps
+            .filter((p) => p.side === t)
+            .slice(sv.cfg.cap[t])
+            .forEach((p) => (p.side = "s")),
+        );
       mark(true);
       emit("roster");
       return "";
@@ -1760,6 +1788,7 @@
         console.error(e);
         r = "صار خطأ";
       }
+      if (r === true) rotateRep(g, cmd);
       mark();
       return r;
     },
