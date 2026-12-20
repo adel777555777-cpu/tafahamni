@@ -1445,7 +1445,7 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
           .map((r, i) => {
             if (last === null || r.a !== last) rk = i + 1;
             last = r.a;
-            return `<div class="tf-r${rk === 1 && r.a > 0 ? " tf-top" : ""}" style="--tc:${seatColor(r.t)};animation-delay:${i * 0.12}s"><span class="tf-rk tf-num">${rk}</span><img src="${avSrc(seatAvs(room, r.t)[0])}" alt=""><span class="tf-nm">${esc(seatName(room, r.t))}<small class="tf-num">${r.g ? plus(r.g) : ""}</small></span><span class="tf-col tf-prev"><small>الرصيد السابق</small><b class="tf-num">${money(r.b)}</b></span><span class="tf-col tf-gain"><small>مكاسب الجولة</small><b class="tf-num">${r.g ? plus(r.g) : "+$0"}</b></span><span class="tf-col tf-new"><small>الرصيد الجديد</small><b class="tf-num" data-from="${r.b}" data-to="${r.a}">${money(r.b)}</b></span></div>`;
+            return `<div class="tf-r${rk === 1 && r.a > 0 ? " tf-top" : ""}" style="--tc:${seatColor(r.t)};animation-delay:${i * 0.12}s"><span class="tf-rk tf-num">${rk}</span><img src="${avSrc(seatAvs(room, r.t)[0])}" alt=""><span class="tf-nm">${esc(seatName(room, r.t))}<small class="tf-num">${r.g ? plus(r.g) : ""}</small></span><span class="tf-col tf-prev"><small>الرصيد السابق</small><b class="tf-num">${money(r.b)}</b></span><span class="tf-col tf-gain"><small>مكاسب الجولة</small><b class="tf-num">${plus(r.g)}</b></span><span class="tf-col tf-new"><small>الرصيد الجديد</small><b class="tf-num" data-from="${r.b}" data-to="${r.a}">${money(r.b)}</b></span></div>`;
           })
           .join("")}</div>`;
       }
@@ -1544,7 +1544,7 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
       const tie = rank.length > 1 && rank[1].v === rank[0].v;
       const S = seats(room);
       const hist = cp.res.length
-        ? `<div class="tf-hist2"><h3>📊 ملخص المسابقة</h3><div class="tf-hscroll"><table><thead><tr><th>الجولة</th>${S.map((t) => `<th style="--tc:${seatColor(t)}">${esc(seatName(room, t))}</th>`).join("")}</tr></thead><tbody>${cp.res.map((r, i) => `<tr><td>${i + 1}. ${esc(gTitle(r.id))} <small class="tf-num">×${r.mult || 1}</small></td>${S.map((t) => `<td class="tf-num">${plus((r.gain || [])[t] || 0)}</td>`).join("")}</tr>`).join("")}${cp.res.length > 1 ? `<tr class="tf-tot"><td>الرصيد النهائي</td>${S.map((t) => `<td class="tf-num">${money((cp.tot || [])[t] || 0)}</td>`).join("")}</tr>` : ""}</tbody></table></div></div>`
+        ? `<div class="tf-hist2"><h3>📊 ملخص المسابقة</h3><div class="tf-hscroll"><table><thead><tr><th>الجولة</th>${S.map((t) => `<th style="--tc:${seatColor(t)}">${esc(seatName(room, t))}</th>`).join("")}</tr></thead><tbody>${cp.res.map((r, i) => `<tr><td>${i + 1}. ${esc(gTitle(r.id))} <small class="tf-num">×${r.mult || 1}</small></td>${S.map((t) => `<td class="tf-num${((r.gain || [])[t] || 0) > 0 ? " tf-gainx" : ""}">${plus((r.gain || [])[t] || 0)}</td>`).join("")}</tr>`).join("")}${cp.res.length > 1 ? `<tr class="tf-tot"><td>الرصيد النهائي</td>${S.map((t) => `<td class="tf-num">${money((cp.tot || [])[t] || 0)}</td>`).join("")}</tr>` : ""}</tbody></table></div></div>`
         : "";
       const who = w ? (tie ? "تعادل على القمة!" : room.md === "ind" ? `مبروك ${esc(seatName(room, w.t))}!` : `مبروك ${esc(lil(seatName(room, w.t)))}!`) : "انتهت المسابقة";
       setHTML(

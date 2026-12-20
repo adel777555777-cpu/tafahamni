@@ -11,9 +11,10 @@
     v = Math.round(+v || 0);
     return "\u2066" + (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString("en-US") + "\u2069";
   };
+  /* الزيادة بشكل «‎+500 $» (العلامة أول، والدولار بعد الرقم) */
   const gain = (v) => {
     v = Math.round(+v || 0);
-    return "\u2066" + (v > 0 ? "+" : "") + fmt(v) + "\u2069";
+    return "\u2066" + (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toLocaleString("en-US") + " $\u2069";
   };
   window.TFH_MONEY = {
     fmt,

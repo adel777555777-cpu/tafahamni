@@ -3711,3 +3711,50 @@ img {
     top: -20px;
   }
 }
+/* ---------- v8: شكل الفلوس — خط عريض مدوّر، والزيادة أخضر نيون ---------- */
+.tf-money,
+.tf-plus,
+.tf-r .tf-col b,
+.tf-r .tf-nm small,
+.tf-nbal span,
+.tf-amt,
+.tf-sc .tf-v,
+.tf-cash,
+.tf-cwin em,
+.tf-reward [dir],
+.tf-hist2 td.tf-num,
+.tf-facts b,
+.tf-prize .tf-num,
+.tf-pod .tf-blk span {
+  font-family: "TFMoney", var(--tf-font) !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.5px;
+}
+/* الزيادة: أخضر فاتح متدرج مع توهج */
+.tf-plus,
+.tf-r .tf-gain b,
+.tf-r .tf-nm small,
+.tf-hist2 td.tf-gainx {
+  background: linear-gradient(180deg, #b4ff6e 0%, #5cff1f 42%, #2fdc12 75%, #1fb30a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  filter: drop-shadow(0 0 3px #49ff1c) drop-shadow(0 0 10px rgba(73, 255, 28, 0.7)) drop-shadow(0 0 22px rgba(73, 255, 28, 0.3));
+  text-shadow: none !important;
+}
+.tf-plus {
+  font-size: clamp(30px, 3.2vw, 44px) !important;
+  line-height: 1.15;
+  margin: 2px 0 6px;
+}
+/* الرصيد: نفس الخط بالذهبي */
+.tf-money,
+.tf-nbal span,
+.tf-r .tf-new b {
+  background: linear-gradient(180deg, #fff3b0 0%, #ffd23f 45%, #f0a91a 80%, #c98312 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  filter: drop-shadow(0 3px 0 rgba(90, 55, 0, 0.9)) drop-shadow(0 0 10px rgba(255, 200, 50, 0.45));
+  text-shadow: none !important;
+}

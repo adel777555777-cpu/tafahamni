@@ -5,3 +5,5 @@
 @font-face{font-family:"Tajawal";font-weight:400;font-style:normal;font-display:swap;src:url(../fonts/tajawal-400.woff2) format("woff2")}
 @font-face{font-family:"Tajawal";font-weight:700;font-style:normal;font-display:swap;src:url(../fonts/tajawal-700.woff2) format("woff2")}
 @font-face{font-family:"Tajawal";font-weight:800;font-style:normal;font-display:swap;src:url(../fonts/tajawal-800.woff2) format("woff2")}
+/* خط الفلوس (أرقام عريضة مدوّرة) — للأرقام والعلامات فقط */
+@font-face{font-family:"TFMoney";font-weight:900;font-style:normal;font-display:swap;src:url(../fonts/money-900.woff2) format("woff2");unicode-range:U+20,U+24,U+2B-2E,U+30-39,U+2212,U+D7}
