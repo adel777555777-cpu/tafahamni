@@ -264,7 +264,6 @@
     const S = SND();
     const m = modal(`<div class="tf-mhead"><h3>⚙ الإعدادات</h3><button class="tf-icon" data-close aria-label="إغلاق">✕</button></div>
 <button class="tf-switch" data-s="fx" aria-pressed="${S && S.fxOn()}"><span>🔊 المؤثرات الصوتية</span><i></i></button>
-<button class="tf-switch" data-s="mus" aria-pressed="${S && S.musOn()}"><span>🎵 الموسيقى (القوائم والنتائج)</span><i></i></button>
 <p class="tf-muted" style="margin:14px 0 0;font-size:14px">الأرقام دائمًا بالإنجليزي، واللعب يشتغل على الجوال والكمبيوتر.</p>`);
     m.addEventListener("click", (e) => {
       const b = e.target.closest("[data-s]");
@@ -349,7 +348,7 @@
   function music() {
     const S = SND();
     if (!S) return;
-    S.music(/(play|intro)$/.test(U.key) ? "" : "lounge");
+    S.music("");
   }
   /* the games' skins expect these marks on <html> while a game is on screen */
   function stageTheme(gid, who) {

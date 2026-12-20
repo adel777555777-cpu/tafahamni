@@ -52,7 +52,6 @@
   const unlock = () => {
     const c = ctx();
     if (c && c.state === "suspended") c.resume().catch(() => {});
-    if (c) Music.sync();
   };
   ["pointerdown", "keydown", "touchstart"].forEach((e) => addEventListener(e, unlock, { passive: true }));
 
@@ -291,7 +290,8 @@
       LS.set("tfm-mus", ST.mus);
       Music.sync();
     },
-    music: (mode) => Music.set(mode),
+    /* الموسيقى ملغية بالكامل بطلب صاحب الموقع: يبقى بس صوت المؤثرات */
+    music: () => {},
   };
   /* مشهد ركلات الجزاء له سياق صوت خاص فيه ويتبع زر المؤثرات */
   window.TFH_AUDIO = { track() {} };
