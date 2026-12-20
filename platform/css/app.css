@@ -4280,3 +4280,38 @@ img {
 .tf-nxscene {
   padding-top: 0;
 }
+/* ---------- v11: كل الفلوس بلون أخضر الفلوس (نفس الصورة المعتمدة) ---------- */
+.tf-money,
+.tf-plus,
+.tf-r .tf-col b,
+.tf-r .tf-nm small,
+.tf-nbal span,
+.tf-nxcash > span,
+.tf-amt > span,
+.tf-sc .tf-v,
+.tf-cash .tf-num,
+.tf-cwin em,
+.tf-reward b,
+.tf-reward [dir],
+.tf-hist2 td.tf-num,
+.tf-facts b,
+.tf-prize .tf-num,
+.tf-nxtitle small .tf-num,
+.tf-pod .tf-blk span {
+  font-family: "TFMoney", var(--tf-font) !important;
+  font-weight: 900 !important;
+  background: linear-gradient(180deg, #b4ff6e 0%, #5cff1f 42%, #2fdc12 75%, #1fb30a 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  filter: drop-shadow(0 0 3px #49ff1c) drop-shadow(0 0 9px rgba(73, 255, 28, 0.6));
+}
+/* خلفية داكنة خلف الرصيد في البطاقات الملونة عشان الأخضر يبان واضح */
+.tf-nxcash {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}

@@ -1581,7 +1581,7 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
         if (!x) return "";
         const avs = seatAvs(room, x.t);
         const r = Math.min(4, x.r);
-        return `<div class="tf-pod2 tf-r${r}" style="--tc:${seatColor(x.t)}">${r === 1 ? '<span class="tf-crown" aria-hidden="true">👑</span>' : ""}<div class="tf-glass"><span class="tf-tname">${esc(seatName(room, x.t))}</span><div class="tf-pavs">${(avs.length ? avs : [""]).map((a) => `<img src="${avSrc(a)}" alt="">`).join("")}</div><div class="tf-rk">${laurel()}<b class="tf-num">${x.r}</b></div></div><div class="tf-amt tf-num">${money(x.v)}</div><div class="tf-ped" aria-hidden="true"></div></div>`;
+        return `<div class="tf-pod2 tf-r${r}" style="--tc:${seatColor(x.t)}">${r === 1 ? '<span class="tf-crown" aria-hidden="true">👑</span>' : ""}<div class="tf-glass"><span class="tf-tname">${esc(seatName(room, x.t))}</span><div class="tf-pavs">${(avs.length ? avs : [""]).map((a) => `<img src="${avSrc(a)}" alt="">`).join("")}</div><div class="tf-rk">${laurel()}<b class="tf-num">${x.r}</b></div></div><div class="tf-amt tf-num"><span>${money(x.v)}</span></div><div class="tf-ped" aria-hidden="true"></div></div>`;
       };
       const order = rank.length >= 3 ? [rank[1], rank[0], rank[2], rank[3]] : [rank[1], rank[0]];
       const w = rank[0];

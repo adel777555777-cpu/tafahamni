@@ -97,7 +97,9 @@
     }
     if (!raf) raf = requestAnimationFrame(frame);
   }
-  window.confetti = confetti;
+  /* الاحتفالات (القصاصات النازلة) ملغية بطلب صاحب الموقع: الدالة موجودة عشان الألعاب ما تتعطل، بس ما تعرض شي */
+  window.confetti = () => {};
+  void confetti;
   /* ---------- small burst at a point (x, y in CSS px) ---------- */
   function burst(x, y, c) {
     if (RM) return;
@@ -113,5 +115,6 @@
       setTimeout(() => d.remove(), 900);
     }
   }
-  window.TFH_FX = { burst };
+  window.TFH_FX = { burst: () => {} };
+  void burst;
 })();
