@@ -4367,3 +4367,105 @@ img {
     font-size: 12px;
   }
 }
+/* ---------- v20: شاشة البداية والشاشة اللي بعدها: بالمنتصف وأكبر ---------- */
+.tf-screen:has(> .tf-start),
+.tf-screen:has(> .tf-choose) {
+  min-height: calc(100dvh - var(--tf-top) - 44px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.tf-screen > .tf-start {
+  width: min(100%, 1480px, calc((100dvh - var(--tf-top) - 64px) * 2.5));
+  max-width: none;
+}
+.tf-start .tf-btn {
+  font-size: clamp(26px, 2.6vw, 40px) !important;
+  padding: 16px 46px !important;
+}
+.tf-screen:has(> .tf-choose) > .tf-logo {
+  width: clamp(240px, 26vw, 380px) !important;
+  margin-bottom: 26px !important;
+}
+.tf-screen > .tf-choose {
+  max-width: 1180px;
+  width: 100%;
+  gap: 30px;
+}
+@media (min-width: 901px) {
+  .tf-choose .tf-ticket {
+    min-height: 220px;
+    padding: 24px 40px;
+  }
+  .tf-choose .tf-ticket b {
+    font-size: 52px;
+  }
+  .tf-choose .tf-ticket small {
+    font-size: 18px;
+  }
+  .tf-choose .tf-duck {
+    width: 150px !important;
+    height: 150px !important;
+  }
+  .tf-choose .tf-joinbox {
+    padding: 28px 30px;
+  }
+  .tf-choose .tf-joinbox h3 {
+    font-size: 30px;
+  }
+  .tf-choose .tf-codebox input {
+    width: 74px;
+    height: 84px;
+    font-size: 40px;
+  }
+  .tf-choose .tf-joinbox .tf-btn {
+    font-size: 22px;
+    min-height: 58px;
+  }
+  .tf-choose .tf-or {
+    font-size: 36px;
+  }
+}
+@media (max-width: 700px) {
+  .tf-screen > .tf-start {
+    width: min(100%, calc((100dvh - var(--tf-top) - 40px) * 900 / 1150));
+  }
+  .tf-start .tf-btn {
+    font-size: 24px !important;
+    padding: 12px 30px !important;
+  }
+}
+html[data-scr="start"] .tf-main,
+html[data-scr="choose"] .tf-main {
+  max-width: 100%;
+}
+.tf-start .tf-btn {
+  white-space: nowrap;
+}
+@media (min-width: 1500px) {
+  .tf-screen > .tf-choose {
+    max-width: 1400px;
+  }
+  .tf-choose .tf-ticket {
+    min-height: 260px;
+  }
+  .tf-choose .tf-ticket b {
+    font-size: 62px;
+  }
+  .tf-choose .tf-duck {
+    width: 180px !important;
+    height: 180px !important;
+  }
+  .tf-choose .tf-codebox input {
+    width: 88px;
+    height: 100px;
+    font-size: 48px;
+  }
+  .tf-choose .tf-joinbox h3 {
+    font-size: 36px;
+  }
+  .tf-screen:has(> .tf-choose) > .tf-logo {
+    width: 440px !important;
+  }
+}
