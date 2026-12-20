@@ -4292,7 +4292,6 @@ img {
 .tf-cash .tf-num,
 .tf-cwin em,
 .tf-reward b,
-.tf-reward [dir],
 .tf-hist2 td.tf-num,
 .tf-facts b,
 .tf-prize .tf-num,
@@ -4314,4 +4313,30 @@ img {
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.12);
+}
+/* ---------- v12: صورة اللعبة تنعرض كما هي (بدون تقريب ولا لمعة ولا أي إضافة) ---------- */
+.tf-coverframe > div,
+.tf-nextimg > div,
+.tf-nximg > div {
+  animation: none !important;
+  transform: none !important;
+  background-size: cover;
+}
+.tf-nextimg::after,
+.tf-nximg::after,
+.tf-coverframe::after {
+  display: none !important;
+}
+/* القصاصات الملونة ملغية نهائيًا (لو أي كود قديم حاول يرسمها) */
+.tf-confetti,
+.tf-spark {
+  display: none !important;
+}
+
+/* سطر مكافأة الفوز: الأرقام أخضر صافي، والمجموع بالمتدرج */
+.tf-reward [dir] {
+  font-family: "TFMoney", var(--tf-font) !important;
+  font-weight: 900 !important;
+  color: #5cff1f !important;
+  text-shadow: 0 0 6px rgba(73, 255, 28, 0.7) !important;
 }
