@@ -141,7 +141,8 @@ function wheelSVG(v){const tot=v.wts.reduce((a,b)=>a+b,0);let a0=0;const R=100,p
   parts.push(`<path d="M${R},${R} L${x0.toFixed(2)},${y0.toFixed(2)} A${R},${R} 0 ${lg} 1 ${x1.toFixed(2)},${y1.toFixed(2)} Z" fill="${SEGC[k%SEGC.length]}" stroke="#ffd23f" stroke-width="1.6"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${(mid>180?mid+90:mid-90).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" class="tobw-t">$${v.vals[k]>=1000?(v.vals[k]/1000)+"K":v.vals[k]}</text>`);a0=a1});
  return`<svg viewBox="0 0 200 200" class="tobw-svg" aria-hidden="true">${parts.join("")}<circle cx="100" cy="100" r="15" fill="#1b1030" stroke="#ffd23f" stroke-width="3"/><text x="100" y="101" text-anchor="middle" dominant-baseline="middle" class="tobw-c">$</text></svg>`}
 function segMid(v,k){const tot=v.wts.reduce((a,b)=>a+b,0);let a=0;for(let i=0;i<k;i++)a+=v.wts[i]/tot*360;return a+v.wts[k]/tot*180}
-function vault(v,open){return`<div class="tob-vault${open?" open":""}"><div class="tob-vd"><span class="tob-vq">${v.pot>0?`<b>${M$(v.pot)}</b>`:"?"}</span></div><div class="tob-coins" aria-hidden="true">${"<i></i>".repeat(7)}</div><small>الخزنة</small></div>`}
+/* تصميم معتمد: صورة الخزنة بالفلوس، والمبلغ على لوحتها (المنطق نفسه) */
+function vault(v,open){return`<div class="tob-vault tob2-vault${open?" open":""}"><img src="img/tob_vault.webp" alt=""><span class="tob2-amt">${v.pot>0?M$(v.pot):"?"}</span><span class="tob-coins" aria-hidden="true">${"<i></i>".repeat(7)}</span><small class="tob2-lbl">الخزنة</small></div>`}
 const DT={t:["ثقة","🤝"],b:["خيانة","🗡️"]};
 function podium(v,i,api){const p=v.pl[i];if(!p)return"";const col=i===0?"#2f7bff":"#ff3b52";const sp=v.sp[i];const rv=!!v.out&&v.out!=="cx";
  let badge="";
@@ -153,7 +154,11 @@ function podium(v,i,api){const p=v.pl[i];if(!p)return"";const col=i===0?"#2f7bff
   <div class="tob-av"><img src="${AVS(p.av)}" alt=""><i class="dot ${p.on?"on":"off"}"></i></div>
   <b class="tob-nm">${esc(p.nm)}${i===v.me?" <small>(أنت)</small>":""}</b>
   <span class="tob-sp">${sp&&(v.ph!=="spinning"||v.turn!==i)?`🎡 ${M$(sp.v)}`:v.ph==="spin"&&v.turn===i?"دوره يلف…":"&nbsp;"}</span>
-  ${badge}${pay}<div class="tob-base"><i class="g"></i><i class="r"></i></div></div>`}
+  ${badge}${pay}${decPanel(v,i)}</div>`}
+/* لوحة أزرار ثقة/خيانة تحت كل لاعب: تشتغل لصاحبها وقت القرار، وغير كذا تبين الاختيار بعد الكشف (أو اختيارك أنت) */
+function decPanel(v,i){const act=v.ph==="dec"&&i===v.me&&v.me>=0&&!v.mine;const rv=!!v.out&&v.out!=="cx"&&v.dec;const ch=rv?v.dec[i]:(i===v.me?v.mine:null);
+ const b=k=>`<button type="button" class="tob2-b ${k}${ch===k?" on":""}${ch&&ch!==k?" off":""}"${act?` data-pick="${k}"`:" disabled tabindex=\"-1\""}>${DT[k][0]}</button>`;
+ return`<div class="tob-base tob2-base${act?" act":""}">${b("t")}${b("b")}</div>`}
 function headline(v,api){const me=v.me,P=i=>v.pl[i]?v.pl[i].nm:"";
  switch(v.ph){
   case"enter":return["تثق فيه ولا تخونه؟","المواجهة تبدأ…"];
@@ -179,18 +184,18 @@ function renderTob(el,v,api){const st=el._st||(el._st={});st.v=v;st.api=api;bind
  const tm=["spin","neg","dec"].includes(v.ph);
  let panel="";
  if(v.ph==="spin"&&v.turn===v.me)panel=`<button type="button" class="tob-spinb" data-tob="spin">🎡 لف العجلة</button>`;
- else if(v.ph==="dec"&&v.me>=0&&!v.mine)panel=`<div class="tob-btns"><button type="button" class="tob-big t" data-pick="t"><i>🤝</i><b>ثقة</b></button><button type="button" class="tob-big b" data-pick="b"><i>🗡️</i><b>خيانة</b></button></div>`;
+ else if(v.ph==="dec"&&v.me>=0&&!v.mine)panel=`<div class="tob-mine tob2-hint">اختر بالسر من الأزرار تحت شخصيتك 👇</div>`;
  else if(v.ph==="dec"&&v.mine)panel=`<div class="tob-mine">قرارك: <b>${DT[v.mine][1]} ${DT[v.mine][0]}</b> · ما يقدر أحد يشوفه قبل الكشف</div>`;
  else if(v.ph==="neg")panel=`<div class="tob-rules"><span><b>🤝+🤝</b> بالنص</span><span><b>🗡️+🤝</b> الخائن ياخذ الكل</span><span><b>🗡️+🗡️</b> تضيع</span></div>`;
  const res=(v.out&&v.out!=="cx"&&v.pay)?`<div class="tob-res">${v.pl.map((p,i)=>`<div class="tob-rr${v.pay[i]>0?" tup":""}"><img src="${AVS(p.av)}" alt=""><b>${esc(p.nm)}</b><span>${DT[v.dec[i]][1]} ${DT[v.dec[i]][0]}</span><span>🎡 ${v.sp[i]?M$(v.sp[i].v):"—"}</span><em>${v.pay[i]>0?G$(v.pay[i]):M$(0)}</em>${p.b0!=null?`<small>${M$(p.b0)} ← ${M$(p.b0+v.pay[i])}</small>`:""}</div>`).join("")}</div>`:"";
  const key=JSON.stringify([v.ph,v.turn,v.me,v.mine,v.out,v.pot,v.pl.map(p=>[p.on,p.lock]),v.sp,v.ev.length,v.x,v.cx,st.ask||""]);
  if(el._k!==key){el._k=key;
-  el.innerHTML=`<div class="tob ph-${v.ph}${v.me>=0?" is-pl":" is-sp"}">
+  el.innerHTML=`<div class="tob tob2 ph-${v.ph}${v.me>=0?" is-pl":" is-sp"}">
   <div class="tob-hd"><div class="tob-logo"><span class="tob-lg"><i aria-hidden="true">🤝</i><b>ثقة أم خيانة</b><i aria-hidden="true">🗡️</i></span></div>${tm?`<div class="tob-tm" data-tm><b>--</b></div>`:""}</div>
   <div class="tob-h"><h3>${esc(h1)}</h3>${h2?`<p>${esc(h2)}</p>`:""}</div>
   <div class="tob-stage${rvNow?" pulse":""}">${podium(v,0,api)}<div class="tob-mid">${showWheel?`<div class="tobw"><i class="tobw-pin" aria-hidden="true"></i><div class="tobw-rot">${wheelSVG(v)}</div></div>`:vault(v,v.out==="tt"||v.out==="bt"||v.out==="tb")}${v.ph==="rev"&&!v.out?`<div class="tob-cd" data-cd></div>`:""}</div>${podium(v,1,api)}</div>
   <div class="tob-panel">${panel}</div>${res}
-  <ul class="tob-ev" aria-label="الأحداث">${v.ev.slice().reverse().map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+  <div class="tob2-log" aria-live="polite">${v.ev.length?esc(v.ev[v.ev.length-1]):"&nbsp;"}</div>
   ${st.ask?`<div class="tob-ask" role="dialog" aria-modal="true"><div><h4>متأكد من قرارك؟</h4><p>اخترت <b>${DT[st.ask][1]} ${DT[st.ask][0]}</b>. القرار نهائي وما تقدر تغيّره بعد التأكيد.</p><div class="tob-ask-b"><button type="button" class="btn" data-ok>✓ تأكيد</button><button type="button" class="btn ghost" data-no>تراجع</button></div></div></div>`:""}
   </div>`;
   /* دوران العجلة: النتيجة جاهزة من الهوست، والحركة بس توصلها */

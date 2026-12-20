@@ -3863,3 +3863,62 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 #host .tray .empty{text-align:center;flex:0 0 auto}
 }
 .chip.nw{animation:chipIn .5s cubic-bezier(.2,1.8,.4,1)}
+/* ===== ثقة أم خيانة — التصميم المعتمد (v6) ===== */
+.tob.tob2{border:2px solid #2a3a7a;background:radial-gradient(ellipse at 50% 0,#1d2f7a66,transparent 60%),radial-gradient(ellipse at 10% 60%,#2f7bff26,transparent 45%),radial-gradient(ellipse at 90% 60%,#ff3b5226,transparent 45%),linear-gradient(#0c1330,#070b1c);box-shadow:0 0 30px #2f7bff22,inset 0 0 40px #0008;padding:14px clamp(10px,2.4vw,30px) 14px}
+.tob2 .tob-hd{padding-top:22px}
+.tob2 .tob-h h3{font-size:clamp(24px,3.4vw,42px)}
+.tob2 .tob-stage{grid-template-columns:1fr minmax(220px,1.25fr) 1fr;align-items:center;min-height:clamp(260px,44vh,470px)}
+.tob2 .tob-pod{gap:8px}
+.tob2 .tob-av{width:clamp(96px,13vw,196px);box-shadow:0 0 0 6px var(--pc),0 0 34px var(--pc);background:radial-gradient(circle,color-mix(in srgb,var(--pc) 30%,#0a1030),#060914)}
+.tob2 .tob-av .dot{width:18px;height:18px;bottom:8%;left:6%}
+.tob2 .tob-nm{background:#070b1c;border-width:2.5px;padding:4px 22px;font-size:clamp(17px,2vw,24px)}
+.tob2 .tob-dec{top:-10px}
+.tob2-base{width:100%;max-width:340px;height:auto;display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.4vw,16px);padding:clamp(8px,1vw,12px);border-radius:20px;border:3px solid var(--pc);background:linear-gradient(color-mix(in srgb,var(--pc) 26%,#070b1c),#050812);box-shadow:0 0 22px color-mix(in srgb,var(--pc) 55%,transparent),inset 0 0 18px #0008}
+.tob2-base::before,.tob2-base::after{display:none}
+.tob2-b{min-height:clamp(42px,5vw,58px);border-radius:999px;border:0;color:#fff;font:400 clamp(18px,2.2vw,28px)/1 Lalezar,Tajawal,sans-serif;text-shadow:0 2px 0 #0007;cursor:default;opacity:.55;filter:saturate(.7);transition:transform .15s,opacity .2s,filter .2s}
+.tob2-b.t{background:linear-gradient(#5dff95,#11a046 55%,#0b7a33);box-shadow:0 4px 0 #075224,inset 0 2px 0 #ffffff66}
+.tob2-b.b{background:linear-gradient(#ff8a8a,#d21f37 55%,#a3122a);box-shadow:0 4px 0 #6e0a16,inset 0 2px 0 #ffffff66}
+.tob2-base.act .tob2-b{opacity:1;filter:none;cursor:pointer;animation:tob2Pulse 1.3s ease-in-out infinite}
+.tob2-base.act .tob2-b.b{animation-delay:.65s}
+.tob2-base.act .tob2-b:hover{transform:translateY(-2px)}
+.tob2-base.act .tob2-b:active{transform:translateY(3px)}
+.tob2-b.on{opacity:1;filter:none;transform:scale(1.06);outline:3px solid #fff;outline-offset:2px}
+.tob2-b.t.on{box-shadow:0 4px 0 #075224,0 0 22px #22d36b}
+.tob2-b.b.on{box-shadow:0 4px 0 #6e0a16,0 0 22px #ff3b52}
+.tob2-b.off{opacity:.25}
+@keyframes tob2Pulse{50%{box-shadow:0 4px 0 #0006,0 0 18px #fff8}}
+.tob2-vault{position:relative;width:clamp(220px,30vw,430px);gap:0}
+.tob2-vault img{display:block;width:100%;height:auto;-webkit-mask-image:radial-gradient(ellipse 72% 70% at 50% 48%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 72% 70% at 50% 48%,#000 62%,transparent 100%)}
+.tob2-amt{position:absolute;left:18.5%;right:16.3%;top:51.5%;height:25%;display:grid;place-items:center;border-radius:22px/40%;background:linear-gradient(#17171b,#050507);border:3px solid #e0a52a;box-shadow:inset 0 2px 0 #ffffff22,0 0 14px #0009;font:900 clamp(26px,3.6vw,52px)/1 Tajawal,sans-serif;color:#ffe27a;text-shadow:0 2px 0 #7a4c05,0 0 14px #ffd23f88;direction:ltr}
+.tob2-vault .tob-coins{position:absolute;bottom:14%;left:50%;transform:translateX(-50%);margin:0;pointer-events:none;opacity:0}
+.ph-collect .tob2-vault .tob-coins{opacity:1}
+.tob2-lbl{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);opacity:0}
+.tob2-vault.open img{filter:brightness(1.2) drop-shadow(0 0 30px #ffd23f)}
+.tob2-vault.open .tob2-amt{border-color:#ffe27a;box-shadow:0 0 30px #ffd23f}
+.tob2 .tobw{width:clamp(200px,26vw,360px)}
+.tob2-log{padding:10px 18px;border-radius:14px;background:#04060f;border:1px solid #ffffff14;font-weight:800;font-size:clamp(14px,1.4vw,18px);color:#fff;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tob2-hint{font-size:clamp(14px,1.6vw,18px)}
+@media (max-width:620px){
+.tob2 .tob-stage{grid-template-columns:1fr 1fr;grid-template-areas:"mid mid" "a b";gap:14px 10px}
+.tob2 .tob-av{width:clamp(80px,26vw,108px)}
+.tob2-vault{width:min(250px,66vw)}
+.tob2 .tob-stage{gap:8px 10px}
+.tob2.is-pl .tob-panel{position:static}
+.tob2 .tob2-hint{display:none}
+.tob2-base{padding:7px;gap:6px;border-radius:16px}
+.tob2-b{min-height:46px;font-size:20px}
+.tob2 .tob-nm{font-size:17px;padding:3px 14px}
+.tob2-log{white-space:normal;font-size:13px}
+}
+
+/* ===== v6: تكبير مساحة اللعب في الكمبيوتر (المساحة الأفقية كانت فاضية) ===== */
+@media (min-width:1000px){
+.ob .ob-view{max-width:min(100%,calc(52vh * 1.6))!important}
+.pnx .pitch{max-width:min(100%,calc(52vh * 16 / 9))}
+.bra-board{max-width:min(100%,calc(52vh * 800 / 560))}
+.qzx{max-width:1120px}
+.mrx .mrtv{max-width:min(100%,calc(60vh * 16 / 9))}
+.cpx .vf{max-width:min(100%,calc(60vh * 16 / 9))}
+.wdx-lv{grid-template-columns:repeat(3,minmax(0,280px))!important;max-width:980px}
+.wdx-lv .btn{min-height:84px!important;font-size:24px!important}
+}
