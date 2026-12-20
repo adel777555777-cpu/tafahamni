@@ -2727,3 +2727,29 @@ img {
     padding: 3px 2px 4px;
   }
 }
+/* أوضاع أخرى داخل إطار ضيق (الجوال) */
+.tf-custom > * {
+  min-width: 0;
+}
+.tf-custom .tf-cnt {
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .tf-custom {
+    padding: 10px;
+  }
+  .tf-custom .tf-cnts {
+    gap: 8px;
+  }
+  .tf-custom .tf-cnt {
+    padding: 10px 6px;
+  }
+  .tf-custom .tf-cnt b {
+    font-size: 17px;
+  }
+  .tf-custom .tf-cnt .tf-nums button {
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+  }
+}
