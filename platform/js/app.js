@@ -1082,6 +1082,17 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
       })
       .join("");
   }
+  /* بطاقات جانبية للعبة القادمة: صور اللاعبين + رصيد واضح */
+  function nside(room, cp, list) {
+    const lead = (cp.rank || [])[0];
+    return list
+      .map((t) => {
+        const avs = seatAvs(room, t);
+        const leader = lead && lead.t === t && lead.v > 0 && !(cp.rank[1] && cp.rank[1].v === lead.v);
+        return `<div class="tf-ncard${leader ? " tf-lead" : ""}" style="--tc:${seatColor(t)}">${leader ? '<span class="tf-ncrown" aria-hidden="true">👑</span>' : ""}<b class="tf-nname">${esc(seatName(room, t))}</b><div class="tf-navs${avs.length > 1 ? " tf-multi" : ""}">${(avs.length ? avs : [""]).map((a) => `<img src="${avSrc(a)}" alt="">`).join("")}</div><div class="tf-nbal"><small>الرصيد</small><span class="tf-num">${money((cp.tot || [])[t] || 0)}</span></div></div>`;
+      })
+      .join("");
+  }
   const roundPill = (cp) => `<div class="tf-round"><span>الجولة <span class="tf-num">${cp.i + 1} / ${cp.list.length}</span></span><span class="tf-dots">${cp.list.map((_, i) => `<i class="${i < cp.i ? "tf-done" : i === cp.i ? "tf-now" : ""}"></i>`).join("")}</span></div>`;
   function hostBar(D, btns) {
     return D.host ? `<div class="tf-hostbar">${btns}</div>` : "";
@@ -1123,9 +1134,14 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
       const id = cp.list[cp.i];
       if (el._k === id + cp.t0) return;
       el._k = id + cp.t0;
+      /* اليمين: الفريق الأزرق (أو نص اللاعبين الأول)، واليسار: الفريق الثاني (أو الباقين) */
+      const S = seats(room),
+        half = Math.ceil(S.length / 2);
+      const R = room.md === "ind" ? S.slice(0, half) : S.filter((t) => t === 0),
+        L = room.md === "ind" ? S.slice(half) : S.filter((t) => t !== 0);
       setHTML(
         $("#sc", el),
-        `<div class="tf-nextv2"><div class="tf-kicker">🎮 اللعبة القادمة · الجولة <span class="tf-num">${cp.i + 1} / ${cp.list.length}</span></div><div class="tf-nextimg"><div style="background-image:url('${esc(gCover(id))}')"></div></div><h1 class="tf-gtitle tf-wt">${esc(gTitle(id))}</h1><div class="tf-chipline"><span class="tf-prize tf-gold">💰 قيمة اللعبة الأساسية: <span class="tf-num">${money(cp.base)}</span></span></div></div>${hostBar(D, '<button class="tf-btn tf-sm" data-now>التالي ⏭</button>')}`,
+        `<div class="tf-nextwrap"><div class="tf-nside tf-nr">${nside(room, cp, R)}</div><div class="tf-nextv2"><div class="tf-kicker">🎮 اللعبة القادمة · الجولة <span class="tf-num">${cp.i + 1} / ${cp.list.length}</span></div><div class="tf-nextimg"><div style="background-image:url('${esc(gCover(id))}')"></div></div><h1 class="tf-gtitle tf-wt">${esc(gTitle(id))}</h1><div class="tf-chipline"><span class="tf-prize tf-gold">💰 قيمة اللعبة الأساسية: <span class="tf-num">${money(cp.base)}</span></span></div></div><div class="tf-nside tf-nl">${nside(room, cp, L)}</div></div>${hostBar(D, '<button class="tf-btn tf-sm" data-now>التالي ⏭</button>')}`,
       );
     },
   };
