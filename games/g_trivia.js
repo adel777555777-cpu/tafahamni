@@ -12,13 +12,21 @@ const HP=()=>X.HP||[];
 /* r97: المبالغ بالدولار من تسعيرة الموقع (نفس الحساب البنكي) */
 const M$=p=>{const T=window.TFH_MONEY;const r=T?T.rate("trivia"):1;const v=Math.round((+p||0)*r);return T?T.fmt(v):String(v)};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function newQ(G){const k=G.qi,K=G.K||2;G.q={own:(G.first+k)%K,stl:0,p:G.qs[k],team:(G.first+k)%K,open:[],tries:3,gs:[],pend:null,done:false,won:0};G.ph="ready"}
+function newQ(G){const k=G.qi,K=G.K||2;G.q={own:(G.first+k)%K,stl:0,p:G.qs[k],team:(G.first+k)%K,open:[],tries:3,gs:[],pend:null,done:false,won:0};
+ /* اختيار الفئة: اللاعب/الفريق اللي عليه الدور يختار من 6 فئات (لو ما اختار خلال 25 ثانية تنختار عشوائي) */
+ const opts=catOpts(G);if(opts.length>1){G.opts=opts;G.ph="pick";G.pdl=0}else{G.opts=null;G.ph="ready"}}
+/* الفئات اللي باقي فيها أسئلة ما انسألت: 6 عشوائية (الفئات الكبيرة أول) */
+function catOpts(G){const used=new Set(G.qs.slice(0,G.qi));const cnt={};HP().forEach((p,i)=>{if(!used.has(i)&&p&&p.c)cnt[p.c]=(cnt[p.c]||0)+1});
+ const big=shuffle(Object.keys(cnt).filter(c=>cnt[c]>=10)),small=shuffle(Object.keys(cnt).filter(c=>cnt[c]<10));return big.concat(small).slice(0,6)}
+function pickCat(G,ctx,c,by){if(G.ph!=="pick"||!G.opts||!G.opts.includes(c))return"";const used=new Set(G.qs.slice(0,G.qi));
+ const pool=[...HP().keys()].filter(i=>!used.has(i)&&HP()[i].c===c);if(!pool.length)return"خلصت أسئلة هالفئة";
+ G.qs[G.qi]=pool[Math.floor(Math.random()*pool.length)];G.q.p=G.qs[G.qi];G.ph="ready";G.opts=null;G.pdl=0;ctx.log(`${by} اختار فئة: ${c}`,"act");return true}
 const potOf=q=>Math.max(0,100-q.open.length*10);
 function openHint(G,ctx,i,by){const q=G.q,p=HP()[q.p];if(!p||!(i>=0&&i<p.h.length)||q.done)return"";if(q.open.includes(i))return true;q.open.push(i);q.fresh=i;ctx.log(`${by} فتح التلميح ${n(i+1)} (−10)`,"act");return true}
 
 N.reg({
  id:"trivia",title:"لوحة الأسئلة",
- how:"كل سؤال له <b>فئة</b> مكشوفة و<b>10 تلميحات مخفية</b>. الفريق اللي عليه الدور يقشط أي تلميح من جواله، وكل تلميح ينفتح يخصم <b>10 نقاط</b> من الـ100 (والهوست يقدر يفك تلميح بعد). بعدها يكتبون الإجابة وتوصل للهوست، و<b>الهوست يحكم: صح أو غلط</b>. عندهم <b>3 محاولات</b>، وإذا صابوا ياخذون النقاط اللي باقية.",
+ how:"الفريق اللي عليه الدور <b>يختار فئة السؤال</b> من 6 فئات، وبعدها كل سؤال له <b>فئة</b> مكشوفة و<b>10 تلميحات مخفية</b>. الفريق اللي عليه الدور يقشط أي تلميح من جواله، وكل تلميح ينفتح يخصم <b>10 نقاط</b> من الـ100 (والهوست يقدر يفك تلميح بعد). بعدها يكتبون الإجابة وتوصل للهوست، و<b>الهوست يحكم: صح أو غلط</b>. عندهم <b>3 محاولات</b>، وإذا صابوا ياخذون النقاط اللي باقية.",
  defaults:()=>({n:2}),
  setupHTML(o){return`<div class="nx-opts"><b>عدد الأسئلة</b><span>${N.MODE.md==="ind"?"سؤالين لكل لاعب":"سؤالين لكل فريق"}، كل سؤال 100 نقطة ويخصم 10 مع كل تلميح</span></div>`},
  check(ctx){if(!HP().length)return"ما لقينا أسئلة";if(N.MODE.md==="ind")return N.SD().filter(t=>ctx.team(t).length).length>=2?"":"تحتاج لاعبين اثنين على الأقل";for(const t of N.SD())if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;return""},
@@ -26,24 +34,27 @@ N.reg({
   const K=N.SD().length;while(idx.length<per*K)idx=idx.concat(shuffle([...HP().keys()]));const G={K,qs:idx.slice(0,per*K),qi:0,first:Math.floor(Math.random()*K),sc:N.ZZ(),gid:N.rid(6)};newQ(G);return G},
  view(G,who,ctx){const q=G.q,p=HP()[q.p]||{c:"",h:[],a:""};const host=who.role==="host";
   const meT=who.role==="player"?who.side:null,play=G.ph==="play"&&!q.done;
-  const v={stl:!!q.stl,own:q.own,ph:G.ph,k:G.qi,n:G.qs.length,team:q.team,cat:p.c,pot:potOf(q),tries:q.tries,sc:G.sc.slice(),meT,host,
+  const v={stl:!!q.stl,own:q.own,ph:G.ph,k:G.qi,n:G.qs.length,team:q.team,cat:G.ph==="pick"?"":p.c,pot:potOf(q),tries:q.tries,sc:G.sc.slice(),meT,host,
    canOpen:play&&(host||meT===q.team),canAns:play&&meT===q.team&&!q.pend,
    hints:p.h.map((h,i)=>({i,o:q.open.includes(i)||q.done,x:(q.open.includes(i)||q.done)?h:""})),fresh:q.fresh,
+   cats:G.ph==="pick"?(G.opts||[]):null,canPick:G.ph==="pick"&&meT===q.team,pdl:G.pdl||0,
    gs:q.gs.slice(-6),pend:q.pend?{nm:q.pend.nm,x:q.pend.x}:null,done:q.done,won:q.won,last:G.qi>=G.qs.length-1};
-  if(q.done||host)v.ans=p.a;
+  if((q.done||host)&&G.ph!=="pick")v.ans=p.a;
   if(host){v.status=ctx.team(q.team).map(pl=>({pid:pl.pid,sd:q.team,r:"يلعب",x:q.pend?"ينتظر حكمك":G.ph==="play"?"يجاوب…":"",now:G.ph==="play"}));
    v.secret=`<p>الإجابة: <b>${esc(p.a)}</b></p>${q.pend?`<p>إجابة ${esc(q.pend.nm)}: <b>«${esc(q.pend.x)}»</b></p>`:""}`;
-   v.ctl=G.ph==="ready"?[{c:"start",t:"▶ اعرض اللوحة وابدأ"},{c:"skip",t:"⏭ سؤال ثاني",ghost:true}]
+   if(G.ph==="pick")v.secret=`<p>${esc(teamName(q.team))} يختار الفئة…</p>`;
+   v.ctl=G.ph==="pick"?[{c:"rcat",t:"🎲 اختر فئة عشوائية",manual:true}]:G.ph==="ready"?[{c:"start",t:"▶ اعرض اللوحة وابدأ"},{c:"skip",t:"⏭ سؤال ثاني",ghost:true}]
     :G.ph==="play"?(q.pend?[{c:"ok",t:`✓ صح: «${q.pend.x}»`,manual:true},{c:"no",t:"✕ غلط",manual:true}]:[])
       .concat([{c:"give",t:"🏳 اكشف الإجابة (بدون نقاط)",ghost:true}])
     :G.ph==="res"?[{c:"next",t:v.last?"🏁 اعرض النتيجة النهائية":"⏭ السؤال التالي"}]:[]}
   if(G.ph==="over")v.final=true;
   return v},
- act(G,who,a,d,ctx){const q=G.q;if(who.side!==q.team)return N.MODE.md==="ind"?"مو دورك، تابع اللوحة":"مو دور فريقك، تابع اللوحة";if(G.ph!=="play"||q.done)return"انتظر السؤال";
+ act(G,who,a,d,ctx){const q=G.q;if(a==="cat"){if(who.side!==q.team)return"الاختيار للي عليه الدور";if(G.ph!=="pick")return"";return pickCat(G,ctx,String(d||""),who.name)}if(who.side!==q.team)return N.MODE.md==="ind"?"مو دورك، تابع اللوحة":"مو دور فريقك، تابع اللوحة";if(G.ph!=="play"||q.done)return"انتظر السؤال";
   if(a==="open")return openHint(G,ctx,+d,who.name);
   if(a==="ans"){if(q.pend)return"إجابتكم عند الهوست، انتظروا حكمه";const txt=String(d||"").trim().slice(0,60);if(!txt)return"اكتب الإجابة";q.pend={nm:who.name,x:txt};ctx.log(`${who.name} جاوب: «${txt}» (بانتظار الهوست)`,"act");return true}
   return""},
  ctl(G,c,d,ctx){const q=G.q;
+  if(c==="rcat"&&G.ph==="pick"&&G.opts){return pickCat(G,ctx,G.opts[Math.floor(Math.random()*G.opts.length)],"القرعة")}
   if(c==="start"&&G.ph==="ready"){G.ph="play";return true}
   if(c==="skip"&&G.ph==="ready"){const used=new Set(G.qs);const pool=[...HP().keys()].filter(i=>!used.has(i));if(!pool.length)return"خلصت الأسئلة";G.qs[G.qi]=pool[Math.floor(Math.random()*pool.length)];newQ(G);return true}
   if(c==="hint"&&G.ph==="play")return openHint(G,ctx,+d,"الهوست");
@@ -56,6 +67,7 @@ N.reg({
   if(c==="next"&&G.ph==="res"){if(G.qi>=G.qs.length-1){G.ph="over";return true}G.qi++;newQ(G);return true}
   return""},
  tick(G,ctx){/* ما تعلق اللعبة: الفريق ما جاوب خلال دقيقتين = تنكشف الإجابة بدون نقاط */
+  if(G.ph==="pick"&&G.opts){const now=ctx.now();if(!G.pdl){G.pdl=now+25000;return true}if(now>=G.pdl){pickCat(G,ctx,G.opts[Math.floor(Math.random()*G.opts.length)],"انتهى الوقت · القرعة");return true}return false}
   const q=G.q;if(G.ph!=="play"||!q||q.done||q.pend){if(G.qdl)G.qdl=0;return false}
   const now=ctx.now();if(!G.qdl){G.qdl=now+120000;return true}
   if(now>=G.qdl){G.qdl=0;ctx.log("خلص وقت السؤال (دقيقتين): انكشفت الإجابة بدون نقاط","sys");settle(G,ctx,false);return true}return false},
@@ -66,6 +78,10 @@ N.reg({
   const sc=`<div class="trx-sc sm"${v.final?"":" hidden"}>${N.SD().map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${M$(v.sc[t])}</b></div>`).join("")}</div>`;
   if(v.final){const w=(a=>{const mx=Math.max(...a),t=a.map((x,i)=>x===mx?i:-1).filter(i=>i>=0);return t.length===1?t[0]:-1})(v.sc);const h=`<div class="hz trx-old trx2">${sc}<div class="verdict"><h3>${w<0?"تعادل!":"🏆 فاز "+esc(api.teamName(w))}</h3></div></div>`;if(el._h!==h){el._h=h;el.innerHTML=h}return}
   const T=api.teamName(v.team),mine=v.meT===v.team;
+  if(v.ph==="pick"){const ic=c=>({"أكلة":"🍔","دولة":"🌍","جهاز":"📱","شركة سيارات":"🚗","لاعب كرة قدم":"⚽","لعبة بلايستيشن":"🎮","دولة عربية":"🕌","مدينة سعودية":"🏙️","حيوان":"🦁","أكلة شعبية":"🍲","حلويات":"🍰","فاكهة":"🍎","مشروب":"🥤","رياضة":"🏅","معلم سياحي":"🗽","مهنة":"👷","الفضاء":"🚀","جسم الإنسان":"🫀","أداة":"🔧","مدينة عالمية":"🌆"})[c]||"🌐";
+   const ttl=v.canPick?(N.MODE.md==="ind"?"🎯 دورك! اختر فئة السؤال":"🎯 دوركم! اختاروا فئة السؤال"):`${esc(T)} ${N.MODE.md==="ind"?"يختار":"يختارون"} الفئة…`;
+   const h=`<div class="hz trx-old trx2"><div class="hhead trx-pickh" style="--tc:${TC[v.team]}"><div><div class="k">السؤال ${n(v.k+1)} من ${n(v.n)}</div><div class="cat">${ttl}</div><div class="who">${v.canPick?"اضغط على الفئة اللي تبيها":"لو ما اختاروا خلال 25 ثانية تنختار عشوائي"}</div></div></div><div class="trx-cats">${(v.cats||[]).map(c=>`<button type="button" class="trx-cat" data-cat="${esc(c)}"${v.canPick?"":" disabled"}><i aria-hidden="true">${ic(c)}</i><b>${esc(c)}</b></button>`).join("")}</div></div>`;
+   if(el._h!==h){el._h=h;st.key="";el.innerHTML=h}return}
   const who=v.ph==="ready"?"استعدوا… اللوحة جاية":v.done?"":v.stl&&!v.done?(mine?"🎯 السؤال وصلك! محاولة وحدة على النقاط الباقية":`السؤال انتقل لـ ${esc(T)} بمحاولة وحدة`):mine?(N.MODE.md==="ind"?"🎯 دورك! اقشط أي تلميح واكتب الإجابة":"🎯 دوركم! اقشطوا أي تلميح واكتبوا الإجابة"):v.host?`يلعب الحين: ${esc(T)} · تقدر تفك أي تلميح بالضغط عليه`:`يلعب الآن: ${esc(T)}`;
   const head=`<div class="hhead" style="--tc:${TC[v.team]}"><div><div class="k">السؤال ${n(v.k+1)} من ${n(v.n)} · الفئة</div><div class="cat"><i aria-hidden="true">🌐</i>${esc(v.cat)}</div><div class="who">${who}</div></div><div class="pot"><i class="trx2-star" aria-hidden="true">★</i><b dir="ltr">${M$(v.pot)}</b><span>الجائزة</span></div></div>`;
   const hint=v.canOpen?`<p class="scr-hint">${v.host?"اضغط أي مربع عشان تفك التلميح للمتسابقين":"اقشط أي مربع بإصبعك أو اضغطه"}، وكل تلميح ينفتح يخصم ${M$(10)} من الجائزة</p>`:"";
@@ -80,7 +96,7 @@ N.reg({
   const key=JSON.stringify([v.ph,v.k,v.hints.map(h=>h.o),v.tries,v.gs,v.pend,v.done,v.canOpen,v.canAns,v.sc]);
   if(st.key===key)return;const keepTxt=el.querySelector(".trx-f input")?.value||"";const hadFocus=document.activeElement&&el.contains(document.activeElement)&&document.activeElement.name==="a";
   if(st.done!==v.done&&v.done){const f=v.won?api.sfx.ok:api.sfx.no;f&&f.call(api.sfx)}st.done=v.done;
-  st.key=key;el.innerHTML=`<div class="hz trx-old trx2">${sc}${head}${hint}${tiles}${tries}${pend}${gs}${form}${res}</div>`;
+  st.key=key;el._h="";el.innerHTML=`<div class="hz trx-old trx2">${sc}${head}${hint}${tiles}${tries}${pend}${gs}${form}${res}</div>`;
   el.querySelectorAll(".tl.sc").forEach(scInit);
   const inp=el.querySelector(".trx-f input");if(inp){inp.value=keepTxt;if(hadFocus){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}}}}
 });
@@ -105,5 +121,6 @@ function bindT(el){if(el._trB)return;el._trB=1;
  el.addEventListener("pointermove",e=>{const t=e.target.closest(".tl.sc:not(.lock)");if(!t||!t._down||!t._sc)return;t._moved++;scDot(t,...scPos(t,e));if(t._sc.cnt>14)send(t)});
  el.addEventListener("pointerup",e=>{const t=e.target.closest(".tl.sc:not(.lock)");if(!t||!t._down)return;t._down=false;send(t)});
  el.addEventListener("keydown",e=>{const t=e.target.closest(".tl.sc:not(.lock)");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();send(t)}});
+ el.addEventListener("click",e=>{const b=e.target.closest(".trx-cat");if(!b||b.disabled)return;const st=el._st;el.querySelectorAll(".trx-cat").forEach(x=>x.disabled=true);b.classList.add("on");try{st.api.sfx.pick&&st.api.sfx.pick()}catch(_){}st.api.send("cat",b.dataset.cat)});
  el.addEventListener("submit",e=>{const f=e.target.closest(".trx-f");if(!f)return;e.preventDefault();const st=el._st;const i=f.querySelector("input"),txt=i.value.trim();if(!txt)return;i.value="";st.api.send("ans",txt)})}
 })();
