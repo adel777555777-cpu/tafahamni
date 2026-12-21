@@ -10,7 +10,7 @@
    r145: المباراة 4 جولات: 1 و3 صورة/GIF، و2 و4 مقطع فيديو (15 ثانية أو أقل)
    من مكتبة المقاطع الجاهزة (vid/mm) أو من جوال اللاعب، مع أداة قص الإطار واختيار الـ15 ثانية.
    r146: «هوست ولاعب» (الهوست يلعب معهم): التحكيم آلي، بعد العرض الكل يقيّم كل مشاركة
-   بـ👍 أو 👎 (بدون أسماء، وما تقيّم مشاركتك ولا مشاركة فريقك)، والأكثر لايكات هو الأول.
+   بـ✅ صح أو ❌ خطأ (بدون أسماء، وما تقيّم مشاركتك ولا مشاركة فريقك)، والأكثر «صح» هو الأول.
    الأسماء ما تنكشف إلا بحفل الإعلان بعد ما يطلع الفائز.
    ===================================================================== */
 (function(){
@@ -93,7 +93,7 @@ function lockResults(G,ctx){const k=G.order.length;
    وبعد آخر مشاركة يطلع التقرير النهائي */
 const VOTE_EXTRA=9000;
 const voteMs=o=>(o.d||SOLO)+VOTE_EXTRA;
-function toJudge(G,ctx,t0){if(G.auto){G.ph="vote";G.votes={};G.vdone=0;G.vi=0;G.vs=t0||ctx.now();G.vT=voteMs(G.order[0]);G.vu=G.vs+G.vT;ctx.log("بدأ التقييم: كل مشاركة تنعرض لحالها والكل يصوّت 👍 أو 👎","sys")}else{G.ph="rank";G.rank=[]}}
+function toJudge(G,ctx,t0){if(G.auto){G.ph="vote";G.votes={};G.vdone=0;G.vi=0;G.vs=t0||ctx.now();G.vT=voteMs(G.order[0]);G.vu=G.vs+G.vT;ctx.log("بدأ التقييم: كل مشاركة تنعرض لحالها والكل يصوّت ✅ صح أو ❌ خطأ","sys")}else{G.ph="rank";G.rank=[]}}
 function voteNext(G,ctx){const k=G.order.length;if(G.vi>=k-1){finishVote(G,ctx);return}G.vi++;G.vdone=0;G.vs=ctx.now();G.vT=voteMs(G.order[G.vi]);G.vu=G.vs+G.vT}
 /* المقيّمين: كل اللاعبين المتصلين (المشاركين وغيرهم) */
 function voters(G,ctx){return online(ctx).map(p=>p.pid)}
@@ -104,7 +104,7 @@ function finishVote(G,ctx){if(G.ph!=="vote")return;const T={};(G.order||[]).forE
  Object.values(G.votes||{}).forEach(m=>Object.entries(m).forEach(([l,x])=>{if(T[l])T[l][x>0?0:1]++}));
  const rnd={};(G.order||[]).forEach(o=>rnd[o.l]=Math.random());
  G.tally=T;G.rank=(G.order||[]).map(o=>o.l).sort((a,b)=>T[b][0]-T[a][0]||T[a][1]-T[b][1]||rnd[a]-rnd[b]);
- ctx.log(`انتهى التقييم: ${G.rank.map(l=>`${numOf(l)}: 👍${n(T[l][0])} 👎${n(T[l][1])}`).join(" · ")}`,"sys");lockResults(G,ctx)}
+ ctx.log(`انتهى التقييم: ${G.rank.map(l=>`${numOf(l)}: ✅${n(T[l][0])} ❌${n(T[l][1])}`).join(" · ")}`,"sys");lockResults(G,ctx)}
 function revLen(G){return DRUM+STEP.slice(0,G.res.length).reduce((a,b)=>a+b,0)+POD}
 /* الترتيب التراكمي (before=true: قبل نقاط الجولة الحالية) */
 function standings(G,ctx,before){const last=before&&G.res?Object.fromEntries(G.res.map(x=>[x.pid,x.pts])):{};
@@ -113,7 +113,7 @@ function standings(G,ctx,before){const last=before&&G.res?Object.fromEntries(G.r
 
 N.reg({
  id:"meme",title:"ميمها 😂",skin:"mm-skin",
- how:"المباراة <b>4 جولات</b>: الجولة الأولى والثالثة ترد على الموقف بـ<b>صورة أو GIF</b>، والثانية والرابعة ترد بـ<b>مقطع فيديو 15 ثانية أو أقل</b> (من مكتبة المقاطع أو من جوالك، وتحدد شكل الإطار والجزء اللي تبيه). الهوست يعرض <b>موقف</b> للكل، وكل مشارك يعتمد ردّه قبل ما يخلص الوقت. بعدها تنعرض الميمز <b>مخلوطة وبدون أسماء</b> (A B C D)، والهوست <b>لحاله</b> يرتبها من الأضحك للأقل بدون ما يعرف مين أرسل أي ميم. وإذا الهوست يلعب معكم («هوست ولاعب») التحكيم يصير <b>آلي</b>: الكل يقيّم كل مشاركة بـ👍 أو 👎، والأكثر لايكات هو الفائز. وبعد الاعتماد يبدأ حفل إعلان النتائج. النقاط: 🥇 <b>20</b> · 🥈 <b>10</b> · 🥉 <b>5</b> · الرابع 0، وتنجمع لفريق كل لاعب. الهوست ما يشارك بالميمز.",
+ how:"المباراة <b>4 جولات</b>: الجولة الأولى والثالثة ترد على الموقف بـ<b>صورة أو GIF</b>، والثانية والرابعة ترد بـ<b>مقطع فيديو 15 ثانية أو أقل</b> (من مكتبة المقاطع أو من جوالك، وتحدد شكل الإطار والجزء اللي تبيه). الهوست يعرض <b>موقف</b> للكل، وكل مشارك يعتمد ردّه قبل ما يخلص الوقت. بعدها تنعرض الميمز <b>مخلوطة وبدون أسماء</b> (A B C D)، والهوست <b>لحاله</b> يرتبها من الأضحك للأقل بدون ما يعرف مين أرسل أي ميم. وإذا الهوست يلعب معكم («هوست ولاعب») التحكيم يصير <b>آلي</b>: الكل يقيّم كل مشاركة بـ✅ صح أو ❌ خطأ، والأكثر «صح» هو الفائز. وبعد الاعتماد يبدأ حفل إعلان النتائج. النقاط: 🥇 <b>20</b> · 🥈 <b>10</b> · 🥉 <b>5</b> · الرابع 0، وتنجمع لفريق كل لاعب. الهوست ما يشارك بالميمز.",
  defaults:()=>({np:4,rounds:4,T:60,cat:"mix"}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
   return`<div class="nx-opts"><b>الجولات</b><p class="muted">4 جولات: 🖼️ صورة · 🎬 مقطع · 🖼️ صورة · 🎬 مقطع</p></div>`+seg("T",TIMES,"وقت اختيار الميم",tName)+seg("cat",Object.keys(CATS),"نوع المواقف",v=>CATS[v])},
@@ -259,7 +259,7 @@ const srcOf=u=>{const h=blobH(u);if(!h)return u;const s=N.blobURL&&N.blobURL(h);
 /* r145: عرض المقطع: الإطار بنفس نسبة الجزء المقصوص، والمقطع يتكرر بين البداية والنهاية */
 function vidHTML(o,opt){opt=opt||{};const ar=o.ar||(o.lib&&VIDS[o.lib-1]?(VIDS[o.lib-1][0]*o.w)/(VIDS[o.lib-1][1]*o.h):16/9);
  const st=`width:${100/o.w}%;height:${100/o.h}%;left:${-100*o.x/o.w}%;top:${-100*o.y/o.h}%`;
- return`<div class="mm-vbox"><div class="mm-vc" style="--ar:${ar.toFixed(4)}" data-w="${o.w}" data-h="${o.h}"><video src="${esc(o.url)}"${o.h0?` data-tfhb="${o.h0}"`:""} data-s="${o.s}" data-e="${o.e}" style="${st}" muted playsinline autoplay loop preload="auto"${opt.snd?' data-snd="1"':""} disablepictureinpicture></video>${ovLayer(opt.ov)}${opt.snd?'<button type="button" class="mm-vsnd" data-mm="vsnd" aria-label="الصوت">🔇</button>':""}</div></div>`}
+ return`<div class="mm-vbox"><div class="mm-vc" style="--ar:${ar.toFixed(4)}" data-w="${o.w}" data-h="${o.h}"><video src="${esc(o.url)}"${o.h0?` data-tfhb="${o.h0}"`:""} data-s="${o.s}" data-e="${o.e}" style="${st}" muted playsinline autoplay loop preload="auto"${opt.snd?' data-snd="1"':""} disablepictureinpicture></video>${ovLayer(opt.ov)}${opt.snd?'<button type="button" class="mm-vsnd off" data-mm="vsnd" aria-label="تشغيل أو كتم الصوت">🔇 الصوت مكتوم</button>':""}</div></div>`}
 /* طبقة الإضافات (للعرض فقط) */
 function ovHTML(o,i,ed){return`<div class="mm-ov k-${o.k}" data-i="${i}" style="left:${o.x*100}%;top:${o.y*100}%;width:${o.w*100}%;height:${o.h*100}%;--fs:${o.f}"><span>${esc(o.tx||"")}</span>${ed?'<i class="rs" aria-hidden="true"></i>':""}</div>`}
 const ovArr=a=>(a||[]).map(([k,x,y,w,h,f,tx])=>({k,x,y,w,h,f,tx}));
@@ -295,12 +295,12 @@ function body(v,api,st){
  if(v.ph==="rev")return`<div class="mm-rev"></div>`;
  return boardBody(v,api)}
 
-/* ---- التقييم الآلي (هوست ولاعب): 👍 / 👎 لكل مشاركة بدون أسماء ---- */
+/* ---- التقييم الآلي (هوست ولاعب): ✅ صح / ❌ خطأ لكل مشاركة بدون أسماء ---- */
 function voteBody(v,api){const own=v.own||[],k=v.list.length,i=v.vi|0,m=v.list[i];const mine=own.includes(m.l);
  return`${logo(v,true)}${sitCard(v.sit,"sm")}<div class="mm-vhd"><span class="mm-solo-k">المشاركة ${n(i+1)} من ${n(k)}</span>${timer()}</div>
  <div class="mm-solo mm-vsolo"><div class="mm-solo-fr">${imgTag(m.u,"المشاركة "+n(i+1),{snd:1})}<em class="mm-bad">ما قدرنا نحمّل الميم</em></div>
   <div class="mm-solo-dots">${v.list.map((_,j)=>`<i class="${j===i?"on":j<i?"d":""}"></i>`).join("")}</div>
-  ${v.voter?(mine?`<div class="mm-vbtn own">✋ هذي مشاركتك${own.length>1?" أو مشاركة فريقك":""}: انتظر تصويت الباقين</div>`:`<div class="mm-vbtn big"><button type="button" class="lk" data-mm="vote" data-l="${m.l}" data-x="1" aria-pressed="false">👍 لايك</button><button type="button" class="dl" data-mm="vote" data-l="${m.l}" data-x="-1" aria-pressed="false">👎 ديسلايك</button></div>`):""}
+  ${v.voter?(mine?`<div class="mm-vbtn own">✋ هذي مشاركتك${own.length>1?" أو مشاركة فريقك":""}: انتظر تصويت الباقين</div>`:`<div class="mm-vbtn big"><button type="button" class="lk" data-mm="vote" data-l="${m.l}" data-x="1" aria-pressed="false">✅ صح</button><button type="button" class="dl" data-mm="vote" data-l="${m.l}" data-x="-1" aria-pressed="false">❌ خطأ</button></div>`):""}
  </div><p class="mm-priv">🔒 بدون أسماء: أصحاب المشاركات ينكشفون في التقرير النهائي · <b class="mm-vprog">${n(v.vn||0)} من ${n(v.vt||0)}</b> صوّتوا</p>`}
 function patchVote(el,v){if(v.ph!=="vote")return;const my=v.myv||{};
  el.querySelectorAll('.mm-vbtn button[data-mm="vote"]').forEach(b=>{const on=my[b.dataset.l]===+b.dataset.x;b.setAttribute("aria-pressed",String(on))});
@@ -423,7 +423,7 @@ function revTick(el,v,api,st){const R=el.querySelector(".mm-rev");if(!R)return;c
    sfx(api,"win");burstAt(R.querySelector(".p0"),50)}
   else{/* الإعلان يبدأ من المركز الأول وينزل */const r=step,x=v.res.find(y=>y.r===r);const prev=v.res.filter(y=>y.r<r).sort((a,b)=>a.r-b.r);
    R.innerHTML=`<div class="mm-rail">${prev.map(p=>`<div class="mm-m in sm ${FRAME[p.r]}"><span class="mm-medal">${medImg(p.r)}</span><div class="mm-fr">${imgTag(p.u)}</div><small>${esc(p.nm)}</small></div>`).join("")}</div>
-    <div class="mm-win r${r}"><h2>${r<3?medImg(r,"h"):""} ${PLN[r]}</h2>${r===0?'<div class="mm-crown">👑</div>':""}<div class="mm-m in hero ${FRAME[r]}"><div class="mm-fr">${imgTag(x.u,"",{snd:1})}</div></div><b class="mm-nm">${esc(x.nm)}</b>${x.lk!=null?`<span class="mm-lks">👍 ${n(x.lk)} · 👎 ${n(x.dl)}</span>`:""}<span class="mm-pts" dir="ltr">+<b>${M$(0)}</b></span>${r===3?`<p class="mm-quip">${esc(v.quip)}</p>`:""}</div>`;
+    <div class="mm-win r${r}"><h2>${r<3?medImg(r,"h"):""} ${PLN[r]}</h2>${r===0?'<div class="mm-crown">👑</div>':""}<div class="mm-m in hero ${FRAME[r]}"><div class="mm-fr">${imgTag(x.u,"",{snd:1})}</div></div><b class="mm-nm">${esc(x.nm)}</b>${x.lk!=null?`<span class="mm-lks">✅ ${n(x.lk)} صح · ❌ ${n(x.dl)} خطأ</span>`:""}<span class="mm-pts" dir="ltr">+<b>${M$(0)}</b></span>${r===3?`<p class="mm-quip">${esc(v.quip)}</p>`:""}</div>`;
    sfx(api,r===0?"win":r===3?"lose":"coin");if(r<3)burstAt(R.querySelector(".mm-win .hero"),r===0?70:36);
    const ptsEl=R.querySelector(".mm-pts b");const t0=performance.now();const go=()=>{if(!ptsEl.isConnected)return;const f=Math.min(1,(performance.now()-t0-900)/900);ptsEl.textContent=M$(Math.max(0,x.pts*Math.max(0,f)));if(f<1)requestAnimationFrame(go)};requestAnimationFrame(go)}}
  if(sk==="drum"){/* الإضاءة تتنقل بين الميمز بدون كشف */const fs=R.querySelectorAll(".mm-m");if(fs.length){const i=Math.floor(t/260)%fs.length;const j=(i*7+Math.floor(t/520))%fs.length;fs.forEach((f,q)=>f.classList.toggle("spot",q===j));if(st.lt!==j){st.lt=j;sfx(api,"tick")}}}}
@@ -490,9 +490,12 @@ async function doSearch(el,st,q){const box=el.querySelector(".mm-res");const s=i
  document.addEventListener("timeupdate",e=>{const v=e.target;if(!isV(v))return;const s=+v.dataset.s||0,en=+v.dataset.e||0;if((en&&v.currentTime>=en-.05)||v.currentTime<s-.4){try{v.currentTime=s}catch(_){}}},true);
  document.addEventListener("loadedmetadata",e=>{const v=e.target;if(!isV(v))return;const s=+v.dataset.s||0;if(s>0){try{v.currentTime=s}catch(_){}}
   const vc=v.closest(".mm-vc");if(vc&&v.videoWidth&&v.videoHeight)vc.style.setProperty("--ar",String((v.videoWidth*(+vc.dataset.w||1))/(v.videoHeight*(+vc.dataset.h||1))));
-  if(v.dataset.snd&&snd())vUnmute(v);else{const p=v.play();p&&p.catch(()=>{})}},true);
- document.addEventListener("volumechange",e=>{const v=e.target;if(!isV(v))return;const b=v.parentNode&&v.parentNode.querySelector(".mm-vsnd");if(b)b.textContent=v.muted?"🔇":"🔊"},true)})();
+  if(v.dataset.snd&&snd()&&vSndOn())vUnmute(v);else{const p=v.play();p&&p.catch(()=>{})}},true);
+ document.addEventListener("volumechange",e=>{const v=e.target;if(!isV(v))return;const b=v.parentNode&&v.parentNode.querySelector(".mm-vsnd");if(b){b.textContent=v.muted?"🔇 الصوت مكتوم":"🔊 الصوت شغال";b.classList.toggle("off",v.muted)}},true)})();
 document.addEventListener("load",e=>{const i=e.target;if(!(i&&i.tagName==="IMG"&&i.classList.contains("mm-ovimg")&&i.naturalWidth))return;const c=i.closest(".mm-vc");if(c)c.style.setProperty("--ar",String(i.naturalWidth/i.naturalHeight))},true);
+/* r149: صوت المقاطع اختياري: زر 🔊/🔇 على كل مقطع، والاختيار ينحفظ لكل المقاطع الجاية */
+const vSndOn=()=>{try{return localStorage.getItem("tfh-meme-vsnd")!=="0"}catch(_){return true}};
+const vSndSet=on=>{try{localStorage.setItem("tfh-meme-vsnd",on?"1":"0")}catch(_){}};
 function vUnmute(v){document.querySelectorAll("video[data-s]").forEach(o=>{if(o!==v)o.muted=true});v.muted=false;const p=v.play();if(p)p.catch(()=>{v.muted=true;const q=v.play();q&&q.catch(()=>{})})}
 const SHAPES=[["full","🎞️ كامل",0],["sq","⬛ مربع",1],["tall","📱 طولي",9/16],["wide","🖥️ عرضي",16/9],["p45","🖼️ 4:5",4/5],["free","✋ حر",0]];
 const vpAr=vp=>(vp.W*vp.box.w)/(vp.H*vp.box.h);
@@ -527,7 +530,7 @@ function vRestore(el,st){const vp=st.vpick;const sg=el.querySelector(".mm-vstage
  const pk=el.querySelector(".mm-vpick");if(pk)pk.classList.toggle("empty",!vp);
  {const op=el.querySelector(".mm-ovp");if(op&&!vp)op.hidden=true}
  if(!vp){sg.innerHTML='<div class="mm-ph"><span>🎬</span><b>اختر مقطع من المكتبة أو من جوالك</b></div>';tools.hidden=true;pact.hidden=true;lock.disabled=true;return}
- sg.innerHTML=`<div class="mm-vwrap" style="--ar:${(vp.W/vp.H).toFixed(4)}"><video src="${esc(vp.url)}" data-s="${vp.s}" data-e="${vp.s+vp.len}" muted playsinline autoplay loop preload="auto" disablepictureinpicture></video><div class="mm-crop">${ovLayer(st.ov||[],1)}<i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div><button type="button" class="mm-vsnd" data-mm="vsnd" aria-label="الصوت">🔇</button></div>`;
+ sg.innerHTML=`<div class="mm-vwrap" style="--ar:${(vp.W/vp.H).toFixed(4)}"><video src="${esc(vp.url)}" data-s="${vp.s}" data-e="${vp.s+vp.len}" muted playsinline autoplay loop preload="auto" disablepictureinpicture></video><div class="mm-crop">${ovLayer(st.ov||[],1)}<i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div><button type="button" class="mm-vsnd off" data-mm="vsnd" aria-label="تشغيل أو كتم الصوت">🔇 الصوت مكتوم</button></div>`;
  tools.hidden=false;pact.hidden=false;lock.disabled=false;{const sv=sg.querySelector("video");if(sv&&snd())sv.dataset.snd="1"}
  el.querySelectorAll('[data-mm="vshape"]').forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===vp.shape)));
  const mx=Math.min(VMAX,vp.dur);
@@ -619,7 +622,7 @@ async function vSubmit(el,st,api,b){const vp=st.vpick;if(!vp||b.disabled)return;
   setTimeout(()=>{if(b.isConnected){b.disabled=false;b.textContent="✓ تأكيد المقطع";if(pg)pg.hidden=true}},8000)}
  catch(x){b.disabled=false;b.textContent="✓ تأكيد المقطع";if(pg)pg.hidden=true;if(err)err.textContent=x.message||"صار خطأ"}}
 function vClick(el,st,api,k,b,e){
- if(k==="vsnd"){const v=b.parentNode.querySelector("video");if(v){if(v.muted)vUnmute(v);else v.muted=true}return true}
+ if(k==="vsnd"){const v=b.parentNode.querySelector("video");if(v){if(v.muted){vSndSet(1);vUnmute(v)}else{vSndSet(0);v.muted=true}}return true}
  if(k==="vgal"){sfx(api,"click");vGallery(el,st,api);return true}
  if(k==="vshape"){const vp=st.vpick;if(!vp)return true;sfx(api,"click");vShape(vp,b.dataset.k);vp.sent="";el.querySelectorAll('[data-mm="vshape"]').forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.k===vp.shape)));vBox(el,vp);return true}
  if(k==="vprev"){vPreview(st);return true}

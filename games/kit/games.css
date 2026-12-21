@@ -4391,3 +4391,6 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 .mm-ovlist input{min-width:0;height:40px;border-radius:10px;border:2px solid #3ee0ff55;background:#061c45;color:#fff;padding:0 10px;font:700 15px Tajawal,sans-serif}
 .mm-ovbt{display:flex;gap:4px}.mm-ovbt button{min-width:38px;height:38px;border-radius:10px;border:2px solid #ffffff33;background:#132f66;color:#fff;font:800 14px Tajawal,sans-serif;cursor:pointer}
 @media (max-width:520px){.mm-ovlist li{grid-template-columns:1fr auto}.mm-ovlist em{grid-column:1/-1}}
+/* r149: زر الصوت بنص واضح */
+.mm-vsnd{width:auto!important;height:36px!important;padding:0 12px!important;border-radius:999px!important;font:800 13px Tajawal,sans-serif!important;gap:4px;white-space:nowrap;background:#0b7a3e!important;border-color:#b6ffd2!important}
+.mm-vsnd.off{background:#000b!important;border-color:#ffffffaa!important}
