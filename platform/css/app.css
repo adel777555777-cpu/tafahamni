@@ -4954,3 +4954,6 @@ html[data-scr="choose"] .tf-main {
   .tf-ticket.tf-ticket-b small { font-size: 14px; padding: 5px 16px; }
   .tf-selfsw span { display: none; }
 }
+
+/* p39: قائمة التأكيد النهائي (هوست ولاعب) */
+.tf-cfmlist{max-height:46vh;overflow:auto}

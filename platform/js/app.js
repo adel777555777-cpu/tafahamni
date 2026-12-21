@@ -878,7 +878,7 @@ ${U.custom ? customHTML(c, nums) : ""}
       const k = t.closest("[data-k]");
       if (k && k.dataset.k === "set") return roundSettings();
       if (k && k.dataset.k === "how") return gamesModal(U.sel[U.sel.length - 1]);
-      if (t.closest("#go")) startComp();
+      if (t.closest("#go")) return TF.hostPlays ? confirmPicks() : startComp();
     },
     update(el) {
       const sv = TF.sv;
@@ -916,7 +916,25 @@ ${U.custom ? customHTML(c, nums) : ""}
       $("#go", el).disabled = !U.sel.length || pl.length < 2;
     },
   };
-  function startComp() {
+  /* هوست ولاعب: تأكيد نهائي لاختيار الألعاب قبل ما تبدأ المسابقة */
+  function confirmPicks() {
+    const list = roundList();
+    if (!list.length) return;
+    const m = modal(`<div class="tf-mhead"><h3>✅ تأكيد نهائي</h3><button class="tf-icon" data-close aria-label="إغلاق">✕</button></div>
+<p class="tf-sub tf-center" style="margin-bottom:12px">راجع الألعاب قبل البدء. أول ما تأكد تبدأ المسابقة وتنتقل لشاشتك كلاعب.</p>
+<ol class="tf-order tf-cfmlist">${list.map((id, i) => `<li><em class="tf-num">${i + 1}</em><img src="${esc(gCover(id))}" alt=""><span>${esc(gTitle(id))}</span></li>`).join("")}</ol>
+<div class="tf-row" style="margin-top:16px"><button class="tf-btn tf-go tf-grow" type="button" data-k="y">تأكيد نهائي ▶</button><button class="tf-btn tf-ghost" type="button" data-k="n">رجوع للتعديل</button></div>`);
+    m.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-k]");
+      if (!b) return;
+      closeModal(m);
+      if (b.dataset.k !== "y") return;
+      startComp(() => {
+        if (TF.hostPlays) TF.uiAs("player");
+      });
+    });
+  }
+  function startComp(after) {
     const room = TF.roomPub(),
       cn = counts(room);
     const list = roundList();
@@ -929,6 +947,7 @@ ${U.custom ? customHTML(c, nums) : ""}
         return;
       }
       play("fanfare");
+      if (typeof after === "function") after();
       render();
     };
     if (lock.length) ask(`${lock.map(gTitle).join("، ")} ما تناسب عدد اللاعبين الحالي. إذا ما اكتمل العدد وقت دورها تقدر تتخطاها. نبدأ؟`, goNow, { title: "تنبيه", yes: "ابدأ" });
