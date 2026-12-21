@@ -4150,3 +4150,143 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
   .stx{min-height:calc(100dvh - 200px)}
   .stx-res{height:calc(100dvh - 200px)}
 }
+
+/* =====================================================================
+   وقفها صح! — تصميم اللعب v2 (حسب تصاميم المستخدم)
+   شعار تفهمني + العنوان · الوقت المطلوب · بطاقات اللاعبين · مؤقت أحمر رقمي · زر أصفر
+   ===================================================================== */
+.stx-v2{position:relative;gap:clamp(6px,1.2dvh,14px);background:radial-gradient(ellipse at 50% 108%,rgba(47,211,255,.16),transparent 45%),radial-gradient(ellipse at 50% 0%,rgba(255,190,60,.08),transparent 50%),linear-gradient(180deg,#0a1226,#050814)}
+.stx-spot{position:absolute;top:-30px;width:min(34vw,420px);height:min(60dvh,520px);pointer-events:none;z-index:0;background:conic-gradient(from 180deg at 50% 0%,transparent 0 160deg,rgba(255,214,140,.16) 172deg,rgba(255,214,140,.24) 180deg,rgba(255,214,140,.16) 188deg,transparent 200deg);filter:blur(2px)}
+.stx-spot::before{content:"";position:absolute;top:22px;left:50%;width:46px;height:28px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(#fff6d8,#ffb347 60%,transparent 72%);box-shadow:0 0 26px 8px rgba(255,190,90,.55)}
+.stx-spotL{left:-6%;transform:rotate(-24deg);transform-origin:50% 0}
+.stx-spotR{right:-6%;transform:rotate(24deg);transform-origin:50% 0}
+.stx-v2>:not(.stx-spot){position:relative;z-index:1}
+.stx-v2 .stx-hd{gap:0}
+.stx-logo{width:clamp(120px,min(14vw,13dvh),210px);height:auto;margin-bottom:-6px;filter:drop-shadow(0 4px 14px rgba(255,200,60,.4))}
+.stx-v2 .stx-title{font-size:clamp(26px,min(3.2vw,6dvh),56px);border-color:#ff4458;box-shadow:0 0 0 2px rgba(255,210,90,.6),0 0 24px rgba(255,60,80,.6)}
+.stx-arena{flex:1 1 auto;min-height:0;display:grid;container-type:inline-size;gap:clamp(8px,1.4dvh,16px);align-content:center;justify-items:center;grid-template-columns:minmax(0,1fr);grid-template-areas:"tgt" "ros" "mid"}
+.stx-arena>.stx-tgt{grid-area:tgt}
+.stx-arena>.stx-roster{grid-area:ros}
+.stx-arena>.stx-mid{grid-area:mid}
+.stx-v2 .stx-tgt{width:auto;display:grid;justify-items:center;gap:4px}
+.stx-v2 .stx-tgt span{border-color:#2fd3ff;box-shadow:0 0 10px rgba(47,211,255,.35)}
+.stx-v2 .stx-tgt b{font-family:"Tajawal","TFMoney",sans-serif;font-weight:800;letter-spacing:.02em;padding:.02em .7em;border-radius:999px;border:3px solid #ffd25a;background:#0a0a12;box-shadow:0 0 0 2px rgba(0,0,0,.6),0 0 20px rgba(255,210,90,.5);color:#ffd25a;font-size:clamp(30px,min(4.4cqw,7dvh),72px);line-height:1.15}
+.stx-mid{display:grid;justify-items:center;gap:clamp(6px,1.2dvh,14px);width:min(100%,820px)}
+.stx-v2 .stx-led{width:100%;max-width:820px;padding:clamp(8px,1.6dvh,20px) clamp(12px,2cqw,30px);border-radius:26px;border:5px solid #8d95a6;background:linear-gradient(180deg,#0d0f14,#020305);box-shadow:0 0 0 3px #1a1d24 inset,0 0 0 2px #2a2e38,0 0 30px rgba(255,42,61,.45);container-type:inline-size}
+.stx-v2 .stx-digits{font-family:"DSEG7","PxD",monospace;font-style:italic;font-weight:700;letter-spacing:.02em;font-size:min(13cqw,13dvh);color:#ff2a3d;text-shadow:0 0 10px rgba(255,42,61,.9),0 0 26px rgba(255,42,61,.5)}
+.stx-v2 .stx-led[data-m="hid"] .stx-digits{font-size:min(13cqw,13dvh);letter-spacing:.02em;color:#ff3a4c;opacity:1}
+.stx-v2 .stx-hint{font-size:clamp(14px,1.1vw,19px)}
+.stx-btnwrap{position:relative;display:grid;place-items:center;width:100%;padding:clamp(4px,1dvh,12px) 0}
+.stx-ring{position:absolute;left:50%;top:50%;width:min(130%,1100px);height:clamp(60px,12dvh,130px);transform:translate(-50%,-38%);border-radius:50%;border:4px solid #2fd3ff;box-shadow:0 0 18px #2fd3ff,0 0 40px rgba(47,211,255,.5),inset 0 0 18px rgba(47,211,255,.5);pointer-events:none}
+.stx-v2 .stx-stop{position:relative;z-index:1;border:3px solid #fff1a8;background:linear-gradient(180deg,#ffe468,#ffc21a 55%,#f0a500);box-shadow:0 7px 0 #8a5a00,0 0 22px rgba(255,200,40,.55);color:#1b1200;font:400 clamp(24px,min(2.4vw,4.6dvh),40px)/1 "Lalezar",var(--tf-disp);min-height:clamp(58px,9.5dvh,96px);min-width:min(560px,90%)}
+.stx-v2 .stx-stop:active:not(:disabled){box-shadow:0 2px 0 #8a5a00,0 0 16px rgba(255,200,40,.5)}
+.stx-v2 .stx-sq{width:1.05em;height:1.05em;border-radius:50%;background:#14100a;box-shadow:none;position:relative}
+.stx-v2 .stx-sq::after{content:"";position:absolute;inset:30%;border-radius:3px;background:#ffd23a}
+.stx-v2 .stx-stop:disabled{filter:grayscale(.35) brightness(.8)}
+.stx-v2 .stx-stop.done{background:linear-gradient(180deg,#36d27a,#14954a);border-color:#b8ffd2;color:#fff;box-shadow:0 5px 0 #075a2a}
+.stx-watchnote{margin:0;padding:10px 20px;border-radius:999px;border:2px solid rgba(47,211,255,.5);background:rgba(0,0,0,.35);font-weight:800}
+/* بطاقات اللاعبين */
+.stx-v2 .stx-roster{display:grid;gap:clamp(8px,1.2cqw,18px);width:100%;max-width:1100px;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:center}
+.stx-v2[data-n="4"] .stx-roster{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stx-v2 .stx-pc{position:relative;display:grid;justify-items:center;gap:4px;padding:clamp(6px,1dvh,10px) 8px clamp(6px,1dvh,10px);border-radius:20px;border:2px solid #2fd3ff;background:linear-gradient(180deg,rgba(18,40,80,.55),rgba(5,10,22,.9));box-shadow:0 0 14px rgba(47,211,255,.3),inset 0 0 0 1px rgba(255,255,255,.04);font:800 clamp(14px,1.4cqw,22px)/1.2 "Tajawal";animation:stxPop .4s backwards;animation-delay:calc(var(--i)*.06s)}
+.stx-v2 .stx-pc img{width:min(100%,clamp(58px,9cqw,130px),15dvh);aspect-ratio:1;height:auto;border-radius:16px;object-fit:cover;border:2px solid var(--tc);background:#0b1328}
+.stx-v2 .stx-pc b{max-width:100%;padding:2px 16px;border-radius:999px;border:1.5px solid rgba(47,211,255,.6);background:#06101f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stx-v2 .stx-pc b small{font-size:.7em;color:#ffd25a}
+.stx-v2 .stx-pc.me{border-color:#ffd25a;box-shadow:0 0 16px rgba(255,210,90,.45)}
+.stx-st{display:inline-flex;align-items:center;gap:6px;padding:2px 12px;border-radius:999px;border:1.5px solid rgba(255,210,90,.6);background:#0a0a12;font:700 clamp(12px,1cqw,15px)/1.4 "Tajawal";font-style:normal;color:#ffd25a}
+.stx-st.ok{border-color:#6dff9c;color:#6dff9c}
+.stx-st.off{color:#9aa4c2;border-color:#566}
+.stx-v2 .stx-pc.ok{border-color:#6dff9c;box-shadow:0 0 14px rgba(109,255,156,.35)}
+.stx-v2 .stx-pc.off{opacity:.5}
+.stx-vs{display:none}
+/* لاعبين: يمين ويسار والوسط فيه الوقت والمؤقت والزر */
+.stx-v2[data-n="2"] .stx-arena{grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);grid-template-areas:"p0 tgt p1" "p0 mid p1"}
+.stx-v2[data-n="2"] .stx-roster{display:contents}
+.stx-v2[data-n="2"] .stx-pc:nth-child(1){grid-area:p0}
+.stx-v2[data-n="2"] .stx-pc:nth-child(2){grid-area:p1}
+.stx-v2[data-n="2"] .stx-pc{width:100%;max-width:300px;align-self:center;padding:14px 10px;border-width:3px;border-radius:26px}
+.stx-v2[data-n="2"] .stx-pc img{width:min(100%,24dvh)}
+.stx-v2[data-n="2"] .stx-pc b{font-size:clamp(18px,2.2cqw,32px)}
+/* 5 و6 لاعبين بالكمبيوتر: البطاقات 3×2 على جنب، والمؤقت على الجنب الثاني */
+.stx-v2[data-n="5"] .stx-arena,.stx-v2[data-n="6"] .stx-arena{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"tgt tgt" "ros mid";align-items:center}
+.stx-v2[data-n="5"] .stx-pc img,.stx-v2[data-n="6"] .stx-pc img{width:min(100%,6cqw,12dvh)}
+.stx-v2[data-n="5"] .stx-digits,.stx-v2[data-n="6"] .stx-digits{font-size:min(13cqw,10dvh)}
+.stx-v2[data-n="5"] .stx-v2 .stx-stop,.stx-v2[data-n="6"] .stx-stop{min-width:90%}
+
+/* ---- الجوال العمودي ---- */
+@media (max-width:760px),(orientation:portrait) and (max-width:1024px){
+  .stx-v2{padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+  .stx-spot{width:46vw;height:40dvh}
+  .stx-logo{width:clamp(96px,30vw,150px)}
+  .stx-v2 .stx-title{font-size:clamp(24px,7.6vw,38px)}
+  .stx-arena,.stx-v2[data-n] .stx-arena{grid-template-columns:minmax(0,1fr);grid-template-areas:"tgt" "ros" "mid";align-content:space-evenly;gap:10px}
+  .stx-v2 .stx-tgt b{font-size:clamp(26px,9cqw,44px)}
+  .stx-mid{width:100%}
+  .stx-v2 .stx-digits,.stx-v2[data-n] .stx-digits,.stx-v2 .stx-led[data-m="hid"] .stx-digits{font-size:min(12.5cqw,9dvh)}
+  .stx-v2 .stx-stop{width:100%;min-width:0;min-height:68px;font-size:clamp(24px,7.4vw,32px)}
+  .stx-ring{width:112%;height:70px}
+  /* لاعبين: وجه لوجه مع VS */
+  .stx-v2[data-n="2"] .stx-arena{grid-template-areas:"ros" "tgt" "mid"}
+  .stx-v2[data-n="2"] .stx-roster{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+  .stx-v2[data-n="2"] .stx-pc:nth-child(1){grid-area:auto;grid-column:1;grid-row:1}
+  .stx-v2[data-n="2"] .stx-pc:nth-child(2){grid-area:auto;grid-column:3;grid-row:1}
+  .stx-v2[data-n="2"] .stx-vs{display:block;grid-column:2;grid-row:1;font:900 clamp(30px,10vw,48px)/1 "Lalezar","Tajawal";font-style:italic;color:#ffd25a;text-shadow:0 0 12px rgba(255,160,40,.9),0 3px 0 #8a3a00}
+  .stx-v2[data-n="2"] .stx-pc img{width:min(100%,22dvh)}
+  .stx-v2[data-n="2"] .stx-pc b{font-size:clamp(17px,5.4vw,24px)}
+  /* 3 و4: صفوف */
+  .stx-v2[data-n="3"] .stx-roster,.stx-v2[data-n="4"] .stx-roster{grid-template-columns:1fr;gap:8px}
+  .stx-v2[data-n="3"] .stx-pc,.stx-v2[data-n="4"] .stx-pc{grid-template-columns:auto 1fr auto;justify-items:start;align-items:center;padding:6px 12px 6px 8px;border-radius:999px}
+  .stx-v2[data-n="3"] .stx-pc img,.stx-v2[data-n="4"] .stx-pc img{width:clamp(40px,min(13vw,6.5dvh),58px);border-radius:50%}
+  .stx-v2[data-n="3"] .stx-pc b,.stx-v2[data-n="4"] .stx-pc b{justify-self:center;border:0;background:none;font-size:clamp(16px,5vw,21px)}
+  /* 5 و6: مربعات 3 بالصف */
+  .stx-v2[data-n="5"] .stx-roster,.stx-v2[data-n="6"] .stx-roster{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .stx-v2[data-n="5"] .stx-pc img,.stx-v2[data-n="6"] .stx-pc img{width:min(100%,9dvh)}
+  .stx-v2[data-n="5"] .stx-pc,.stx-v2[data-n="6"] .stx-pc{padding:6px 4px;border-radius:16px}
+  .stx-v2[data-n="5"] .stx-pc b,.stx-v2[data-n="6"] .stx-pc b{padding:1px 8px;font-size:clamp(13px,3.8vw,16px)}
+  .stx-v2 .stx-st{font-size:12px;padding:1px 8px}
+}
+@media (max-width:760px),(orientation:portrait) and (max-width:1024px){.stx-v2 .stx-pc b small{display:none}}
+.stx-ring{width:min(118%,1000px)}
+.stx-watch .stx-ring{display:none}
+.stx-v2[data-n="5"] .stx-ring,.stx-v2[data-n="6"] .stx-ring{width:104%}
+@media (max-width:760px),(orientation:portrait) and (max-width:1024px){
+  .stx-v2[data-n="5"] .stx-logo,.stx-v2[data-n="6"] .stx-logo{width:84px}
+  .stx-v2[data-n="5"] .stx-title,.stx-v2[data-n="6"] .stx-title{font-size:24px}
+  .stx-v2[data-n="5"] .stx-pc,.stx-v2[data-n="6"] .stx-pc{gap:2px;padding:4px}
+  .stx-v2[data-n="5"] .stx-pc img,.stx-v2[data-n="6"] .stx-pc img{width:min(100%,7dvh);border-radius:12px}
+  .stx-v2[data-n="5"] .stx-tgt b,.stx-v2[data-n="6"] .stx-tgt b{font-size:28px}
+  .stx-v2[data-n="5"] .stx-digits,.stx-v2[data-n="6"] .stx-digits,.stx-v2[data-n="5"] .stx-led[data-m="hid"] .stx-digits,.stx-v2[data-n="6"] .stx-led[data-m="hid"] .stx-digits{font-size:min(11cqw,6.5dvh)}
+  .stx-v2[data-n="5"] .stx-led,.stx-v2[data-n="6"] .stx-led{padding:8px 10px}
+  .stx-v2[data-n="5"] .stx-hint,.stx-v2[data-n="6"] .stx-hint{font-size:13px;min-height:0}
+  .stx-v2[data-n="5"] .stx-arena,.stx-v2[data-n="6"] .stx-arena{gap:6px}
+  .stx-v2 .stx-st{display:none}
+  .stx-v2 .stx-pc.ok .stx-st{display:inline-flex}
+}
+.stx-v2 .stx-pc{animation:none}
+/* ضبط الارتفاع: كل شي يبان بدون تمرير */
+.stx-v2:not([data-n="2"]) .stx-digits,.stx-v2:not([data-n="2"]) .stx-led[data-m="hid"] .stx-digits{font-size:min(11cqw,8.5dvh)}
+.stx-v2:not([data-n="2"]) .stx-pc img{width:min(100%,clamp(54px,8cqw,120px),11dvh)}
+.stx-v2:not([data-n="2"]) .stx-led{padding-block:clamp(6px,1.2dvh,16px)}
+.stx-v2:not([data-n="2"]) .stx-stop{min-height:clamp(54px,8.5dvh,90px)}
+@media (max-width:760px),(orientation:portrait) and (max-width:1024px){
+  .stx-v2[data-n="3"] .stx-pc,.stx-v2[data-n="4"] .stx-pc{padding:3px 12px 3px 6px}
+  .stx-v2[data-n="3"] .stx-pc img,.stx-v2[data-n="4"] .stx-pc img{width:clamp(38px,5.6dvh,54px)}
+  .stx-v2[data-n="3"] .stx-roster,.stx-v2[data-n="4"] .stx-roster{gap:6px}
+  .stx-v2[data-n="3"] .stx-digits,.stx-v2[data-n="4"] .stx-digits,.stx-v2[data-n="3"] .stx-led[data-m="hid"] .stx-digits,.stx-v2[data-n="4"] .stx-led[data-m="hid"] .stx-digits{font-size:min(11.5cqw,7.5dvh)}
+  .stx-v2[data-n="4"] .stx-logo{width:100px}
+  .stx-v2 .stx-stop{min-height:62px}
+}
+@media (min-width:761px) and (max-height:860px) and (orientation:landscape){
+  .stx-v2{gap:4px;padding-top:6px;padding-bottom:8px}
+  .stx-v2 .stx-logo{width:96px;margin-bottom:-4px}
+  .stx-v2 .stx-title{font-size:30px}
+  .stx-v2 .stx-tgt span{font-size:13px;padding:1px 12px}
+  .stx-v2 .stx-tgt b{font-size:min(4cqw,5.4dvh)}
+  .stx-arena{gap:6px}
+  .stx-v2:not([data-n="2"]) .stx-pc{padding:4px 8px;gap:2px}
+  .stx-v2:not([data-n="2"]) .stx-pc img{width:min(100%,9dvh)}
+  .stx-v2:not([data-n="2"]) .stx-digits,.stx-v2:not([data-n="2"]) .stx-led[data-m="hid"] .stx-digits{font-size:min(10cqw,7.5dvh)}
+  .stx-v2 .stx-hint{font-size:13px;min-height:0}
+  .stx-v2:not([data-n="2"]) .stx-stop{min-height:56px;font-size:26px}
+  .stx-mid{gap:4px}
+}

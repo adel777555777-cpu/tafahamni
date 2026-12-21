@@ -244,19 +244,19 @@
   function playHTML(v, api) {
     const me = v.me;
     const player = !!(me && me.in);
-    const btn = player ? `<button type="button" class="stx-stop" data-stx="stop" disabled><span class="stx-sq" aria-hidden="true"></span><b>إيقاف المؤقت</b></button>` : "";
-    return `<div class="stx stx-play${player ? " stx-pl" : " stx-watch"}">
-<header class="stx-hd"><h2 class="stx-title"><span class="stx-ic" aria-hidden="true">⏱️</span>وقفها صح!</h2></header>
-<div class="stx-stage">
-<img class="stx-ch stx-chR" src="img/ui/av_tomato.webp" alt="" aria-hidden="true">
-<div class="stx-core">
+    const n = (v.ps || []).length;
+    const btn = player ? `<button type="button" class="stx-stop" data-stx="stop" disabled><span class="stx-sq" aria-hidden="true"></span><b>إيقاف المؤقت</b></button>` : `<p class="stx-watchnote">👀 تشاهد: كل لاعب يوقف من جهازه</p>`;
+    return `<div class="stx stx-play stx-v2${player ? " stx-pl" : " stx-watch"}" data-n="${n}">
+<i class="stx-spot stx-spotL" aria-hidden="true"></i><i class="stx-spot stx-spotR" aria-hidden="true"></i>
+<header class="stx-hd"><img class="stx-logo" src="img/logo.webp" alt="تفهمني"><h2 class="stx-title"><span class="stx-ic" aria-hidden="true">⏱️</span>وقفها صح!</h2></header>
+<div class="stx-arena">
 <div class="stx-tgt"><span>🎯 الوقت المطلوب</span><b class="stx-num" dir="ltr">${v.tg ? fmt(v.tg) : "--:--.---"}</b></div>
+<div class="stx-roster" aria-label="اللاعبين"></div>
+<div class="stx-mid">
 <div class="stx-led" aria-live="off"><span class="stx-digits" dir="ltr">00:00.000</span><span class="stx-cd" aria-live="assertive"></span></div>
 <p class="stx-hint" aria-live="polite"></p>
-<div class="stx-roster" aria-label="حالة اللاعبين"></div>
-${btn}
+<div class="stx-btnwrap"><i class="stx-ring" aria-hidden="true"></i>${btn}</div>
 </div>
-<img class="stx-ch stx-chL" src="img/ui/av_pickle.webp" alt="" aria-hidden="true">
 </div>
 </div>`;
   }
@@ -264,12 +264,17 @@ ${btn}
     const box = el.querySelector(".stx-roster");
     if (!box) return;
     const run = v.ph === "run";
-    const h = (v.ps || [])
-      .map(
-        (p) =>
-          `<span class="stx-pc${p.ok ? " ok" : ""}${p.on === false ? " off" : ""}" style="--tc:${TC[p.t] || "#2fd3ff"}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b><i>${run ? (p.ok ? "✓ وقف" : "⌛ ينتظر") : p.on === false ? "منقطع" : "جاهز"}</i></span>`,
-      )
-      .join("");
+    const ps = v.ps || [];
+    const root = el.querySelector(".stx-play");
+    if (root && root.dataset.n !== String(ps.length)) root.dataset.n = ps.length;
+    const meId = el._st && el._st.api && el._st.api.me;
+    const h =
+      ps
+        .map((p, i) => {
+          const tag = run ? (p.ok ? '<i class="stx-st ok">✓ وقف</i>' : '<i class="stx-st">⏱️ <span>—</span></i>') : p.on === false ? '<i class="stx-st off">منقطع</i>' : '<i class="stx-st">جاهز</i>';
+          return `<div class="stx-pc${p.ok ? " ok" : ""}${p.on === false ? " off" : ""}${p.pid === meId ? " me" : ""}" style="--tc:${TC[p.t] || "#2fd3ff"};--i:${i}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}${p.pid === meId ? " <small>(أنت)</small>" : ""}</b>${tag}</div>`;
+        })
+        .join("") + (ps.length === 2 ? '<span class="stx-vs" aria-hidden="true">VS</span>' : "");
     if (box._h !== h) {
       box._h = h;
       box.innerHTML = h;
