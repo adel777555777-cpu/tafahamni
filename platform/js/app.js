@@ -883,7 +883,7 @@ ${U.custom ? customHTML(c, nums) : ""}
 <div class="tf-field">🔁 عدد الجولات<div class="tf-nums"><button type="button" data-r="-1" aria-label="أقل">−</button><button type="button" disabled class="tf-num" style="width:70px">${rl.length}</button><button type="button" data-r="1" aria-label="أكثر">+</button></div></div>
 <button class="tf-switch" data-s="wheel" aria-pressed="${!!U.set.wheel}"><span>🎡 عجلة مضاعفة المكافأة قبل كل جولة (×1 · ×1.5 · ×2 · ×3)</span><i></i></button>
 <button class="tf-switch" data-s="auto" aria-pressed="${!!U.set.auto}"><span>⏭ الانتقال التلقائي للجولة التالية</span><i></i></button>
-<button class="tf-switch" data-s="cards" aria-pressed="${U.set.cards !== false}"><span>🎴 الكروت السرية (تحتاج 4 جولات أو أكثر)</span><i></i></button>
+<button class="tf-switch" data-s="cards" aria-pressed="${U.set.cards !== false}"><span>🎴 الكروت السرية (تحتاج 3 جولات أو أكثر)</span><i></i></button>
 <div class="tf-ribbon"><span>ترتيب الألعاب</span></div>
 ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf-num">${i + 1}</em><img src="${esc(gCover(id))}" alt=""><span>${esc(gTitle(id))}</span><button class="tf-mini" data-up="${i}" aria-label="لفوق">▲</button><button class="tf-mini" data-dn="${i}" aria-label="لتحت">▼</button><button class="tf-mini" data-cfg="${esc(id)}" aria-label="إعدادات ${esc(gTitle(id))}">⚙</button><button class="tf-mini" data-rm="${i}" aria-label="شيل">✕</button></li>`).join("")}</ol>${rl.length > U.sel.length ? `<p class="tf-muted" style="font-size:14px">الجولات أكثر من الألعاب المختارة، فالألعاب تتكرر بنفس الترتيب.</p>` : ""}` : '<p class="tf-muted">ما اخترت ألعاب للحين</p>'}
 <div class="tf-ribbon"><span>نوع المنافسة</span></div><button class="tf-btn tf-ghost tf-block" data-room>تغيير نوع المنافسة</button>`;
@@ -1390,7 +1390,7 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
     opt = opt || {};
     const C = CDS().get(c);
     const m = modal(`<div class="tf-mhead"><h3>تفاصيل الكرت</h3><button class="tf-icon" data-close aria-label="إغلاق">✕</button></div>
-<div class="tf-cdzoom">${cardImg(c, "tf-cdbig")}<div class="tf-cdinfo"><div>${kindPill(c)}</div><p class="tf-cdd">${esc(C.d)}</p><div class="tf-cdfacts"><span>☝️ يُستخدم مرة وحدة</span><span>⌛ صالح قبل آخر 3 جولات</span></div>
+<div class="tf-cdzoom">${cardImg(c, "tf-cdbig")}<div class="tf-cdinfo"><div>${kindPill(c)}</div><p class="tf-cdd">${esc(C.d)}</p><div class="tf-cdfacts"><span>☝️ يُستخدم مرة وحدة</span><span>⌛ صالح قبل آخر جولتين</span></div>
 ${opt.pick ? `<button class="tf-btn tf-xl tf-block" data-zk="pick">✓ اختيار هذا الكرت</button>` : ""}<button class="tf-btn tf-ghost tf-block" data-close>إغلاق</button></div></div>`, "tf-cdmodal tf-wide");
     m.addEventListener("click", (e) => {
       if (e.target.closest('[data-zk="pick"]')) {
@@ -1406,7 +1406,7 @@ ${opt.pick ? `<button class="tf-btn tf-xl tf-block" data-zk="pick">✓ اختي�
       .map((p) => `<li style="--tc:${seatColor(p.sd)}"><img src="${avSrc(p.av)}" alt=""><b>${esc(p.nm)}</b><i class="tf-cdic ${p.ok ? "tf-cdic-ok" : "tf-cdic-wait"}" aria-hidden="true">?</i><span class="${p.ok ? "tf-ok" : "tf-muted"}">${p.ok ? "✓ تم الاختيار" : "يختار الآن…"}</span></li>`)
       .join("")}</ul><div class="tf-cdbar"><i style="width:${st.length ? Math.round((ok / st.length) * 100) : 0}%"></i></div><p class="tf-cdcount">تم الاختيار <span class="tf-num" dir="ltr">${ok} / ${st.length}</span></p>${list || ""}</div>`;
   }
-  const cdRules = `<div class="tf-cdpanel tf-cdrules"><h4>ℹ️ معلومات مهمة</h4><ul><li>🃏 تختار كرت واحد فقط من 3 كروت</li><li>🔒 الاختيار نهائي وما يتغير</li><li>🙈 كرتك يبقى سري لين تستخدمه</li><li>⌛ تنتهي صلاحية الكروت قبل آخر 3 جولات</li></ul></div>`;
+  const cdRules = `<div class="tf-cdpanel tf-cdrules"><h4>ℹ️ معلومات مهمة</h4><ul><li>🃏 تختار كرت واحد فقط من 3 كروت</li><li>🔒 الاختيار نهائي وما يتغير</li><li>🙈 كرتك يبقى سري لين تستخدمه</li><li>⌛ تنتهي صلاحية الكروت قبل آخر جولتين</li></ul></div>`;
   /* شاشة اختيار الكرت (قبل أول جولة) */
   SCR["x-cards"] = {
     mount(el) {
@@ -1452,7 +1452,7 @@ ${opt.pick ? `<button class="tf-btn tf-xl tf-block" data-zk="pick">✓ اختي�
 <div class="tf-cdlay"><aside class="tf-cdside">${cdProgress(cd)}</aside><div class="tf-cdrow" id="cdrow">${cards}</div><aside class="tf-cdside tf-cdside2">${cdRules}</aside></div>
 <div class="tf-cdfoot"><button class="tf-btn tf-xl tf-cdgo" data-cdok${el._sel ? "" : " disabled"}>✓ تأكيد الاختيار</button>${el._sel ? "" : '<p class="tf-muted">افتح كرت واضغط «اختيار هذا الكرت»</p>'}</div>`;
       } else if (mine && mine.pick) {
-        body = `<div class="tf-cddone"><div class="tf-cdtick" aria-hidden="true">✓</div><h1 class="tf-cdh1">تم اختيار كرتك!</h1>${cardImg(mine.pick, "tf-cdmid")}<p class="tf-goal">انحفظ كرتك السري. تقدر تستخدمه في الوقت المناسب قبل آخر 3 جولات من زر «كرتي السري» فوق.</p></div>${cdProgress(cd)}`;
+        body = `<div class="tf-cddone"><div class="tf-cdtick" aria-hidden="true">✓</div><h1 class="tf-cdh1">تم اختيار كرتك!</h1>${cardImg(mine.pick, "tf-cdmid")}<p class="tf-goal">انحفظ كرتك السري. تقدر تستخدمه في الوقت المناسب قبل آخر جولتين من زر «كرتي السري» فوق.</p></div>${cdProgress(cd)}`;
       } else {
         body = `<div class="tf-cdhead"><div class="tf-kicker">🎴 الكروت السرية</div><h1 class="tf-cdh1">انتظار اللاعبين</h1><p class="tf-goal">كل لاعب وصله 3 كروت ويختار واحد. أنواع الكروت سرية ومحد يشوفها.</p></div><div class="tf-cdwait">${cdProgress(cd, hostBar(D, '<button class="tf-btn tf-block" data-now>ابدأ الآن ⏭</button>'))}${cdRules}</div>`;
       }
