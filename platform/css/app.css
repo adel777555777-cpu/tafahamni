@@ -4473,7 +4473,7 @@ html[data-scr="choose"] .tf-main {
 /* =====================================================================
    الكروت السرية — جوال (عمودي) وكمبيوتر (أفقي)
    ===================================================================== */
-.tf-cdimg { display: block; width: 100%; height: auto; aspect-ratio: 484 / 964; object-fit: contain; border-radius: 14px; user-select: none; }
+.tf-cdimg { display: block; width: 100%; height: auto; aspect-ratio: 31 / 50; object-fit: contain; border-radius: 14px; user-select: none; }
 .tf-cdk { display: inline-block; padding: 3px 12px; border-radius: 999px; font: 700 14px/1.6 var(--tf-font); white-space: nowrap; }
 .tf-cdk-atk { background: #6e0f1a; color: #ffd9dd; border: 1px solid #ff5468; }
 .tf-cdk-def { background: #0f4f27; color: #d7ffe4; border: 1px solid #36e07a; }
@@ -4787,7 +4787,7 @@ html[data-scr="choose"] .tf-main {
 .tf-cdkarr { grid-area: arr; font: 900 clamp(34px, 3.4vw, 60px)/1 var(--tf-font); font-style: normal; color: var(--tf-gold-hi); text-shadow: 0 0 14px rgba(245, 189, 60, 0.7); }
 .tf-cdkcard { all: unset; box-sizing: border-box; grid-area: card; cursor: zoom-in; display: block; border-radius: 18px; }
 .tf-cdkcard:focus-visible { outline: 3px solid var(--tf-gold-hi); outline-offset: 3px; }
-.tf-cdkcard .tf-cdimg { width: min(clamp(240px, 18vw, 320px), 28.5dvh); height: auto; aspect-ratio: 484 / 964; object-fit: contain; filter: drop-shadow(0 0 26px rgba(245, 189, 60, 0.6)); }
+.tf-cdkcard .tf-cdimg { width: min(clamp(240px, 18vw, 320px), 28.5dvh); height: auto; aspect-ratio: 31 / 50; object-fit: contain; filter: drop-shadow(0 0 26px rgba(245, 189, 60, 0.6)); }
 .tf-cdkpanel { min-width: 0; padding: clamp(8px, 1.4dvh, 14px); border-radius: 20px; border: 2px solid rgba(47, 211, 255, 0.55); background: rgba(10, 30, 50, 0.45); }
 .tf-cdkpanel h4 { display: inline-block; margin: 0 0 10px; padding: 3px 18px; border-radius: 999px; border: 1.5px solid rgba(47, 211, 255, 0.6); background: #071624; font: 800 clamp(15px, 1.25vw, 22px)/1.35 var(--tf-font); color: #fff; }
 .tf-cdkby { display: grid; justify-items: center; gap: 8px; }
@@ -4805,7 +4805,7 @@ html[data-scr="choose"] .tf-main {
 .tf-cdkq b { display: block; font: 800 clamp(16px, 1.3vw, 22px)/1.4 var(--tf-font); }
 .tf-cdkq b span { color: var(--tf-gold-hi); }
 .tf-cdkq small { display: block; color: var(--tf-mute); font-size: clamp(13px, 1vw, 16px); }
-.tf-cdkmine { width: clamp(38px, 3vw, 54px); aspect-ratio: 484 / 964; object-fit: contain; flex: none; }
+.tf-cdkmine { width: clamp(38px, 3vw, 54px); aspect-ratio: 31 / 50; object-fit: contain; flex: none; }
 .tf-cdkft { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "yes no time"; align-items: center; gap: clamp(10px, 1.4vw, 22px); margin: clamp(8px, 1.4dvh, 16px) clamp(14px, 2vw, 32px) clamp(12px, 2dvh, 22px); padding: 10px; border-radius: 20px; border: 2px solid rgba(245, 189, 60, 0.55); background: rgba(0, 0, 0, 0.35); }
 .tf-cdkyes { grid-area: yes; font-size: clamp(20px, 1.7vw, 30px) !important; min-height: clamp(52px, 8dvh, 76px); }
 .tf-cdkno { grid-area: no; font-size: clamp(19px, 1.5vw, 26px) !important; min-height: clamp(52px, 8dvh, 76px); }
@@ -4852,7 +4852,7 @@ html[data-scr="choose"] .tf-main {
 .tf-cdrmid { grid-area: mid; height: 100%; min-height: 0; min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: clamp(6px, 1.2dvh, 14px); }
 .tf-cdrstage .tf-cdrcard { grid-area: auto; height: 100%; max-height: 65%; max-height: calc(0.65 * min(94dvh, 1040px)); }
 .tf-cdrmid .tf-cdrcard { height: 100%; }
-.tf-cdrcard .tf-cdimg { width: auto; height: 100%; max-height: none; aspect-ratio: 484 / 964; object-fit: contain; max-width: 320px; }
+.tf-cdrcard .tf-cdimg { width: auto; height: 100%; max-height: none; aspect-ratio: 31 / 50; object-fit: contain; max-width: 320px; }
 .tf-cdrmid .tf-cdrout { width: 100%; }
 .tf-cdrpl { max-width: 12vw; }
 @media (max-width: 760px), (orientation: portrait) and (max-width: 1024px) {
@@ -4868,15 +4868,15 @@ html[data-scr="choose"] .tf-main {
 }
 
 /* شاشة اختيار الكروت: نفس الحجم للثلاثة، والحجم يتبع الشاشة */
-.tf-cdc .tf-cdimg { width: min(clamp(240px, 18vw, 320px), calc((100dvh - 330px) * 0.502)); max-width: 100%; height: auto; max-height: none; aspect-ratio: 484 / 964; object-fit: contain; }
+.tf-cdc .tf-cdimg { width: min(clamp(240px, 18vw, 320px), calc((100dvh - 330px) * 0.62)); max-width: 100%; height: auto; max-height: none; aspect-ratio: 31 / 50; object-fit: contain; }
 /* معاينة الكرت المكبرة */
-.tf-cdzoom .tf-cdbig { width: auto; height: min(72dvh, 760px); max-height: none; aspect-ratio: 484 / 964; object-fit: contain; }
+.tf-cdzoom .tf-cdbig { width: auto; height: min(72dvh, 760px); max-height: none; aspect-ratio: 31 / 50; object-fit: contain; }
 @media (max-width: 900px) {
   .tf-cdc { flex: 0 0 min(60vw, 260px, calc(21dvh + 20px)); max-width: none; }
   .tf-cdc .tf-cdimg { width: 100%; }
   .tf-cdrow { padding-inline: calc((100% - min(60vw, 260px, calc(21dvh + 20px))) / 2); }
   .tf-modal.tf-cdmodal > .tf-frame { width: 92vw; max-height: calc(100dvh - 20px); }
-  .tf-cdzoom .tf-cdbig { width: min(82vw, calc((100dvh - 130px) * 0.502)); height: auto; }
+  .tf-cdzoom .tf-cdbig { width: min(82vw, calc((100dvh - 130px) * 0.62)); height: auto; }
 }
 /* اختيار الكروت: مساحة أعرض على الكمبيوتر */
 @media (min-width: 901px) { .tf-cdscene .tf-scene-in { max-width: min(1640px, 96vw); } }
@@ -4957,3 +4957,26 @@ html[data-scr="choose"] .tf-main {
 
 /* p39: قائمة التأكيد النهائي (هوست ولاعب) */
 .tf-cfmlist{max-height:46vh;overflow:auto}
+
+/* p41: الكروت السرية الجديدة: الضغط يختار مؤقتًا (إطار أخضر وعلامة صح) وزر التأكيد تحت الكرت */
+.tf-cdslot { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+.tf-cdslot .tf-cdc { width: 100%; justify-content: center; }
+.tf-cdc2 { padding: 4px; border-radius: 22px; border: 3px solid transparent; }
+.tf-cdc2.tf-on { border-color: #35ed83; box-shadow: 0 0 0 3px rgba(53, 237, 131, 0.25), 0 0 26px rgba(53, 237, 131, 0.55); transform: translateY(-4px); }
+.tf-cdc2:disabled { cursor: default; }
+.tf-cdtk { position: absolute; top: 10px; right: 10px; z-index: 3; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #1fbf63; color: #fff; font: 900 22px/1 var(--tf-font); box-shadow: 0 0 0 3px #0b2a17, 0 0 14px rgba(53, 237, 131, 0.8); }
+.tf-cdconf { width: 100%; max-width: 320px; background: linear-gradient(180deg, #3be37e, #16a34a) !important; color: #fff !important; border-color: #7dffb0 !important; box-shadow: 0 0 18px rgba(53, 237, 131, 0.5); font-weight: 800; animation: tfCdIn 0.22s ease-out; }
+.tf-cdcancel { min-width: min(220px, 100%); }
+@keyframes tfCdIn { from { opacity: 0; transform: translateY(-6px); } }
+@media (max-width: 900px) {
+  .tf-cdrow > .tf-cdslot { flex: 0 0 min(66vw, 280px, calc(28dvh + 20px)); scroll-snap-align: center; }
+  .tf-cdslot .tf-cdc { flex: none; }
+  .tf-cdrow { padding-inline: calc((100% - min(66vw, 280px, calc(28dvh + 20px))) / 2); }
+}
+@media (prefers-reduced-motion: reduce) { .tf-cdconf { animation: none; } .tf-cdc2.tf-on { transform: none; } }
+/* لمعان خفيف على الكروت وقت الاختيار */
+.tf-cdc2::after { content: ""; position: absolute; inset: 4px; border-radius: 18px; pointer-events: none; z-index: 2; background: linear-gradient(112deg, transparent 38%, rgba(255, 255, 255, 0.07) 45%, rgba(255, 246, 214, 0.32) 50%, rgba(255, 255, 255, 0.07) 55%, transparent 62%) no-repeat; background-size: 260% 100%; background-position: 130% 0; mix-blend-mode: screen; animation: tfCdShine 4.2s ease-in-out infinite; }
+.tf-cdslot:nth-child(2) .tf-cdc2::after { animation-delay: 0.7s; }
+.tf-cdslot:nth-child(3) .tf-cdc2::after { animation-delay: 1.4s; }
+@keyframes tfCdShine { 0%, 55% { background-position: 130% 0; } 85%, 100% { background-position: -30% 0; } }
+@media (prefers-reduced-motion: reduce) { .tf-cdc2::after { animation: none; opacity: 0; } }

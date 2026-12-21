@@ -1522,6 +1522,7 @@
       return p && p.side === seat && h.pick && !h.used && CDS().get(h.pick).k === "def" && pOnline(pid);
     });
   }
+  const cd0 = () => H.sv.cp.cd;
   function cdTargets(seat, c, t) {
     const cp = H.sv.cp;
     const others = SD().filter((s) => s !== seat);
@@ -1534,6 +1535,17 @@
     }
     if (c === 6) return SD().slice();
     if (c === 12) return others;
+    if (c === 13) {
+      /* سحب كرت: لازم يكون عند الهدف كرت ما انستخدم، وإلا ما ينحرق الكرت */
+      const has = (s) => Object.keys(cd0().hold).some((pid) => { const h = cd0().hold[pid], q = H.sv.players[pid]; return q && q.side === s && h.pick && !h.used; });
+      if (MODE.md === "ind") {
+        t = +t;
+        if (!others.includes(t)) return "اختر لاعب تسحب كرته";
+        return has(t) ? [t] : "هذا اللاعب ما عنده كرت تسحبه";
+      }
+      const ok = others.filter(has);
+      return ok.length ? ok : "ما فيه أحد عنده كرت تسحبه";
+    }
     if (CDS().get(c).tg) {
       if (MODE.md !== "ind") return others;
       t = +t;
@@ -1641,10 +1653,10 @@
       if (who >= 0) {
         if (c === 2) {
           rf(who).curse = 1;
-          lines.push(`😈 ${nm(who)}: مكافأة فوزه في اللعبة الجاية بمضاعف ×1`);
+          lines.push(`😈 ${nm(who)}: مكافأته في الجولة القادمة بالنصف`);
         } else {
-          cd.frz[who] = 1;
-          lines.push(`🧊 ${nm(who)}: ياخذ 50% فقط من مكافأة فوزه الجاية`);
+          cd.frz[who] = 2;
+          lines.push(`🧊 ${nm(who)}: ما يستلم مكافآته في الجولتين القادمتين`);
         }
       }
     } else if (c === 4) {
@@ -1653,11 +1665,9 @@
       else {
         const [f, to] = res[T] === "ref" ? [by, T] : [T, by];
         if (res[T]) lines.push(defTxt(T));
-        const cut = Math.round((cp.tot[f] || 0) * 0.3);
-        const half = Math.round(cut / 2);
-        cdMove(f, to, half, c);
-        cdAdd(f, -(cut - half), c);
-        lines.push(`👑 انخصم ${$m(cut)} من ${nm(f)}، و${$m(half)} راحت لـ${nm(to)}`);
+        const cut = -cdAdd(f, -Math.round((cp.tot[f] || 0) * 0.3), c);
+        void to;
+        lines.push(`👑 انخصم 30% (${$m(cut)}) من رصيد ${nm(f)}`);
       }
     } else if (c === 5) {
       const T = A.tg[0];
@@ -1706,6 +1716,28 @@
         }
       });
       lines.unshift(`🦹 ${nm(by)} سطا على المنافسين وجمع ${$m(sum)}`);
+    } else if (c === 13) {
+      A.tg.forEach((T) => res[T] && lines.push(res[T] === "blk" ? defTxt(T) : `↩️ ${nm(T)} رد الهجوم، وما انسحب أي كرت`));
+      const pool = Object.keys(cd.hold).filter((pid) => {
+        const h = cd.hold[pid],
+          q = H.sv.players[pid];
+        return pid !== A.pid && q && A.tg.includes(q.side) && !res[q.side] && h.pick && !h.used;
+      });
+      const mh = cd.hold[A.pid];
+      if (pool.length && mh) {
+        const v = pool[rint(pool.length)],
+          vh = cd.hold[v],
+          got = vh.pick;
+        vh.used = 1;
+        vh.gone = 1;
+        vh.at = cp.i;
+        mh.pick = got;
+        mh.opts = [got];
+        mh.used = 0;
+        mh.drew = 1;
+        const vp = H.sv.players[v];
+        lines.push(`🃏 ${nm(by)} سحب الكرت السري من ${vp ? vp.name : nm(vp ? vp.side : -1)}`);
+      } else if (!Object.keys(res).some((s) => res[s])) lines.push("ما بقى كرت ينسحب");
     } else if (c === 8) {
       rf(by).win = 1;
       lines.push(`🏆 ${nm(by)} ضمن الفوز في اللعبة الجاية`);
@@ -1744,18 +1776,25 @@
     const natN = nat.filter((s) => !forced.includes(s)).length || 1;
     winners.forEach((t) => {
       const r = cd.rf[t] || {};
-      let v = (prize0 * (r.curse ? 1 : mult)) / (forced.includes(t) ? 1 : natN);
-      if (r.curse) notes.push(`😈 اللعنة: ${teamName(t)} بمضاعف ×1`);
+      let v = (prize0 * mult) / (forced.includes(t) ? 1 : natN);
+      if (r.curse) {
+        v *= 0.5;
+        notes.push(`😈 اللعنة: ${teamName(t)} ياخذ نص المكافأة`);
+      }
       if (r.dbl) {
         v *= 2;
         notes.push(`⚡ ضاعف أرباحك: ${teamName(t)} ×2`);
       }
-      if (cd.frz[t]) {
-        v *= 0.5;
-        delete cd.frz[t];
-        notes.push(`🧊 تجميد: ${teamName(t)} أخذ 50% فقط`);
+      if (cd.frz[t] > 0) {
+        v = 0;
+        notes.push(`🧊 تجميد: ${teamName(t)} ما استلم مكافأته`);
       }
       bonus[t] = Math.round(v);
+    });
+    /* التجميد يمشي جولتين سواء فاز أو لا */
+    Object.keys(cd.frz).forEach((s) => {
+      cd.frz[s] = (cd.frz[s] | 0) - 1;
+      if (cd.frz[s] <= 0) delete cd.frz[s];
     });
     return { bonus, winners, notes };
   }
@@ -1787,14 +1826,15 @@
     const c = A.c;
     if (c === 7) return { amt: -Math.round(me * 0.25), fx: "25% من رصيدك الحالي" };
     if (c === 12) return { amt: -Math.round(me * 0.1), fx: "10% من رصيدك الحالي" };
-    if (c === 4) return { amt: -Math.round(me * 0.3), fx: "30% من رصيدك (نصفها يروح للمهاجم)" };
+    if (c === 4) return { amt: -Math.round(me * 0.3), fx: "30% من رصيدك" };
+    if (c === 13) return { amt: null, fx: "ممكن ينسحب كرتك السري" };
     if (c === 5) return { amt: Math.round((tot[A.by] || 0) - me), fx: `رصيدك يتبدل مع رصيد المهاجم (${$m(tot[A.by] || 0)})` };
     if (c === 6) {
       const sum = SD().reduce((a, s) => a + (tot[s] || 0), 0);
       return { amt: Math.floor(sum / SD().length) - me, fx: "كل الأرصدة تنجمع وتنقسم بالتساوي" };
     }
-    if (c === 2) return { amt: null, fx: "مكافأة فوزك في اللعبة الجاية بمضاعف ×1" };
-    if (c === 3) return { amt: null, fx: "تاخذ 50% فقط من مكافأة فوزك الجاية" };
+    if (c === 2) return { amt: null, fx: "مكافأتك في الجولة القادمة تصير النصف" };
+    if (c === 3) return { amt: null, fx: "ما تستلم مكافآتك في الجولتين القادمتين" };
     return { amt: null, fx: "" };
   }
   /* ما يشوفه صاحب الكروت فقط */
@@ -1804,7 +1844,7 @@
       cd = cp.cd,
       h = cd.hold[p.pid];
     if (!h) return null;
-    const o = { opts: h.opts.slice(), pick: h.pick || 0, used: h.used ? 1 : 0, left: Math.max(0, CDS().lastUse(cp.list.length) - Math.max(0, cp.i)) };
+    const o = { opts: h.opts.slice(), pick: h.pick || 0, used: h.used ? 1 : 0, gone: h.gone ? 1 : 0, drew: h.drew ? 1 : 0, left: Math.max(0, CDS().lastUse(cp.list.length) - Math.max(0, cp.i)) };
     const A = cd.pend.find((x) => x.def[p.side] && x.def[p.side].ps.includes(p.pid) && !x.def[p.side].r && !(x.def[p.side].no || []).includes(p.pid));
     if (A && !h.used) o.def = Object.assign({ k: A.k, c: A.c, by: teamName(A.by), bn: (H.sv.players[A.pid] || {}).name || "", bp: A.pid, until: A.until, mine: h.pick }, cdPreview(A, p.side));
     return o;
