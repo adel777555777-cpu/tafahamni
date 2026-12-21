@@ -4980,3 +4980,17 @@ html[data-scr="choose"] .tf-main {
 .tf-cdslot:nth-child(3) .tf-cdc2::after { animation-delay: 1.4s; }
 @keyframes tfCdShine { 0%, 55% { background-position: 130% 0; } 85%, 100% { background-position: -30% 0; } }
 @media (prefers-reduced-motion: reduce) { .tf-cdc2::after { animation: none; opacity: 0; } }
+/* p43: شريط وقت الكروت في شاشة النتائج */
+.tf-cdwin { margin: 14px auto 6px; max-width: 520px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; padding: 12px 14px; border-radius: 16px; border: 2px solid #b67bff; background: linear-gradient(180deg, rgba(122, 47, 224, 0.35), rgba(40, 12, 90, 0.55)); box-shadow: 0 0 18px rgba(160, 80, 255, 0.45); text-align: center; }
+.tf-cdwin b { color: #f2e6ff; font-size: 17px; width: 100%; }
+.tf-cdwin span { color: #e6dcff; font-size: 14px; }
+.tf-cdwinb { min-width: 180px; background: linear-gradient(180deg, #a35cff, #6a22d8) !important; color: #fff !important; border-color: #d6b5ff !important; animation: tfCdIn 0.25s ease-out; }
+/* p43: هوست ولاعب — اختيار الألعاب ثم انتظار اللاعبين */
+.tf-hpw { margin: 14px auto; max-width: 620px; padding: 16px; border-radius: 18px; border: 2px solid #3d8dff; background: linear-gradient(180deg, rgba(47, 123, 255, 0.18), rgba(10, 20, 60, 0.5)); text-align: center; }
+.tf-hpw-t { margin: 0 0 6px; color: #ffe38a; font-size: 22px; }
+.tf-hpw-s { margin: 4px 0 10px; color: #dfe8ff; font-size: 15px; line-height: 1.6; }
+.tf-hpw-n { margin: 6px 0; font-size: 30px; color: #fff; }
+.tf-hpw-n b { color: #35ed83; font-size: 40px; }
+.tf-hpw-g { list-style: none; margin: 8px 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.tf-hpw-g li { padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; font-size: 14px; }
+.tf-hpw-g em { font-style: normal; color: #ffe38a; margin-inline-end: 6px; }

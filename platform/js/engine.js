@@ -1122,7 +1122,7 @@
      ← اختيار المشاركين (قرعة إذا لزم) ← عد تنازلي ← اللعبة ← تحديث الأرصدة ← الجولة التالية … ← التتويج
      الأموال: مكاسب اللعبة نفسها (نقاطها × تسعيرتها) + مكافأة الفوز = قيمة اللعبة الأساسية × المضاعف
   ============================================================ */
-  const MS = { money: 6000, next: 6500, wheel: 7000, guide: 60000, go: 3200, result: 9000, draw: 9000, reveal: 3200 };
+  const MS = { money: 5000, next: 4500, wheel: 6000, guide: 25000, go: 3000, result: 8000, cdwin: 20000, draw: 7000, reveal: 2800 };
   const WHEEL = [1, 1.5, 2, 3];
   const WHEEL_W = [40, 30, 20, 10];
   function cpNew() {
@@ -1202,7 +1202,6 @@
     cp.mult = 1;
     if (cp.cd && cp.cd.on) {
       cp.cd.pend.slice().forEach((A) => cdMaybe(A, true));
-      cp.cd.rf = {};
       if (i === CDS().lastUse(cp.list.length)) {
         log("⏳ انتهت صلاحية كل الكروت السرية (آخر جولتين)", "sys");
         cdEv({ c: 0, st: "done", exp: 1, msg: "⏳ انتهت صلاحية كل الكروت السرية\nآخر جولتين بدون كروت" });
@@ -1371,7 +1370,7 @@
       return;
     }
     if (cp.st === "play" && !sv.game) return cpGameDone(cp.list[cp.i], ZZ(), -1, true);
-    if (cp.st === "result" && cp.auto !== false && cp.until && t >= cp.until) return cpNextRound(cp.i + 1);
+    if (cp.st === "result" && cp.auto !== false && cp.until && t >= cp.until && !(cp.cd && cp.cd.pend && cp.cd.pend.length)) return cpNextRound(cp.i + 1);
   }
   /* اعتماد نتيجة لعبة: مكاسب اللعبة + مكافأة الفوز (القيمة الأساسية × المضاعف) للفائز */
   function cpGameDone(id, raw, w, cancelled) {
@@ -1391,6 +1390,8 @@
       B.bonus.forEach((v, t) => (bonus[t] = v));
       var cnotes = B.notes;
     }
+    /* أثر الكروت (اللعنة/المضاعفة/أنت الفائز) يخص اللعبة اللي خلصت بس */
+    if (cp.cd && cp.cd.on) cp.cd.rf = {};
     const gain = seats.map((t) => (game[t] || 0) + (bonus[t] || 0));
     const before = cp.tot.slice();
     seats.forEach((t) => {
@@ -1399,7 +1400,7 @@
     cp.res.push({ id, raw: (raw || []).slice(), gain, game, bonus, mult: cp.mult || 1, w: winners });
     cp.result = { gid: id, gain, game, bonus, before, after: cp.tot.slice(), win: winners, mult: cp.mult || 1, last: cp.i >= cp.list.length - 1 ? 1 : 0, x: cancelled ? 1 : 0, cn: (!cancelled && cnotes) || [] };
     log(`💰 نتيجة «${(NET.games[id] || {}).title || id}»: ${seats.map((t) => teamName(t) + " +$" + n(gain[t] || 0)).join(" · ")}`, "pts");
-    cpPhase("result", MS.result);
+    cpPhase("result", cdWindow() && cdAnyLive() ? MS.cdwin : MS.result);
   }
   /* ============================================================ CARDS (الكروت السرية)
      كل لاعب ياخذ 3 كروت مختلفة قبل أول جولة ويختار واحد (نهائي). الكروت ما تتكرر بين اللاعبين.
@@ -1484,8 +1485,19 @@
   function cdWindow() {
     const cp = H.sv.cp;
     if (!cdOn() || cp.i < 0 || cdExpired()) return false;
-    if (cp.st === "next" || cp.st === "wheel") return true;
-    return cp.st === "intro" && cp.intro && cp.intro.ph === "guide";
+    /* p43: وقت الكروت = شاشة نتيجة اللعبة (بعد كل لعبة) فقط، وأثرها على اللعبة اللي بعدها */
+    return cp.st === "result" && cp.i + 1 < cp.list.length;
+  }
+  /* فيه أحد عنده كرت هجومي/دعم ما انستخدم؟ (عشان نطوّل شاشة النتيجة ونعطيهم وقت) */
+  function cdAnyLive() {
+    const cp = H.sv.cp,
+      cd = cp.cd;
+    if (!cd || !cd.on) return false;
+    return cdEligible().some((p) => {
+      const h = cd.hold[p.pid];
+      const C = h && h.pick && CDS().get(h.pick);
+      return C && !h.used && C.k !== "def";
+    });
   }
   /* ---- الأموال ---- */
   function cdMove(from, to, amt, c) {
@@ -1564,7 +1576,7 @@
     if (cdExpired()) return "انتهت صلاحية الكروت";
     const C = CDS().get(h.pick);
     if (C.k === "def") return "هذا كرت دفاعي: يتفعل لما أحد يهجم عليك وبنسألك وقتها";
-    if (!cdWindow()) return "تقدر تستخدم الكرت قبل بداية اللعبة فقط";
+    if (!cdWindow()) return "وقت استخدام الكروت: شاشة النتائج بعد كل لعبة";
     const seat = p.side;
     if (!isSeat(seat)) return "أنت متفرج الحين";
     if (cd.pend.some((x) => x.by === seat || x.tg.includes(seat))) return "انتظر لين ينتهي الهجوم الحالي";
@@ -2031,7 +2043,7 @@
   const AP_SKIP = new Set(["hold", "redo", "oral", "run", "stop", "swap", "skip", "skipq", "force", "forcewalk", "forcesteal", "forceacc", "pass", "revall", "replay", "endvid", "auto", "mode", "dur", "end", "back", "plus", "unoral"]);
   const WD_MS = 75000,
     WD_OK = new Set(["pass", "skip", "skipq", "force", "forceacc", "forcesteal", "forcewalk", "endvid", "close", "give"]);
-  const AP_DWELL = { again: 8000, qauto: 25000, next: 8000, nextq: 8000, nextr: 8000, nextc: 8000, fin: 8000, ok: 6000, reveal: 2500, play: 3500, start: 3500, go: 3500, memo: 3500, draw: 3500, walk: 2500, hold: 5000, endmemo: 999999 };
+  const AP_DWELL = { again: 5000, qauto: 20000, next: 4500, nextq: 4500, nextr: 4500, nextc: 4500, fin: 5000, ok: 4000, reveal: 2000, play: 2500, start: 2000, go: 2500, memo: 3500, draw: 3500, walk: 2500, hold: 5000, endmemo: 999999 };
   const stripTags = (h) =>
     String(h || "")
       .replace(/<br\s*\/?>/g, " ")
@@ -2055,7 +2067,7 @@
       (g.ph === "end" && !(Array.isArray(g.rounds) && typeof g.r === "number" && g.r < g.rounds.length - 1) && !(g.res && g.res.more));
     if (over) {
       if (!AP.overAt) AP.overAt = now();
-      if (now() - AP.overAt > (g.ph === "final" ? 16000 : 7000)) {
+      if (now() - AP.overAt > (g.ph === "final" ? 9000 : 5000)) {
         AP.overAt = 0;
         A.approve();
       }
@@ -2936,7 +2948,8 @@
         LS.set("tfm-disp", H.disp);
         mark();
       }
-      return H.disp;
+      /* هوست ولاعب: الأسرار (الإجابات) ما تطلع له أبد */
+      return H.disp || !!T.self;
     },
     addTime() {
       if (!H.sv) return;

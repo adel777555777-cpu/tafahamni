@@ -263,6 +263,7 @@ function pickBody(v,api,st){const p=st.pick||(st.pick={u:"",file:null,obj:""});c
    <form class="mm-sr"><input type="search" enterkeyhint="search" placeholder="ابحث عن ميم" aria-label="ابحث عن ميم"><button type="submit" aria-label="بحث">🔍</button></form>
    ${es?`<div class="mm-res" aria-live="polite"></div>`:""}
    <div class="mm-b3">${CATB.map(([l,i])=>`<button type="button" class="mm-nb" data-mm="lib" data-i="${i}" aria-expanded="false">${l}</button>`).join("")}</div>
+   <button type="button" class="mm-nb wide mm-galb" data-mm="gal">🖼️ صور ميمز جاهزة <small>(${n(MEME_N)} صورة)</small></button>
    <button type="button" class="mm-nb wide" data-mm="lib" data-i="all" aria-expanded="false">مكتبة الميمز الجاهزة</button>
    <div class="mm-libp" hidden></div>
    <div class="mm-b3"><label class="mm-nb">📁 رفع من الجهاز<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/heic,image/heif,.heic,.heif" hidden></label><button type="button" class="mm-nb" data-mm="url">🔗 إضافة من رابط</button><button type="button" class="mm-nb" data-mm="paste">📋 لصق صورة</button></div>
@@ -394,6 +395,20 @@ async function doSearch(el,st,q){const box=el.querySelector(".mm-res");const s=i
 function preloadAll(v){/* الميمز تتحمّل قبل العرض عشان الإعلان ما يتأخر */try{(v.list||v.res||[]).forEach(m=>{const s=srcOf(m.u);if(s===PX)return;const i=new Image();i.referrerPolicy="no-referrer";i.src=s})}catch(_){}}
 
 /* ---------------------------------------------------------------- الأحداث */
+/* معرض صور الميمز الجاهزة: كل الصور محفوظة مع الموقع، والضغط على الصورة يختارها كميم اللاعب */
+const MEME_N=302;
+const galId=i=>"m"+String(i).padStart(3,"0");
+const galU=i=>new URL(`img/memes/${galId(i)}.webp`,location.href).href;
+function gallery(el,st,api){if(document.querySelector(".mm-galov"))return;const o=document.createElement("div");o.className="mm-zoomov mm-galov";o.setAttribute("role","dialog");o.setAttribute("aria-label","صور ميمز جاهزة");
+ const cur=(st.pick&&st.pick.u)||"";
+ let h="";for(let i=1;i<=MEME_N;i++){const u=galU(i);h+=`<button type="button" class="mm-gi${u===cur?" sel":""}" data-g="${i}" aria-label="ميم ${i}"><img src="img/memes/th/${galId(i)}.webp" alt="" loading="lazy" decoding="async" draggable="false"></button>`}
+ o.innerHTML=`<div class="mm-galc"><div class="mm-galh"><h3>🖼️ صور ميمز جاهزة</h3><button type="button" class="mm-ghost mm-galx" aria-label="إغلاق">✕</button></div><p class="mm-galt">اضغط على الصورة وتصير ميمك، وبعدها أكّد الإرسال.</p><div class="mm-galg">${h}</div></div>`;
+ const close=()=>{o.remove();document.removeEventListener("keydown",esc_)};const esc_=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",esc_);
+ o.addEventListener("click",e=>{if(e.target===o||e.target.closest(".mm-galx")){close();return}const b=e.target.closest("[data-g]");if(!b)return;
+  if(!(st.v&&st.v.can)){close();return}
+  sfx(api,"click");setPick(el,st,{u:galU(+b.dataset.g)});close();
+  const pv=el.querySelector(".mm-prev");pv&&pv.scrollIntoView({behavior:"smooth",block:"start"})});
+ document.body.appendChild(o);const s0=o.querySelector(".mm-gi.sel");s0&&s0.scrollIntoView({block:"center"})}
 function zoom(u){const o=document.createElement("div");o.className="mm-zoomov";o.setAttribute("role","dialog");o.setAttribute("aria-label","الميم مكبّر");o.innerHTML=`<div class="mm-fr">${imgTag(u)}</div><button type="button" class="mm-ghost">رجوع للشبكة</button>`;o.onclick=()=>o.remove();document.body.appendChild(o)}
 function confirmLock(api){const o=document.createElement("div");o.className="mm-zoomov mm-ask";o.setAttribute("role","dialog");
  o.innerHTML=`<div class="mm-askc"><h3>متأكد من ترتيب المراكز؟</h3><p>بعد الاعتماد راح تنكشف أسماء اللاعبين وما تقدر تغيّر الترتيب.</p><div class="mm-row"><button type="button" class="mm-ghost" data-a="0">تعديل الترتيب</button><button type="button" class="mm-gold" data-a="1">اعتماد وإعلان النتائج</button></div></div>`;
@@ -411,6 +426,7 @@ function bind(el){if(el._mmB)return;el._mmB=1;
   if(k==="unplace"){api.ctl("unplace",b.dataset.l);return}
   if(k==="ask"){confirmLock(api);return}
   if(k==="open"){st.opened=1;const s=SRC[b.dataset.s]||SRC.g;const q=b.dataset.q||(el.querySelector(".mm-sr input")||{}).value||"reaction meme";window.open(s[2](q),"_blank","noopener");return}
+  if(k==="gal"){sfx(api,"click");gallery(el,st,api);return}
   if(k==="hit"){sfx(api,"click");setPick(el,st,{u:b.dataset.u});/* الجوال: نرجعه لمعاينة ميمه وزر التأكيد */if(matchMedia("(max-width:860px)").matches){const pv=el.querySelector(".mm-prev");pv&&pv.scrollIntoView({behavior:"smooth",block:"start"})}return}
   if(k==="lib"){const pn=el.querySelector(".mm-libp");const open=b.getAttribute("aria-expanded")==="true";el.querySelectorAll('[data-mm="lib"]').forEach(x=>x.setAttribute("aria-expanded","false"));
    if(open){pn.hidden=true;return}b.setAttribute("aria-expanded","true");pn.innerHTML=libHTML(b.dataset.i==="all"?[0,1,2,3]:[+b.dataset.i]);pn.hidden=false;return}

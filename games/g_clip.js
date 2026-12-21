@@ -18,7 +18,7 @@ const revL=k=>[...Array.from({length:k},(_,t)=>["o"+t,"b"+t]).flat(),"cont","res
 const RV=G=>revL(G.pick.length);
 const revT=k=>k==="cont"?"▶ كمّل المقطع للكل":k==="res"?"اعرض النتيجة والمكافآت":(k[0]==="o"?"اعرض إجابة ":"اعرض مراهنة ")+teamName(+k.slice(1));
 
-const DUR={res:2600};
+const DUR={res:1800};
 /* scene params that do not need the answer index to draw the part before the pause */
 const PRE_NO_O=new Set([1,2,3,4]);
 const DURS={},loading={};
@@ -27,7 +27,7 @@ function srcOf(G){return G.list[G.rn]}
 function endOf(G){const s=srcOf(G);if(s.k==="cv"||s.k==="yt")return s.dur;const d=DURS[s.url];return d>0?d:Math.max((s.ps||0)+6,8)}
 /* built-in clips store the pause as a fraction of the clip (≤1); uploaded ones in seconds */
 function fixPause(s){if(s.ps!=null)return true;if(s.k==="cv"||s.k==="yt"){s.ps=s.pause;return true}const d=DURS[s.url];if(s.pause>1){s.ps=s.pause;return true}if(d>0){s.ps=+(s.pause*d).toFixed(2);return true}return false}
-function newClip(G,ctx){const s=srcOf(G);G.ph="ready";G.play=null;G.pick=N.SD().map(()=>({o:null,b:null}));G.lk=N.SD().map(()=>false);G.rv={i:-1,at:0};G.auto=false;G.ci=N.rid(6);G.applied=[];if(s.k==="vid")ensureDur(s.url);fixPause(s)}
+function newClip(G,ctx){const s=srcOf(G);G.ph="ready";G.play=null;G.pick=N.SD().map(()=>({o:null,b:null}));G.lk=N.SD().map(()=>false);G.rv={i:-1,at:0};G.auto=true;G.ci=N.rid(6);G.applied=[];if(s.k==="vid")ensureDur(s.url);fixPause(s)}
 function phaseText(G){const r=`مقطع ${n(G.rn+1)} من ${n(G.list.length)}`;return{ready:`${r} · جاهز`,play:`${r} · يشتغل`,pick:`${r} · الاختيار والمراهنة`,rev:`${r} · الكشف`,fin:`${r} · النتيجة`,over:"انتهت اللعبة"}[G.ph]||""}
 function playView(G,now){const P=G.play;if(!P)return null;return P.paused?{paused:true,t:P.t,from:P.from,to:P.to}:{at:P.at,from:P.from,to:P.to}}
 /* مقطع يوتيوب ما اشتغل: قبل الكشف نبدّله ببديل، وأثناء الكشف نكمل بدون الفيديو */
@@ -35,6 +35,7 @@ function swapBroken(G,ctx,key){const s=srcOf(G);if(s.k!=="yt"||key!==s.y.id+":"+
  if(G.ph==="rev"){G.play={paused:true,t:endOf(G),from:s.ps,to:endOf(G),done:true};if(RV(G)[G.rv.i]==="cont"||RV(G)[G.rv.i+1]==="cont")advanceRev(G,ctx);ctx.log("المقطع ما اشتغل، كمّلنا الكشف","sys");return true}
  const nx=(G.res||[]).shift();if(nx)G.list[G.rn]=nx;else{const S=X.SCENES||[];if(!S.length)return"";const i=Math.floor(Math.random()*S.length),sc=S[i],p=sc.init();G.list[G.rn]={k:"cv",si:i,p,t:sc.t,opts:sc.opts.slice(),o:p.o,pause:sc.pause(p),dur:sc.dur(p)}}
  newClip(G,ctx);ctx.log("المقطع ما اشتغل، انحط مقطع بديل","sys");return true}
+const OWN=c=>!!c&&c.kind==="file"&&/^clips\/pe\d+\.mp4$/.test(c.url||"");
 const ytItem=c=>({k:"yt",y:{id:c.yid,s:c.start,e:c.start+c.end},t:c.title,opts:c.opts.slice(),o:c.o,pause:c.pause,dur:c.end,q:c.q,orient:c.orient});
 function advanceRev(G,ctx){if(G.ph!=="rev")return"";if(G.rv.i>=RV(G).length-1){G.ph="fin";return true}const nx=RV(G)[G.rv.i+1];
  if(G.rv.i>=0&&RV(G)[G.rv.i]==="cont"&&G.play&&!G.play.done){/* host skipped the rest of the clip */G.play={paused:true,t:endOf(G),from:srcOf(G).ps,to:endOf(G),done:true}}
@@ -48,10 +49,12 @@ N.reg({
  how:"يشتغل مقطع عند الكل بنفس اللحظة ويوقف <b>قبل النهاية</b>. كل فريق يختار وش بيصير من <b>4 خيارات</b> ويراهن بـ<b>$10 أو $20 أو $30</b> بالسر، وما أحد يشوف اختيار الثاني ولا مبلغه. بعد الكشف يكمل المقطع: صح = تكسبون المبلغ، غلط = ينخصم.",
  defaults:()=>({n:6,src:"mix"}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
-  return seg("n",[3,6,9],"عدد المقاطع",v=>n(v))+seg("src",["mix","real","drawn"],"المقاطع",v=>({mix:"الكل",real:"الحقيقية",drawn:"المرسومة"})[v])+`<p class="muted nx-small">المقاطع اللي ترفعها أنت تشتغل في وضع «شاشة واحدة» بس، لأنها محفوظة على جهازك.</p>`},
- check(ctx){if(!(X.SCENES||[]).length&&!(X.RCLIPS||[]).length)return"ما لقينا مقاطع";return""},
- init(ctx,o){const S=X.SCENES||[],RC=(X.RCLIPS||[]).filter(c=>c.url||(c.kind==="yta"&&window.TFH_YT));
-  const pool=[...(o.src!=="drawn"?RC.map(c=>c.kind==="yta"?ytItem(c):({k:"vid",url:c.url,t:c.title,opts:c.opts.slice(),o:c.o,pause:c.pause})):[]),...(o.src!=="real"?S.map((sc,i)=>({k:"cv",si:i})):[])];
+  return seg("n",[3,6,9],"عدد المقاطع",v=>n(v))+`<p class="muted nx-small">المقاطع اللي ترفعها أنت تشتغل في وضع «شاشة واحدة» بس، لأنها محفوظة على جهازك.</p>`},
+ check(ctx){if(!(X.RCLIPS||[]).some(OWN))return"ما لقينا مقاطع";return""},
+ init(ctx,o){const S=X.SCENES||[];
+  /* p43: المقاطع المرفوعة والمقصوصة بس (clips/peNN.mp4)، بدون مقاطع مولّدة أو مرسومة أو يوتيوب */
+  const RC=(X.RCLIPS||[]).filter(c=>OWN(c));
+  const pool=RC.map(c=>({k:"vid",url:c.url,t:c.title,opts:c.opts.slice(),o:c.o,pause:c.pause}));
   const cnt=[3,6,9].includes(+o.n)?+o.n:6;
   /* r133: المقاطع اللي انلعبت بهالجلسة تتأخر، عشان ما يتكرر موقف قبل ما تخلص الجديدة */
   const kOf=x=>x.url||(x.y&&x.y.id)||("cv"+x.si);let U=[];try{U=JSON.parse(sessionStorage.getItem("tfh-clip-used")||"[]")}catch(e){}
@@ -112,7 +115,7 @@ N.reg({
    if(G.ph==="play"){G.ph="pick";G.play={paused:true,t:P.to,from:0,to:P.to};return true}
    if(G.ph==="pick"&&P.re){G.play={paused:true,t:P.to,from:0,to:P.to};return true}
    if(G.ph==="rev"&&RV(G)[G.rv.i]==="cont"){G.play={...P,paused:true,t:P.to,done:true};advanceRev(G,ctx);return true}}
-  if(G.ph==="rev"&&G.auto){const s=RV(G)[G.rv.i];if(s!=="cont"&&RV(G)[G.rv.i+1]!=="cont"&&now-G.rv.at>(DUR[s]||1800)+700){advanceRev(G,ctx);if(G.ph==="fin")G.auto=false;return true}}
+  if(G.ph==="rev"&&G.auto){const s=RV(G)[G.rv.i];if(s!=="cont"&&RV(G)[G.rv.i+1]!=="cont"&&now-G.rv.at>(DUR[s]||900)+300){advanceRev(G,ctx);if(G.ph==="fin")G.auto=false;return true}}
   return false},
  render(el,v,api){
   if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
