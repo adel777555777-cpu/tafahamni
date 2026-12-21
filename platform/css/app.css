@@ -4515,6 +4515,8 @@ html[data-scr="choose"] .tf-main {
 .tf-cddone + .tf-cdpanel { width: min(440px, 100%); margin: 8px auto 0; }
 /* رمز حالة الكرت بجانب الأسماء */
 .tf-cdics { display: inline-flex; gap: 4px; margin-inline-start: 8px; vertical-align: middle; }
+.tf-cdmini { display: inline-block; width: 1.6em; height: auto; aspect-ratio: 2 / 3; vertical-align: middle; border-radius: 3px; filter: drop-shadow(0 0 5px rgba(245, 189, 60, 0.55)); transition: filter 0.3s, opacity 0.3s; user-select: none; }
+.tf-cdmini-used, .tf-cdmini-exp { filter: grayscale(1) brightness(0.75); opacity: 0.4; }
 .tf-cdic { display: inline-grid; place-items: center; width: 22px; height: 30px; border-radius: 5px; font: 900 15px/1 var(--tf-font); font-style: normal; flex: none; }
 .tf-cdic-ok { background: linear-gradient(160deg, #3a2a05, #140f02); border: 2px solid var(--tf-gold); color: var(--tf-gold-hi); box-shadow: 0 0 8px rgba(245, 189, 60, 0.45); }
 .tf-cdic-used { background: #23252e; border: 2px solid #6c6a7c; color: #b2b0bf; }

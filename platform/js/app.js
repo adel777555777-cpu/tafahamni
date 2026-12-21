@@ -1375,7 +1375,7 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
     if (!x || !x.ok) return "";
     const s = x.u ? "used" : cd.exp ? "exp" : "ok";
     const t = { ok: "عنده كرت سري", used: "استخدم كرته", exp: "انتهت صلاحية كرته" }[s];
-    return `<i class="tf-cdic tf-cdic-${s}" title="${t}" aria-label="${t}">${s === "ok" ? "?" : s === "used" ? "✓" : "⌛"}</i>`;
+    return `<img class="tf-cdmini tf-cdmini-${s}" src="img/cards/back.webp" alt="${t}" title="${t}" draggable="false">`;
   }
   function seatCdIcons(room, cp, t) {
     const cd = cp && cp.cd;
