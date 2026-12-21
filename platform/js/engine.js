@@ -1526,12 +1526,12 @@
     if (cd.tx.length > 300) cd.tx.splice(0, cd.tx.length - 300);
   }
   /* اللاعبين اللي يقدرون يدافعون عن خانة: عندهم كرت دفاعي ما انستخدم، ومتصلين */
-  function cdDefenders(seat) {
+  function cdDefenders(seat, c) {
     const cd = H.sv.cp.cd;
     return Object.keys(cd.hold).filter((pid) => {
       const h = cd.hold[pid],
         p = H.sv.players[pid];
-      return p && p.side === seat && h.pick && !h.used && CDS().get(h.pick).k === "def" && pOnline(pid);
+      return p && p.side === seat && h.pick && !h.used && CDS().get(h.pick).k === "def" && (c == null || CDS().canDef(h.pick, c)) && pOnline(pid);
     });
   }
   const cd0 = () => H.sv.cp.cd;
@@ -1593,7 +1593,7 @@
       return "";
     }
     const def = {};
-    tg.forEach((s) => s !== seat && cdDefenders(s).length && (def[s] = { ps: cdDefenders(s), r: 0 }));
+    tg.forEach((s) => s !== seat && cdDefenders(s, c).length && (def[s] = { ps: cdDefenders(s, c), r: 0 }));
     const A = { k: ++cd.k, c, by: seat, pid: p.pid, tg, def, until: now() + CDS().DEF_MS };
     if (!Object.keys(def).length) {
       cdResolve(Object.assign(A, { res: {} }));

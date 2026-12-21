@@ -1639,23 +1639,28 @@ ${opt.pick ? `<button class="tf-btn tf-xl tf-block" data-zk="pick">✓ اختي�
   };
   /* زر «كرتي السري» + نافذة الدفاع + كشف الكرت للجميع + تنبيه آخر فرصة */
   const CDU = { seen: -1, ovK: 0, defK: 0, defM: null };
+  /* بيانات اللاعب: هوست ولاعب ياخذها من اتصاله كلاعب حتى لو هو على شاشة الهوست */
+  function meData() {
+    if (TF.hostPlays && TF.view && TF.view.room && TF.view.me) return { room: TF.view.room, cp: TF.view.room.cp || {}, me: TF.view.me, host: false, v: TF.view };
+    return roomData();
+  }
   function myCardOn() {
-    const D = TF.role === "player" ? roomData() : null;
+    const D = TF.role === "player" || TF.hostPlays ? meData() : null;
     return !!(D && D.cp.on && D.cp.cd && D.me && D.me.cd && D.me.cd.pick);
   }
   function cardsSync() {
-    const D = TF.role ? roomData() : null;
+    const D = TF.role ? meData() : null;
     const cp = D && D.cp;
     const cd = cp && cp.on ? cp.cd : null;
     const k = U.key || "";
     let ban = $("#tfCdBan");
-    const lastChance = !!(cd && !cd.exp && cp.i === cd.last - 1 && /^[hp]-(next|wheel|intro)$/.test(k));
+    const lastChance = !!(cd && !cd.exp && cd.win && cp.i === cd.last - 1 && /^[hp]-result$/.test(k));
     if (lastChance && !ban) {
       ban = document.createElement("div");
       ban.id = "tfCdBan";
       ban.className = "tf-cdban";
       ban.setAttribute("role", "status");
-      ban.innerHTML = "⌛ <b>تنبيه مهم!</b> هذي آخر جولة تقدرون تستخدمون فيها الكروت، بعدها تنتهي صلاحيتها";
+      ban.innerHTML = "⌛ <b>تنبيه مهم!</b> هذي آخر فرصة تستخدمون فيها الكروت، بعدها تنتهي صلاحيتها";
       document.body.appendChild(ban);
     }
     if (ban && !lastChance) ban.remove();
@@ -1760,7 +1765,7 @@ ${opt.pick ? `<button class="tf-btn tf-xl tf-block" data-zk="pick">✓ اختي�
   }
   /* «كرتي السري» */
   function myCardModal() {
-    const D = roomData();
+    const D = meData();
     if (!D || !D.me || !D.me.cd || !D.me.cd.pick) return;
     const mine = D.me.cd,
       cd = D.cp.cd || {},
@@ -1768,7 +1773,7 @@ ${opt.pick ? `<button class="tf-btn tf-xl tf-block" data-zk="pick">✓ اختي�
       C = CDS().get(c),
       room = D.room;
     const live = !mine.used && !cd.exp && cd.win && C.k !== "def";
-    const st = mine.gone ? ["used", "🃏 انسحب كرتك", "لاعب استخدم «سحب كرت» وأخذ كرتك"] : mine.used ? ["used", "✓ مستخدم", "استخدمت كرتك"] : cd.exp ? ["exp", "⌛ منتهي", "انتهت صلاحية الكروت"] : C.k === "def" ? ["ok", "🛡️ جاهز للدفاع", "يتفعل لما أحد يهجم عليك: بنسألك وقتها"] : live ? ["ok", "● جاهز للاستخدام", "وقت الكروت الحين! أثره على اللعبة الجاية"] : ["wait", "⏳ ينتظر وقته", "تقدر تستخدمه في شاشة النتائج بعد كل لعبة"];
+    const st = mine.gone ? ["used", "🃏 انسحب كرتك", "لاعب استخدم «سحب كرت» وأخذ كرتك"] : mine.used ? ["used", "✓ مستخدم", "استخدمت كرتك"] : cd.exp ? ["exp", "⌛ منتهي", "انتهت صلاحية الكروت"] : C.k === "def" ? ["ok", "🛡️ جاهز للدفاع", "يتفعل لما أحد يهجم عليك بواحد من هالكروت: " + (CDS().BLOCKS[c] || []).map((x) => "«" + CDS().get(x).n + "»").join("، ")] : live ? ["ok", "● جاهز للاستخدام", "وقت الكروت الحين! أثره على اللعبة الجاية"] : ["wait", "⏳ ينتظر وقته", "تقدر تستخدمه في شاشة النتائج بعد كل لعبة"];
     const left = !mine.used && !cd.exp ? `<p class="tf-cdleft">⌛ صالح لمدة <b class="tf-num">${mine.left}</b> ${mine.left === 1 ? "جولة" : "جولات"} أخرى</p>` : "";
     const m = modal(`<div class="tf-mhead"><h3>🎴 كرتي السري</h3><button class="tf-icon" data-close aria-label="إغلاق">✕</button></div>
 <div class="tf-cdzoom">${cardImg(c, "tf-cdbig")}<div class="tf-cdinfo"><div>${kindPill(c)}</div><p class="tf-cdd">${esc(C.d)}</p><div class="tf-cdstate tf-cds-${st[0]}"><b>الحالة: ${st[1]}</b><small>${st[2]}</small></div>${left}<div id="cdact">${live ? `<button class="tf-btn tf-xl tf-block" data-ua="go">⚡ استخدم الآن</button>` : ""}</div><button class="tf-btn tf-ghost tf-block" data-close>إغلاق</button></div></div>`, "tf-cdmodal tf-wide");
@@ -1989,6 +1994,7 @@ ${q("tf-cdkq1")}
   /* ============================================================ RESULT of a round */
   /* p43: شريط «وقت الكروت» في شاشة النتائج */
   function cdWinBanner(D) {
+    D = meData() || D;
     const mine = D.me && D.me.cd,
       C = mine && mine.pick && CDS().get(mine.pick);
     const can = C && !mine.used && C.k !== "def";
