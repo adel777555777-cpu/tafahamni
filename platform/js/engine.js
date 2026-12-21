@@ -2624,7 +2624,7 @@
     C.g.presence({ nx }).catch(() => {});
   }
   NET.send = send;  /* ============================================================ PUBLIC API (للواجهة) */
-  const T = { room: null, code: "", role: null, via: "" };
+  const T = { room: null, code: "", role: null, via: "", self: null, ui: "" };
   NET.isHost = () => T.role === "host" && !!H.sv;
   NET.clientStop = () => {
     clearInterval(C.hi);
@@ -2673,8 +2673,70 @@
       return () => (EVL[t] = (EVL[t] || []).filter((x) => x !== f));
     },
     emit,
+    /* «هوست ولاعب»: جهاز الهوست يدخل نفس الغرفة كلاعب ثاني (اتصال مستقل). الواجهة تعرض شاشة اللاعب أو الهوست حسب uiAs */
     get role() {
+      return T.role === "host" && T.self && T.ui === "player" ? "player" : T.role;
+    },
+    get realRole() {
       return T.role;
+    },
+    get hostPlays() {
+      return T.role === "host" && !!T.self;
+    },
+    get uiMode() {
+      return T.self ? T.ui || "host" : "";
+    },
+    uiAs(r) {
+      T.ui = r === "player" ? "player" : "host";
+      emit("ann", C.ann);
+    },
+    async selfJoin(prof) {
+      if (T.role !== "host" || !H.sv) return false;
+      const code = T.code;
+      if (T.self) return true;
+      C.nm = clip((prof && prof.nm) || "", 16);
+      C.sd = "a";
+      C.av = (prof && prof.av) || "";
+      C.rd = 0;
+      const j = await window.TFMTransport.join(code, false);
+      if (!j.room || T.role !== "host" || T.code !== code) {
+        try {
+          j.room && j.room.leave();
+        } catch (e) {}
+        return false;
+      }
+      T.self = j.room;
+      /* مفاتيح ومعرّف خاصة بلاعب الهوست، عشان ما تتلخبط مع لاعب ثاني فاتح من نفس المتصفح */
+      C.code = code;
+      C.cid = LS.get("tfm-scid-" + code, "");
+      if (!/^[a-z0-9]{8,24}$/.test(C.cid)) {
+        C.cid = rid(12);
+        LS.set("tfm-scid-" + code, C.cid);
+      }
+      C.seq = Date.now() % 1e9;
+      C.hk = await kpLoad("tfm-sck-" + code);
+      C.key = null;
+      C.hpub = "";
+      C.ann = null;
+      C.view = null;
+      C.hs = "";
+      C.s = 0;
+      C.pend = [];
+      await clientInit(code, j.room);
+      return true;
+    },
+    async selfLeave() {
+      const r = T.self;
+      if (!r) return;
+      try {
+        C.g && C.g.presence({ nx: null }).catch(() => {});
+      } catch (e) {}
+      NET.clientStop();
+      T.self = null;
+      T.ui = "";
+      try {
+        await r.leave();
+      } catch (e) {}
     },
     get code() {
       return T.code;
@@ -2740,6 +2802,7 @@
       return true;
     },
     async leave() {
+      if (T.self) await TFM.selfLeave();
       if (T.role === "host") NET.hostStop();
       if (T.role === "player") {
         try {

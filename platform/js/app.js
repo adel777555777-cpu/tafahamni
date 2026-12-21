@@ -238,7 +238,16 @@
       } else if (TF.code) mid = `<span class="tf-pill"><i class="tf-dot tf-wait"></i>غرفة <b class="tf-num">${esc(TF.code)}</b></span>`;
     }
     const nav = `<nav class="tf-nav" aria-label="القائمة"><button type="button" data-nav="home"${page === "home" ? ' aria-current="page"' : ""}>الرئيسية</button><button type="button" data-nav="games"${page === "games" ? ' aria-current="page"' : ""}>شرح الألعاب</button><button type="button" data-nav="set">الإعدادات</button></nav>`;
-    setHTML(TOP(), `${nav}<div class="tf-top-mid">${mid}</div><div class="tf-top-end">${myCardOn() ? `<button class="tf-icon tf-mycard" type="button" data-mycard aria-label="كرتي السري" title="كرتي السري">🎴<span>كرتي السري</span></button>` : ""}${role ? `<button class="tf-icon" type="button" data-nav="leave" aria-label="${role === "host" ? "إغلاق الغرفة" : "الخروج من الغرفة"}" title="${role === "host" ? "إغلاق الغرفة" : "الخروج"}">⏻</button>` : ""}<button class="tf-icon" type="button" data-nav="fx" aria-label="الصوت" aria-pressed="${SND() && SND().fxOn() ? "true" : "false"}" title="الصوت">🔊</button></div>`);
+    TOP().classList.toggle("tf-plain", !role);
+    const sw =
+      TF.realRole === "host" && TF.sv
+        ? TF.hostPlays
+          ? `<button class="tf-icon tf-selfsw" type="button" data-nav="selfsw" aria-label="${TF.uiMode === "player" ? "شاشة الهوست" : "شاشتي كلاعب"}">${TF.uiMode === "player" ? "🎛<span>الهوست</span>" : "🎮<span>شاشتي</span>"}</button>`
+          : U.hpOffer
+            ? `<button class="tf-icon tf-selfsw" type="button" data-nav="selfon" aria-label="العب معهم">🎮<span>العب معهم</span></button>`
+            : ""
+        : "";
+    setHTML(TOP(), `${nav}<div class="tf-top-mid">${mid}</div><div class="tf-top-end">${sw}${myCardOn() ? `<button class="tf-icon tf-mycard" type="button" data-mycard aria-label="كرتي السري" title="كرتي السري">🎴<span>كرتي السري</span></button>` : ""}${role ? `<button class="tf-icon" type="button" data-nav="leave" aria-label="${role === "host" ? "إغلاق الغرفة" : "الخروج من الغرفة"}" title="${role === "host" ? "إغلاق الغرفة" : "الخروج"}">⏻</button>` : ""}<button class="tf-icon" type="button" data-nav="fx" aria-label="الصوت" aria-pressed="${SND() && SND().fxOn() ? "true" : "false"}" title="الصوت">🔊</button></div>`);
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("#tfTop [data-nav]");
@@ -260,6 +269,14 @@
       drawTop();
     }
     if (a === "leave") leaveAsk();
+    if (a === "selfsw") {
+      TF.uiAs(TF.uiMode === "player" ? "host" : "player");
+      render();
+    }
+    if (a === "selfon" && TF.realRole === "host") {
+      U.hp = true;
+      selfStart(TF.code, false);
+    }
   });
   function settingsApp() {
     const S = SND();
@@ -277,7 +294,7 @@
     });
   }
   function leaveAsk() {
-    if (TF.role === "host") ask("تقفل الغرفة؟ اللاعبين بيطلعون منها والمسابقة تنتهي.", hostClose, { title: "إغلاق الغرفة", yes: "اقفل الغرفة", danger: true });
+    if (TF.realRole === "host") ask("تقفل الغرفة؟ اللاعبين بيطلعون منها والمسابقة تنتهي.", hostClose, { title: "إغلاق الغرفة", yes: "اقفل الغرفة", danger: true });
     else if (TF.role === "player") ask("تطلع من الغرفة؟ تقدر ترجع بنفس الكود واسمك وتكمل برصيدك.", playerLeave, { title: "الخروج", yes: "اطلع" });
   }
 
@@ -414,12 +431,15 @@
   SCR.choose = {
     mount(el) {
       el.innerHTML = `<img class="tf-logo" src="img/logo.webp" alt="تفهمني" style="margin-bottom:18px">
-<div class="tf-choose">
- <div class="tf-ticketwrap"><button class="tf-ticket" type="button" id="mk"><span class="tf-tt"><b>إنشاء غرفة</b><small>الهوست</small></span><span class="tf-duck" style="background-image:url('img/duck.webp')"></span></button></div>
- <div class="tf-or">أو</div>
+<div class="tf-choose tf-choose2">
  <form class="tf-frame tf-joinbox" id="jf" autocomplete="off"><h3>الدخول إلى غرفة</h3><p class="tf-muted" style="margin:4px 0 8px">كود الغرفة</p>
   <div class="tf-codebox">${[0, 1, 2, 3].map((i) => `<input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="رقم ${i + 1} من الكود" data-i="${i}">`).join("")}</div>
   <p class="tf-err" id="jErr"></p><button class="tf-btn tf-block" type="submit">ادخل الغرفة ⇠</button></form>
+ <div class="tf-or"><span>أو</span></div>
+ <div class="tf-tix">
+  <div class="tf-ticketwrap"><button class="tf-ticket" type="button" id="mk"><span class="tf-tt"><b>إنشاء غرفة</b><small>الهوست</small></span><span class="tf-duck" style="background-image:url('img/duck.webp')"></span></button></div>
+  <div class="tf-ticketwrap tf-blue"><button class="tf-ticket tf-ticket-b" type="button" id="mkp"><span class="tf-tt"><b>إنشاء غرفة<br>هوست ولاعب</b><small>الهوست يشارك كلاعب</small></span><span class="tf-duck tf-crowd" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M22 14l5 5 5-8 5 8 5-5-2 10H24z" fill="#ffcf3a"/><circle cx="32" cy="32" r="7" fill="#cfe6ff"/><path d="M19 52c0-9 6-14 13-14s13 5 13 14z" fill="#cfe6ff"/><circle cx="16" cy="36" r="5.5" fill="#9fcaff"/><path d="M5 54c0-7 5-11 11-11 3 0 6 1 8 3-3 3-5 6-5 8z" fill="#9fcaff"/><circle cx="48" cy="36" r="5.5" fill="#9fcaff"/><path d="M59 54c0-7-5-11-11-11-3 0-6 1-8 3 3 3 5 6 5 8z" fill="#9fcaff"/></svg></span></button></div>
+ </div>
 </div>
 <div class="tf-center" style="margin-top:18px"><button class="tf-link" type="button" id="bk">رجوع ↩</button></div>`;
       const ins = $$(".tf-codebox input", el);
@@ -457,6 +477,12 @@
       });
       $("#mk", el).addEventListener("click", () => {
         play("pick");
+        U.hp = false;
+        go("host-setup");
+      });
+      $("#mkp", el).addEventListener("click", () => {
+        play("pick");
+        U.hp = true;
         go("host-setup");
       });
       $("#bk", el).addEventListener("click", () => go("start"));
@@ -513,6 +539,7 @@ ${
       setHTML(
         $("#hs", el),
         `<h1 class="tf-title">نوع المنافسة</h1>
+${U.hp ? `<p class="tf-sub tf-center tf-hpnote">🎮 هوست ولاعب: تدير الغرفة وتلعب معهم من نفس جوالك</p>` : ""}
 ${modeCards(c)}
 <div class="tf-center" style="margin-top:12px"><button class="tf-link" type="button" data-k="custom" aria-expanded="${!!U.custom}">${U.custom ? "▲ إخفاء الأوضاع الأخرى" : "▼ أوضاع أخرى (4 لاعبين فردي · فرق حتى 3 ضد 3)"}</button></div>
 ${U.custom ? customHTML(c, nums) : ""}
@@ -521,9 +548,38 @@ ${U.custom ? customHTML(c, nums) : ""}
       );
     },
   };
+  /* «هوست ولاعب»: جهاز الهوست يدخل غرفته كلاعب (اتصال ثاني مستقل)، ويتنقل بين شاشته كلاعب ولوحة الهوست */
+  async function selfStart(code, restore) {
+    const sv = LS.get("tfm-self", null);
+    const saved = restore && sv && sv.code === code && sv.nm && sv.av;
+    U.code = code;
+    U.joinAt = now();
+    U.profiled = !!saved;
+    if (saved) {
+      U.nm = sv.nm;
+      U.av = sv.av;
+    }
+    TF.uiAs(saved ? "host" : "player");
+    const ok = await TF.selfJoin(saved ? { nm: sv.nm, av: sv.av } : { nm: "", av: "" });
+    if (!ok) {
+      TF.uiAs("host");
+      toast("ما قدرنا ندخلك كلاعب، جرّب زر «العب معهم» من فوق");
+    } else if (saved) TF.profile({ nm: sv.nm, av: sv.av, sd: "a" });
+    render();
+  }
+  function selfStop() {
+    LS.del("tfm-self");
+    const h = LS.get("tfm-host", null);
+    if (h) LS.set("tfm-host", { ...h, hp: 0 });
+    U.profiled = false;
+    U.hpOffer = true;
+    TF.selfLeave().then(render);
+    TF.uiAs("host");
+    render();
+  }
   async function hostCreate(cfg) {
     const code = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000));
-    LS.set("tfm-host", { code, at: now() });
+    LS.set("tfm-host", { code, at: now(), hp: U.hp ? 1 : 0 });
     render();
     const ok = await TF.host(code, cfg);
     if (!ok) {
@@ -532,10 +588,12 @@ ${U.custom ? customHTML(c, nums) : ""}
       go("choose");
       return;
     }
+    if (U.hp) await selfStart(code, false);
     render();
   }
   function hostClose() {
     LS.del("tfm-host");
+    LS.del("tfm-self");
     TF.leave();
     go("start");
   }
@@ -566,6 +624,7 @@ ${U.custom ? customHTML(c, nums) : ""}
     render();
   }
   function playerLeave() {
+    if (TF.hostPlays) return selfStop();
     LS.del("tfm-join");
     U.profiled = false;
     TF.leave();
@@ -615,7 +674,7 @@ ${U.custom ? customHTML(c, nums) : ""}
       el.innerHTML = `<div class="tf-narrow" style="max-width:640px"><form class="tf-frame" id="pf" autocomplete="off"><h1 class="tf-title">اختر شخصيتك</h1><p class="tf-sub tf-center" id="sub"></p><div class="tf-avs" id="avs"></div>
 <div class="tf-ribbon"><span>اسمك</span></div><input class="tf-input" id="nmI" maxlength="16" placeholder="اكتب اسمك" value="${esc(U.nm)}" aria-label="اسمك">
 <p class="tf-err" id="err"></p><button class="tf-btn tf-xl tf-block" type="submit">تأكيد ✓</button>
-<div class="tf-center" style="margin-top:12px"><button class="tf-link" type="button" id="bk">غيّر الكود</button></div></form></div>`;
+<div class="tf-center" style="margin-top:12px"><button class="tf-link" type="button" id="bk">${TF.hostPlays ? "ما أبي ألعب، أدير بس" : "غيّر الكود"}</button></div></form></div>`;
       el.addEventListener("click", (e) => {
         const a = e.target.closest("[data-av]");
         if (a && !a.disabled) {
@@ -642,7 +701,8 @@ ${U.custom ? customHTML(c, nums) : ""}
         U.nm = nm;
         LS.set("tfm-name", nm);
         LS.set("tfm-av", U.av);
-        LS.set("tfm-join", { code: TF.code, nm, sd: "a", av: U.av, at: now() });
+        if (TF.hostPlays) LS.set("tfm-self", { code: TF.code, nm, av: U.av });
+        else LS.set("tfm-join", { code: TF.code, nm, sd: "a", av: U.av, at: now() });
         U.profiled = true;
         U.joinAt = now();
         TF.profile({ nm, av: U.av, sd: "a" });
@@ -664,7 +724,7 @@ ${U.custom ? customHTML(c, nums) : ""}
   };
   /* keep the saved join fresh (a refresh or a dropped connection brings the player straight back) */
   TF.on("view", (v) => {
-    if (v && v.me && U.profiled) {
+    if (v && v.me && U.profiled && !TF.hostPlays) {
       const j = LS.get("tfm-join", null) || {};
       if (j.code !== TF.code || j.sd !== v.me.sd || now() - (j.at || 0) > 15000) LS.set("tfm-join", { code: TF.code, nm: v.me.nm, sd: v.me.sd, av: U.av || "", at: now() });
     }
@@ -1971,7 +2031,7 @@ ${q("tf-cdkq1")}
     let fab = $("#tfFab"),
       pn = $("#tfPanel"),
       scr = $("#tfScrim");
-    const on = TF.role === "host" && TF.sv && TF.sv.cp && TF.sv.cp.on;
+    const on = TF.realRole === "host" && TF.sv && TF.sv.cp && TF.sv.cp.on;
     if (!on) {
       fab && fab.remove();
       pn && pn.remove();
@@ -2204,10 +2264,10 @@ ${s ? `<p class="tf-goal" style="margin:0 0 10px">🎯 ${esc(s.g)}</p><ol class=
           toast("ما قدرنا نرجع الغرفة");
           LS.del("tfm-host");
           go("start");
-        }
+        } else if (hostRun.hp) selfStart(hostRun.code, true);
         render();
       });
-      LS.set("tfm-host", { code: hostRun.code, at: now() });
+      LS.set("tfm-host", { code: hostRun.code, at: now(), hp: hostRun.hp ? 1 : 0 });
       return render();
     }
     if (fresh(join) && join.nm) return playerRejoin(join);
@@ -2222,7 +2282,7 @@ ${s ? `<p class="tf-goal" style="margin:0 0 10px">🎯 ${esc(s.g)}</p><ol class=
     } else if (location.hash === "#games" && !TF.role) go("games");
   });
   setInterval(() => {
-    if (TF.role === "host" && TF.code) LS.set("tfm-host", { code: TF.code, at: now() });
+    if (TF.realRole === "host" && TF.code) LS.set("tfm-host", { code: TF.code, at: now(), hp: TF.hostPlays ? 1 : 0 });
   }, 20000);
   window.TFM_UI = { render, go, U };
   boot();
