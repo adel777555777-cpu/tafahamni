@@ -26,6 +26,7 @@
     eng: { t: "المهندسون", d: "قرعة تختار لاعب من كل فريق: 5 مهمات هندسية بنفس اللحظة" },
     ltr: { t: "تحدي الحروف", d: "كوّن كلمات من 9 حروف: كل حرف ذهبي بـ10 نقاط" },
     ball: { t: "تحدي الكرات", d: "ادفع كرتك بالسر وطيّح كرات الخصم برا الساحة" },
+    stop: { t: "وقفها صح! ⏱️", d: "وقّف المؤقت المخفي على الوقت المطلوب بالضبط" },
   };
   const GSHORT = {
     khl: {
@@ -133,6 +134,11 @@
       s: ["اختر اتجاه وقوة الدفع بالسر واضغط «أكّد».", "الكرات تتحرك مع بعض وتتصادم.", "الساحة تتقلص وتطلع فتحات كل دور."],
       p: "اللي يطيّح كرتين الخصم يفوز.",
     },
+    stop: {
+      g: "وقّف مؤقتك أقرب ما يكون للوقت المطلوب.",
+      s: ["يطلع الوقت المطلوب للكل، ويبدأ المؤقت من الصفر بنفس اللحظة.", "الأرقام تبان أول 3 ثواني ثم تختفي، والمؤقت يكمل.", "اضغط «إيقاف المؤقت» مرة وحدة لما تحس إنك وصلت."],
+      p: "الأقل فرقًا عن الهدف يفوز (التبكير مثل التأخير).",
+    },
   };
   const GTIME = {
     bra: "10 ثواني لكل دور رسم (دورتين)، 30 ثانية نقاش، و15 ثانية تصويت",
@@ -146,7 +152,8 @@
     clip: "30 ثانية تفكير قبل الخيارات",
     bet: "وقت محدد بعد ما تنتهي المزايدة",
     pasha: "وقت محدد لكل سؤال، والأسرع ياخذ نقاط أكثر",
+    stop: "الوقت المطلوب + مهلة 10 ثواني للي ما وقف",
   };
-  const COVER = {"bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
+  const COVER = {"stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
   window.TFH_GUIDE = { GAMES, GSHORT, GTIME, COVER };
 })();

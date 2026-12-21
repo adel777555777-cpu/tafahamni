@@ -32,7 +32,7 @@
       g: [
         ["quiz", "duel"], ["pasha", "duel"], ["khl", "duel"], ["ltr", "duel"], ["trivia", "duel"],
         ["race", "duel"], ["memo", "duel"], ["clip", "duel"], ["meme", "duel"], ["glass", "duel"],
-        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"],
+        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"],
       ],
       how: {},
     },
@@ -47,7 +47,7 @@
       g: [
         ["quiz", "solo"], ["pasha", "solo"], ["khl", "solo"], ["ltr", "solo"], ["trivia", "solo"],
         ["race", "draw"], ["memo", "solo"], ["clip", "solo"], ["meme", "solo"], ["glass", "solo"],
-        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"],
+        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"],
       ],
       how: {
         race: "قرعة مواجهات: كل لاعب يواجه الاثنين الباقين (مواجهتين لكل واحد).",
@@ -67,7 +67,7 @@
         ["race", "rot"], ["memo", "coop"], ["clip", "coop"], ["meme", "coop"], ["glass", "team"],
         ["pen", "turn"], ["thief", "coop"], ["eng", "coop"], ["ball", "team"], ["tob", "vote"], ["bra", "coop"],
         /* ألعاب مصممة أصلًا لـ2 ضد 2 */
-        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"],
+        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"],
       ],
       how: {
         quiz: "أعضاء الفريق يتعاونون في الإجابة، والنتيجة للفريق.",
@@ -90,6 +90,7 @@
         bet: "لعبة مصممة لزوجين: كل فريق يتعاون.",
         sync: "لعبة مصممة لزوجين: كل فريق يتعاون.",
         taste: "لعبة مصممة لزوجين: كل فريق يتعاون.",
+        stop: "الأربعة يوقفون مؤقتاتهم، وفريق صاحب أقل فرق ياخذ الفوز.",
       },
     },
   };
