@@ -312,6 +312,8 @@
     });
   }
   function screenKey() {
+    /* هوست ولاعب: ننتظر اتصال اللاعب قبل ما نعرض أي شاشة، عشان ما تنقلب الشاشة فجأة */
+    if (U.selfPending && TF.realRole === "host") return "connecting";
     if (TF.role === "host") {
       const sv = TF.sv;
       if (!sv) return "connecting";
@@ -560,7 +562,14 @@ ${U.custom ? customHTML(c, nums) : ""}
       U.av = sv.av;
     }
     TF.uiAs(saved ? "host" : "player");
-    const ok = await TF.selfJoin(saved ? { nm: sv.nm, av: sv.av } : { nm: "", av: "" });
+    U.selfPending = true;
+    render();
+    let ok = false;
+    try {
+      ok = await TF.selfJoin(saved ? { nm: sv.nm, av: sv.av } : { nm: "", av: "" });
+    } finally {
+      U.selfPending = false;
+    }
     if (!ok) {
       TF.uiAs("host");
       toast("ما قدرنا ندخلك كلاعب، جرّب زر «العب معهم» من فوق");
@@ -707,6 +716,11 @@ ${U.custom ? customHTML(c, nums) : ""}
         U.joinAt = now();
         TF.profile({ nm, av: U.av, sd: "a" });
         play("success");
+        /* هوست ولاعب: بعد تسجيلك كلاعب ترجع لشاشة الهوست تختار الألعاب، والمسابقة تنقلك لشاشتك لحالها */
+        if (TF.hostPlays && !((TF.sv && TF.sv.cp) || {}).on) {
+          TF.uiAs("host");
+          toast("✓ انضفت كلاعب. اختر الألعاب واضغط «بدء الجولة»");
+        }
         render();
       });
     },
@@ -2254,7 +2268,13 @@ ${s ? `<p class="tf-goal" style="margin:0 0 10px">🎯 ${esc(s.g)}</p><ol class=
 
   /* ============================================================ engine events → UI */
   TF.on("host", render);
-  TF.on("cp", render);
+  /* هوست ولاعب: بداية المسابقة تنقلك لشاشة اللاعب، ونهايتها ترجعك لشاشة الهوست */
+  TF.on("cp", () => {
+    const on = !!((TF.sv && TF.sv.cp) || {}).on;
+    if (TF.hostPlays && U.profiled && U.cpOn !== undefined && on !== U.cpOn) TF.uiAs(on ? "player" : "host");
+    U.cpOn = on;
+    render();
+  });
   TF.on("roster", render);
   TF.on("status", render);
   TF.on("join", () => play("join"));
