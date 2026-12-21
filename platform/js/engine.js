@@ -347,6 +347,9 @@
     "image/png": [0x89, 0x50, 0x4e, 0x47],
     "image/jpeg": [0xff, 0xd8, 0xff],
     "image/webp": [0x52, 0x49, 0x46, 0x46],
+    /* r145: مقاطع ميمها المقصوصة من جوال اللاعب */
+    "video/webm": [0x1a, 0x45, 0xdf, 0xa3],
+    "video/mp4": [],
   };
   /* حدود الصور: تكفي لـGIF متحرك لحد ~1.3 ميجا (بدل ما يتحول صورة ثابتة) */
   const BL_MAXN = 520,
@@ -359,6 +362,7 @@
       const mg = BL_MAGIC[t];
       if (!mg || !mg.every((x, i) => by[i] === x)) return false;
       if (t === "image/webp" && s.slice(8, 12) !== "WEBP") return false;
+      if (t === "video/mp4" && s.slice(4, 8) !== "ftyp") return false;
       return true;
     } catch (e) {
       return false;
