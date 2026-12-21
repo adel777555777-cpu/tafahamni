@@ -4483,10 +4483,10 @@ html[data-scr="choose"] .tf-main {
 .tf-cdhead { text-align: center; }
 .tf-cdh1 { margin: 6px 0 4px; font: 400 clamp(30px, 6vw, 50px)/1.2 var(--tf-disp); color: var(--tf-gold-hi); }
 /* ترتيب الكمبيوتر: لوحة التقدم | الكروت | المعلومات */
-.tf-cdlay { display: grid; grid-template-columns: 230px minmax(0, 1fr) 230px; gap: 22px; align-items: center; margin-top: 14px; }
-.tf-cdrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.tf-cdlay { display: grid; grid-template-columns: 210px minmax(0, 1fr) 210px; gap: 16px; align-items: center; margin-top: 14px; }
+.tf-cdrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .tf-cdc { all: unset; box-sizing: border-box; position: relative; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; border-radius: 20px; border: 2px solid transparent; transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s; }
-.tf-cdc .tf-cdimg { max-height: min(58vh, 520px); width: auto; max-width: 100%; }
+.tf-cdc .tf-cdimg { max-height: min(70vh, 640px); width: auto; max-width: 100%; }
 .tf-cdc:hover { transform: translateY(-4px); }
 .tf-cdc:focus-visible { outline: 3px solid var(--tf-gold-hi); outline-offset: 2px; }
 .tf-cdc.tf-on { border-color: var(--tf-gold-hi); box-shadow: 0 0 0 3px rgba(255, 227, 138, 0.2), 0 0 26px rgba(245, 189, 60, 0.35); }
@@ -4509,7 +4509,7 @@ html[data-scr="choose"] .tf-main {
 .tf-cdwait { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 320px); gap: 18px; justify-content: center; margin-top: 16px; }
 .tf-cddone { text-align: center; }
 .tf-cdtick { width: 64px; height: 64px; margin: 0 auto; display: grid; place-items: center; border-radius: 50%; background: #12391f; border: 3px solid var(--tf-ok); color: var(--tf-ok); font: 900 34px/1 var(--tf-font); }
-.tf-cdmid { width: min(220px, 52vw); margin: 10px auto; }
+.tf-cdmid { width: min(270px, 64vw); margin: 10px auto; }
 .tf-cddone + .tf-cdpanel { width: min(440px, 100%); margin: 8px auto 0; }
 /* رمز حالة الكرت بجانب الأسماء */
 .tf-cdics { display: inline-flex; gap: 4px; margin-inline-start: 8px; vertical-align: middle; }
@@ -4601,9 +4601,9 @@ html[data-scr="choose"] .tf-main {
   .tf-cdlay { grid-template-columns: 1fr; }
   .tf-cdside { order: 2; }
   .tf-cdside2 { display: none; }
-  .tf-cdrow { order: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; padding: 6px 12vw 10px; margin: 0 -14px; scrollbar-width: none; }
+  .tf-cdrow { order: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; padding: 6px 17vw 10px; margin: 0 -14px; scrollbar-width: none; }
   .tf-cdrow::-webkit-scrollbar { display: none; }
-  .tf-cdc { flex: 0 0 58vw; max-width: 280px; scroll-snap-align: center; }
+  .tf-cdc { flex: 0 0 66vw; max-width: 320px; scroll-snap-align: center; }
   .tf-cdc .tf-cdimg { max-height: none; width: 100%; }
   .tf-cdfoot { position: sticky; bottom: 0; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--tf-bg) 30%); }
   .tf-cdgo { width: 100%; }
