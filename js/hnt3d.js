@@ -716,7 +716,7 @@
       }
       /* المتخفّين */
       (v.hid || []).forEach((H) => {
-        const [sl, x, y, h, run, pk, dead, ht] = H;
+        const [sl, x, y, h, run, pk, dead, ht, dd] = H;
         let P;
         if (c.loc && c.me && c.me.s === sl) {
           const L = c.loc;
@@ -725,7 +725,7 @@
             L.y = y;
           }
           L.ph = (L.d * Math.PI) / 0.6;
-          P = { x: L.x, z: L.y, h: L.h, ph: L.ph, w: Math.min(1, L.sp / 1.2), run: L.run && L.sp > 2 ? 1 : 0, pk: L.pk && now - L.pk < 1100 ? (now - L.pk) / 1100 : 0, lk: L.sp < 0.2 ? 0.4 : 0 };
+          P = { x: L.x, z: L.y, h: L.h, ph: L.ph, w: Math.min(1, L.sp / 1.2), run: L.run && L.sp > 2 ? 1 : 0, pk: L.dig ? SIM.digPk((now - L.dig.t0) / 1000, L.dig.d / 1000) : 0, lk: L.sp < 0.2 ? 0.4 : 0 };
         } else {
           let R = remote.get(sl);
           if (!R) {
@@ -766,7 +766,7 @@
           else R.h = SIM.lerpA(R.h, h, Math.min(1, dt * 3));
           R.x = nx;
           R.y = ny;
-          P = { x: R.x, z: R.y, h: R.h, ph: (R.d * Math.PI) / 0.6, w: Math.min(1, R.sp / 1.1), run: R.sp > 2.2 ? 1 : 0, pk: pk && now - pk < 1100 ? (now - pk) / 1100 : 0, lk: R.sp < 0.2 ? 0.4 : 0 };
+          P = { x: R.x, z: R.y, h: R.h, ph: (R.d * Math.PI) / 0.6, w: Math.min(1, R.sp / 1.1), run: R.sp > 2.2 ? 1 : 0, pk: pk && dd ? SIM.digPk((now - pk) / 1000, dd / 1000) : 0, lk: R.sp < 0.2 ? 0.4 : 0 };
         }
         const f = dead ? Math.min(1, Math.max(0, (now - dead) / 500)) : 0;
         P.f = f * f * (3 - 2 * f);
@@ -782,7 +782,6 @@
       /* الأغراض */
       const live = new Set();
       (v.items || []).forEach(([id, k, x, y]) => {
-        if (c.gone[id]) return;
         live.add(id);
         let g = items.get(id);
         if (!g) {
@@ -818,7 +817,8 @@
       /* القناص والليزر (يشوفه المتخفّين والمشاهدين) */
       const running = v.ph === "run" && now >= v.t0;
       const A = v.aim || { y: S.y0, p: -0.5 };
-      if (mode !== "snp") {
+      if (v.snx) snp.visible = laser.visible = dot.visible = false; /* خرج القناص */
+      else if (mode !== "snp") {
         snp.visible = true;
         snp.rotation.y = SIM.lerpA(snp.rotation.y, A.y, Math.min(1, dt * 6));
         snp.userData.gun.rotation.x = -A.p * 0.9;

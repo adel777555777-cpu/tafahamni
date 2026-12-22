@@ -4648,7 +4648,18 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 .hn-zoom small{font-size:.75rem;font-weight:800}
 .hn-ammo{display:flex;flex-direction:column;align-items:center;gap:2px;background:#140a26d9;border:1.5px solid #b8893a;border-radius:14px;padding:6px 14px;color:var(--hn-gold)}
 .hn-ammo span{letter-spacing:2px;font-size:1.1rem}.hn-ammo i{font-style:normal;opacity:.35}
-.hn-ammo b{font-size:1.1rem;color:#fff}
+.hn-ammo small{color:#d9c8ff;font-size:.7rem}.hn-ammo u{text-decoration:none;color:#5ee88a}.hn-ammo s{text-decoration:none;color:#ff4d5e}
+.hn-pick.dig{opacity:1;border-color:transparent}
+.hn-pick::after{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#5ee88a calc(var(--dg,0)*360deg),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 0);pointer-events:none}
+.hn-live .hn-pick small{font-size:.66rem;line-height:1.1;white-space:nowrap}
+.hn-dig{position:absolute;left:50%;top:60%;transform:translateX(-50%);width:210px;background:#140a26e6;border:1.5px solid #ffd25a;border-radius:12px;padding:6px 12px 9px;text-align:center;pointer-events:none}
+.hn-outb{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#2a0a14ee;border:2px solid #ff4d5e;border-radius:14px;padding:8px 16px;font-weight:900;text-align:center;pointer-events:none;width:max-content;max-width:92%}.hn-outb small{display:block;color:#ffd0d5;font-weight:600}
+.hn-dig[hidden]{display:none}.hn-dig b{color:#ffd25a;font-size:.95rem}
+.hn-dig i{display:block;height:9px;border-radius:9px;margin-top:4px;background:linear-gradient(90deg,#5ee88a,#5ee88a) 0/calc(var(--dg,0)*100%) 100% no-repeat #ffffff24}
+.hn-pr{display:flex;gap:8px;justify-content:center;margin:8px 0}
+.hn-pr span{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;background:#0c0620;border:1.5px solid #ffc23a;border-radius:12px;padding:6px}
+.hn-pr .k-gem{border-color:#6ad8ff}.hn-pr .k-chest{border-color:#c98a4a}
+.hn-pr i{font-style:normal;font-weight:900;color:#ffd25a;font-size:1.1rem}.hn-pr small{color:#c9b8ef}
 .hn-cross{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid #ffffffcc;border-radius:50%;pointer-events:none}
 .hn-cross::before,.hn-cross::after{content:"";position:absolute;background:#ff3a4a}
 .hn-cross::before{left:50%;top:-10px;bottom:-10px;width:2px;margin-left:-1px}

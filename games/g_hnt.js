@@ -10,8 +10,10 @@
      بكل الشاشات بدون ما تنرسل على الشبكة. اللي ينرسل بس: مواقع المتخفّين، الأغراض، الطلقات.
    • جهاز الهوست هو المرجع: يتحقق من سرعة الحركة والتصادم، ومن مسافة الجمع (كل غرض ينجمع مرة وحدة)،
      ومن مسار الطلقة (يحسب مواقع الكل لحظة الإطلاق، وأول جسم يقطعه الشعاع هو المصاب).
-   • النقاط: كل غرض = $100 (قابلة للتعديل من VAL). القناص ما ياخذ نقاط إضافية (SNIPE_PTS = 0)
-     لين يعتمد صاحب المشروع جدول نقاطه، حسب وثيقة المواصفات.
+   • الفلوس (بالدولار بالضبط، التسعيرة 1:1 من PRIZE0 في content.js):
+     كنز $700 (4 بالماب، ياخذ 5 ثواني) · جوهرة $300 (6، ثلاث ثواني) · كوينز $100 (10، ثانية وحدة)
+     المتخفّي الصامد ياخذ $300 كل 30 ثانية، والقناص $1000 على كل لاعب يصيده.
+   • القناص عنده 3 محاولات: كل شخصية آلية يصيبها تحسب محاولة، وبعد الثالثة يخرج من القنص والجولة تكمل بدونه.
    ===================================================================== */
 (function () {
   "use strict";
@@ -20,12 +22,19 @@
   const { esc, TC } = N;
 
   /* ---------------- الإعدادات ---------------- */
-  const VAL = { coin: 100, gem: 100, chest: 100 }; /* قيمة كل غرض */
-  const SNIPE_PTS = 0; /* نقاط القناص لكل إصابة (صفر لين يعتمدها صاحب المشروع) */
-  const AMMO = 5,
-    RELOAD = 1600; /* طلقات كل جولة، ومدة إعادة التلقيم بين الطلقات */
-  const ITEMS = 12; /* عدد الأغراض الموجودة بنفس الوقت */
-  const RESPAWN = 4000;
+  /* v: المكافأة، n: العدد الموجود بالماب دايمًا، t: وقت الأخذ */
+  const KIND = {
+    chest: { v: 700, n: 4, t: 5000, nm: "كنز" },
+    gem: { v: 300, n: 6, t: 3000, nm: "جوهرة" },
+    coin: { v: 100, n: 10, t: 1000, nm: "كوينز" },
+  };
+  const SNIPE = 1000; /* مكافأة القناص على كل لاعب */
+  const TRIES = 3; /* كم شخصية آلية يقدر يصيب قبل ما يخرج */
+  const SURV = 300,
+    SURV_T = 30000; /* مكافأة الصمود للمتخفّي */
+  const LIM = 90; /* مدة الجولة بالثواني */
+  const RELOAD = 1600; /* بين كل طلقة وطلقة */
+  const RESPAWN = 4000; /* كل غرض ينأخذ يطلع بداله من نفس النوع */
   const INTRO = 7000,
     RRES = 7000;
   const WALK = 1.45,
@@ -195,10 +204,12 @@
           x = tx;
           y = ty;
           h = h1;
-        } else if (q < 0.82) {
+        } else if (q < 0.79) {
           s = { k: "idle", t0: t, t1: t + 0.8 + r() * 2.2, x0: x, y0: y, x1: x, y1: y, h0: h, h1: h, d0: dist };
         } else if (q < 0.91) {
-          s = { k: "pick", t0: t, t1: t + 1.25, x0: x, y0: y, x1: x, y1: y, h0: h, h1: h, d0: dist };
+          /* الآليين ينحنون نفس مدد اللاعبين (1 أو 3 أو 5 ثواني) عشان الانحناء لحاله ما يفضح */
+          const w = r();
+          s = { k: "pick", t0: t, t1: t + (w < 0.5 ? 1 : w < 0.8 ? 3 : 5), x0: x, y0: y, x1: x, y1: y, h0: h, h1: h, d0: dist };
         } else {
           const h1 = h + (r() - 0.5) * 3.2;
           s = { k: "look", t0: t, t1: t + 1 + r() * 1.4, x0: x, y0: y, x1: x, y1: y, h0: h, h1, d0: dist };
@@ -226,7 +237,7 @@
             out.sp = s.sp;
             out.e = Math.max(0, Math.min(1, tt / 0.3, (s.t1 - ts) / 0.3));
           } else if (s.k === "look") out.h = lerpA(s.h0, s.h1, Math.min(1, (ts - s.t0) / 0.6));
-          else if (s.k === "pick") out.pk = u;
+          else if (s.k === "pick") out.pk = digPk(ts - s.t0, s.t1 - s.t0);
           if (s.k === "idle" || s.k === "look") out.lk = 1;
           return out;
         },
@@ -236,6 +247,14 @@
     function lerpA(a, b, k) {
       const d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
       return a + d * k;
+    }
+    /* منحنى الانحناء لأخذ غرض: ينزل، يشتغل بيديه، ثم يقوم (0..1 ووسطه أقصى انحناء) */
+    function digPk(e, d) {
+      if (e < 0 || e > d) return 0;
+      const a = 0.35;
+      if (e < a) return (e / a) * 0.5;
+      if (e > d - a) return 0.5 + ((e - d + a) / a) * 0.5;
+      return 0.5 + Math.sin((e - a) * 7) * 0.09;
     }
     const cache = new Map();
     function crowd(seed, n) {
@@ -276,7 +295,7 @@
       }
       return Infinity;
     }
-    return { OBS, HALF, clear, los, push, nodes, crowd, rayBody, rng, lerpA };
+    return { OBS, HALF, clear, los, push, nodes, crowd, rayBody, rng, lerpA, digPk };
   })();
   window.HNT_SIM = SIM;
 
@@ -296,16 +315,22 @@
     G.applied = [];
     G.res = null;
   }
-  function spawnItem(G, now) {
+  /* إضافة مبلغ لرصيد لاعب (ومعها إشعار يطلع على شاشته) */
+  function pay(G, ctx, p, amt, why, key) {
+    if (!ctx.add(p.t, amt, "صائد المتخفّين: " + why, `hnt:${G.gid}:${G.rd}:${key}`)) return;
+    G.applied.push([p.t, amt]);
+    G.tot[p.pid] = (G.tot[p.pid] || 0) + amt;
+    G.gain[p.pid] = (G.gain[p.pid] || 0) + amt;
+    G.ev[p.pid] = { i: (G.ev[p.pid] ? G.ev[p.pid].i : 0) + 1, a: amt, w: why };
+  }
+  function spawnItem(G, k) {
     const L = SIM.nodes();
-    for (let tries = 0; tries < 40; tries++) {
+    for (let tries = 0; tries < 300; tries++) {
       const nd = L[rint(L.length)];
       const x = +(nd.x + (Math.random() - 0.5) * 1.2).toFixed(2),
         y = +(nd.y + (Math.random() - 0.5) * 1.2).toFixed(2);
       if (!SIM.clear(x, y, 0.5)) continue;
-      if (G.items.some((it) => Math.hypot(it.x - x, it.y - y) < 2.6)) continue;
-      const q = Math.random();
-      const k = q < 0.6 ? "coin" : q < 0.88 ? "gem" : "chest";
+      if (G.items.some((it) => Math.hypot(it.x - x, it.y - y) < (tries < 100 ? 2.6 : 1.4))) continue;
       G.items.push({ i: ++G.iseq, k, x, y });
       return;
     }
@@ -332,16 +357,21 @@
         if (used.every((u) => Math.hypot(u.x - nd.x, u.y - nd.y) > 6)) break;
       }
       used.push(nd);
-      G.hp[p.pid] = { s: slots[i], x: nd.x, y: nd.y, h: Math.random() * 6.28, r: 0, t: now, pk: 0, dead: 0, got: 0 };
+      G.hp[p.pid] = { s: slots[i], x: nd.x, y: nd.y, h: Math.random() * 6.28, r: 0, t: now, pk: 0, dg: null, dead: 0 };
       HIST.set(G.gid + p.pid, [{ t: now, x: nd.x, y: nd.y }]);
     });
     G.items = [];
     G.iseq = 0;
     G.resp = [];
-    for (let i = 0; i < ITEMS; i++) spawnItem(G, now);
+    for (const k in KIND) for (let i = 0; i < KIND[k].n; i++) spawnItem(G, k);
+    G.gain = {};
+    G.ev = {};
+    G.sv = 0; /* كم مرة انصرفت مكافأة الصمود */
+    G.miss = 0;
+    G.out = 0;
+    G.outS = false;
     G.dn = {};
     G.shots = [];
-    G.ammo = AMMO;
     G.rel = 0;
     G.aim = null;
     G.t0 = now + INTRO;
@@ -353,15 +383,32 @@
     G.mvT = 0;
     ctx.log(`🎯 صائد المتخفّين: الجولة ${G.rd + 1} · القناص ${sn.nm}`, "sys");
   }
+  const busy = (G, i) => G.hid.some((p) => G.hp[p.pid].dg && G.hp[p.pid].dg.i === i);
+  /* اللي خلّص وقت الأخذ ياخذ الغرض ومكافأته */
+  function finishDigs(G, ctx, now) {
+    let ch = false;
+    G.hid.forEach((p) => {
+      const h = G.hp[p.pid];
+      if (!h.dg || now < h.dg.u || h.dg.u > G.until) return;
+      const D = h.dg;
+      h.dg = null;
+      h.pk = 0;
+      G.items = G.items.filter((q) => q.i !== D.i);
+      G.resp.push({ t: now + RESPAWN, k: D.k });
+      pay(G, ctx, p, KIND[D.k].v, KIND[D.k].nm, "it:" + D.i);
+      ch = true;
+    });
+    return ch;
+  }
   function endRound(G, ctx, why) {
     if (G.ph !== "run") return false;
     G.ph = "rres";
     G.resAt = ctx.now();
     const R = G.pl.map((p) => {
       const h = G.hp[p.pid];
-      return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, sn: p.pid === G.sn ? 1 : 0, got: h ? h.got : 0, dead: h ? (h.dead ? 1 : 0) : 0, hits: p.pid === G.sn ? G.rhits || 0 : 0, tot: G.tot[p.pid] || 0 };
+      return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, sn: p.pid === G.sn ? 1 : 0, got: G.gain[p.pid] || 0, dead: h ? (h.dead ? 1 : 0) : 0, hits: p.pid === G.sn ? G.rhits || 0 : 0, tot: G.tot[p.pid] || 0 };
     });
-    G.res = { rd: G.rd, why, rows: R, sn: G.sn, shots: AMMO - G.ammo, hits: G.rhits || 0, npc: Object.keys(G.dn).length };
+    G.res = { rd: G.rd, why, rows: R, sn: G.sn, out: G.out ? 1 : 0, miss: G.miss, hits: G.rhits || 0, npc: Object.keys(G.dn).length };
     ctx.log(`🎯 نهاية الجولة ${G.rd + 1}: ${why}`, "sys");
     return true;
   }
@@ -414,17 +461,16 @@
     id: "hnt",
     title: "صائد المتخفّين",
     skin: "gx-hnt",
-    how: "كل جولة لاعب واحد <b>قناص</b> فوق سطح مبنى، والباقين <b>متخفّين</b> وسط حشد شخصيات آلية <b>بنفس الشكل بالضبط</b>. المتخفّي يمشي مثل الحشد و<b>يجمع العملات والجواهر والصناديق</b>. القناص يراقب بالمنظار ويحاول <b>يصيب اللاعبين الحقيقيين</b> قبل ما يخلص الوقت، وعنده 5 طلقات بس. كل لاعب ياخذ دور القناص مرة.",
-    defaults: () => ({ lim: 75, npc: "m" }),
+    how: "كل جولة لاعب واحد <b>قناص</b> فوق سطح مبنى، والباقين <b>متخفّين</b> وسط حشد شخصيات آلية <b>بنفس الشكل بالضبط</b>. المتخفّي يمشي مثل الحشد و<b>يجمع الكنوز ($700) والجواهر ($300) والكوينز ($100)</b>. القناص يراقب بالمنظار وياخذ <b>$1,000</b> على كل لاعب يصيده، ولو أصاب 3 شخصيات آلية يخرج. المتخفّي ياخذ <b>$300</b> كل 30 ثانية يصمد فيها. مدة الجولة دقيقة ونصف. كل لاعب ياخذ دور القناص مرة.",
+    defaults: () => ({ npc: "m" }),
     setupHTML(o) {
-      return `<div class="nx-opts"><b>وقت الجولة</b><div class="seg2">${[60, 75, 90].map((v) => `<button type="button" data-nx="opt" data-k="lim" data-v="${v}" aria-pressed="${String(o.lim) === String(v)}">${v} ثانية</button>`).join("")}</div>
-<b>عدد الشخصيات الآلية</b><div class="seg2">${[["s", "قليل 18"], ["m", "متوسط 26"], ["l", "كثير 34"]].map(([k, t]) => `<button type="button" data-nx="opt" data-k="npc" data-v="${k}" aria-pressed="${o.npc === k}">${t}</button>`).join("")}</div></div>`;
+      return `<div class="nx-opts"><b>عدد الشخصيات الآلية</b><div class="seg2">${[["s", "قليل 18"], ["m", "متوسط 26"], ["l", "كثير 34"]].map(([k, t]) => `<button type="button" data-nx="opt" data-k="npc" data-v="${k}" aria-pressed="${o.npc === k}">${t}</button>`).join("")}</div></div>`;
     },
     check(ctx) {
       return roster(ctx).length < 2 ? "تحتاج لاعبين اثنين على الأقل" : "";
     },
     init(ctx, o) {
-      const G = { o: { lim: [60, 75, 90].includes(+o.lim) ? +o.lim : 75, npc: NPC_OPT[o.npc] || NPC_OPT.m } };
+      const G = { o: { lim: LIM, npc: NPC_OPT[o.npc] || NPC_OPT.m } };
       newGame(G);
       return G;
     },
@@ -432,17 +478,18 @@
       const now = ctx.now();
       const v = { ph: G.ph, gid: G.gid, rd: G.rd, nr: G.order.length, lim: G.o.lim, n: G.o.npc };
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
+      const snx = !!G.out && now >= G.out; /* خرج القناص */
       const live = G.ph === "intro" || G.ph === "run" || G.ph === "rres";
       v.ps = list.map((p) => {
         const h = live && G.hp ? G.hp[p.pid] : null;
-        return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid), r: live ? (p.pid === G.sn ? "snp" : h ? (h.dead ? "dead" : "hid") : "out") : "", tot: G.tot[p.pid] || 0 };
+        return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid), r: live ? (p.pid === G.sn ? (snx ? "snpx" : "snp") : h ? (h.dead ? "dead" : "hid") : "out") : "", tot: G.tot[p.pid] || 0 };
       });
       if (live) {
-        Object.assign(v, { seed: G.seed, t0: G.t0, until: G.until, sn: G.sn, ammo: G.ammo, rel: G.rel, endAt: G.endAt });
+        Object.assign(v, { seed: G.seed, t0: G.t0, until: G.until, sn: G.sn, miss: G.miss, snx: G.out ? 1 : 0, rel: G.rel, endAt: G.endAt });
         v.items = G.items.map((it) => [it.i, it.k, it.x, it.y]);
         v.hid = G.hid.map((p) => {
           const h = G.hp[p.pid];
-          return [h.s, +h.x.toFixed(2), +h.y.toFixed(2), +h.h.toFixed(2), h.r, h.pk, h.dead, h.t];
+          return [h.s, +h.x.toFixed(2), +h.y.toFixed(2), +h.h.toFixed(2), h.r, h.pk, h.dead, h.t, h.dg ? KIND[h.dg.k].t : 0];
         });
         v.dn = G.dn;
         v.shots = G.shots;
@@ -451,8 +498,9 @@
       }
       if (who.role === "player" && N.isSeat(who.side)) {
         const h = live && G.hp ? G.hp[who.pid] : null;
-        v.me = { r: live ? (who.pid === G.sn ? "snp" : h ? (h.dead ? "dead" : "hid") : "out") : "", t: who.side };
-        if (h) Object.assign(v.me, { s: h.s, x: h.x, y: h.y, h: h.h, got: h.got });
+        v.me = { r: live ? (who.pid === G.sn ? (snx ? "snpx" : "snp") : h ? (h.dead ? "dead" : "hid") : "out") : "", t: who.side };
+        if (h) Object.assign(v.me, { s: h.s, x: h.x, y: h.y, h: h.h, dg: h.dg ? h.dg.i : 0 });
+        if (live) Object.assign(v.me, { got: (G.gain || {})[who.pid] || 0, ev: (G.ev || {})[who.pid] || null });
       }
       if (G.ph === "rres" || G.ph === "final") {
         v.res = G.res;
@@ -462,7 +510,7 @@
       if (who.role === "host") {
         v.status = list.map((p) => {
           const r = (v.ps.find((q) => q.pid === p.pid) || {}).r;
-          return { pid: p.pid, sd: p.t, r: "", x: G.ph === "ready" ? "جاهز" : r === "snp" ? "🎯 القناص" : r === "dead" ? "انكشف" : r === "hid" ? "متخفّي" : "—", ok: true, now: false };
+          return { pid: p.pid, sd: p.t, r: "", x: G.ph === "ready" ? "جاهز" : r === "snp" ? "🎯 القناص" : r === "snpx" ? "🚫 خلصت محاولاته" : r === "dead" ? "انكشف" : r === "hid" ? "متخفّي" : "—", ok: true, now: false };
         });
         v.ctl =
           G.ph === "ready"
@@ -476,13 +524,13 @@
       return v;
     },
     act(G, who, a, d, ctx) {
-      if (!["mv", "pk", "sh", "aim"].includes(a)) return "";
+      if (!["mv", "pk", "px", "pf", "sh", "aim"].includes(a)) return "";
       if (!N.isSeat(who.side)) return "المتفرج يشاهد بس";
       const now = ctx.now();
       if (G.ph !== "run" || now < G.t0) return 0;
       d = d || {};
       if (a === "aim") {
-        if (who.pid !== G.sn) return 0;
+        if (who.pid !== G.sn || G.out) return 0;
         const yw = +d.y,
           pt = +d.p;
         if (!isFinite(yw) || !isFinite(pt)) return 0;
@@ -491,7 +539,7 @@
       }
       if (a === "sh") {
         if (who.pid !== G.sn) return "مو دورك قناص";
-        if (G.ammo <= 0) return "خلصت الطلقات";
+        if (G.out) return "خلصت محاولاتك";
         if (now < G.rel - 150) return "إعادة التلقيم…";
         const o = (d.o || []).map(Number),
           dv = (d.d || []).map(Number);
@@ -500,7 +548,6 @@
         if (L < 1e-6) return 0;
         const dn = dv.map((x) => x / L);
         const t = Math.max(now - 1500, Math.min(now, +d.t || now));
-        G.ammo--;
         G.rel = now + RELOAD;
         const { best, who: hit } = hitTest(G, o, dn, t, ctx);
         /* نقطة نهاية الطلقة: الجسم المصاب أو الأرض */
@@ -510,10 +557,18 @@
         const shot = { id: N.rid(5), at: now, o: o.map((x) => +x.toFixed(2)), e: end, k: hit ? hit.k : "" };
         if (hit && hit.k === "n") {
           G.dn[hit.i] = now;
-          ctx.log("🎯 القناص أصاب شخصية آلية", "act");
+          G.miss++;
+          ctx.log(`🎯 القناص أصاب شخصية آلية (المحاولة ${G.miss} من ${TRIES})`, "act");
+          if (G.miss >= TRIES) {
+            G.out = now + 1700; /* يشوف نتيجة طلقته ثم يخرج */
+            G.aim = null;
+            ctx.log("🚫 القناص خلّص محاولاته وخرج", "sys");
+          }
         } else if (hit && hit.k === "h") {
           const h = G.hp[hit.pid];
           h.dead = now;
+          h.dg = null;
+          h.pk = 0;
           h.x = +hit.x.toFixed(2);
           h.y = +hit.y.toFixed(2);
           shot.s = h.s;
@@ -522,10 +577,9 @@
           const p = G.pl.find((q) => q.pid === hit.pid);
           ctx.log(`💥 القناص كشف ${p ? p.nm : "متخفّي"}!`, "act");
           ctx.toast(hit.pid, "💥 أصابك القناص! انكشفت");
-          if (SNIPE_PTS) {
-            const sp = G.pl.find((q) => q.pid === G.sn);
-            if (sp && ctx.add(sp.t, SNIPE_PTS, "صائد المتخفّين: إصابة", `hnt:${G.gid}:${G.rd}:hit:${hit.pid}`)) G.applied.push([sp.t, SNIPE_PTS]);
-          }
+          const sp = G.pl.find((q) => q.pid === G.sn);
+          /* ما فيه مكافأة على صيد زميلك بنفس الفريق */
+          if (sp && p && sp.t !== p.t) pay(G, ctx, sp, SNIPE, "صيد " + p.nm, "hit:" + hit.pid);
           if (G.hid.every((q) => G.hp[q.pid].dead)) G.endAt = now + 2600;
         }
         G.shots.push(shot);
@@ -552,26 +606,36 @@
         h.h = isFinite(+d.h) ? +(+d.h).toFixed(3) : h.h;
         h.r = d.r ? 1 : 0;
         h.t = now;
+        /* لو تحرك من مكانه ينلغي الأخذ */
+        const mvd = h.dg && Math.hypot(x - h.dg.x, y - h.dg.y) > 0.5;
+        if (mvd) {
+          h.dg = null;
+          h.pk = 0;
+        }
         const H = HIST.get(G.gid + who.pid) || [];
         H.push({ t: now, x, y });
         while (H.length > 14) H.shift();
         HIST.set(G.gid + who.pid, H);
         /* نوزّع التحديثات بحد أقصى 4 مرات بالثانية للكل */
-        if (now - (G.mvT || 0) < 220) return 0;
+        if (!mvd && now - (G.mvT || 0) < 220) return 0;
         G.mvT = now;
         return true;
       }
+      if (a === "pf") return finishDigs(G, ctx, now) || 0; /* الوقت عند الهوست هو الحكم */
+      if (a === "px") {
+        if (!h.dg) return 0;
+        h.dg = null;
+        h.pk = 0;
+        return true;
+      }
       if (a === "pk") {
-        h.pk = now;
+        if (h.dg) return 0;
         const it = G.items.find((q) => q.i === +d.i);
         if (!it) return "سبقك أحد عليه";
         if (Math.hypot(it.x - h.x, it.y - h.y) > PICK_R + 0.6) return "قرّب أكثر";
-        G.items = G.items.filter((q) => q !== it);
-        G.resp.push(now + RESPAWN);
-        const val = VAL[it.k] || 100;
-        h.got += val;
-        G.tot[who.pid] = (G.tot[who.pid] || 0) + val;
-        if (ctx.add(who.side, val, "صائد المتخفّين: جمع", `hnt:${G.gid}:${G.rd}:it:${it.i}`)) G.applied.push([who.side, val]);
+        if (busy(G, it.i)) return "لاعب ثاني ياخذه الحين";
+        h.dg = { i: it.i, k: it.k, x: h.x, y: h.y, u: now + KIND[it.k].t };
+        h.pk = now;
         return true;
       }
       return 0;
@@ -616,28 +680,40 @@
         return true;
       }
       if (G.ph === "run") {
+        let ch = false;
+        /* مكافأة الصمود كل 30 ثانية (تشمل آخر ثانية بالجولة) */
+        const nS = Math.floor((Math.min(now, G.until) - G.t0) / SURV_T);
+        while (G.sv < nS) {
+          G.sv++;
+          G.hid.forEach((p) => {
+            if (!G.hp[p.pid].dead) pay(G, ctx, p, SURV, "صمود 30 ثانية", `sv${G.sv}:${p.pid}`);
+          });
+          ch = true;
+        }
+        if (finishDigs(G, ctx, now)) ch = true;
+        if (G.out && !G.outS && now >= G.out) G.outS = ch = true;
         if (now > G.until) return endRound(G, ctx, "خلص الوقت");
         if (G.endAt && now > G.endAt) return endRound(G, ctx, "القناص كشف كل المتخفّين");
-        let ch = false;
         /* أغراض جديدة مكان اللي انجمعت */
-        G.resp = G.resp.filter((t) => {
-          if (t <= now) {
-            spawnItem(G, now);
+        G.resp = G.resp.filter((q) => {
+          if (q.t <= now) {
+            spawnItem(G, q.k);
             ch = true;
             return false;
           }
           return true;
         });
-        /* الشخصيات الآلية أحيانًا تمر على غرض وتاخذه (عشان اختفاء الغرض ما يفضح المتخفّي) */
+        /* الشخصيات الآلية أحيانًا تمر على كوينز وتاخذه (عشان اختفاء الكوينز ما يفضح المتخفّي). الكنوز والجواهر للاعبين بس */
         const ts = (now - G.t0) / 1000;
         const C = SIM.crowd(G.seed, G.o.npc);
         for (const it of G.items.slice()) {
+          if (it.k !== "coin" || busy(G, it.i)) continue;
           for (let i = 0; i < C.length; i++) {
             if (G.dn[i]) continue;
             const s = C[i].at(ts);
             if (Math.hypot(s.x - it.x, s.y - it.y) < 0.75 && Math.random() < 0.4) {
               G.items = G.items.filter((q) => q !== it);
-              G.resp.push(now + RESPAWN);
+              G.resp.push({ t: now + RESPAWN, k: it.k });
               ch = true;
               break;
             }
@@ -693,9 +769,8 @@
         el.innerHTML = liveHTML(v, api, role);
         st.role = role === "dead" ? "hid" : role;
         st.loc = null;
-        st.seen = {};
-        /* أرقام الأغراض تبدأ من جديد كل جولة، فلازم ننسى اللي انجمع قبل */
-        st.gone = {};
+        if (st.seenR !== v.gid + v.rd) st.seen = {};
+        st.seenR = v.gid + v.rd;
         st.near = null;
         st.keys = {};
         st.inp = { x: 0, y: 0 };
@@ -753,7 +828,7 @@
     return `<div class="hn hn-ready">${head(v)}
 <div class="hn-cover"><img src="img/g_hnt.webp" alt=""></div>
 <p class="hn-lead">كل جولة: <b>قناص</b> واحد فوق السطح، والباقين <b>متخفّين</b> وسط الحشد.</p>
-<ul class="hn-rules"><li>🕵️ المتخفّي: امشِ مثل الشخصيات الآلية واجمع الأغراض (كل غرض ${M$(100)})</li><li>🎯 القناص: راقب بالمنظار واكشف اللاعبين الحقيقيين (5 طلقات)</li><li>🔁 كل لاعب ياخذ دور القناص مرة وحدة</li></ul>
+<ul class="hn-rules"><li>🕵️ المتخفّي: امشِ مثل الشخصيات الآلية واجمع الأغراض قبل ما يصيدك القناص. تاخذ ${M$(SURV)} عن كل 30 ثانية تصمد فيها</li><li>🎯 القناص: راقب بالمنظار وصيد اللاعبين الحقيقيين، كل لاعب بـ${M$(SNIPE)}. لو أصبت ${TRIES} شخصيات آلية تخرج</li><li>💰 ${Object.values(KIND).map((k) => `${k.nm} ${M$(k.v)} (${k.t / 1000}ث)`).join(" · ")}</li><li>🔁 كل لاعب ياخذ دور القناص مرة وحدة</li></ul>
 <div class="hn-ros">${v.ps.map((p) => `<div class="hn-pc" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="hn-muted">بانتظار بداية الهوست…</p></div>`;
   }
@@ -777,7 +852,7 @@ ${hid ? `<div class="hn-jz" data-hn="jz"></div><div class="hn-joy" data-hn="joy"
 <button type="button" class="hn-pick" data-hn="pick"><span aria-hidden="true">✋</span><small>جمع</small></button>
 <p class="hn-tip hn-t-touch">يسار الشاشة للمشي · ادفع لفوق للركض · يمين الشاشة للكاميرا</p>
 <div class="hn-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> مشي</span><span><kbd>Shift</kbd> ركض</span><span><kbd>الماوس</kbd> الكاميرا</span><span><kbd>E</kbd> جمع</span></div>` : ""}
-${snp || hid ? '<div class="hn-lockm" data-hn="lockm" hidden>🖱️ اضغط هنا للتحكم بالماوس <small>(Esc للخروج)</small></div>' : ""}
+${role === "snpx" ? `<div class="hn-outb">🚫 خلصت محاولاتك الـ${TRIES} وخرجت من القنص<small>تابع الباقين لين تخلص الجولة</small></div>` : ""}${hid ? '<div class="hn-dig" data-hn="dig" hidden><b></b><i></i></div>' : ""}${snp || hid ? '<div class="hn-lockm" data-hn="lockm" hidden>🖱️ اضغط هنا للتحكم بالماوس <small>(Esc للخروج)</small></div>' : ""}
 <div class="hn-flash" data-hn="flash" hidden></div>
 <div class="hn-ov" data-hn="ov" hidden></div>
 <div class="hn-load" data-hn="load">⏳ جاري تحميل المدينة…</div>
@@ -790,14 +865,14 @@ ${snp || hid ? '<div class="hn-lockm" data-hn="lockm" hidden>🖱️ اضغط ه
     const top = F.length ? F[0].tot : 0;
     return `<div class="hn hn-final">${head(v)}
 <h3 class="hn-sub">🏆 النتائج النهائية</h3>
-<table class="hn-tab"><thead><tr><th>اللاعب</th><th>جمع</th><th>إصابات القناص</th></tr></thead><tbody>
+<table class="hn-tab"><thead><tr><th>اللاعب</th><th>المجموع</th><th>صيد القناص</th></tr></thead><tbody>
 ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === api.me ? " me" : ""}" style="--tc:${colOf(r.t)}"><td><img src="${av(r.av)}" alt=""> ${esc(r.nm)}${r.tot === top && top > 0 ? " 👑" : ""}</td><td dir="ltr">${M$(r.tot)}</td><td>${r.hits}</td></tr>`).join("")}
-</tbody></table><p class="hn-muted">المكاسب انضافت للأرصدة مع كل غرض انجمع</p></div>`;
+</tbody></table><p class="hn-muted">المجموع = الأغراض + مكافأة الصمود + صيد القناص</p></div>`;
   }
   function rosHTML(v, api) {
     return v.ps
       .map((p) => {
-        const tag = p.r === "snp" ? "🎯 القناص" : p.r === "dead" ? "💥 انكشف" : p.r === "hid" ? "🕵️ متخفّي" : "";
+        const tag = p.r === "snp" ? "🎯 القناص" : p.r === "snpx" ? "🚫 خرج" : p.r === "dead" ? "💥 انكشف" : p.r === "hid" ? "🕵️ متخفّي" : "";
         return `<div class="hn-pc${p.pid === api.me ? " me" : ""}${p.r === "dead" ? " dead" : ""}${p.on === false ? " off" : ""}" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b><i>${tag}</i></div>`;
       })
       .join("");
@@ -806,9 +881,9 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
     const R = v.res;
     if (!R) return "";
     const rows = R.rows
-      .map((r) => `<tr class="${r.pid === api.me ? "me" : ""}" style="--tc:${colOf(r.t)}"><td><img src="${av(r.av)}" alt=""> ${esc(r.nm)}</td><td>${r.sn ? "🎯 قناص" : r.dead ? "💥 انكشف" : "🕵️ نجا"}</td><td><bdi dir="ltr">${r.sn ? `${r.hits} إصابة` : (r.got ? "+" : "") + M$(r.got)}</bdi></td></tr>`)
+      .map((r) => `<tr class="${r.pid === api.me ? "me" : ""}" style="--tc:${colOf(r.t)}"><td><img src="${av(r.av)}" alt=""> ${esc(r.nm)}</td><td>${r.sn ? "🎯 قناص" + (R.out ? " (خرج)" : "") : r.dead ? "💥 انكشف" : "🕵️ نجا"}</td><td><bdi dir="ltr">${(r.got ? "+" : "") + M$(r.got)}</bdi></td></tr>`)
       .join("");
-    return `<div class="hn-card"><h3>نهاية الجولة ${R.rd + 1}</h3><p class="hn-muted">${esc(R.why)} · الطلقات ${R.shots}/${AMMO} · أصاب ${R.hits} لاعب و${R.npc} آلي</p>
+    return `<div class="hn-card"><h3>نهاية الجولة ${R.rd + 1}</h3><p class="hn-muted">${esc(R.why)} · القناص صاد ${R.hits} لاعب و${R.npc} آلي</p>
 <table class="hn-tab"><thead><tr><th>اللاعب</th><th>الدور</th><th>الجولة</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="hn-muted">${v.rd + 1 < v.nr ? "الجولة الجاية بقناص جديد…" : "النتائج النهائية جاية…"}</p></div>`;
   }
@@ -850,9 +925,9 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
         const snName = (v.ps.find((p) => p.pid === v.sn) || {}).nm || "";
         h =
           st.role === "snp"
-            ? `<div class="hn-card hn-role"><div class="hn-ic">🎯</div><h3>أنت القناص</h3><p>راقب الحشد من السطح… اللاعبين الحقيقيين يتصرفون مثل الآليين. عندك <b>${AMMO} طلقات</b> بس.</p><p class="hn-muted">النظرة العامة تشوف الساحة كلها · افتح السكوب وقرّب من x2 إلى x8</p></div>`
+            ? `<div class="hn-card hn-role"><div class="hn-ic">🎯</div><h3>أنت القناص</h3><p>راقب الحشد من السطح… اللاعبين الحقيقيين يتصرفون مثل الآليين. كل لاعب تصيده بـ<b>${M$(SNIPE)}</b>. عندك <b>${TRIES} محاولات</b>: كل شخصية آلية تصيبها تحسب عليك.</p><p class="hn-muted">النظرة العامة تشوف الساحة كلها · افتح السكوب وقرّب من x2 إلى x8</p></div>`
             : st.role === "hid"
-              ? `<div class="hn-card hn-role"><div class="hn-ic">🕵️</div><h3>أنت متخفّي</h3><p>القناص <b>${esc(snName)}</b> يراقبك من فوق. امشِ مثل الحشد واجمع العملات والجواهر والصناديق.</p><p class="hn-muted">لا تجري كثير… الجري يلفت النظر!</p></div>`
+              ? `<div class="hn-card hn-role"><div class="hn-ic">🕵️</div><h3>أنت متخفّي</h3><p>القناص <b>${esc(snName)}</b> يراقبك من فوق. امشِ مثل الحشد واجمع.</p><div class="hn-pr">${Object.keys(KIND).map((k) => `<span class="k-${k}"><b>${KIND[k].nm}</b><i>${M$(KIND[k].v)}</i><small>${KIND[k].t / 1000} ثواني</small></span>`).join("").replace("1 ثواني", "ثانية")}</div><p>وتاخذ <b>${M$(SURV)}</b> كل 30 ثانية تصمد فيها.</p><p class="hn-muted">لو تحركت وأنت تاخذ الغرض ينلغي!</p></div>`
               : `<div class="hn-card hn-role"><div class="hn-ic">👀</div><h3>القناص: ${esc(snName)}</h3><p>المتخفّين وسط الحشد… تابع وش يصير.</p></div>`;
         h += `<div class="hn-cd" data-hn="cd"></div>`;
       } else if (v.ph === "rres") h = resHTML(v, api);
@@ -871,16 +946,24 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       sfx(api, "boom");
       if (s.k === "h") {
         setTimeout(() => sfx(api, "hit"), 120);
-        flash(el, s.s === (v.me || {}).s && st.role === "hid" ? "💥 أصابك القناص! انكشفت" : st.role === "snp" ? "🎯 إصابة! كشفت لاعب حقيقي" : "💥 القناص كشف متخفّي!", "bad");
-      } else if (s.k === "n" && st.role === "snp") flash(el, "أصبت شخصية آلية… مو لاعب", "");
+        flash(el, s.s === (v.me || {}).s && st.role === "hid" ? "💥 أصابك القناص! انكشفت" : st.role === "snp" ? "🎯 إصابة! صدت لاعب حقيقي" : "💥 القناص كشف متخفّي!", "bad");
+      } else if (s.k === "n" && st.role === "snp") flash(el, v.miss >= TRIES ? "🚫 خلصت محاولاتك… خرجت من القنص" : `❌ شخصية آلية! باقي لك ${TRIES - v.miss} ${TRIES - v.miss === 1 ? "محاولة" : "محاولات"}`, "bad");
     });
     if (v.ph === "rres" && !seen["r" + v.rd]) {
       seen["r" + v.rd] = 1;
       sfx(api, "drum");
     }
+    /* إشعار كل مبلغ يدخل للاعب */
+    const ev = v.me && v.me.ev;
+    if (ev && !seen["e" + ev.i]) {
+      seen["e" + ev.i] = 1;
+      if (st.loc && !v.me.dg) st.loc.dig = null;
+      setTimeout(() => flash(el, `+${M$(ev.a)} ${ev.w}`, "good"), st.role === "snp" ? 900 : 0);
+      sfx(api, ev.a >= 700 ? "cash" : ev.a >= 300 ? "sparkle" : "coin");
+    }
     const ammo = q("ammo");
     if (ammo) {
-      const h = `<span>${"▮".repeat(Math.max(0, v.ammo || 0))}<i>${"▯".repeat(Math.max(0, AMMO - (v.ammo || 0)))}</i></span><b dir="ltr">${v.ammo || 0} / ${AMMO}</b>`;
+      const h = `<small>المحاولات</small><span>${Array.from({ length: TRIES }, (_, i) => (i < TRIES - (v.miss || 0) ? "<u>●</u>" : "<s>✕</s>")).join("")}</span>`;
       if (ammo._h !== h) {
         ammo._h = h;
         ammo.innerHTML = h;
@@ -981,7 +1064,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
     }
     /* حركة المتخفّي المحلية */
     if (st.role === "hid" && me.r === "hid" && me.s != null) {
-      if (!st.loc) st.loc = { x: me.x, y: me.y, h: me.h, camY: me.h, camP: 0.34, vx: 0, vy: 0, run: 0, pk: 0, sent: 0, lastS: 0, d: 0, sp: 0 };
+      if (!st.loc) st.loc = { x: me.x, y: me.y, h: me.h, camY: me.h, camP: 0.34, vx: 0, vy: 0, run: 0, pk: 0, dig: null, sent: 0, lastS: 0, d: 0, sp: 0 };
       const L = st.loc;
       const inp = st.inp || { x: 0, y: 0 };
       const K = st.keys || {};
@@ -989,7 +1072,19 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
         my = inp.y + (K.w ? 1 : 0) - (K.s ? 1 : 0);
       if (st.auto && !mx && !my) my = 1; /* قفل الركض بالجوال */
       const m = Math.hypot(mx, my);
-      const go = running && m > 0.18 && now - L.pk > 900;
+      /* وقت أخذ الغرض: واقف مكانه، وأي حركة جديدة تلغي الأخذ */
+      if (L.dig) {
+        if (m < 0.18) L.dig.held = 0;
+        if (!running || (now - L.dig.t0 > 900 && !me.dg)) L.dig = null;
+        else if (now >= L.dig.t0 + L.dig.d && now - (L.dig.pf || 0) > 150) {
+          L.dig.pf = now;
+          api.send("pf", {});
+        } else if (m > 0.18 && !L.dig.held) {
+          L.dig = null;
+          api.send("px", {});
+        }
+      }
+      const go = running && m > 0.18 && !L.dig;
       L.run = go && !!(K.shift || st.runJ || st.auto);
       const sp = go ? (L.run ? RUN : WALK) : 0;
       /* الاتجاه بالنسبة للكاميرا: W قدام، S ورا، A يسار، D يمين */
@@ -1016,17 +1111,33 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
         api.send("mv", { x: +L.x.toFixed(2), y: +L.y.toFixed(2), h: +L.h.toFixed(2), r: L.run ? 1 : 0 });
       }
       /* زر الجمع يتفعل لما فيه غرض قريب */
-      /* لو الهوست رفض الجمع يرجع الغرض يبان */
-      for (const k in st.gone) if (now - st.gone[k] > 2000 && v.items.some((q) => q[0] === +k)) delete st.gone[k];
-      const near = nearItem(v, L, st.gone || {});
+      const near = nearItem(v, L);
       const pb = el.querySelector('[data-hn="pick"]');
-      if (pb) pb.classList.toggle("on", !!near && running);
+      if (pb) {
+        pb.classList.toggle("on", !!near && running && !L.dig);
+        pb.classList.toggle("dig", !!L.dig);
+        pb.style.setProperty("--dg", String(L.dig ? Math.min(1, (now - L.dig.t0) / L.dig.d) : 0));
+        const K = L.dig ? KIND[L.dig.k] : near ? KIND[near[1]] : null;
+        const lb = L.dig ? Math.max(0, Math.ceil((L.dig.t0 + L.dig.d - now) / 1000)) + "ث" : K ? `${K.nm} ${M$(K.v)}` : "جمع";
+        const sm = pb.querySelector("small");
+        if (sm.textContent !== lb) sm.textContent = lb;
+      }
+      const db = el.querySelector('[data-hn="dig"]');
+      if (db) {
+        if (db.hidden === !!L.dig) db.hidden = !L.dig;
+        if (L.dig) {
+          const K = KIND[L.dig.k],
+            tx = `${K.nm} ${M$(K.v)}`;
+          db.style.setProperty("--dg", String(Math.min(1, (now - L.dig.t0) / L.dig.d)));
+          if (db.firstChild.textContent !== tx) db.firstChild.textContent = tx;
+        }
+      }
       st.near = near;
     } else if (st.role === "hid" && me.r === "dead" && st.loc) st.loc.dead = 1;
     /* القناص: إرسال التصويب (عشان الكل يشوف الليزر الأحمر) */
     const lm = el.querySelector('[data-hn="lockm"]');
     if (lm) {
-      const show = running && !isTouch() && st.canLock !== false && !document.pointerLockElement && me.r !== "dead";
+      const show = running && !isTouch() && st.canLock !== false && !document.pointerLockElement && me.r !== "dead" && !(st.loc && st.loc.dig);
       if (lm.hidden === show) lm.hidden = !show;
     }
     if (v.ph === "rres") unlock();
@@ -1045,11 +1156,11 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       const fb = el.querySelector('[data-hn="fire"]');
       const rel = Math.max(0, (v.rel || 0) - now);
       if (fb) {
-        fb.disabled = !(v.ammo > 0) || rel > 0;
+        fb.disabled = !!v.snx || rel > 0;
         fb.style.setProperty("--rl", String(rel / RELOAD));
       }
     }
-    g.update(v, { now, dt, loc: st.loc, gone: st.gone || {}, role: st.role, me });
+    g.update(v, { now, dt, loc: st.loc, role: st.role, me });
   }
   /* واجهة السكوب: المقياس والمنزلق وزر التبديل */
   const Z8 = Math.log(8);
@@ -1076,11 +1187,10 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       if (f > 1) st.g3.snpSet(2);
     } else st.g3.snpSet(z * f);
   }
-  function nearItem(v, L, gone) {
+  function nearItem(v, L) {
     let best = null,
       bd = PICK_R;
     (v.items || []).forEach((it) => {
-      if (gone[it[0]]) return;
       const d = Math.hypot(it[2] - L.x, it[3] - L.y);
       if (d < bd) {
         bd = d;
@@ -1095,28 +1205,36 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
     if (el._hnB) return;
     el._hnB = 1;
     const st = el._st;
-    const doPick = () => {
+    /* الأخذ: ضغطة تبدأ، والوقت حسب الغرض. ضغطة ثانية (tog) أو أي حركة تلغي */
+    const doPick = (tog) => {
       const v = st.v,
-        api = st.api;
-      if (!st.loc || !v || v.ph !== "run") return;
-      st.loc.pk = api.now();
-      if (st.g3) st.g3.localPick(st.loc.pk);
-      const it = st.near;
-      if (!it) {
-        sfx(api, "tap");
+        api = st.api,
+        L = st.loc;
+      if (!L || L.dead || !v || v.ph !== "run") return;
+      if (L.dig) {
+        if (tog) {
+          L.dig = null;
+          api.send("px", {});
+        }
         return;
       }
-      (st.gone || (st.gone = {}))[it[0]] = api.now();
-      sfx(api, it[1] === "gem" ? "sparkle" : it[1] === "chest" ? "cash" : "coin");
-      flash(el, `+${M$(VAL[it[1]] || 100)}`, "good");
+      const it = st.near;
+      sfx(api, "tap");
+      if (!it) return;
+      const K = st.keys || {},
+        J = st.inp || { x: 0, y: 0 };
+      st.auto = 0;
+      L.dig = { i: it[0], k: it[1], t0: api.now(), d: KIND[it[1]].t, held: K.w || K.a || K.s || K.d || Math.hypot(J.x, J.y) > 0.18 ? 1 : 0 };
+      L.vx = L.vy = 0;
+      L.h = Math.atan2(it[2] - L.x, it[3] - L.y);
+      api.send("mv", { x: +L.x.toFixed(2), y: +L.y.toFixed(2), h: +L.h.toFixed(2), r: 0 });
       api.send("pk", { i: it[0] });
-      api.send("mv", { x: +st.loc.x.toFixed(2), y: +st.loc.y.toFixed(2), h: +st.loc.h.toFixed(2), r: 0 });
     };
     const doFire = () => {
       const v = st.v,
         api = st.api;
       if (!st.g3 || !v || v.ph !== "run" || st.role !== "snp") return;
-      if (!(v.ammo > 0) || api.now() < Math.max(v.rel || 0, st.fireAt || 0)) return;
+      if (v.snx || api.now() < Math.max(v.rel || 0, st.fireAt || 0)) return;
       st.fireAt = api.now() + RELOAD;
       const s = st.g3.snpShot();
       st.g3.snpKick();
@@ -1127,7 +1245,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       const b = e.target.closest("[data-hn]");
       if (!b) return;
       const k = b.dataset.hn;
-      if (k === "pick") doPick();
+      if (k === "pick") doPick(1);
       else if (k === "fire") doFire();
       else if (k === "zoom" && st.g3) {
         st.g3.snpToggle();
@@ -1319,7 +1437,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       if (k && st.role === "hid") {
         (st.keys || (st.keys = {}))[k] = 1;
         e.preventDefault();
-      } else if ((e.code === "KeyE" || e.code === "KeyF") && st.role === "hid") e.repeat || doPick();
+      } else if ((e.code === "KeyE" || e.code === "KeyF") && st.role === "hid") e.repeat || doPick(1);
       else if (e.code === "KeyQ" && st.role === "snp") st.g3 && !e.repeat && st.g3.snpToggle();
       else if (e.code === "Space" && st.role === "snp") {
         e.preventDefault();
