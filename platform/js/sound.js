@@ -119,6 +119,32 @@
   /* ---------- the palette ---------- */
   const FX = {
     laser: () => (tone(1500, 0.32, { type: "sawtooth", vol: 0.13, to: 160, lp: 3800 }), tone(760, 0.26, { type: "sine", vol: 0.16, to: 110 })),
+    /* قناصة: فرقعة حادة، دفعة ثقيلة، صدى يبعد بين المباني، ثم الترباس */
+    sniper: () => {
+      noise(0.09, { f: 2600, q: 0.4, vol: 1.1, ft: "highpass", att: 0.001 });
+      noise(0.32, { f: 1500, f2: 220, q: 0.5, vol: 0.95, ft: "lowpass", att: 0.001 });
+      tone(150, 0.3, { type: "triangle", vol: 0.85, to: 38, att: 0.001 });
+      tone(62, 0.55, { type: "sine", vol: 0.6, to: 30, att: 0.004 });
+      [[0.17, 0.3, 900], [0.36, 0.19, 650], [0.6, 0.11, 460]].forEach(([at, vol, f]) => noise(0.5, { f, f2: 160, q: 0.5, vol, ft: "lowpass", at, att: 0.03 }));
+      [[0.72, 3200], [0.84, 2300], [1.08, 2700], [1.17, 3500]].forEach(([at, f]) => noise(0.035, { f, q: 3, vol: 0.22, at }));
+    },
+    /* نفس الطلقة يسمعها اللي على الأرض: أبعد وأثقل */
+    sniperFar: () => {
+      noise(0.06, { f: 1900, q: 0.5, vol: 0.5, att: 0.001 });
+      noise(0.45, { f: 800, f2: 140, q: 0.5, vol: 0.6, ft: "lowpass", att: 0.002, at: 0.02 });
+      tone(95, 0.45, { type: "sine", vol: 0.45, to: 34, at: 0.02 });
+      [[0.3, 0.2], [0.58, 0.11]].forEach(([at, vol]) => noise(0.5, { f: 480, f2: 130, q: 0.5, vol, ft: "lowpass", at, att: 0.04 }));
+    },
+    /* إيقاع الرقصة (6 ثواني) */
+    party: () => {
+      for (let i = 0; i < 12; i++) {
+        const at = i * 0.5;
+        tone(120, 0.16, { type: "sine", vol: 0.4, to: 45, at });
+        noise(0.05, { f: 6500, q: 1, vol: 0.12, at: at + 0.25, ft: "highpass" });
+        tone(N([57, 57, 60, 62, 57, 57, 64, 62][i % 8]), 0.2, { type: "square", vol: 0.07, lp: 1600, at: at + 0.25 });
+        tone(N([69, 72, 76, 72][i % 4]), 0.14, { type: "triangle", vol: 0.1, at });
+      }
+    },
     tap: () => tone(1250, 0.05, { type: "sine", vol: 0.16, to: 900 }),
     click: () => tone(1100, 0.05, { type: "sine", vol: 0.15, to: 820 }),
     pick: () => tone(880, 0.07, { type: "triangle", vol: 0.18, to: 1320 }),

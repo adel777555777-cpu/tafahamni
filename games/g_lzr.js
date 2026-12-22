@@ -9,6 +9,8 @@
    • المابات: 1 سادة بدون أي شي ← 2 متاريس وصناديق ← 3 مرايا تعكس الليزر.
      كل ماب يكمل (والساحة تتقلص) لين يبقى آخر ناجي، وبعدها يرجع الكل ويبدأ الماب اللي بعده.
      اللي يفوز بمابين يحسمها. وإذا تعادلوا بعد الماب الثالث، يفوز صاحب آخر ماب.
+   • كرات القوة: كل جولة تطلع كرتين على الأرض، واللي يمشي عليها ياخذ قوتها هالجولة بس (وكل لاعب ياخذها لحاله):
+     🛡️ درع يحميك · 🔱 ليزر ثلاثي · ↔️ ليزر من الجهتين · 🪃 ليزر يرتد من حافة الساحة. لو أخذت الثانية تتبدل.
    • ما فيه تصويب آلي ولا تتبع، وما يتغير شي بعد التثبيت.
    • الإصابات تنجمع أول، والإقصاء دفعة وحدة (اللي انصاب يطلق برضو).
    • الفرق: النيران الصديقة مطفية.
@@ -33,6 +35,13 @@
     CD = 3000;
   const SHRINK = [1, 0.85, 0.72, 0.6, 0.48, 0.37, 0.28];
   const MAPS = ["", "الساحة السادة", "ساحة المتاريس", "ساحة المرايا"];
+  const PW = {
+    sh: { i: "🛡️", t: "درع يحميك هالجولة", c: "#5fe0ff" },
+    tri: { i: "🔱", t: "ليزر ثلاثي", c: "#ffd23f" },
+    back: { i: "↔️", t: "ليزر من الجهتين", c: "#ff7ad9" },
+    edge: { i: "🪃", t: "ليزر يرتد من الحافة", c: "#7dff8a" },
+  };
+  const PICK = 0.95; /* مسافة أخذ الكرة */
   const NMAP = 3,
     BEST = 2; /* عدد المابات اللي تحسم الفوز */
   const T_REV = 400,
@@ -147,13 +156,14 @@
     return best;
   }
   /* مسار الشعاع كامل: لين حافة الساحة أو أول حاجز، والمرايا تعكسه (حتى 4 مرات). نفس الحساب لخط التصويب وللإطلاق */
-  function beamPath(x, y, a, R, cov) {
+  function beamPath(x, y, a, R, cov, eb) {
     const segs = [];
     let dx = Math.cos(a),
       dy = Math.sin(a),
       len = 0,
       stop = "";
-    for (let n = 0; n < 5; n++) {
+    eb = eb || 0; /* كم مرة يرتد من حافة الساحة */
+    for (let n = 0; n < 6; n++) {
       const b = x * dx + y * dy,
         c = x * x + y * y - R * R;
       let l = Math.max(0, -b + Math.sqrt(Math.max(0, b * b - c)));
@@ -162,7 +172,21 @@
       if (hit) l = hit.t;
       segs.push([+x.toFixed(3), +y.toFixed(3), +Math.atan2(dy, dx).toFixed(4), +l.toFixed(3)]);
       len += l;
-      if (!hit) break;
+      if (!hit) {
+        if (!eb || n === 5) break;
+        eb--;
+        x += dx * l;
+        y += dy * l;
+        const r = Math.hypot(x, y) || 1,
+          nx = -x / r,
+          ny = -y / r,
+          q = 2 * (dx * nx + dy * ny);
+        dx -= q * nx;
+        dy -= q * ny;
+        x += nx * 0.01;
+        y += ny * 0.01;
+        continue;
+      }
       if (hit.k !== "m" || n === 4) {
         stop = "c";
         break;
@@ -175,6 +199,32 @@
     }
     return { segs, len: +len.toFixed(3), stop };
   }
+  /* كل أشعة اللاعب حسب قوته */
+  function shotPaths(x, y, a, R, cov, pw) {
+    const A = pw === "tri" ? [a, a - 0.24, a + 0.24] : pw === "back" ? [a, a + Math.PI] : [a];
+    return A.map((q) => beamPath(x, y, q, R, cov, pw === "edge" ? 2 : 0));
+  }
+  function mkOrbs(G) {
+    const R = rad(G),
+      cov = curCov(G),
+      ks = Object.keys(PW),
+      out = [];
+    const alive = G.pl.filter((p) => G.al[p.pid]).map((p) => G.st[p.pid]);
+    for (let t = 0; t < 200 && out.length < 2; t++) {
+      const th = (rint(3600) / 1800) * Math.PI,
+        r = Math.sqrt(rint(1000) / 1000) * (R - 1);
+      const x = Math.cos(th) * r,
+        y = Math.sin(th) * r;
+      const [px, py] = pushOut(x, y, cov);
+      if (Math.hypot(px - x, py - y) > 0.01) continue;
+      if (out.some((o) => Math.hypot(o.x - x, o.y - y) < Math.min(3, R * 0.8))) continue;
+      if (t < 120 && alive.some((s) => Math.hypot(s.x - x, s.y - y) < 1.8)) continue;
+      const k = ks.splice(rint(ks.length), 1)[0];
+      out.push({ k, x: +x.toFixed(2), y: +y.toFixed(2) });
+    }
+    return out;
+  }
+  const orbAt = (orbs, x, y, ex) => (orbs || []).find((o) => Math.hypot(o.x - x, o.y - y) < PICK + (ex || 0));
   const curCov = (G) => coversFor(G.mp || 1, rad(G));
 
   function roster(ctx) {
@@ -228,6 +278,8 @@
       });
     }
     if (first) alive.forEach((p) => ([G.st[p.pid].x, G.st[p.pid].y] = pushOut(G.st[p.pid].x, G.st[p.pid].y, cov)));
+    alive.forEach((p) => (G.st[p.pid].pw = ""));
+    G.orbs = mkOrbs(G);
     G.ph = "prep";
     G.t0 = now + CD + (first && G.mp > 1 ? 1500 : 0);
     G.until = G.t0 + PREP;
@@ -245,30 +297,33 @@
     const snap = alive.map((p) => {
       const s = G.st[p.pid];
       s.lk = 1;
-      return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, x: +s.x.toFixed(3), y: +s.y.toFixed(3), a: +s.a.toFixed(4) };
+      return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, x: +s.x.toFixed(3), y: +s.y.toFixed(3), a: +s.a.toFixed(4), pw: s.pw || "" };
     });
     const hits = [];
     const gone = new Set();
     const cov = curCov(G);
     snap.forEach((S) => {
-      const P = beamPath(S.x, S.y, S.a, R, cov);
-      S.segs = P.segs;
-      S.len = P.len;
-      S.stop = P.stop;
+      const PS = shotPaths(S.x, S.y, S.a, R, cov, S.pw);
+      Object.assign(S, PS[0]);
+      S.ex = PS.slice(1); /* أشعة القوة الزايدة */
       S.hit = [];
       /* الشعاع يخترق كل خصم في طريقه ويكمل (الزميل ما ينصاب، وشعاعك ما يأذيك لو ارتد عليك) */
       snap.forEach((T) => {
         if (T.pid === S.pid) return;
         if (team() && T.t === S.t) return;
-        const touch = P.segs.some(([x, y, a, l], n) => {
+        const touch = PS.some((P) => P.segs.some(([x, y, a, l], n) => {
           const px = T.x - x,
             py = T.y - y;
           const u = px * Math.cos(a) + py * Math.sin(a);
           if (!n && u <= 0) return false;
           const v = Math.max(0, Math.min(l, u));
           return Math.hypot(px - v * Math.cos(a), py - v * Math.sin(a)) <= PR;
-        });
+        }));
         if (!touch) return;
+        if (T.pw === "sh") {
+          T.sv = 1; /* الدرع صدّها */
+          return;
+        }
         S.hit.push(T.pid);
         hits.push([S.pid, T.pid]);
         gone.add(T.pid);
@@ -357,7 +412,7 @@
     title: "ساحة الليزر",
     skin: "gx-lzr",
     preload: () => load3d().catch(() => {}),
-    how: "كل لاعب عنده <b>10 ثواني</b> يختار فيها <b>مكانه</b> و<b>زاوية مسدسه</b> (360°) بالسر، ويضغط <b>«تثبيت»</b>. ما أحد يشوف مكان الثاني. بعدين ينكشف الكل و<b>ينطلق الليزر من الجميع بنفس اللحظة</b>: الشعاع مستقيم ويمشي لين نهاية الماب و<b>يخترق كل اللي في طريقه</b>، و<b>الحواجز توقفه</b>. الساحة <b>تتقلص كل جولة</b> و<b>آخر ناجي يفوز بالماب</b>، وبعدها يرجع الكل لماب جديد: <b>سادة</b> ← <b>متاريس</b> ← <b>مرايا تعكس الليزر</b>. اللي يفوز بمابين يحسمها. في الفرق ما تصيب زميلك.",
+    how: "كل لاعب عنده <b>10 ثواني</b> يختار فيها <b>مكانه</b> و<b>زاوية مسدسه</b> (360°) بالسر، ويضغط <b>«تثبيت»</b>. ما أحد يشوف مكان الثاني. بعدين ينكشف الكل و<b>ينطلق الليزر من الجميع بنفس اللحظة</b>: الشعاع مستقيم ويمشي لين نهاية الماب و<b>يخترق كل اللي في طريقه</b>، و<b>الحواجز توقفه</b>. الساحة <b>تتقلص كل جولة</b> و<b>آخر ناجي يفوز بالماب</b>، وبعدها يرجع الكل لماب جديد: <b>سادة</b> ← <b>متاريس</b> ← <b>مرايا تعكس الليزر</b>. اللي يفوز بمابين يحسمها. وبكل جولة تطلع <b>كرات قوة</b> على الأرض، امشِ عليها: 🛡️ درع، 🔱 ليزر ثلاثي، ↔️ ليزر من الجهتين، 🪃 ليزر يرتد من الحافة. في الفرق ما تصيب زميلك.",
     defaults: () => ({}),
     setupHTML() {
       return `<div class="nx-opts"><b>القوانين</b><span>10 ثواني للتحضير · الشعاع يخترق كل اللي في طريقه والحواجز توقفه · ${team() ? "ما تصيب زميلك · " : ""}طاح الكل = تنعاد الجولة</span></div>`;
@@ -375,7 +430,7 @@
     },
     view(G, who, ctx) {
       const host = who.role === "host";
-      const v = { ph: G.ph, rd: G.rd, R: rad(G), R0, pr: PR, spd: SPD, t0: G.t0, until: G.until, team: team() ? 1 : 0, nxt: R0 * SHRINK[Math.min(SHRINK.length - 1, G.rk + 1)], mp: G.mp || 1, wn: G.wn || {}, cov: G.ph === "prep" ? curCov(G) : [] };
+      const v = { ph: G.ph, rd: G.rd, R: rad(G), R0, pr: PR, spd: SPD, t0: G.t0, until: G.until, team: team() ? 1 : 0, nxt: R0 * SHRINK[Math.min(SHRINK.length - 1, G.rk + 1)], mp: G.mp || 1, wn: G.wn || {}, cov: G.ph === "prep" ? curCov(G) : [], orbs: G.ph === "prep" ? G.orbs || [] : [] };
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
       v.ps = list.map((p) => ({ pid: p.pid, t: p.t, nm: p.nm, av: p.av, al: G.ph === "ready" ? 1 : G.al[p.pid] ? 1 : 0, lk: G.ph === "prep" && G.al[p.pid] && G.st[p.pid] && G.st[p.pid].lk ? 1 : 0, out: G.out[p.pid] || 0, on: ctx.online(p.pid) }));
       if (who.role === "player" && N.isSeat(who.side)) {
@@ -383,7 +438,7 @@
         const inR = G.ph === "ready" || G.pl.some((p) => p.pid === who.pid);
         v.me = { in: inR ? 1 : 0, al: G.ph === "ready" ? 1 : G.al[who.pid] ? 1 : 0, t: who.side };
         /* مكاني أنا بس (مكان الباقين ما ينرسل قبل الكشف) */
-        if (s && G.ph === "prep") Object.assign(v.me, { x: s.x, y: s.y, a: s.a, lk: s.lk ? 1 : 0 });
+        if (s && G.ph === "prep") Object.assign(v.me, { x: s.x, y: s.y, a: s.a, lk: s.lk ? 1 : 0, pw: s.pw || "" });
       }
       if (G.snap && (G.ph === "show" || G.ph === "final")) {
         v.snap = G.snap;
@@ -434,6 +489,8 @@
         [nx, ny] = pushOut(nx, ny, curCov(G));
         s.x = nx;
         s.y = ny;
+        const ob = orbAt(G.orbs, nx, ny, 0.3); /* سماحية لتأخير النت */
+        if (ob) s.pw = ob.k;
         s.a = ((ang % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
         s.at = now;
       }
@@ -486,7 +543,7 @@
       const rk = v.ph + ":" + v.mp + ":" + v.rd;
       if (st.rk !== rk) {
         st.rk = rk;
-        st.loc = me && me.x != null ? { x: me.x, y: me.y, a: me.a, lk: me.lk } : null;
+        st.loc = me && me.x != null ? { x: me.x, y: me.y, a: me.a, lk: me.lk, pw: me.pw || "" } : null;
         st.sentAt = 0;
         st.ev = {};
       } else if (st.loc && me && me.lk && !st.loc.lk) st.loc.lk = 1;
@@ -582,7 +639,7 @@
       else if (!me.al) bt = "💥 طحت · تابع الباقين";
       else if (st.loc && st.loc.lk) bt = `🔒 تم تثبيت قرارك · ثبّت ${v.ps.filter((p) => p.lk).length} من ${v.ps.filter((p) => p.al).length}`;
       else if (now < v.t0) bt = v.rd === 1 ? ["", "🎯 الماب 1: ساحة سادة", "🧱 الماب 2: المتاريس توقف الليزر", "🪞 الماب 3: المرايا تعكس الليزر!"][v.mp] : "استعد…";
-      else bt = "تحرّك وصوّب… وثبّت قبل لا يخلص الوقت";
+      else bt = st.loc && st.loc.pw ? `${PW[st.loc.pw].i} معاك ${PW[st.loc.pw].t}` : "تحرّك وصوّب… والتقط كرة قوة من الأرض!";
     } else if (v.snap) {
       bt = showText(v, now, st, api);
     }
@@ -621,8 +678,11 @@
         L.y *= lim / r;
       }
       if (v.cov && v.cov.length) [L.x, L.y] = pushOut(L.x, L.y, v.cov);
-      if (!st.aimHold) {
-        /* لو ما يصوّب يدوي، المسدس يبقى على زاويته */
+      const ob = orbAt(v.orbs, L.x, L.y);
+      if (ob && L.pw !== ob.k) {
+        L.pw = ob.k;
+        st.sentAt = 0; /* يوصل للهوست على طول */
+        sfx(st.api, "sparkle");
       }
       st.dirty = 1;
     }
@@ -651,6 +711,8 @@
     if (!fire) return t < 600 ? "👁 كشف المواقع…" : "🔫 الإطلاق خلال " + Math.max(1, Math.ceil((fireT - t) / 1000));
     if (t < fireT + 700) return "💥 إطلاق!";
     const nm = (pid) => (sn.pl.find((p) => p.pid === pid) || {}).nm || "";
+    const sv = sn.pl.filter((p) => p.sv).map((p) => p.nm);
+    if (sv.length && t < fireT + 1500) return `🛡️ الدرع أنقذ ${sv.join(" و")}!`;
     if (sn.v === "replay") return `💥 طاح الكل! تنعاد الجولة لنفس اللاعبين`;
     if (sn.v === "win" || sn.v === "tie") {
       const who = (S) => S.map((t) => N.teamName(t)).join(" و");
@@ -753,7 +815,7 @@
       aims = [];
     const addAim = (P, c, op) => P.segs.forEach(([x, y, a, l], n) => aims.push({ x, y, a, len: l, st: n ? 0 : 0.75, col: c, op }));
     if (!showing) {
-      if (v.ph === "prep" && me && me.al && st.loc) list.push({ id: api.me, type: ty[api.me], col: col({ pid: api.me, t: me.t }), nm: "أنت", x: st.loc.x, y: st.loc.y, a: st.loc.a, locked: st.loc.lk, me: 1, mk: 1 }), addAim(beamPath(st.loc.x, st.loc.y, st.loc.a, R, v.cov), col({ pid: api.me, t: me.t }), 1);
+      if (v.ph === "prep" && me && me.al && st.loc) list.push({ id: api.me, type: ty[api.me], col: col({ pid: api.me, t: me.t }), nm: "أنت", x: st.loc.x, y: st.loc.y, a: st.loc.a, locked: st.loc.lk, me: 1, mk: 1, pw: st.loc.pw }), shotPaths(st.loc.x, st.loc.y, st.loc.a, R, v.cov, st.loc.pw).forEach((P) => addAim(P, col({ pid: api.me, t: me.t }), 1));
     } else {
       const t = now - v.showAt;
       const fireT = T_FIRE - T_REV;
@@ -765,21 +827,25 @@
         if (appear <= 0) return;
         const dead = fire && gone.has(p.pid);
         const dk = dead ? Math.min(1, Math.max(0, (t - fireT - 200) / 700)) : 0;
-        list.push({ id: p.pid, type: ty[p.pid] || "blueberry", col: col(p), nm: p.pid === api.me ? "أنت" : p.nm, x: p.x, y: p.y, a: p.a, locked: !fire, op: appear, dk, fire: fire ? Math.min(1, (t - fireT) / 350) : 0, win: W.includes(p.pid) && t > fireT + 1600, me: 0, mk: p.pid === api.me ? 1 : 0 });
-        if (!fire && appear >= 1) addAim(p, col(p), 1);
+        list.push({ id: p.pid, type: ty[p.pid] || "blueberry", col: col(p), nm: p.pid === api.me ? "أنت" : p.nm, x: p.x, y: p.y, a: p.a, locked: !fire, op: appear, dk, fire: fire ? Math.min(1, (t - fireT) / 350) : 0, win: W.includes(p.pid) && t > fireT + 1600, me: 0, mk: p.pid === api.me ? 1 : 0, pw: p.pw, sv: p.sv && fire && t < fireT + 1400 ? 1 : 0 });
+        const PS = [p, ...(p.ex || [])];
+        if (!fire && appear >= 1) PS.forEach((P) => addAim(P, col(p), 1));
         if (fire && t < fireT + 1500) {
           /* الليزر يمشي على المسار كامل بما فيه الارتداد */
           const op = t < fireT + 1100 ? 1 : Math.max(0, 1 - (t - fireT - 1100) / 400);
-          let left = p.len * Math.min(1, (t - fireT) / 260);
-          p.segs.forEach(([x, y, a, l], n) => {
-            if (left <= 0) return;
-            beams.push({ x, y, a, len: Math.min(l, left), st: n ? 0 : 1.25, spark: left >= l && (n < p.segs.length - 1 || p.stop === "c"), col: col(p), op });
-            left -= l;
+          PS.forEach((P) => {
+            let left = P.len * Math.min(1, (t - fireT) / 260);
+            P.segs.forEach(([x, y, a, l], n) => {
+              if (left <= 0) return;
+              beams.push({ x, y, a, len: Math.min(l, left), st: n ? 0 : 1.25, spark: left >= l && (n < P.segs.length - 1 || P.stop === "c"), col: col(p), op });
+              left -= l;
+            });
           });
         }
       });
     }
     g.sync(list);
+    g.setOrbs(!showing && v.ph === "prep" && me && me.al ? (v.orbs || []).map((o) => ({ ...o, i: PW[o.k].i, c: PW[o.k].c, got: st.loc && st.loc.pw === o.k ? 1 : 0 })) : []);
     g.setBeams(beams);
     g.setAims(aims);
   }

@@ -37,6 +37,13 @@
     WARN = 2000, /* مهلة التحذير */
     RED = 3000, /* مدة اللون الأحمر */
     STILL_R = 0.5; /* لازم يبعد هالمسافة (متر) عشان تنحسب حركة */
+  /* مفاجآت الماب: 3 بكل جولة بترتيب عشوائي (المدة بالثواني) */
+  const FX = {
+    smoke: { d: 11, t: "💨 دخان! القناص ما يشوف هالجهة" },
+    dance: { d: 6, t: "🕺 الحشد يرقص! وقف مكانك وارقص معهم" },
+    gold: { d: 13, t: "🪙 مطر ذهبي! كوينز زيادة عند النافورة" },
+  };
+  const GOLD_N = 10;
   const LIM = 90; /* مدة الجولة بالثواني */
   const RELOAD = 1600; /* بين كل طلقة وطلقة */
   const RESPAWN = 4000; /* كل غرض ينأخذ يطلع بداله من نفس النوع */
@@ -261,6 +268,12 @@
       if (e > d - a) return 0.5 + ((e - d + a) / a) * 0.5;
       return 0.5 + Math.sin((e - a) * 7) * 0.09;
     }
+    /* وقت الرقصة الحشد يوقف مكانه، وبعدها يكمل طريقه من نفس النقطة (نفس الحساب بكل جهاز) */
+    function warp(ts, fx) {
+      const d = (fx || []).find((q) => q.k === "dance");
+      return !d || ts <= d.s ? ts : ts < d.s + d.d ? d.s : ts - d.d;
+    }
+    const fxOn = (fx, k, ts) => (fx || []).find((q) => q.k === k && ts >= q.s && ts < q.s + q.d) || null;
     const cache = new Map();
     function crowd(seed, n) {
       const key = seed + ":" + n;
@@ -300,7 +313,7 @@
       }
       return Infinity;
     }
-    return { OBS, HALF, clear, los, push, nodes, crowd, rayBody, rng, lerpA, digPk };
+    return { OBS, HALF, clear, los, push, nodes, crowd, rayBody, rng, lerpA, digPk, warp, fxOn };
   })();
   window.HNT_SIM = SIM;
 
@@ -328,15 +341,16 @@
     G.gain[p.pid] = (G.gain[p.pid] || 0) + amt;
     G.ev[p.pid] = { i: (G.ev[p.pid] ? G.ev[p.pid].i : 0) + 1, a: amt, w: why };
   }
-  function spawnItem(G, k) {
+  function spawnItem(G, k, z) {
     const L = SIM.nodes();
     for (let tries = 0; tries < 300; tries++) {
       const nd = L[rint(L.length)];
+      if (z && Math.hypot(nd.x, nd.y) > 8.5) continue; /* المطر الذهبي حول النافورة */
       const x = +(nd.x + (Math.random() - 0.5) * 1.2).toFixed(2),
         y = +(nd.y + (Math.random() - 0.5) * 1.2).toFixed(2);
       if (!SIM.clear(x, y, 0.5)) continue;
-      if (G.items.some((it) => Math.hypot(it.x - x, it.y - y) < (tries < 100 ? 2.6 : 1.4))) continue;
-      G.items.push({ i: ++G.iseq, k, x, y });
+      if (G.items.some((it) => Math.hypot(it.x - x, it.y - y) < (z ? 1.1 : tries < 100 ? 2.6 : 1.4))) continue;
+      G.items.push({ i: ++G.iseq, k, x, y, z: z || 0 });
       return;
     }
   }
@@ -375,6 +389,16 @@
     G.miss = 0;
     G.out = 0;
     G.dn = {};
+    {
+      const ks = Object.keys(FX);
+      for (let i = ks.length - 1; i > 0; i--) {
+        const j = rint(i + 1);
+        [ks[i], ks[j]] = [ks[j], ks[i]];
+      }
+      const p = L[rint(L.length)];
+      G.fx = ks.map((k, i) => ({ k, s: 14 + i * 24 + rint(6), d: FX[k].d, x: +(p.x * 0.7).toFixed(1), y: +(p.y * 0.7).toFixed(1) }));
+      G.gold = 0;
+    }
     G.shots = [];
     G.rel = 0;
     G.aim = null;
@@ -395,9 +419,11 @@
   /* وقوف 5 ثواني ← تحذير ثانيتين ← أحمر 3 ثواني */
   function checkStill(G, ctx, now) {
     let ch = false;
+    const dance = SIM.fxOn(G.fx, "dance", (now - G.t0) / 1000);
     G.hid.forEach((p) => {
       const h = G.hp[p.pid];
       if (h.dead) return;
+      if (dance) h.an.t = now; /* الوقوف وقت الرقصة مسموح */
       if (h.red && now >= h.red + RED) {
         h.red = 0;
         h.an = { x: h.x, y: h.y, t: now };
@@ -427,7 +453,7 @@
       h.pk = 0;
       h.an = { x: h.x, y: h.y, t: now };
       G.items = G.items.filter((q) => q.i !== D.i);
-      G.resp.push({ t: now + RESPAWN, k: D.k });
+      if (!D.z) G.resp.push({ t: now + RESPAWN, k: D.k });
       pay(G, ctx, p, KIND[D.k].v, KIND[D.k].nm, "it:" + D.i);
       ch = true;
     });
@@ -446,7 +472,7 @@
     return true;
   }
   function hitTest(G, o, d, t, ctx) {
-    const ts = (t - G.t0) / 1000;
+    const ts = SIM.warp((t - G.t0) / 1000, G.fx);
     const C = SIM.crowd(G.seed, G.o.npc);
     let best = Infinity,
       who = null;
@@ -494,7 +520,7 @@
     id: "hnt",
     title: "صائد المتخفّين",
     skin: "gx-hnt",
-    how: "كل جولة لاعب واحد <b>قناص</b> فوق سطح مبنى، والباقين <b>متخفّين</b> وسط حشد شخصيات آلية <b>بنفس الشكل بالضبط</b>. المتخفّي يمشي مثل الحشد و<b>يجمع الكنوز ($700) والجواهر ($300) والكوينز ($100)</b>. القناص يراقب بالمنظار وياخذ <b>$1,000</b> على كل لاعب يصيده، ولو أصاب 3 شخصيات آلية تنتهي جولته. اللي يوقف بمكانه 5 ثواني <b>ينكشف باللون الأحمر</b>. المتخفّي ياخذ <b>$300</b> كل 30 ثانية يصمد فيها. مدة الجولة دقيقة ونصف. كل لاعب ياخذ دور القناص مرة.",
+    how: "كل جولة لاعب واحد <b>قناص</b> فوق سطح مبنى، والباقين <b>متخفّين</b> وسط حشد شخصيات آلية <b>بنفس الشكل بالضبط</b>. المتخفّي يمشي مثل الحشد و<b>يجمع الكنوز ($700) والجواهر ($300) والكوينز ($100)</b>. القناص يراقب بالمنظار وياخذ <b>$1,000</b> على كل لاعب يصيده، ولو أصاب 3 شخصيات آلية تنتهي جولته. اللي يوقف بمكانه 5 ثواني <b>ينكشف باللون الأحمر</b>. المتخفّي ياخذ <b>$300</b> كل 30 ثانية يصمد فيها. وبكل جولة 3 مفاجآت: <b>دخان</b> يحجب القناص، و<b>رقصة</b> توقف فيها ترقص مع الحشد (واللي يتحرك ينكشف)، و<b>مطر ذهبي</b>. مدة الجولة دقيقة ونصف. كل لاعب ياخذ دور القناص مرة.",
     defaults: () => ({ npc: "m" }),
     setupHTML(o) {
       return `<div class="nx-opts"><b>عدد الشخصيات الآلية</b><div class="seg2">${[["s", "قليل 18"], ["m", "متوسط 26"], ["l", "كثير 34"]].map(([k, t]) => `<button type="button" data-nx="opt" data-k="npc" data-v="${k}" aria-pressed="${o.npc === k}">${t}</button>`).join("")}</div></div>`;
@@ -518,7 +544,8 @@
       });
       if (live) {
         Object.assign(v, { seed: G.seed, t0: G.t0, until: G.until, sn: G.sn, miss: G.miss, snx: G.out ? 1 : 0, rel: G.rel, endAt: G.endAt });
-        v.items = G.items.map((it) => [it.i, it.k, it.x, it.y]);
+        v.items = G.items.map((it) => [it.i, it.k, it.x, it.y, it.z || 0]);
+        v.fx = G.fx;
         v.hid = G.hid.map((p) => {
           const h = G.hp[p.pid];
           return [h.s, +h.x.toFixed(2), +h.y.toFixed(2), +h.h.toFixed(2), h.r, h.pk, h.dead, h.t, h.dg ? KIND[h.dg.k].t : 0, h.dead ? 0 : h.red];
@@ -664,7 +691,7 @@
         if (!it) return "سبقك أحد عليه";
         if (Math.hypot(it.x - h.x, it.y - h.y) > PICK_R + 0.6) return "قرّب أكثر";
         if (busy(G, it.i)) return "لاعب ثاني ياخذه الحين";
-        h.dg = { i: it.i, k: it.k, x: h.x, y: h.y, u: now + KIND[it.k].t };
+        h.dg = { i: it.i, k: it.k, z: it.z, x: h.x, y: h.y, u: now + KIND[it.k].t };
         h.pk = now;
         return true;
       }
@@ -725,6 +752,17 @@
         if (G.out && now >= G.out) return endRound(G, ctx, "القناص خلّص محاولاته");
         if (now > G.until) return endRound(G, ctx, "خلص الوقت");
         if (G.endAt && now > G.endAt) return endRound(G, ctx, "القناص كشف كل المتخفّين");
+        /* المطر الذهبي: كوينز زيادة تنزل ثم تختفي */
+        const gOn = SIM.fxOn(G.fx, "gold", (now - G.t0) / 1000);
+        if (gOn && !G.gold) {
+          G.gold = 1;
+          for (let i = 0; i < GOLD_N; i++) spawnItem(G, "coin", 1);
+          ch = true;
+        } else if (!gOn && G.gold === 1) {
+          G.gold = 2;
+          G.items = G.items.filter((q) => !q.z || busy(G, q.i));
+          ch = true;
+        }
         /* أغراض جديدة مكان اللي انجمعت */
         G.resp = G.resp.filter((q) => {
           if (q.t <= now) {
@@ -735,7 +773,7 @@
           return true;
         });
         /* الشخصيات الآلية أحيانًا تمر على كوينز وتاخذه (عشان اختفاء الكوينز ما يفضح المتخفّي). الكنوز والجواهر للاعبين بس */
-        const ts = (now - G.t0) / 1000;
+        const ts = SIM.warp((now - G.t0) / 1000, G.fx);
         const C = SIM.crowd(G.seed, G.o.npc);
         for (const it of G.items.slice()) {
           if (it.k !== "coin" || busy(G, it.i)) continue;
@@ -744,7 +782,7 @@
             const s = C[i].at(ts);
             if (Math.hypot(s.x - it.x, s.y - it.y) < 0.75 && Math.random() < 0.4) {
               G.items = G.items.filter((q) => q !== it);
-              G.resp.push({ t: now + RESPAWN, k: it.k });
+              if (!it.z) G.resp.push({ t: now + RESPAWN, k: it.k });
               ch = true;
               break;
             }
@@ -859,7 +897,7 @@
     return `<div class="hn hn-ready">${head(v)}
 <div class="hn-cover"><img src="img/g_hnt.webp" alt=""></div>
 <p class="hn-lead">كل جولة: <b>قناص</b> واحد فوق السطح، والباقين <b>متخفّين</b> وسط الحشد.</p>
-<ul class="hn-rules"><li>🕵️ المتخفّي: امشِ مثل الشخصيات الآلية واجمع الأغراض قبل ما يصيدك القناص. تاخذ ${M$(SURV)} عن كل 30 ثانية تصمد فيها</li><li>🎯 القناص: راقب بالمنظار وصيد اللاعبين الحقيقيين، كل لاعب بـ${M$(SNIPE)}. لو أصبت ${TRIES} شخصيات آلية تنتهي جولتك</li><li>🔴 لا توقف بمكانك أكثر من 5 ثواني… بتصير أحمر والقناص يشوفك</li><li>💰 ${Object.values(KIND).map((k) => `${k.nm} ${M$(k.v)} (${k.t / 1000}ث)`).join(" · ")}</li><li>🔁 كل لاعب ياخذ دور القناص مرة وحدة</li></ul>
+<ul class="hn-rules"><li>🕵️ المتخفّي: امشِ مثل الشخصيات الآلية واجمع الأغراض قبل ما يصيدك القناص. تاخذ ${M$(SURV)} عن كل 30 ثانية تصمد فيها</li><li>🎯 القناص: راقب بالمنظار وصيد اللاعبين الحقيقيين، كل لاعب بـ${M$(SNIPE)}. لو أصبت ${TRIES} شخصيات آلية تنتهي جولتك</li><li>🎉 مفاجآت بالماب: دخان يخبّيك، رقصة للحشد، ومطر ذهبي</li><li>🔴 لا توقف بمكانك أكثر من 5 ثواني… بتصير أحمر والقناص يشوفك</li><li>💰 ${Object.values(KIND).map((k) => `${k.nm} ${M$(k.v)} (${k.t / 1000}ث)`).join(" · ")}</li><li>🔁 كل لاعب ياخذ دور القناص مرة وحدة</li></ul>
 <div class="hn-ros">${v.ps.map((p) => `<div class="hn-pc" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="hn-muted">بانتظار بداية الهوست…</p></div>`;
   }
@@ -884,6 +922,7 @@ ${hid ? `<div class="hn-jz" data-hn="jz"></div><div class="hn-joy" data-hn="joy"
 <p class="hn-tip hn-t-touch">يسار الشاشة للمشي · ادفع لفوق للركض · يمين الشاشة للكاميرا</p>
 <div class="hn-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> مشي</span><span><kbd>Shift</kbd> ركض</span><span><kbd>الماوس</kbd> الكاميرا</span><span><kbd>E</kbd> جمع</span></div>` : ""}
 ${hid ? '<div class="hn-edge" data-hn="edge"></div><div class="hn-warn" data-hn="warn" hidden></div>' : ""}${hid ? '<div class="hn-dig" data-hn="dig" hidden><b></b><i></i></div>' : ""}${snp || hid ? '<div class="hn-lockm" data-hn="lockm" hidden>🖱️ اضغط هنا للتحكم بالماوس <small>(Esc للخروج)</small></div>' : ""}
+<div class="hn-fx" data-hn="fx" hidden></div>${snp ? '<div class="hn-muz" data-hn="muz"></div>' : ""}
 <div class="hn-flash" data-hn="flash" hidden></div>
 <div class="hn-ov" data-hn="ov" hidden></div>
 <div class="hn-load" data-hn="load">⏳ جاري تحميل المدينة…</div>
@@ -974,7 +1013,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       if (seen[s.id]) return;
       seen[s.id] = 1;
       if (api.now() - s.at > 4000) return;
-      sfx(api, "boom");
+      if (st.role !== "snp") sfx(api, "sniperFar");
       if (s.k === "h") {
         setTimeout(() => sfx(api, "hit"), 120);
         flash(el, s.s === (v.me || {}).s && st.role === "hid" ? "💥 أصابك القناص! انكشفت" : st.role === "snp" ? "🎯 إصابة! صدت لاعب حقيقي" : "💥 القناص كشف متخفّي!", "bad");
@@ -1007,6 +1046,28 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
         ammo._h = h;
         ammo.innerHTML = h;
       }
+    }
+  }
+  /* إشعار مفاجآت الماب: تنبيه قبل الرقصة، وعنوان الحدث مع وقته */
+  function fxUI(el, st, v, now, running) {
+    const b = el.querySelector('[data-hn="fx"]');
+    if (!b) return;
+    const ts = (now - v.t0) / 1000;
+    let tx = "";
+    if (running)
+      for (const q of v.fx || []) {
+        if (ts >= q.s && ts < q.s + q.d) {
+          tx = `${st.role === "snp" ? { smoke: "💨 دخان يغطي جزء من الساحة", dance: "🕺 الحشد يرقص! شوف مين ما يرقص", gold: "🪙 مطر ذهبي! راقب النافورة" }[q.k] : FX[q.k].t} · ${Math.ceil(q.s + q.d - ts)}`;
+          const k = "fx" + v.rd + q.k;
+          if (!st.seen[k]) {
+            st.seen[k] = 1;
+            sfx(st.api, { smoke: "whoosh", dance: "party", gold: "cash" }[q.k]);
+          }
+        } else if (q.k === "dance" && ts >= q.s - 3 && ts < q.s) tx = `🕺 الرقصة بعد ${Math.ceil(q.s - ts)}…`;
+      }
+    if (b.textContent !== tx) {
+      b.textContent = tx;
+      b.hidden = !tx;
     }
   }
   function flash(el, txt, cls) {
@@ -1184,6 +1245,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       if (lm.hidden === show) lm.hidden = !show;
     }
     if (v.ph === "rres") unlock();
+    if (st.seen) fxUI(el, st, v, now, running);
     const tip = el.querySelector(".hn-tip");
     if (tip) tip.hidden = now - v.t0 > 14000;
     if (st.role === "snp") zoomUI(el, st);
@@ -1238,7 +1300,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       red = false;
     if (w && running && me.an) {
       /* نحسب الوقوف بجهاز اللاعب نفسه عشان التحذير يطلع أكيد حتى لو تأخر الهوست */
-      const busyD = !!(L.dig || me.dg);
+      const busyD = !!(L.dig || me.dg || SIM.fxOn(st.v.fx, "dance", (now - st.v.t0) / 1000));
       if (!L.an || me.red || busyD || L.wasD || Math.hypot(L.x - L.an.x, L.y - L.an.y) > STILL_R) L.an = { x: L.x, y: L.y, t: L.an ? now : me.an.t };
       L.wasD = busyD;
       const s = now - L.an.t;
@@ -1313,7 +1375,16 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       st.fireAt = api.now() + RELOAD;
       const s = st.g3.snpShot();
       st.g3.snpKick();
-      sfx(api, "boom");
+      sfx(api, "sniper");
+      const fl = el.querySelector('[data-hn="muz"]');
+      if (fl) {
+        fl.classList.remove("on");
+        void fl.offsetWidth;
+        fl.classList.add("on");
+      }
+      try {
+        navigator.vibrate && navigator.vibrate(70);
+      } catch (e) {}
       api.send("sh", { o: s.o, d: s.d, t: api.now() });
     };
     el.addEventListener("click", (e) => {

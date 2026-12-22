@@ -828,6 +828,53 @@
       }
       return e;
     }
+    /* ---------- كرات القوة ---------- */
+    const icons = {};
+    function icon(ch) {
+      if (icons[ch]) return icons[ch];
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = 128;
+      const x = cv.getContext("2d");
+      x.font = "84px sans-serif";
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.fillStyle = "#fff";
+      x.fillText(ch, 64, 70);
+      return (icons[ch] = new THREE.CanvasTexture(cv));
+    }
+    const orbs = new Map();
+    function setOrbs(list) {
+      const keep = new Set();
+      list.forEach((o) => {
+        const id = o.k + o.x + "," + o.y;
+        keep.add(id);
+        let g = orbs.get(id);
+        if (!g) {
+          g = new THREE.Group();
+          const c = new THREE.Color(o.c);
+          const ball = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 16), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.55, transparent: true, opacity: 0.72, roughness: 0.15, depthWrite: false }));
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.055, 8, 40), new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = 0.06;
+          const ic = new THREE.Sprite(new THREE.SpriteMaterial({ map: icon(o.i), transparent: true, depthTest: false, toneMapped: false }));
+          ic.scale.setScalar(1.25);
+          ic.renderOrder = 5;
+          const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.62, 3, 24, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.13, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+          beam.position.y = 1.5;
+          g.add(ball, ring, ic, beam);
+          g.userData = { ball, ring, ic, beam };
+          g.position.set(o.x, 0, o.y);
+          scene.add(g);
+          orbs.set(id, g);
+        }
+        g.userData.got = o.got;
+      });
+      orbs.forEach((g, id) => {
+        if (keep.has(id)) return;
+        scene.remove(g);
+        orbs.delete(id);
+      });
+    }
     /* list: [{id,type,col,nm,x,y,a,alive,locked,dk,win,fire,me}] */
     function sync(list) {
       const keep = new Set(list.map((d) => d.id));
@@ -953,6 +1000,15 @@
       shakeT = Math.max(0, shakeT - dt * 2.5);
       animCovers(dt);
       const t = performance.now() / 1000;
+      orbs.forEach((g) => {
+        const u = g.userData;
+        const y = 0.95 + Math.sin(t * 3 + g.position.x) * 0.1;
+        u.ball.position.y = u.ic.position.y = y;
+        u.ring.scale.setScalar(1 + Math.sin(t * 4) * 0.06);
+        /* اللي أخذتها تبهت بس تبقى (تقدر ترجع لها) */
+        u.ball.visible = u.ic.visible = !u.got;
+        u.beam.material.opacity = u.got ? 0.04 : 0.13;
+      });
       ents.forEach((e) => {
         const d = e.d;
         if (!d) return;
@@ -1017,6 +1073,26 @@
         c.root.position.y = dk > 0.6 ? -(dk - 0.6) * 0.4 : dk * 0.15;
         e.lab.visible = !!d.mk && dk < 0.3;
         e.lab.position.y = 1.9 + Math.sin(t * 4) * 0.05;
+        /* علامة القوة فوق الراس، وفقاعة الدرع */
+        if (d.pw && e.pwk !== d.pw) {
+          e.pwk = d.pw;
+          if (!e.pwS) {
+            e.pwS = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, toneMapped: false }));
+            e.pwS.renderOrder = 5;
+            e.pwS.scale.setScalar(0.62);
+            e.bub = new THREE.Mesh(new THREE.SphereGeometry(1.05, 24, 18), new THREE.MeshStandardMaterial({ color: 0x5fe0ff, emissive: 0x2fb8ff, emissiveIntensity: 0.5, transparent: true, opacity: 0.22, roughness: 0.1, depthWrite: false }));
+            e.bub.position.y = 0.85;
+            c.root.add(e.pwS, e.bub);
+          }
+          e.pwS.material.map = icon({ sh: "🛡️", tri: "🔱", back: "↔️", edge: "🪃" }[d.pw]);
+          e.pwS.material.needsUpdate = true;
+        }
+        if (e.pwS) {
+          e.pwS.visible = !!d.pw && dk < 0.3;
+          e.pwS.position.y = d.mk ? 2.45 : 2.05;
+          e.bub.visible = d.pw === "sh" && dk < 0.3;
+          e.bub.material.opacity = d.sv ? 0.55 + Math.sin(t * 40) * 0.25 : 0.22;
+        }
         c.ring.visible = c.disc.visible = dk < 0.5;
         if (dk > 0 && !e.hitFx) {
           e.hitFx = 1;
@@ -1060,6 +1136,7 @@
       setAims,
       setTheme,
       setCovers,
+      setOrbs,
       shake: () => (shakeT = 1),
       rotate: (dir) => (camYawT += (dir * Math.PI) / 2),
       /* نقطة على الأرض (مستوى خط التصويب) تحت إصبع/ماوس اللاعب */

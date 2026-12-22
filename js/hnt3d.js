@@ -475,6 +475,19 @@
       r.legR.rotation.set(-sw + 0.25 * c, 0, 0);
       r.armL.rotation.set(-sw * 0.85 - 1.1 * c - (fall ? 1.2 * fall : 0), 0, -0.1 - fall * 0.6);
       r.armR.rotation.set(sw * 0.85 - 1.1 * c - (fall ? 1.2 * fall : 0), 0, 0.1 + fall * 0.6);
+      if (P.dn) {
+        /* الرقصة: قفزة ولفة وذراعين فوق، والكل على نفس الإيقاع */
+        const b = P.t * Math.PI * 4,
+          q = P.dn,
+          al = Math.sin(b / 2);
+        r.root.position.y += Math.abs(Math.sin(b / 2)) * 0.2 * q;
+        r.root.rotation.y += Math.sin(b / 4) * 0.7 * q;
+        r.torso.rotation.z += al * 0.2 * q;
+        r.armL.rotation.set((-2.5 + al * 0.6) * q, 0, -0.35 * q);
+        r.armR.rotation.set((-2.5 - al * 0.6) * q, 0, 0.35 * q);
+        r.legL.rotation.x = al * 0.45 * q;
+        r.legR.rotation.x = -al * 0.45 * q;
+      }
       r.root.updateMatrixWorld(true);
       for (const S of sets || [parts]) for (let k = 0; k < 6; k++) S[k].setMatrixAt(i, r[PORD[k]].matrixWorld);
     }
@@ -632,6 +645,44 @@
     dot.visible = false;
     scene.add(dot);
 
+    /* ---------------- الدخان ---------------- */
+    const smT = ctex(128, 128, (x, w, h) => {
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * TAU,
+          r = i % 3 ? 26 : 8,
+          px = 64 + Math.cos(a) * r,
+          py = 64 + Math.sin(a) * r;
+        const g = x.createRadialGradient(px, py, 0, px, py, 36);
+        g.addColorStop(0, "rgba(255,255,255,.2)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        x.fillStyle = g;
+        x.fillRect(0, 0, w, h);
+      }
+    });
+    const smk = [];
+    for (let i = 0; i < 22; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smT, color: i % 2 ? 0x8f89b5 : 0x6f689a, transparent: true, opacity: 0, depthWrite: false, depthTest: mode === "tp", rotation: i }));
+      const a = i * 2.4,
+        r = Math.sqrt(i / 22) * 4;
+      s.userData = { x: Math.cos(a) * r, z: Math.sin(a) * r, y: 0.7 + (i % 4) * 0.75, w: 3.6 + (i % 3) * 0.9 };
+      s.visible = false;
+      s.renderOrder = 3;
+      scene.add(s);
+      smk.push(s);
+    }
+    function smokeFx(v, rts, tt, dt) {
+      const q = v.ph === "run" ? SIM.fxOn(v.fx, "smoke", rts) : null;
+      const k = q ? Math.min(1, (rts - q.s) / 1.6, (q.s + q.d - rts) / 2) : 0;
+      smk.forEach((s, i) => {
+        s.visible = k > 0.01;
+        if (!s.visible) return;
+        const u = s.userData;
+        s.position.set(q.x + u.x * (0.4 + 0.6 * k) + Math.sin(tt * 0.5 + i) * 0.35, u.y * (0.5 + 0.5 * k), q.y + u.z * (0.4 + 0.6 * k) + Math.cos(tt * 0.4 + i) * 0.35);
+        s.scale.setScalar(u.w * (0.5 + 0.5 * k));
+        s.material.rotation = i + tt * 0.12 * (i % 2 ? 1 : -1);
+        s.material.opacity = k * (mode === "tp" ? 0.5 : 0.95);
+      });
+    }
     /* ---------------- مؤثرات الطلقات ---------------- */
     const fx = [];
     const shotsSeen = new Set();
@@ -688,6 +739,11 @@
       };
       vm.add(r, hand(0, -0.07, -0.6), arm(0, -0.09, -0.58, -0.42, -0.42, 0.1), hand(0.01, -0.13, 0.03), arm(0.02, -0.15, 0.06, 0.2, -0.5, 0.4));
       vm.userData.r = r;
+      const mz = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0xffd27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      mz.position.set(0, 0.022, -1.75);
+      mz.scale.setScalar(0.7);
+      vm.add(mz);
+      vm.userData.mz = mz;
       const vl = new THREE.PointLight(0xffe2b8, 1.1, 3, 1.6);
       vl.position.set(-0.35, 0.55, 0.25);
       vm.add(vl);
@@ -717,21 +773,25 @@
         renderer.render(scene, camera);
         return;
       }
-      const ts = (now - v.t0) / 1000;
+      const rts = (now - v.t0) / 1000;
+      const ts = SIM.warp(rts, v.fx);
+      const dq = v.ph === "run" ? SIM.fxOn(v.fx, "dance", rts) : null;
+      const dnc = dq ? Math.min(1, (rts - dq.s) / 0.25, (dq.s + dq.d - rts) / 0.25) : 0;
+      smokeFx(v, rts, tt, dt);
       const crowd = SIM.crowd(v.seed, v.n);
       let idx = 0;
       const dn = v.dn || {};
       /* الآليين */
       for (let i = 0; i < crowd.length; i++) {
         const deadAt = dn[i];
-        const s = crowd[i].at(deadAt ? Math.min(ts, (deadAt - v.t0) / 1000) : ts);
+        const s = crowd[i].at(deadAt ? Math.min(ts, SIM.warp((deadAt - v.t0) / 1000, v.fx)) : ts);
         const f = deadAt ? Math.min(1, Math.max(0, (now - deadAt) / 500)) : 0;
         /* الآلي ما ينحني قرب أي غرض: اللي ينحني عند الفلوس لاعب حقيقي */
         const nr = (v.items || []).some((q) => Math.hypot(q[2] - s.x, q[3] - s.y) < 2.6);
         let bk = bend.has(i) ? bend.get(i) : nr ? 0 : 1;
         bk += ((nr ? 0 : 1) - bk) * Math.min(1, dt * 8);
         bend.set(i, bk);
-        pose(idx++, { bk, x: s.x, z: s.y, h: s.h, ph: (s.d * Math.PI) / 0.6, w: s.k === "walk" ? s.e ?? 1 : 0, pk: s.pk, lk: s.lk, f: f * f * (3 - 2 * f), t: tt, sd: i * 1.7 });
+        pose(idx++, { dn: deadAt ? 0 : dnc, bk: bk * (1 - dnc), x: s.x, z: s.y, h: s.h, ph: (s.d * Math.PI) / 0.6, w: s.k === "walk" ? (s.e ?? 1) * (1 - dnc) : 0, pk: s.pk, lk: s.lk, f: f * f * (3 - 2 * f), t: tt, sd: i * 1.7 });
         if (deadAt) ring("n" + i, s.x, s.y, 0x9a9aaa);
       }
       /* المتخفّين */
@@ -791,6 +851,7 @@
         }
         const f = dead ? Math.min(1, Math.max(0, (now - dead) / 500)) : 0;
         P.f = f * f * (3 - 2 * f);
+        P.dn = !dead && !P.pk ? dnc * Math.max(0, 1 - P.w * 3) : 0; /* الواقف يرقص لحاله، واللي يمشي أو ياخذ غرض ما يرقص */
         P.t = tt;
         P.sd = 50 + sl * 3.1;
         if (red && !dead && now < red + 3000 && nRed < 4) pose(nRed++, P, [reds, redX]);
@@ -807,14 +868,16 @@
       });
       /* الأغراض */
       const live = new Set();
-      (v.items || []).forEach(([id, k, x, y]) => {
+      (v.items || []).forEach(([id, k, x, y, z]) => {
         live.add(id);
         let g = items.get(id);
         if (!g) {
           g = mkItem(k);
+          g.userData.dr = z ? 1 + Math.random() * 0.8 : 0;
           items.set(id, g);
         }
-        g.position.set(x, 0.5 + Math.sin(tt * 2 + id) * 0.07, y);
+        g.userData.dr = Math.max(0, g.userData.dr - dt * 0.9); /* كوينز المطر تنزل من السما */
+        g.position.set(x, 0.5 + Math.sin(tt * 2 + id) * 0.07 + g.userData.dr * 9, y);
         g.userData.body.rotation.y = tt * 1.6 + id;
       });
       items.forEach((g, id) => {
@@ -934,6 +997,7 @@
           const br = rel > 0 ? Math.sin(Math.min(1, rel) * Math.PI) : 0;
           vm.position.set((bx + (0 - bx) * u) * sc, (by + (-0.13 - by) * u + Math.sin(tt * 1.3) * 0.004 - br * 0.03) * sc, -0.62 - (1 - u) * 0.2 + S.kick * 0.14);
           vm.rotation.set(0.03 + S.kick * 0.09, (1 - u) * 0.07, -br * 0.16);
+          vm.userData.mz.material.opacity = S.kick > 0.6 ? 1 : 0;
           vm.userData.r.userData.bolt.position.z = 0.02 - br * 0.1;
         }
       } else {

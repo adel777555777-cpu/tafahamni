@@ -1208,9 +1208,10 @@
     if (cp.cd && cp.cd.on) {
       cp.cd.pend.slice().forEach((A) => cdMaybe(A, true));
       if (i === CDS().lastUse(cp.list.length)) {
-        log("⏳ انتهت صلاحية كل الكروت السرية (آخر 3 جولات)", "sys");
-        cdEv({ c: 0, st: "done", exp: 1, msg: "⏳ انتهت صلاحية كل الكروت السرية\nآخر 3 جولات بدون كروت" });
+        log("⏳ انتهت صلاحية كل الكروت السرية (آخر جولة)", "sys");
+        cdEv({ c: 0, st: "done", exp: 1, msg: "⏳ انتهت صلاحية كل الكروت السرية\nآخر جولة بدون كروت" });
       }
+      if (cp.cd.dealt !== i && CDS().redeal(i, cp.list.length)) return cdStart(i);
     }
     log(`🎬 الجولة ${n(i + 1)} من ${n(cp.list.length)}: «${(NET.games[id] || {}).title || id}»`, "sys");
     cpPhase("next", MS.next);
@@ -1308,7 +1309,8 @@
     if (cp.cd && cp.cd.on) cdTick();
     if (cp.st === "money" && t >= cp.until) return cp.cd && cp.cd.on ? cdStart() : cpNextRound(0);
     if (cp.st === "cards") {
-      if (cdPickedAll()) return cpNextRound(0);
+      if (cdPickedAll()) return cpNextRound(cp.cd.dealt || 0);
+      if (cp.until && t >= cp.until) return cdForce();
       const sig = cdEligible().map((p) => p.pid + (cp.cd.hold[p.pid] && cp.cd.hold[p.pid].pick ? 1 : 0)).join();
       if (sig !== cp._cdsig) {
         cp._cdsig = sig;
@@ -1413,7 +1415,8 @@
   }
   /* ============================================================ CARDS (الكروت السرية)
      كل لاعب ياخذ 3 كروت مختلفة قبل أول جولة ويختار واحد (نهائي). الكروت ما تتكرر بين اللاعبين.
-     الاستخدام: مرة وحدة، قبل بداية اللعبة (شاشة اللعبة القادمة/العجلة/الشرح)، وتنتهي الصلاحية قبل آخر جولتين.
+     الاستخدام: مرة وحدة، قبل بداية اللعبة (شاشة اللعبة القادمة/العجلة/الشرح)، وتنتهي الصلاحية قبل آخر جولة.
+     لو المسابقة أكثر من 6 جولات: توزيع جديد كل جولتين، واللي ما استخدم كرته يطلع له من ضمن الثلاثة.
      كل الحسابات هنا عند الهوست وبشكل متزامن (ذري)، مع سجل معاملات، وبدون رصيد سالب.
   ============================================================ */
   const CDS = () => window.TFM_CARDS;
@@ -1458,11 +1461,28 @@
     const ps = cdEligible();
     return ps.length > 0 && ps.every((p) => cd.hold[p.pid] && cd.hold[p.pid].pick);
   }
-  function cdStart() {
-    const cp = H.sv.cp;
+  function cdStart(i) {
+    const cp = H.sv.cp,
+      cd = cp.cd;
+    cd.dealt = i || 0;
+    if (i) {
+      /* توزيع جديد: 3 كروت، وأولها كرتك القديم لو ما استخدمته */
+      const old = cd.hold;
+      cd.hold = {};
+      cdEligible().forEach((p) => {
+        cdDeal(cd, p.pid, p.side);
+        const o = old[p.pid];
+        if (o && o.pick && !o.used && !o.gone) {
+          const h = cd.hold[p.pid];
+          h.opts = [o.pick, ...h.opts.filter((c) => c !== o.pick)].slice(0, 3);
+          h.old = o.pick;
+        }
+      });
+    }
     cdSync();
-    log("🎴 توزيع الكروت السرية: كل لاعب يختار كرت واحد من 3", "sys");
-    cpPhase("cards", 0);
+    log(i ? "🎴 توزيع كروت جديدة: كل لاعب يختار كرت من 3" : "🎴 توزيع الكروت السرية: كل لاعب يختار كرت واحد من 3", "sys");
+    /* التوزيع الجديد له 30 ثانية عشان ما توقف المسابقة لو أحد غايب */
+    cpPhase("cards", i ? 30000 : 0);
   }
   function cdPick(p, c) {
     const cd = H.sv.cp.cd,
@@ -1484,9 +1504,9 @@
       const h = cd.hold[p.pid];
       if (h && !h.pick && h.opts.length) cdPick(p, h.opts[rint(h.opts.length)]);
     });
-    cpNextRound(0);
+    cpNextRound(cd.dealt || 0);
   }
-  /* نافذة الاستخدام: قبل بداية اللعبة، وقبل آخر جولتين */
+  /* نافذة الاستخدام: قبل آخر جولة */
   function cdExpired() {
     const cp = H.sv.cp;
     return cp.i >= CDS().lastUse(cp.list.length);
@@ -1494,7 +1514,7 @@
   function cdWindow() {
     const cp = H.sv.cp;
     if (!cdOn() || cp.i < 0 || cdExpired()) return false;
-    /* p48: وقت الكروت = مهلة 15 ثانية في شاشة نتيجة كل لعبة (ما عدا آخر 3 جولات) */
+    /* p48: وقت الكروت = مهلة 15 ثانية في شاشة نتيجة كل لعبة (ما عدا آخر جولة) */
     return cp.st === "result" && cp.cd.ph === "win";
   }
   /* هل بعد هاللعبة فيه مهلة كروت؟ */
@@ -1954,6 +1974,7 @@
       ok: ps.filter((p) => cd.hold[p.pid] && cd.hold[p.pid].pick).length,
       st: ps.map((p) => ({ pid: p.pid, nm: clip(p.name, 16), sd: p.side, av: p.av || "", ok: cd.hold[p.pid] && cd.hold[p.pid].pick ? 1 : 0, u: cd.hold[p.pid] && cd.hold[p.pid].used ? 1 : 0 })),
       last,
+      re: cd.dealt || 0,
       exp: cp.i >= last ? 1 : 0,
       win: cdWindow() ? 1 : 0,
       pend: cd.pend.length ? 1 : 0,
@@ -1990,7 +2011,7 @@
       cd = cp.cd,
       h = cd.hold[p.pid];
     if (!h) return null;
-    const o = { rsv: h.rsv ? 1 : 0, no: cd.no && cd.no[p.pid] ? 1 : 0, opts: h.opts.slice(), pick: h.pick || 0, used: h.used ? 1 : 0, gone: h.gone ? 1 : 0, drew: h.drew ? 1 : 0, left: Math.max(0, CDS().lastUse(cp.list.length) - Math.max(0, cp.i)) };
+    const o = { rsv: h.rsv ? 1 : 0, no: cd.no && cd.no[p.pid] ? 1 : 0, opts: h.opts.slice(), old: h.old || 0, pick: h.pick || 0, used: h.used ? 1 : 0, gone: h.gone ? 1 : 0, drew: h.drew ? 1 : 0, left: Math.max(0, CDS().lastUse(cp.list.length) - Math.max(0, cp.i)) };
     const A = cd.pend.find((x) => x.def[p.side] && x.def[p.side].ps.includes(p.pid) && !x.def[p.side].r && !(x.def[p.side].no || []).includes(p.pid));
     if (A && !h.used) o.def = Object.assign({ k: A.k, c: A.c, by: teamName(A.by), bn: (H.sv.players[A.pid] || {}).name || "", bp: A.pid, until: A.until, mine: h.pick }, cdPreview(A, p.side));
     return o;
