@@ -40,7 +40,9 @@ const T={
  /* برا اللوحة بالفرق = 2 ضد 2، كل لاعب يرسم ويصوت ومكسبه يروح لرصيد فريقه */
  bra:  {sizes:[2],max:2,draw:true,eq:true,exact:true,why:"تنلعب بالفرق 2 ضد 2"},
  /* وقفها صح!: كل الموجودين يلعبون (حتى 3 من كل فريق = 6 لاعبين) */
- stop: {sizes:null,max:3,draw:false,eq:false}
+ stop: {sizes:null,max:3,draw:false,eq:false},
+ /* بالونة الحظ: كل الموجودين ينفخون (حتى 3 من كل فريق)، وأكبر بالونة سليمة لفريقها */
+ bln: {sizes:null,max:3,draw:false,eq:false}
 };
 const ar=x=>String(x);
 function label(n){return`${ar(n)} ضد ${ar(n)}`}
@@ -67,7 +69,9 @@ const IND={tob:{on:1,c:[2,3,4]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:1,c:
  /* ألعاب الفرق اللي تنلعب لاعب ضد لاعب (1 ضد 1) */
  pen:{on:1,c:[2]},thief:{on:1,c:[2]},eng:{on:1,c:[2]},
  /* وقفها صح!: كل لاعب لحاله */
- stop:{on:1,c:[2,3,4]}};
+ stop:{on:1,c:[2,3,4]},
+ /* بالونة الحظ: كل لاعب ببالونته */
+ bln:{on:1,c:[2,3,4]}};
 function evalInd(id,on){const c=IND[id];on=on|0;
  if(!c)return{st:"lock",why:"هذي اللعبة لنظام الفرق بس"};
  if(!c.on)return{st:"lock",why:"قريبًا في الوضع الفردي"};
