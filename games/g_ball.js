@@ -21,6 +21,8 @@ const CFG={
  hOpen:600,                    /* ms من الانطلاق: متى تنفتح الفتحة الجديدة اللي انحذّر منها */
  hr:[0.8,1.2],                 /* نصف قطر الفتحات */
  hArea:0.14,                   /* أقصى مساحة للفتحات من الساحة (عشان تبقى مسارات) */
+ bn:3,br:0.55,bk:4.8,          /* المصدّات: كم وحدة، نصف قطرها، وأقل سرعة ترد فيها الكرة */
+ pn:2,pr:0.85,pk:3.4,          /* بلاط التسريع: كم واحد، نصف قطره، وكم يزيد السرعة */
  eb:0.6                        /* الارتداد بين الكرات (أقل = ما ترتد بزيادة) */
 };
 const rOf=i=>R*Math.sqrt(CFG.area[Math.max(0,Math.min(CFG.area.length-1,i))]);
@@ -77,7 +79,7 @@ function rapEngine(RAP,B,O,Ar){const w=new RAP.World({x:0,y:-9.81,z:0});w.timest
    bd.forEach((rb,i)=>{if(!rb)return;const t=rb.translation();if(!fl[i]){const f=gap(Ar,t.x,t.z,T);if(f){if(cl[i].collisionGroups()!==GN)cl[i].setCollisionGroups(GN);if(t.y<BR-0.03)fl[i]=f}else if(cl[i].collisionGroups()!==GB)cl[i].setCollisionGroups(GB)}
     else if(t.y>-TH-0.3){const k=keepOut(fl[i],t.x,t.z);if(k)rb.setTranslation({x:k[0],y:t.y,z:k[1]},true)}});
    for(const rb of bd){if(!rb)continue;const t=rb.translation();if(t.y>BR+0.012||gap(Ar,t.x,t.z,T))continue;const v=rb.linvel(),s=Math.hypot(v.x,v.z);if(s<1e-6)continue;const k=Math.max(0,s-RP.roll/120)/s;const vx=v.x*k,vz=v.z*k;rb.setLinvel({x:vx,y:v.y,z:vz},true);rb.setAngvel({x:vz/BR,y:rb.angvel().y,z:-vx/BR},true)}
-   w.step()},t:()=>T,remove:i=>{w.removeRigidBody(bd[i]);bd[i]=null},halt:i=>{bd[i].setLinvel({x:0,y:0,z:0},true);bd[i].setAngvel({x:0,y:0,z:0},true)},free:()=>w.free()}}
+   w.step()},t:()=>T,remove:i=>{w.removeRigidBody(bd[i]);bd[i]=null},setv:(i,x,z)=>{const v=bd[i].linvel();bd[i].setLinvel({x,y:v.y,z},true);bd[i].setAngvel({x:z/BR,y:0,z:-x/BR},true)},setp:(i,x,z)=>bd[i].setTranslation({x,y:bd[i].translation().y,z},true),halt:i=>{bd[i].setLinvel({x:0,y:0,z:0},true);bd[i].setAngvel({x:0,y:0,z:0},true)},free:()=>w.free()}}
 /* built-in engine (used only if Rapier cannot load): spheres, gravity, rolling resistance, impulses, the same floor rules */
 const BP={roll:1.6,drag:0.25,eb:CFG.eb};
 function basicEngine(B,O,Ar){const dt=1/240;let T=0;const bs=B.map(b=>b[2]?null:{x:b[0],y:BR,z:b[1],vx:0,vy:0,vz:0,fl:null});
@@ -93,13 +95,18 @@ function basicEngine(B,O,Ar){const dt=1/240;let T=0;const bs=B.map(b=>b[2]?null:
    const nx=dx/d,ny=dy/d,nz=dz/d,pen=(2*BR-d)/2;a.x+=nx*pen;a.y+=ny*pen;a.z+=nz*pen;c.x-=nx*pen;c.y-=ny*pen;c.z-=nz*pen;
    const vr=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny+(a.vz-c.vz)*nz;if(vr<0){const J=-(1+BP.eb)*vr/2;a.vx+=J*nx;a.vy+=J*ny;a.vz+=J*nz;c.vx-=J*nx;c.vy-=J*ny;c.vz-=J*nz}}
   for(const b of bs){if(!b||b.fl)continue;if(!gap(Ar,b.x,b.z,T)&&b.y<BR&&b.y>BR-0.03){b.y=BR;if(b.vy<0)b.vy=0}}}
- return{dt,t:()=>T,pos:i=>[bs[i].x,bs[i].y,bs[i].z],vel:i=>[bs[i].vx,bs[i].vy,bs[i].vz],step,remove:i=>{bs[i]=null},halt:i=>{const b=bs[i];b.vx=b.vy=b.vz=0},free(){}}}
+ return{dt,t:()=>T,pos:i=>[bs[i].x,bs[i].y,bs[i].z],vel:i=>[bs[i].vx,bs[i].vy,bs[i].vz],step,remove:i=>{bs[i]=null},setv:(i,x,z)=>{bs[i].vx=x;bs[i].vz=z},setp:(i,x,z)=>{bs[i].x=x;bs[i].z=z},halt:i=>{const b=bs[i];b.vx=b.vy=b.vz=0},free(){}}}
 /* runs either engine to rest, records the path at 30 fps, collisions and falls */
-function drive(E,B){const dt=E.dt,per=Math.round(1/(FPS*dt));const S=B.map(b=>({on:!b[2],out:0,gone:!!b[2],fz:null}));
+function drive(E,B,Ar){const BPS=(Ar&&Ar.bp)||[],PDS=(Ar&&Ar.pd)||[],bh=[0,0,0,0],onP=new Set();const dt=E.dt,per=Math.round(1/(FPS*dt));const S=B.map(b=>({on:!b[2],out:0,gone:!!b[2],fz:null}));
  const live=i=>S[i].on&&!S[i].gone;const fr=[],ev=[],touch=new Set();
  const snap=()=>fr.push([0,1,2,3].map(i=>!S[i].on?[0,0,0]:S[i].gone?S[i].fz:E.pos(i)));
  snap();let pv=[0,1,2,3].map(i=>live(i)?E.vel(i):[0,0,0]),still=0,step=0;const MAX=Math.round(16/dt);
  for(step=1;step<=MAX;step++){E.step();const ms=Math.round(step*dt*1000);
+  /* المصدّات ترد الكرة بقوة، وبلاط التسريع يدفعها باتجاه حركتها (نفس القانون للمحركين) */
+  if(BPS.length||PDS.length)for(let i=0;i<4;i++){if(!live(i)||S[i].out)continue;const p=E.pos(i);if(p[1]<BR-0.1)continue;let v=null;
+   BPS.forEach((b,j)=>{const dx=p[0]-b.x,dz=p[2]-b.z,d=Math.hypot(dx,dz)||1e-6,m=BR+b.r;if(d>m)return;const nx=dx/d,nz=dz/d;v=v||E.vel(i);const vn=v[0]*nx+v[2]*nz;E.setp(i,b.x+nx*(m+.005),b.z+nz*(m+.005));if(vn>=0)return;
+    const out=Math.min(9,Math.max(-vn*1.1,CFG.bk*Math.pow(.78,bh[i]++)));v=[v[0]-vn*nx+out*nx,v[1],v[2]-vn*nz+out*nz];E.setv(i,v[0],v[2]);ev.push({t:ms,k:"b",i,j,s:+out.toFixed(2),x:+(b.x+nx*b.r).toFixed(2),z:+(b.z+nz*b.r).toFixed(2)})});
+   PDS.forEach((b,j)=>{const k=i*8+j;if(Math.hypot(p[0]-b.x,p[2]-b.z)>b.r){onP.delete(k);return}if(onP.has(k))return;v=v||E.vel(i);const s=Math.hypot(v[0],v[2]);if(s<.35)return;onP.add(k);const q=Math.min(10,s+CFG.pk)/s;v=[v[0]*q,v[1],v[2]*q];E.setv(i,v[0],v[2]);ev.push({t:ms,k:"p",i,j,x:b.x,z:b.z})})}
   for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){if(!live(i)||!live(j))continue;const p=E.pos(i),q=E.pos(j),d=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]),k=i*4+j;
    if(d<=2*BR+0.02){if(!touch.has(k)){touch.add(k);const rv=Math.hypot(pv[i][0]-pv[j][0],pv[i][1]-pv[j][1],pv[i][2]-pv[j][2]);if(rv>0.3)ev.push({t:ms,k:"h",i,j,s:+rv.toFixed(2),x:+((p[0]+q[0])/2).toFixed(2),z:+((p[2]+q[2])/2).toFixed(2)})}}
    else if(d>2*BR+0.06)touch.delete(k)}
@@ -115,14 +122,14 @@ function drive(E,B){const dt=E.dt,per=Math.round(1/(FPS*dt));const S=B.map(b=>({
  const end=B.map((b,i)=>{if(b[2])return[b[0],b[1],1];if(S[i].out)return[b[0],b[1],1];const p=E.pos(i);return[Math.round(p[0]*Q)/Q,Math.round(p[2]*Q)/Q,0]});
  const mask=B.map(b=>b[2]?0:1);
  return{nf:fr.length,fr:enc(fr,mask),m:mask,ev,end}}
-function simulate(B,O,RAP,Ar){Ar=Ar||{rc:R,rn:R,hs:[],k:1};if(RAP){const E=rapEngine(RAP,B,O,Ar);try{return{...drive(E,B),eng:"rapier"}}finally{E.free()}}return{...drive(basicEngine(B,O,Ar),B),eng:"basic"}}
+function simulate(B,O,RAP,Ar){Ar=Ar||{rc:R,rn:R,hs:[],k:1};if(RAP){const E=rapEngine(RAP,B,O,Ar);try{return{...drive(E,B,Ar),eng:"rapier"}}finally{E.free()}}return{...drive(basicEngine(B,O,Ar),B,Ar),eng:"basic"}}
 
 /* ------------------------------------------------ game state (host = the server) */
 const alive=(G,t)=>[0,1,2,3].filter(i=>!G.b[i].out&&(t==null||tOf(i,G)===t));
 function fresh(G,now){G.gid=N.rid(6);G.k=1;G.ph="intro";G.t0=now+3500;G.b=(G.sp||SP).map(([x,z],i)=>({x,z,out:G.pl[i]&&!G.pl[i].gh?0:1,ok:0}));G.fo=[];G.ord=[null,null,null,null];G.mv=null;G.res=null;G.hz=0;G.hzE=0;G.kq=[];G.applied=0;G.ctok="";G.eng="";G.hs=[];G.hT={};prepTurn(G)}
 /* before each turn: how far the floor shrinks with this move, and the holes (2 at the start, 3–4 in the middle, 1–2 at the end) */
 function prepTurn(G){const k=G.k;G.rc=+rOf(stIdx(G,k-1)).toFixed(3);G.rn=+rOf(stIdx(G,k)).toFixed(3);
- let hs=(G.hs||[]).filter(h=>Math.hypot(h.x,h.z)+h.r<=G.rn-0.15);if(!G.ho){G.hs=[];return}
+ let hs=(G.hs||[]).filter(h=>Math.hypot(h.x,h.z)+h.r<=G.rn-0.15);if(!G.ho){G.hs=[];addFx(G);return}
  const ph=k<=2?"a":k<=4?"m":"e";G.hT=G.hT||{};if(!G.hT[ph])G.hT[ph]=ph==="a"?2:ph==="m"?3+(Math.random()<.5?1:0):1+(Math.random()<.5?1:0);const tgt=G.hT[ph];
  while(hs.length>tgt)hs.splice(Math.floor(Math.random()*hs.length),1);
  const bs=G.b.filter(b=>!b.out);let tries=0;
@@ -131,8 +138,13 @@ function prepTurn(G){const k=G.k;G.rc=+rOf(stIdx(G,k-1)).toFixed(3);G.rn=+rOf(st
   if(bs.some(b=>Math.hypot(b.x-x,b.z-z)<r+BR+0.6))continue;if(SP.some(([sx,sz])=>k===1&&Math.hypot(sx-x,sz-z)<r+BR+0.6))continue;
   if(hs.some(h=>Math.hypot(h.x-x,h.z-z)<h.r+r+1.0))continue;if(hs.reduce((s,h)=>s+h.r*h.r,0)+r*r>CFG.hArea*G.rn*G.rn)continue;
   hs.push({x:+x.toFixed(2),z:+z.toFixed(2),r:+r.toFixed(2),k0:k})}
- G.hs=hs}
-const arOf=G=>({rc:G.rc,rn:G.rn,hs:(G.hs||[]).map(h=>({...h})),k:G.k});
+ G.hs=hs;addFx(G)}
+/* المصدّات وبلاط التسريع: أماكن جديدة كل دور، بعيدة عن الكرات والفتحات، وداخل الأرض اللي بتبقى */
+function addFx(G){G.bp=[];G.pd=[];if(G.fx===0)return;const bs=G.b.filter(b=>!b.out),all=[...(G.hs||[])];const sm=G.rn<R*.72;
+ const put=(L,cnt,r)=>{for(let q=0,t=0;q<cnt&&t<400;t++){const lim=G.rn-r-0.7;if(lim<.6)return;const a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*lim,x=Math.cos(a)*d,z=Math.sin(a)*d;
+  if(bs.some(b=>Math.hypot(b.x-x,b.z-z)<r+BR+.7)||all.some(h=>Math.hypot(h.x-x,h.z-z)<h.r+r+1.05))continue;const o={x:+x.toFixed(2),z:+z.toFixed(2),r};L.push(o);all.push(o);q++}};
+ put(G.bp,sm?CFG.bn-1:CFG.bn,CFG.br);put(G.pd,sm?1:CFG.pn,CFG.pr)}
+const arOf=G=>({bp:(G.bp||[]).map(h=>({...h})),pd:(G.pd||[]).map(h=>({...h})),rc:G.rc,rn:G.rn,hs:(G.hs||[]).map(h=>({...h})),k:G.k});
 function hold(G,now){if(!G.hz)G.hz=now}
 function resume(G,now,ctx){if(!G.hz)return;const d=now-G.hz;G.hz=0;G.hzE=0;if(G.ph==="intro")G.t0+=d;else if(G.ph==="move"&&G.mv)G.mv.at+=d;else if(G.ph==="aim"){if(G.adl)G.adl+=d;maybeRun(G,ctx)}}
 function maybeRun(G,ctx){if(G.ph!=="aim"||G.hz)return false;const al=alive(G);if(al.length&&al.every(i=>G.ord[i])){startCalc(G,ctx);return true}return false}
@@ -169,20 +181,20 @@ const BALL={engine:"auto"};
 
 N.reg({
  id:"ball",title:"تحدي الكرات",skin:"gx-ball",
- how:`كل لاعب له كرة على <b>ساحة واسعة</b> مثل ساحة الليزر. كل دور عندك <b>15 ثانية</b>: صوّب بخط بلونك، وحدد <b>قوة الدفع</b>، واضغط <b>«تثبيت»</b>، وكله بالسر. أول ما يثبّت الكل (أو يخلص الوقت) تنطلق الكرات كلها <b>بنفس اللحظة</b> وتتصادم بفيزياء حقيقية. اللي تطيح كرته برا الساحة أو في فتحة يخرج، و<b>الساحة تتقلص كل دور</b> لين تبقى <b>كرة وحدة</b>، وصاحبها يكسب ${n(WIN)} نقطة لفريقه.`,
- defaults:()=>({rn:2,sh:1,ho:1}),
+ how:`كل لاعب له كرة على <b>ساحة واسعة</b> مثل ساحة الليزر. كل دور عندك <b>15 ثانية</b>: صوّب بخط بلونك، وحدد <b>قوة الدفع</b>، واضغط <b>«تثبيت»</b>، وكله بالسر. أول ما يثبّت الكل (أو يخلص الوقت) تنطلق الكرات كلها <b>بنفس اللحظة</b> وتتصادم بفيزياء حقيقية. <b>المصدّات</b> ترد الكرة بقوة، و<b>بلاط التسريع ⚡</b> يزيد سرعتها. اللي تطيح كرته برا الساحة أو في فتحة يخرج، و<b>الساحة تتقلص كل دور</b> لين تبقى <b>كرة وحدة</b>، وصاحبها يكسب ${n(WIN)} نقطة لفريقه.`,
+ defaults:()=>({rn:2,sh:1,ho:1,fx:1}),
  setupHTML(o){const seg=(k,vals,lab,fmt,def)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k]==null?def:o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
-  return seg("rn",[2,3],"عدد الجولات",v=>v===2?"جولتين (100)":"3 جولات (150)",2)+seg("sh",[1,2,0],"تقلص الساحة",v=>v===1?"كل دور":v===2?"كل دورين":"بدون تقلص",1)+seg("ho",[1,0],"فتحات الأرض",v=>v?"مع فتحات":"بدون فتحات",1)},
+  return seg("rn",[2,3],"عدد الجولات",v=>v===2?"جولتين (100)":"3 جولات (150)",2)+seg("sh",[1,2,0],"تقلص الساحة",v=>v===1?"كل دور":v===2?"كل دورين":"بدون تقلص",1)+seg("ho",[1,0],"فتحات الأرض",v=>v?"مع فتحات":"بدون فتحات",1)+seg("fx",[1,0],"المصدّات والتسريع",v=>v?"شغالة":"بدون",1)},
  strict:true,preload:()=>load3d().catch(()=>{}),
  check(ctx){if(IND())return N.SD().filter(t=>ctx.team(t).some(p=>p.on)).length>=2?"":"تحدي الكرات يحتاج لاعبين اثنين متصلين على الأقل";const c=[0,1].map(t=>Math.min(2,ctx.team(t).filter(p=>p.on).length));if(!c[0]||!c[1])return"تحدي الكرات يحتاج لاعب متصل على الأقل في كل فريق";
   if(c[0]!==c[1])return`العدد غير متكافئ: ${teamName(0)} ${n(c[0])} ضد ${teamName(1)} ${n(c[1])}. تحدي الكرات يحتاج نفس العدد (1 ضد 1 أو 2 ضد 2)`;return""},
  init(ctx,o){if(IND()){const S=N.SD().filter(t=>ctx.team(t).some(p=>p.on)),K=S.length,slots=K===2?[0,2]:K===3?[0,1,2]:[0,1,2,3];
    const pl=[0,1,2,3].map(()=>({pid:"",nm:"",t:9,gh:1}));S.forEach((t,j)=>{const p=ctx.team(t).find(p=>p.on);pl[slots[j]]={pid:p.pid,nm:p.name,t}});
-   const G={ind:1,sp:spOf(K),pl,RN:+(o&&o.rn)===3?3:2,ri:0,rw:[],mk:N.rid(6),sh:o&&[0,1,2].includes(+o.sh)?+o.sh:1,ho:o&&+o.ho===0?0:1};fresh(G,ctx.now());if(BALL.engine!=="basic")rapier().catch(()=>{});return G}
+   const G={ind:1,sp:spOf(K),pl,RN:+(o&&o.rn)===3?3:2,ri:0,rw:[],mk:N.rid(6),sh:o&&[0,1,2].includes(+o.sh)?+o.sh:1,ho:o&&+o.ho===0?0:1,fx:o&&+o.fx===0?0:1};fresh(G,ctx.now());if(BALL.engine!=="basic")rapier().catch(()=>{});return G}
   const pl=[];const k=Math.min(2,...[0,1].map(t=>ctx.team(t).filter(p=>p.on).length));[0,1].forEach(t=>ctx.team(t).filter(p=>p.on).slice(0,k).forEach(p=>pl.push({pid:p.pid,nm:p.name,t})));
   /* 1 ضد 1: كرة لكل فريق في مكانها المعتاد، والمكانين الباقيين فاضيين */
   if(k===1&&pl.length===2)pl.splice(1,0,{pid:"",nm:"",t:0,gh:1}),pl.push({pid:"",nm:"",t:1,gh:1});
-  const G={pl,RN:+(o&&o.rn)===3?3:2,ri:0,rw:[],mk:N.rid(6),sh:o&&[0,1,2].includes(+o.sh)?+o.sh:1,ho:o&&+o.ho===0?0:1};fresh(G,ctx.now());if(BALL.engine!=="basic")rapier().catch(()=>{});return G},
+  const G={pl,RN:+(o&&o.rn)===3?3:2,ri:0,rw:[],mk:N.rid(6),sh:o&&[0,1,2].includes(+o.sh)?+o.sh:1,ho:o&&+o.ho===0?0:1,fx:o&&+o.fx===0?0:1};fresh(G,ctx.now());if(BALL.engine!=="basic")rapier().catch(()=>{});return G},
 
  view(G,who,ctx){const host=who.role==="host";const me=who.role==="player"?G.pl.findIndex(p=>p.pid===who.pid):-1;
   const v={gid:G.gid,ph:G.ph,k:G.k,hz:G.hz||0,t0:G.t0,me,adl:G.ph==="aim"?G.adl||0:0,role:host?"host":who.role==="spec"?(who.side==="n"?"pub":"spec"):"player",side:who.side,
@@ -259,7 +271,7 @@ function render(el,v,api){
  if(!st.raf)st.raf=requestAnimationFrame(()=>frame(el))}
 function gone(st){if(st.A){try{st.A.dispose();st.A.renderer.forceContextLoss()}catch(e){}}st.A=null;st.arrows=null;if(st.ro)st.ro.disconnect();st.ro=null}
 function shell(v){return`<div class="ob"><div class="ob-hd"><h3>تحدي الكرات</h3><span class="ob-k"></span><span class="ob-tm" hidden></span></div>
- <div class="ob-main"><div class="ob-side ob-s0"></div><div class="ob-view"><canvas aria-label="الساحة والكرات"></canvas><div class="ob-lbls"></div><div class="ob-msg"></div><div class="ob-warn" aria-live="polite"></div><div class="ob-ld">جاري تجهيز الساحة…</div></div><div class="ob-side ob-s1"></div></div>
+ <div class="ob-main"><div class="ob-side ob-s0"></div><div class="ob-view"><canvas aria-label="الساحة والكرات"></canvas><div class="ob-lbls"></div><div class="ob-msg"></div><div class="ob-warn" aria-live="polite"></div><div class="ob-call"></div><div class="ob-ld">جاري تجهيز الساحة…</div></div><div class="ob-side ob-s1"></div></div>
  <div class="ob-ctl"></div></div>`}
 /* --- 3D scene (Three.js + the arena module), loaded only when this game opens --- */
 const VQ=()=>"?v="+(window.TFM_BUILD||"1");
@@ -283,6 +295,10 @@ function setArrow(st,i,pos,a,p,op,rr){const g=st.arrows&&st.arrows[i];if(!g)retu
  const s0=BR+.1,L=.5+3.4*(p/100),fl=Math.max(.05,E-s0);g.visible=true;g.position.set(pos[0],0,pos[2]);g.rotation.y=a*RAD;
  [u.ln,u.lg].forEach(e=>{e.scale.x=fl;e.position.x=s0+fl/2});u.sh.scale.x=L;u.sh.position.x=s0+L/2;u.hd.position.x=s0+L;u.ms[0].opacity=.95*op;u.ms[1].opacity=.22*op;u.ms[2].opacity=.8*op}
 
+/* نداءات الحماس: تطلع فوق الساحة مع الضربات */
+function call(el,x,c){const b=el.querySelector(".ob-call");if(!b)return;b.innerHTML=x;b.style.setProperty("--tc",c||"#ffd23f");b.classList.remove("on");void b.offsetWidth;b.classList.add("on")}
+/* مين طيّح الكرة: آخر كرة لمستها قبل الطيحة */
+function killer(M,e){let w=-1;M.ev.forEach(q=>{if(q.k==="h"&&q.t<=e.t&&q.t>e.t-4500&&(q.i===e.i||q.j===e.i))w=q.i===e.i?q.j:q.i});return w}
 /* --- live positions: from the host's path while moving, otherwise from the state --- */
 function decoded(st,M){const k=M.k+"|"+M.at+"|"+M.nf;if(st.dk!==k){st.dk=k;try{st.dd=dec(M.fr,M.m,M.nf)}catch(e){st.dd=null}}return st.dd}
 function positions(st,v,now){
@@ -310,7 +326,12 @@ function frame(el){const st=el._ob;if(!st)return;if(!el.isConnected){st.raf=0;go
   /* sounds and flashes follow the host's events, in time */
   const ek=v.mv.k+"|"+v.mv.at;if(st.evK!==ek){st.evK=ek;st.evI=0;while(st.evI<v.mv.ev.length&&v.mv.ev[st.evI].t<t-250)st.evI++;st.launched=t>200}
   if(!st.launched&&t>=0){st.launched=true}
-  while(st.evI<v.mv.ev.length&&v.mv.ev[st.evI].t<=t){const e=v.mv.ev[st.evI++];if(e.k==="h"){sfx(api,e.s>=4?"hit":"lock");if(e.s>=3.2)shake(el)}else if(e.k==="f"){sfx(api,"no");const p=v.pl[e.i];st.flash={x:`💥 كرة ${esc(p.nm)} طاحت`,c:TC[p.t],until:Date.now()+2200}}}}
+  while(st.evI<v.mv.ev.length&&v.mv.ev[st.evI].t<=t){const e=v.mv.ev[st.evI++];const A=st.A&&st.A.boom?st.A:null,cl=TC[(v.pl[e.i]||{}).t];
+   if(e.k==="h"){sfx(api,"clack",e.s);if(e.s>=3.2)shake(el);A&&A.boom(e.x,e.z,"#ffffff",Math.min(1.6,.4+e.s/6));if(e.s>=7)call(el,"💥 ضربة صاروخية!");else if(e.s>=5)call(el,"🔥 ضربة قوية!")}
+   else if(e.k==="b"){sfx(api,"bumper");A&&(A.boom(e.x,e.z,"#ffd23f",.9),A.kick(e.j))}
+   else if(e.k==="p"){sfx(api,"boost");A&&A.boom(e.x,e.z,"#37f0ff",.8);call(el,`⚡ ${esc(v.pl[e.i].nm)} تسارع!`,"#37f0ff")}
+   else if(e.k==="f"){sfx(api,"drop");shake(el);A&&A.boom(e.x,e.z,cl,2);const p=v.pl[e.i],w=killer(v.mv,e),fs=v.mv.ev.filter(q=>q.k==="f"&&q.t<=e.t&&q.t>e.t-1600).length;
+    const x=w>=0?`☠️ ${esc(v.pl[w].nm)} طيّح ${esc(p.nm)}!`:`🕳️ ${esc(p.nm)} طاح لحاله!`;call(el,(fs>1?"🔥 دبل! ":"")+x,w>=0?TC[v.pl[w].t]:cl)}}}
  /* a new turn: warn about the floor, and mark the last duel */
  if(v.ph==="aim"){const tk=v.gid+"|"+v.k;if(st.tk!==tk){st.tk=tk;const A=v.ar||{};const w=(A.rn<A.rc-0.01)||(A.hs||[]).some(h=>h.k0===A.k);if(aliveN(v)===2)st.f2=Date.now()+2600}}
  if(st.f2&&Date.now()<st.f2&&!msg)msg='<b class="sm f2">⚔️ المواجهة الأخيرة!</b>';
@@ -326,7 +347,7 @@ function frame(el){const st=el._ob;if(!st)return;if(!el.isConnected){st.raf=0;go
  if(st.sent&&!st.sent.re&&Date.now()-st.sent.at>5100){st.sent.re=1;update(el,st,v,api)}
  /* scene */
  const AV=arenaView(v,now);
- if(st.A){const A=st.A;let ch=st.dirty;if(A.setArena&&A.setArena(AV))ch=true;
+ if(st.A){const A=st.A;let ch=st.dirty;if(A.setTheme)A.setTheme(1+(v.ri|0)%3);AV.bp=(v.ar&&v.ar.bp)||[];AV.pd=(v.ar&&v.ar.pd)||[];if(A.tick&&A.tick(P,v.ph==="move"))ch=true;if(A.setArena&&A.setArena(AV))ch=true;
   P.forEach((p,i)=>{const b=A.balls[i];if(!p){if(b.visible){b.visible=false;ch=true}return}
    const y=p[1]+(Math.hypot(p[0],p[2])<AV.r*0.97&&p[1]>BR-0.05?A.heightAt(p[0],p[2]):0);
    const lp=st.lp[i];if(lp){const dx=p[0]-lp[0],dz=p[2]-lp[2],d=Math.hypot(dx,dz);if(d>1e-4&&d<2){const q=new A.THREE.Quaternion().setFromAxisAngle(new A.THREE.Vector3(dz/d,0,-dx/d),d/BR);b.quaternion.premultiply(q);ch=true}}
@@ -361,6 +382,7 @@ function flat(el,st,v,P,now,aiming,AV){const cv=el.querySelector(".ob-view canva
  const ar=AV.r;x.fillStyle="#8a6f52";x.beginPath();x.arc(cx,cy,ar*s,0,7);x.fill();x.strokeStyle="rgba(236,232,222,.8)";x.lineWidth=2;[0.835,0.345].forEach(k=>{x.beginPath();x.arc(cx,cy,ar*k*s,0,7);x.stroke()});
  if(AV.red){x.fillStyle=`rgba(255,42,42,${AV.pulse})`;x.beginPath();x.arc(cx,cy,AV.red[1]*s,0,7);x.arc(cx,cy,AV.red[0]*s,0,7,true);x.fill()}
  AV.holes.forEach(h=>{x.beginPath();x.arc(cx+h.x*s,cy+h.z*s,h.r*s,0,7);if(h.open){x.fillStyle="#050302";x.fill();x.strokeStyle="#ffb020";x.lineWidth=3;x.stroke()}else{x.fillStyle=`rgba(255,225,74,${AV.wp*0.2})`;x.fill();x.strokeStyle=`rgba(255,225,74,${AV.wp})`;x.lineWidth=3;x.setLineDash([6,5]);x.stroke();x.setLineDash([])}});
+ ((v.ar&&v.ar.pd)||[]).forEach(h=>{x.beginPath();x.arc(cx+h.x*s,cy+h.z*s,h.r*s,0,7);x.fillStyle="rgba(55,240,255,.35)";x.fill()});((v.ar&&v.ar.bp)||[]).forEach(h=>{x.beginPath();x.arc(cx+h.x*s,cy+h.z*s,h.r*s,0,7);x.fillStyle="#ff4fa0";x.fill();x.strokeStyle="#ffe14a";x.lineWidth=4;x.stroke()});
  P.forEach((p,i)=>{if(!p)return;const sc=p[1]<0?Math.max(0.2,1+p[1]/6):1;x.fillStyle=v.ind?(TC[v.pl[i].t]||"#777"):TC[tOf(i)];x.beginPath();x.arc(cx+p[0]*s,cy+p[2]*s,BR*s*sc,0,7);x.fill()});
  if(aiming&&P[v.me]){const p=P[v.me],[dx,dz]=dirOf(st.aim.a*10),L=(BR+0.45+2.9*st.aim.p/100)*s;x.strokeStyle=TC[v.pl[v.me].t];x.lineWidth=4;x.beginPath();x.moveTo(cx+p[0]*s,cy+p[2]*s);x.lineTo(cx+p[0]*s+dx*L,cy+p[2]*s+dz*L);x.stroke()}}
 
@@ -368,13 +390,13 @@ function flat(el,st,v,P,now,aiming,AV){const cv=el.querySelector(".ob-view canva
 function put(el,sel,h){const e=el.querySelector(sel);if(e&&e._h!==h){e._h=h;e.innerHTML=h}return e}
 /* r84: ألوان الكرات والأسهم حسب لون كل لاعب في الوضع الفردي */
 function recolor(st,v){if(!st.A)return;const key=v.pl.map(p=>p.t).join(",")+"|"+TC.join(",");if(st.colK===key)return;st.colK=key;const T=st.A.THREE;
- v.pl.forEach((p,i)=>{const c=TC[p.t]||"#777777";const b=st.A.balls&&st.A.balls[i];if(b){b.material=new T.MeshStandardMaterial({color:c,roughness:0.42,metalness:0,envMapIntensity:0.7})}
+ v.pl.forEach((p,i)=>{const c=TC[p.t]||"#777777";const b=st.A.balls&&st.A.balls[i];if(b){b.material=st.A.ballMat?st.A.ballMat(c):new T.MeshStandardMaterial({color:c,roughness:0.42,metalness:0,envMapIntensity:0.7});st.A.setBallColor&&st.A.setBallColor(i,c)}
   const ar=st.arrows&&st.arrows[i];if(ar)ar.userData.ms.forEach(m=>m.color.set(c))});st.dirty=true}
 function update(el,st,v,api){try{recolor(st,v)}catch(e){}
  if(v.ind){const live=v.pl.filter(p=>!p.gh);put(el,".ob-k",`<b>${v.ph==="end"?"انتهت الجولة":`الدور ${n(v.k)}`}</b><span class="ob-left">الباقين: <b>${n(live.filter(p=>!p.out).length)}</b></span>${live.map(p=>`<span style="color:${TC[p.t]}">${p.out?"○":"●"}</span>`).join("")}`)}else{
  const al=[0,1].map(t=>v.pl.filter(p=>p.t===t&&!p.out).length);
  put(el,".ob-k",`<b>${v.ph==="end"?"انتهت المباراة":`الدور ${n(v.k)}`}</b><span class="ob-left">الباقين: <b>${n(al[0]+al[1])}</b></span><span style="color:${TC[0]}">● ${n(al[0])}</span><span style="color:${TC[1]}">● ${n(al[1])}</span>`)}
- {const A=v.ar||{};const W=[];if(v.ph==="aim"||v.ph==="intro"||v.ph==="calc"){if(A.rn<A.rc-0.01)W.push(["r",`🟥 الأحمر بيختفي`]);const nh=(A.hs||[]).filter(h=>h.k0===A.k).length;if(nh)W.push(["y",`🟡 الأصفر بينفتح`]);if((A.hs||[]).some(h=>h.k0<A.k))W.push(["b","⚫ فتحة"])}
+ {const A=v.ar||{};const W=[];if(v.ph==="aim"||v.ph==="intro"||v.ph==="calc"){if(A.rn<A.rc-0.01)W.push(["r",`🟥 الأحمر بيختفي`]);const nh=(A.hs||[]).filter(h=>h.k0===A.k).length;if(nh)W.push(["y",`🟡 الأصفر بينفتح`]);if((A.hs||[]).some(h=>h.k0<A.k))W.push(["b","⚫ فتحة"]);if((A.bp||[]).length)W.push(["m","🌀 مصدّة ترد الكرة"]);if((A.pd||[]).length)W.push(["c","⚡ تسريع"])}
   put(el,".ob-warn",W.map(x=>`<p class="${x[0]}">${x[1]}</p>`).join(""))}
  const live=v.pl.map((p,i)=>i).filter(i=>!v.pl[i].gh).sort((x,y)=>v.pl[x].t-v.pl[y].t);
  [0,1].forEach(sd=>put(el,".ob-s"+sd,(v.ind?"":`<h4 style="color:${TC[sd]}">${esc(teamName(sd))}</h4>`)+live.filter((i,k)=>(v.ind?k%2:v.pl[i].t)===sd).map(i=>{const p=v.pl[i];const s=p.out?"خرج 💥":v.ph==="aim"?(p.ok?"🔒 ثبّت":"يصوّب…"):"";return`<span class="ob-pc${p.out?" out":""}${i===v.me?" me":""}" style="--tc:${TC[p.t]}"><i></i><b>${esc(p.nm)}</b>${s?`<em class="${p.ok?"ok":""}">${s}</em>`:""}${p.on?"":'<small>📴</small>'}</span>`}).join("")));

@@ -45,7 +45,7 @@
   };
   const GOLD_N = 10;
   const LIM = 90; /* مدة الجولة بالثواني */
-  const RELOAD = 1600; /* بين كل طلقة وطلقة */
+  const RELOAD = 1100; /* بين كل طلقة وطلقة */
   const RESPAWN = 4000; /* كل غرض ينأخذ يطلع بداله من نفس النوع */
   const INTRO = 7000,
     RRES = 7000;
@@ -599,7 +599,7 @@
       if (a === "sh") {
         if (who.pid !== G.sn) return "مو دورك قناص";
         if (G.out) return "خلصت محاولاتك";
-        if (now < G.rel - 150) return "إعادة التلقيم…";
+        if (now < G.rel - 450) return "إعادة التلقيم…";
         const o = (d.o || []).map(Number),
           dv = (d.d || []).map(Number);
         if (o.length !== 3 || dv.length !== 3 || o.concat(dv).some((x) => !isFinite(x))) return 0;
@@ -922,7 +922,7 @@ ${hid ? `<div class="hn-jz" data-hn="jz"></div><div class="hn-joy" data-hn="joy"
 <p class="hn-tip hn-t-touch">يسار الشاشة للمشي · ادفع لفوق للركض · يمين الشاشة للكاميرا</p>
 <div class="hn-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> مشي</span><span><kbd>Shift</kbd> ركض</span><span><kbd>الماوس</kbd> الكاميرا</span><span><kbd>E</kbd> جمع</span></div>` : ""}
 ${hid ? '<div class="hn-edge" data-hn="edge"></div><div class="hn-warn" data-hn="warn" hidden></div>' : ""}${hid ? '<div class="hn-dig" data-hn="dig" hidden><b></b><i></i></div>' : ""}${snp || hid ? '<div class="hn-lockm" data-hn="lockm" hidden>🖱️ اضغط هنا للتحكم بالماوس <small>(Esc للخروج)</small></div>' : ""}
-<div class="hn-fx" data-hn="fx" hidden></div>${snp ? '<div class="hn-muz" data-hn="muz"></div>' : ""}
+<div class="hn-fx" data-hn="fx" hidden></div>${snp ? '<div class="hn-muz" data-hn="muz"></div><div class="hn-hm" data-hn="hm"></div>' : ""}
 <div class="hn-flash" data-hn="flash" hidden></div>
 <div class="hn-ov" data-hn="ov" hidden></div>
 <div class="hn-load" data-hn="load">⏳ جاري تحميل المدينة…</div>
@@ -1249,6 +1249,10 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
     const tip = el.querySelector(".hn-tip");
     if (tip) tip.hidden = now - v.t0 > 14000;
     if (st.role === "snp") zoomUI(el, st);
+    if (st.fireQ && now >= st.fireQ) {
+      st.fireQ = 0;
+      if (running && st.role === "snp") st.fire && st.fire();
+    }
     if (st.role === "snp" && running) {
       const a = g.snpAim();
       if (now - (st.aimS || 0) > 330 && (Math.abs(a.y - (st.ay ?? 9)) > 0.004 || Math.abs(a.p - (st.ap ?? 9)) > 0.004 || a.z !== st.az)) {
@@ -1265,7 +1269,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
         fb.style.setProperty("--rl", String(rel / RELOAD));
       }
     }
-    g.update(v, { now, dt, loc: st.loc, role: st.role, me });
+    g.update(v, { rel: Math.max(v.rel || 0, st.fireAt || 0), reload: RELOAD, now, dt, loc: st.loc, role: st.role, me });
   }
   /* واجهة السكوب: المقياس والمنزلق وزر التبديل */
   const Z8 = Math.log(8);
@@ -1371,11 +1375,30 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       const v = st.v,
         api = st.api;
       if (!st.g3 || !v || v.ph !== "run" || st.role !== "snp") return;
-      if (v.snx || api.now() < Math.max(v.rel || 0, st.fireAt || 0)) return;
+      if (v.snx) return;
+      /* لسا يتلقّم: صوت زناد فاضي، ولو باقي أقل من نص ثانية الطلقة تنطلق لحالها أول ما يجهز */
+      const ready = st.fireAt || v.rel || 0;
+      if (api.now() < ready) {
+        if (ready - api.now() < 500) st.fireQ = ready;
+        sfx(api, "dry");
+        return;
+      }
+      st.fireQ = 0;
       st.fireAt = api.now() + RELOAD;
       const s = st.g3.snpShot();
-      st.g3.snpKick();
       sfx(api, "sniper");
+      setTimeout(() => sfx(api, "bolt"), 420);
+      /* الأثر يطلع بنفس اللحظة على شاشة القناص بدون انتظار النت، والهوست يأكد مين انصاب */
+      const mk = st.g3.snpLocal(s);
+      if (mk) {
+        setTimeout(() => sfx(api, "hitmark"), 70);
+        const hm = el.querySelector('[data-hn="hm"]');
+        if (hm) {
+          hm.classList.remove("on");
+          void hm.offsetWidth;
+          hm.classList.add("on");
+        }
+      }
       const fl = el.querySelector('[data-hn="muz"]');
       if (fl) {
         fl.classList.remove("on");
@@ -1387,6 +1410,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       } catch (e) {}
       api.send("sh", { o: s.o, d: s.d, t: api.now() });
     };
+    st.fire = doFire;
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-hn]");
       if (!b) return;
@@ -1415,7 +1439,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       try {
         const p = cv.requestPointerLock();
         /* لو المتصفح ما يسمح (مرتين ورا بعض) نرجع للسحب بالماوس والضغطة للإطلاق */
-        if (p && p.then) p.then(() => (st.lkF = 0), () => { st.lkF = (st.lkF || 0) + 1; if (st.lkF > 1) st.canLock = false; });
+        if (p && p.then) p.then(() => { st.lkF = 0; st.lkOk = 1; }, () => { st.lkF = (st.lkF || 0) + 1; if (st.lkF > 1) st.canLock = false; });
       } catch (e) {
         st.canLock = false;
       }
@@ -1484,7 +1508,8 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
           return;
         }
         lock();
-        T.set(e.pointerId, { x: e.clientX, y: e.clientY, tap: st.canLock === false, x0: e.clientX, y0: e.clientY });
+        /* لو سبق وانقفل الماوس أو المتصفح منعه: الضغطة نفسها تطلق، ما تضيع */
+        T.set(e.pointerId, { x: e.clientX, y: e.clientY, tap: st.canLock === false || st.lkOk || st.lkF > 0, x0: e.clientX, y0: e.clientY });
         if (st.canLock === false) cap(stg, e);
         return;
       }

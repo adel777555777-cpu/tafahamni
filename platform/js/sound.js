@@ -51,7 +51,9 @@
   /* المتصفح يسمح بالصوت بعد أول لمسة فقط */
   const unlock = () => {
     const c = ctx();
-    if (c && c.state === "suspended") c.resume().catch(() => {});
+    /* الآيفون يسميها interrupted بعد مكالمة أو قفل الشاشة */
+    if (c && c.state !== "running") c.resume().catch(() => {});
+    prep();
   };
   ["pointerdown", "keydown", "touchstart"].forEach((e) => addEventListener(e, unlock, { passive: true }));
 
@@ -121,13 +123,29 @@
     laser: () => (tone(1500, 0.32, { type: "sawtooth", vol: 0.13, to: 160, lp: 3800 }), tone(760, 0.26, { type: "sine", vol: 0.16, to: 110 })),
     /* قناصة: فرقعة حادة، دفعة ثقيلة، صدى يبعد بين المباني، ثم الترباس */
     sniper: () => {
-      noise(0.09, { f: 2600, q: 0.4, vol: 1.1, ft: "highpass", att: 0.001 });
-      noise(0.32, { f: 1500, f2: 220, q: 0.5, vol: 0.95, ft: "lowpass", att: 0.001 });
-      tone(150, 0.3, { type: "triangle", vol: 0.85, to: 38, att: 0.001 });
-      tone(62, 0.55, { type: "sine", vol: 0.6, to: 30, att: 0.004 });
-      [[0.17, 0.3, 900], [0.36, 0.19, 650], [0.6, 0.11, 460]].forEach(([at, vol, f]) => noise(0.5, { f, f2: 160, q: 0.5, vol, ft: "lowpass", at, att: 0.03 }));
-      [[0.72, 3200], [0.84, 2300], [1.08, 2700], [1.17, 3500]].forEach(([at, f]) => noise(0.035, { f, q: 3, vol: 0.22, at }));
+      noise(0.05, { f: 3200, q: 0.3, vol: 1.2, ft: "highpass", att: 0.0006 });
+      noise(0.13, { f: 1900, f2: 700, q: 0.6, vol: 1.3, att: 0.001 });
+      noise(0.36, { f: 2200, f2: 260, q: 0.4, vol: 0.95, ft: "lowpass", att: 0.001 });
+      tone(720, 0.09, { type: "sawtooth", vol: 0.5, to: 130, att: 0.001 });
+      tone(190, 0.26, { type: "triangle", vol: 0.8, to: 52, att: 0.001 });
+      tone(75, 0.5, { type: "sine", vol: 0.5, to: 34, att: 0.004 });
+      [[0.16, 0.42, 1300], [0.34, 0.27, 950], [0.58, 0.16, 700], [0.86, 0.09, 520]].forEach(([at, vol, f]) => noise(0.42, { f, f2: 240, q: 0.6, vol, at, att: 0.02 }));
     },
+    /* تحدي الكرات */
+    clack: (s) => {
+      const v = Math.min(1, 0.25 + (s || 3) / 9);
+      noise(0.05, { f: 2600, q: 1.2, vol: 0.7 * v, att: 0.001 });
+      tone(980, 0.09, { type: "triangle", vol: 0.5 * v, to: 420, att: 0.001 });
+      if (v > 0.7) tone(120, 0.3, { type: "sine", vol: 0.8 * v, to: 45, att: 0.002 });
+    },
+    bumper: () => (tone(240, 0.26, { type: "square", vol: 0.16, to: 760, lp: 2600 }), tone(480, 0.2, { type: "triangle", vol: 0.35, to: 1150, at: 0.02 })),
+    boost: () => (tone(260, 0.42, { type: "sawtooth", vol: 0.14, to: 1500, lp: 3000 }), noise(0.4, { f: 700, f2: 4200, q: 0.8, vol: 0.4 })),
+    drop: () => (tone(700, 0.7, { type: "triangle", vol: 0.4, to: 70 }), noise(0.5, { f: 420, f2: 90, q: 0.6, vol: 0.8, ft: "lowpass", at: 0.55 })),
+    /* ترباس السلاح: سحب ثم رجوع */
+    bolt: () => [[0, 3200, 0.3], [0.09, 2100, 0.34], [0.3, 2700, 0.3], [0.38, 3700, 0.4]].forEach(([at, f, vol]) => noise(0.04, { f, q: 2.5, vol, at })),
+    /* ضغط الزناد والسلاح لسا يتلقّم */
+    dry: () => (noise(0.025, { f: 3600, q: 3, vol: 0.4 }), noise(0.02, { f: 1800, q: 3, vol: 0.3, at: 0.05 })),
+    hitmark: () => (tone(1900, 0.05, { type: "square", vol: 0.16 }), tone(1300, 0.09, { type: "square", vol: 0.16, at: 0.055 })),
     /* نفس الطلقة يسمعها اللي على الأرض: أبعد وأثقل */
     sniperFar: () => {
       noise(0.06, { f: 1900, q: 0.5, vol: 0.5, att: 0.001 });
@@ -197,9 +215,58 @@
     },
   };
   /* أي اسم تطلبه لعبة وما عندنا له صوت خاص = نقرة خفيفة بدل الصمت أو الخطأ */
+  /* الطلقة تتجهز كملف صوت وحد مرة وحدة: تنطلق بنفس لحظة الضغطة، وبصوت عالي (بدون ما يكتمها ضاغط الصوت) */
+  const PRE = { sniper: [1.4, 1, null], sniperFar: [1.3, 0.75, null] };
+  function prep() {
+    const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!AC || !Off || PRE.on) return;
+    PRE.on = 1;
+    ["sniper", "sniperFar"].forEach((k) => {
+      const P = PRE[k];
+      try {
+        const oc = new Off(1, Math.ceil(P[0] * 44100), 44100);
+        const keep = [AC, FXG, NB, ST.fx];
+        AC = oc;
+        FXG = oc.createGain();
+        FXG.connect(oc.destination);
+        NB = null;
+        ST.fx = true;
+        try {
+          FX[k]();
+        } finally {
+          [AC, FXG, NB, ST.fx] = keep;
+        }
+        const done = (b) => {
+          const d = b.getChannelData(0);
+          let pk = 0.01;
+          for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
+          const g = 2.6 / pk; /* تشبّع خفيف يعطي الطلقة قوة */
+          for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * g);
+          P[2] = b;
+        };
+        const r = oc.startRendering();
+        if (r && r.then) r.then(done, () => {});
+        else oc.oncomplete = (e) => done(e.renderedBuffer);
+      } catch (e) {}
+    });
+  }
+  function playPre(k) {
+    const c = ctx(),
+      P = PRE[k];
+    if (!ST.fx) return;
+    if (!c || !P[2]) return FX[k]();
+    const s = c.createBufferSource(),
+      g = c.createGain();
+    s.buffer = P[2];
+    g.gain.value = P[1];
+    s.connect(g);
+    g.connect(c.destination);
+    s.start();
+  }
   const sfx = new Proxy(FX, {
     get(o, k) {
       if (typeof k !== "string") return undefined;
+      if (PRE[k] && k !== "on") return () => playPre(k);
       return o[k] || (() => FX.tap());
     },
   });

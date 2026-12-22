@@ -1404,7 +1404,7 @@
       var cnotes = B.notes;
     }
     /* أثر الكروت (اللعنة/المضاعفة/أنت الفائز) يخص اللعبة اللي خلصت بس */
-    if (cp.cd && cp.cd.on) cp.cd.rf = {};
+    if (cp.cd && cp.cd.on) (cp.cd.rf = {}), (cp.cd.rg = {});
     const gain = seats.map((t) => (game[t] || 0) + (bonus[t] || 0));
     const before = cp.tot.slice();
     seats.forEach((t) => {
@@ -1417,9 +1417,9 @@
     cpPhase("result", cw ? 0 : MS.result);
   }
   /* ============================================================ CARDS (الكروت السرية)
-     كل لاعب ياخذ 3 كروت مختلفة قبل أول جولة ويختار واحد (نهائي). الكروت ما تتكرر بين اللاعبين.
+     كل لاعب يطلع له كرتين قبل أول جولة ويختار واحد (نهائي). ولا كرت يتكرر بين اللاعبين، ولا يرجع كرت انستخدم.
      الاستخدام: مرة وحدة، قبل بداية اللعبة (شاشة اللعبة القادمة/العجلة/الشرح)، وتنتهي الصلاحية قبل آخر جولة.
-     لو المسابقة أكثر من 6 جولات: توزيع جديد كل جولتين، واللي ما استخدم كرته يطلع له من ضمن الثلاثة.
+     لو المسابقة أكثر من 6 جولات: توزيع جديد كل جولتين، واللي ما استخدم كرته يطلع له مع كرت جديد.
      كل الحسابات هنا عند الهوست وبشكل متزامن (ذري)، مع سجل معاملات، وبدون رصيد سالب.
   ============================================================ */
   const CDS = () => window.TFM_CARDS;
@@ -1441,9 +1441,28 @@
     }
     return a;
   }
-  /* كل لاعب: 3 كروت مختلفة عشوائية من الأنواع الـ12 (النوع ممكن يتكرر بين لاعبين مختلفين) */
-  function cdDeal(cd, pid, side) {
-    cd.hold[pid] = { sd: side, opts: cdShuffle(CDS().ids.slice()).slice(0, 3), pick: 0, used: 0 };
+  /* كل لاعب: كرتين من نوعين مختلفين، وما يطلع لأي أحد كرت موجود عند غيره أو طلع قبل بالمسابقة
+     (لو خلصت الأنواع الجديدة نرجع للي طلع قبل، بس بدون تكرار بين اللاعبين). keep = كرته القديم اللي ما استخدمه */
+  function cdDeal(cd, pid, side, keep) {
+    const N0 = CDS().OPTS;
+    const busy = new Set();
+    for (const q in cd.hold) if (q !== pid) (cd.hold[q].opts || []).concat(cd.hold[q].pick || []).forEach((c) => busy.add(c));
+    (cd.keep || []).forEach((c) => busy.add(c));
+    cd.seen = cd.seen || {};
+    const all = cdShuffle(CDS().ids.filter((c) => c !== keep));
+    const pool = all.filter((c) => !busy.has(c) && !cd.seen[c]).concat(all.filter((c) => !busy.has(c) && cd.seen[c]), all.filter((c) => busy.has(c)));
+    const out = keep ? [keep] : [];
+    const V = (c) => CDS().get(c).v;
+    while (out.length < N0 && pool.length) {
+      const lim = pool.findIndex((c) => busy.has(c) || cd.seen[c]);
+      const fresh = lim < 0 ? pool.length : Math.max(1, lim);
+      let j = pool.findIndex((c, i) => i < fresh && !out.some((o) => V(o) === V(c)));
+      if (j < 0) j = 0;
+      out.push(pool.splice(j, 1)[0]);
+    }
+    out.forEach((c) => (cd.seen[c] = 1));
+    cd.hold[pid] = { sd: side, opts: out, pick: 0, used: 0 };
+    if (keep) cd.hold[pid].old = keep;
   }
   function cdSync() {
     const cd = H.sv.cp.cd;
@@ -1469,21 +1488,16 @@
       cd = cp.cd;
     cd.dealt = i || 0;
     if (i) {
-      /* توزيع جديد: 3 كروت، وأولها كرتك القديم لو ما استخدمته */
+      /* توزيع جديد: كرتين، وأولها كرتك القديم لو ما استخدمته */
       const old = cd.hold;
+      const kp = (p) => (old[p.pid] && old[p.pid].pick && !old[p.pid].used && !old[p.pid].gone ? old[p.pid].pick : 0);
       cd.hold = {};
-      cdEligible().forEach((p) => {
-        cdDeal(cd, p.pid, p.side);
-        const o = old[p.pid];
-        if (o && o.pick && !o.used && !o.gone) {
-          const h = cd.hold[p.pid];
-          h.opts = [o.pick, ...h.opts.filter((c) => c !== o.pick)].slice(0, 3);
-          h.old = o.pick;
-        }
-      });
+      cd.keep = cdEligible().map(kp).filter(Boolean);
+      cdEligible().forEach((p) => cdDeal(cd, p.pid, p.side, kp(p)));
+      cd.keep = [];
     }
     cdSync();
-    log(i ? "🎴 توزيع كروت جديدة: كل لاعب يختار كرت من 3" : "🎴 توزيع الكروت السرية: كل لاعب يختار كرت واحد من 3", "sys");
+    log(i ? "🎴 توزيع كروت جديدة: كل لاعب يختار كرت من كرتين" : "🎴 توزيع الكروت السرية: كل لاعب يختار كرت واحد من كرتين", "sys");
     /* التوزيع الجديد له 30 ثانية عشان ما توقف المسابقة لو أحد غايب */
     cpPhase("cards", i ? 30000 : 0);
   }
@@ -1517,7 +1531,7 @@
   function cdWindow() {
     const cp = H.sv.cp;
     if (!cdOn() || cp.i < 0 || cdExpired()) return false;
-    /* p48: وقت الكروت = مهلة 15 ثانية في شاشة نتيجة كل لعبة (ما عدا آخر جولة) */
+    /* p48: وقت الكروت = مهلة 20 ثانية في شاشة نتيجة كل لعبة (ما عدا آخر جولة) */
     return cp.st === "result" && cp.cd.ph === "win";
   }
   /* هل بعد هاللعبة فيه مهلة كروت؟ */
@@ -1530,9 +1544,15 @@
     const cd = H.sv.cp.cd,
       h = cd.hold[p.pid];
     const C = h && h.pick && CDS().get(h.pick);
-    return !!(C && !h.used && !h.rsv && C.k !== "def" && pOnline(p.pid));
+    return !!(C && !h.used && !h.rsv && C.k !== "def" && pOnline(p.pid) && !cdLocked(p.side));
   }
-  const CDW = { win: 15000, ann: 4000, def: 10000, res: 4000 };
+  /* مقفول بكرت «قفل الكروت»؟ (المهلة الحالية واللي بعدها) */
+  const cdLocked = (s) => {
+    const cp = H.sv.cp,
+      l = (cp.cd.lock || {})[s];
+    return l != null && cp.i <= l;
+  };
+  const CDW = { win: 20000, ann: 5000, def: 10000, res: 6500 };
   /* بداية مهلة الكروت بعد إعلان النتائج */
   function cdWinStart() {
     const cd = H.sv.cp.cd;
@@ -1545,7 +1565,7 @@
     }
     cd.ph = "win";
     cd.wEnd = now() + CDW.win;
-    log("🎴 مهلة الكروت السرية: 15 ثانية", "sys");
+    log("🎴 مهلة الكروت السرية: 20 ثانية", "sys");
     return true;
   }
   /* كل اللي ينسألون قرروا (استخدموا أو قالوا لا)؟ */
@@ -1575,12 +1595,12 @@
       }
       const C = CDS().get(R.c);
       const seat = p && isSeat(p.side) ? p.side : R.seat;
-      const tg = cdTargets(seat, R.c, R.t);
+      const tg = cdLocked(seat) ? "كرته انقفل بكرت «قفل الكروت» 🔒" : cdTargets(seat, R.c, R.t);
       if (typeof tg === "string") {
         /* تغيّرت الشروط: الكرت يرجع لصاحبه */
         h.rsv = 0;
         cdEv({ c: R.c, by: seat, bn: p ? p.name : "", bp: R.pid, tg: [], st: "done", msg: `↩️ انلغى «${C.n}» حق ${p ? p.name : ""}: ${tg}\nالكرت رجع لصاحبه` });
-        cd.cur = { A: null, ph: "res", until: now() + 2500 };
+        cd.cur = { A: null, ph: "res", until: now() + 4500 };
         return;
       }
       h.rsv = 0;
@@ -1694,7 +1714,7 @@
     return Object.keys(cd.hold).filter((pid) => {
       const h = cd.hold[pid],
         p = H.sv.players[pid];
-      return p && p.side === seat && h.pick && !h.used && CDS().get(h.pick).k === "def" && (c == null || CDS().canDef(h.pick, c)) && pOnline(pid);
+      return p && p.side === seat && !cdLocked(seat) && h.pick && !h.used && CDS().get(h.pick).k === "def" && (c == null || CDS().canDef(h.pick, c)) && pOnline(pid);
     });
   }
   const cd0 = () => H.sv.cp.cd;
@@ -1708,6 +1728,18 @@
       if (R[0].t === seat) return "أنت المتصدر! ما تقدر تستخدمه على نفسك";
       return [R[0].t];
     }
+    if (c === 15) {
+      const R = cpRank(cp.tot);
+      if (!R.length || !(R[0].v > 0)) return "ما فيه متصدر برصيد";
+      if (R[1] && R[1].v === R[0].v) return "فيه تعادل على الصدارة، ما فيه متصدر واحد";
+      if (R[0].t === seat) return "أنت المتصدر! الضريبة بتكون عليك";
+      return [R[0].t];
+    }
+    if (c === 21) {
+      const me = cp.tot[seat] || 0;
+      return SD().some((s) => (cp.tot[s] || 0) > me) ? [] : "ما فيه أحد فوقك تقفز له";
+    }
+    if (c === 16 || c === 17) return SD().slice();
     if (c === 6) return SD().slice();
     if (c === 12) return others;
     if (c === 13) {
@@ -1739,10 +1771,11 @@
     if (cdExpired()) return "انتهت صلاحية الكروت";
     const C = CDS().get(h.pick);
     if (C.k === "def") return "هذا كرت دفاعي: يتفعل لما أحد يهجم عليك وبنسألك وقتها";
-    if (!cdWindow()) return cd.ph === "run" ? "مهلة الكروت خلصت، الكروت تنعرض الحين" : "وقت استخدام الكروت: مهلة 15 ثانية بعد نتائج كل لعبة";
+    if (!cdWindow()) return cd.ph === "run" ? "مهلة الكروت خلصت، الكروت تنعرض الحين" : "وقت استخدام الكروت: مهلة 20 ثانية بعد نتائج كل لعبة";
     const seat = p.side;
     if (!isSeat(seat)) return "أنت متفرج الحين";
     if (h.rsv) return "";
+    if (cdLocked(seat)) return "كرتك مقفول 🔒 بكرت «قفل الكروت»";
     const tg = cdTargets(seat, h.pick, d && d.t);
     if (typeof tg === "string") return tg;
     /* p48: يُحجز الكرت بالطابور، وينعرض وينفذ بعد نهاية المهلة بالترتيب */
@@ -1903,6 +1936,55 @@
         const vp = H.sv.players[v];
         lines.push(`🃏 ${nm(by)} سحب الكرت السري من ${vp ? vp.name : nm(vp ? vp.side : -1)}`);
       } else if (!Object.keys(res).some((s) => res[s])) lines.push("ما بقى كرت ينسحب");
+    } else if (c === 14) {
+      rf(by).ins = 1;
+      lines.push(`☂️ ${nm(by)} مأمّن: لو طلع الأخير باللعبة الجاية ياخذ نصف جائزة الأول`);
+    } else if (c === 15) {
+      const T = A.tg[0];
+      if (res[T]) lines.push(defTxt(T));
+      if (res[T] === "ref") {
+        const paid = cdMove(by, T, (cp.tot[by] || 0) * 0.15, c);
+        lines.push(`🧾 ${nm(by)} دفع الضريبة بنفسه: ${$m(paid)} لـ${nm(T)}`);
+      } else if (!res[T]) {
+        const oth = SD().filter((s) => s !== T);
+        const each = Math.floor(((cp.tot[T] || 0) * 0.15) / Math.max(1, oth.length));
+        let sum = 0;
+        oth.forEach((s) => (sum += cdMove(T, s, each, c)));
+        lines.push(`🧾 المتصدر ${nm(T)} دفع ضريبة ${$m(sum)}، ووصل كل واحد من الباقين ${$m(each)}`);
+      }
+    } else if (c === 16) {
+      cd.rg = Object.assign(cd.rg || {}, { rev: (cd.rg && cd.rg.rev ? 0 : 1) });
+      lines.push(cd.rg.rev ? "🙃 جوائز اللعبة الجاية مقلوبة: الأخير ياخذ جائزة الأول، والأول ياخذ جائزة الأخير" : "🙃 انقلبت مرة ثانية! جوائز اللعبة الجاية رجعت طبيعية");
+    } else if (c === 17) {
+      cd.rg = Object.assign(cd.rg || {}, { gold: ((cd.rg && cd.rg.gold) || 1) * 2 });
+      lines.push(`🌟 اللعبة الجاية جولة ذهبية: كل الجوائز ×${cd.rg.gold} للجميع`);
+    } else if (c === 18) {
+      rf(by).par = A.tg[0];
+      lines.push(`🤝 ${nm(by)} صار شريك ${nm(A.tg[0])}: ياخذ مثل نصف جائزته باللعبة الجاية (و${nm(A.tg[0])} ما يخسر شي)`);
+    } else if (c === 19) {
+      rf(by).bet = 1;
+      lines.push(`🎰 ${nm(by)} راهن على نفسه: لو فاز باللعبة الجاية يكسب ${$m(CDS().BET[0])} زيادة، ولو ما فاز يخسر ${$m(CDS().BET[1])}`);
+    } else if (c === 20) {
+      const T = A.tg[0];
+      const who = res[T] === "ref" ? by : res[T] === "blk" ? -1 : T;
+      if (res[T]) lines.push(defTxt(T));
+      if (who >= 0) {
+        cd.lock = Object.assign(cd.lock || {}, { [who]: cp.i + 1 });
+        lines.push(`🔒 كرت ${nm(who)} مقفول هالمهلة واللي بعدها`);
+      }
+    } else if (c === 21) {
+      const me = cp.tot[by] || 0;
+      const up = SD().filter((s) => (cp.tot[s] || 0) > me).sort((a, b) => cp.tot[a] - cp.tot[b])[0];
+      if (up != null) {
+        const got = cdAdd(by, cp.tot[up] - me, c);
+        lines.push(`🚀 ${nm(by)} قفز ${$m(got)} وتساوى مع ${nm(up)}`);
+      }
+    } else if (c === 22) {
+      const me = cp.tot[by] || 0,
+        up = rint(2) === 0;
+      const d = cdAdd(by, up ? Math.max(1000, me * 0.5) : -me * 0.3, c);
+      lines.push(up ? `🧭 المغامرة نجحت! ${nm(by)} كسب ${$m(d)}` : `🧭 المغامرة فشلت! ${nm(by)} خسر ${$m(-d)}`);
+      A.luck = d || -1;
     } else if (c === 8) {
       rf(by).win = 1;
       lines.push(`🏆 ${nm(by)} ضمن الفوز في اللعبة الجاية`);
@@ -1918,6 +2000,8 @@
     }
     const delta = SD().map((s) => Math.round((cp.tot[s] || 0) - (before[s] || 0)));
     const p = H.sv.players[A.pid];
+    /* سجل الكروت: مين استخدم إيش وعلى مين وإيش صار (يشوفه الكل بشاشة النتيجة) */
+    cd.hist = (cd.hist || []).concat({ i: cp.i, c, by, bn: p ? p.name : nm(by), bp: A.pid, tg: A.tg.filter((s) => s !== by), msg: lines.join("\n"), d: delta }).slice(-24);
     cdEv({ c, by, bn: p ? p.name : "", bp: A.pid, tg: A.tg, st: "done", msg: lines.join("\n"), d: delta, b: before.slice(), a: cp.tot.slice(), res, luck: A.luck, dc: Object.values(A.dc || {})[0] || 0 });
     log(`🎴 «${C.n}»: ${lines.join(" · ")}`.slice(0, 140), "pts");
     mark(true);
@@ -1935,14 +2019,42 @@
     }
     /* «أنت الفايز»: صاحبه ياخذ جائزة المركز الأول كاملة، والباقين يبقون بجوائزهم بدون أي خصم */
     const nat = winners.slice();
+    const G = cd.rg || {};
+    /* «قلب النتائج»: نفس الجوائز، بس بالعكس (المتعادلين ياخذون متوسط جوائزهم) */
+    if (G.rev) {
+      const ord = seats.slice().sort((a, b) => (sh[b] || 0) - (sh[a] || 0));
+      const val = ord.map((t) => sh[t] || 0).reverse();
+      const out = {};
+      for (let i = 0; i < ord.length; ) {
+        let j = i;
+        while (j < ord.length && (sh[ord[j]] || 0) === (sh[ord[i]] || 0)) j++;
+        const av = val.slice(i, j).reduce((a, b) => a + b, 0) / (j - i);
+        for (let k = i; k < j; k++) out[ord[k]] = av;
+        i = j;
+      }
+      if (nat.length) {
+        sh = out;
+        notes.push("🙃 قلب النتائج: الجوائز انعكست");
+      }
+    }
+    const low = Math.min(...seats.map((t) => sh[t] || 0)),
+      flat = seats.every((t) => (sh[t] || 0) === low);
+    if (G.gold > 1) {
+      prize0 *= G.gold;
+      notes.push(`🌟 الجولة الذهبية: الجوائز ×${G.gold}`);
+    }
     const forced = seats.filter((s) => cd.rf[s] && cd.rf[s].win);
     forced.forEach((s) => notes.push(`🏆 «أنت الفايز»: ${teamName(s)}`));
     winners = nat.concat(forced.filter((s) => !nat.includes(s)));
     const first = window.TFM_MODES.shares(seats.length)[0];
     seats.forEach((t) => {
-      const part = forced.includes(t) ? Math.max(first, sh[t] || 0) : sh[t] || 0;
-      if (!part) return;
       const r = cd.rf[t] || {};
+      let part = forced.includes(t) ? Math.max(first, sh[t] || 0) : sh[t] || 0;
+      if (r.ins && !flat && !forced.includes(t) && (sh[t] || 0) === low && part < first / 2) {
+        part = first / 2;
+        notes.push(`☂️ التأمين: ${teamName(t)} ياخذ نصف جائزة الأول`);
+      }
+      if (!part) return;
       let v = prize0 * mult * part;
       if (r.curse) {
         v *= 0.5;
@@ -1958,12 +2070,48 @@
       }
       bonus[t] = Math.round(v);
     });
+    /* الشريك والرهان ينحسبون بعد ما تتحدد جوائز الكل */
+    const base = bonus.slice();
+    seats.forEach((t) => {
+      const r = cd.rf[t] || {};
+      if (r.par != null && !(cd.frz[t] > 0)) {
+        const v = Math.round((base[r.par] || 0) / 2);
+        bonus[t] += v;
+        notes.push(`🤝 الشريك: ${teamName(t)} استلم ${$m(v)} من نجاح ${teamName(r.par)}`);
+      }
+      if (r.bet) {
+        const w = winners.includes(t),
+          B = CDS().BET;
+        bonus[t] += w ? B[0] : -B[1];
+        notes.push(w ? `🎰 الرهان: ${teamName(t)} كسب ${$m(B[0])}` : `🎰 الرهان: ${teamName(t)} خسر ${$m(B[1])}`);
+      }
+    });
     /* التجميد يمشي جولتين سواء فاز أو لا */
     Object.keys(cd.frz).forEach((s) => {
       cd.frz[s] = (cd.frz[s] | 0) - 1;
       if (cd.frz[s] <= 0) delete cd.frz[s];
     });
     return { bonus, winners, notes };
+  }
+  /* تأثيرات الكروت الشغالة على اللعبة الجاية (كلها انكشفت للجميع وقت استخدامها) */
+  function cdFx() {
+    const cp = H.sv.cp,
+      cd = cp.cd,
+      o = [];
+    const G = cd.rg || {};
+    if (G.gold > 1) o.push({ c: 17, t: -1, x: `جولة ذهبية: كل الجوائز ×${G.gold}` });
+    if (G.rev) o.push({ c: 16, t: -1, x: "الجوائز مقلوبة: الأخير ياخذ جائزة الأول" });
+    SD().forEach((s) => {
+      const r = cd.rf[s] || {};
+      if (r.win) o.push({ c: 8, t: s, x: "ضامن جائزة الأول" });
+      if (r.dbl) o.push({ c: 11, t: s, x: "جائزته ×2" });
+      if (r.curse) o.push({ c: 2, t: s, x: "جائزته بالنصف" });
+      if (cd.frz[s] > 0) o.push({ c: 3, t: s, x: "مجمّد: ما يستلم جائزته" });
+      if (r.ins) o.push({ c: 14, t: s, x: "مأمّن لو طلع الأخير" });
+      if (r.par != null) o.push({ c: 18, t: s, x: `شريك ${teamName(r.par)}` });
+      if (r.bet) o.push({ c: 19, t: s, x: "مراهن على فوزه" });
+    });
+    return o;
   }
   /* ما يشوفه الكل: حالة عامة بدون أي تفاصيل عن كروت أحد */
   function cdPub() {
@@ -1987,6 +2135,8 @@
       wEnd: cd.wEnd || 0,
       qn: cd.q.length,
       cur: cd.cur ? { ph: cd.cur.ph, until: cd.cur.until } : null,
+      hist: (cd.hist || []).slice(-12),
+      fx: cdFx(),
     };
     if (cd.ev && now() - cd.ev.at < CD_EV_MS + 60000) o.ev = Object.assign({}, cd.ev);
     return o;
@@ -1999,6 +2149,8 @@
     if (c === 7) return { amt: -Math.round(me * 0.25), fx: "25% من رصيدك الحالي" };
     if (c === 12) return { amt: -Math.round(me * 0.1), fx: "10% من رصيدك الحالي" };
     if (c === 4) return { amt: -Math.round(me * 0.3), fx: "30% من رصيدك" };
+    if (c === 15) return { amt: -Math.round(me * 0.15), fx: "ضريبة 15% من رصيدك تتوزع على الباقين" };
+    if (c === 20) return { amt: null, fx: "كرتك ينقفل هالمهلة واللي بعدها" };
     if (c === 13) return { amt: null, fx: "ممكن ينسحب كرتك السري" };
     if (c === 5) return { amt: Math.round((tot[A.by] || 0) - me), fx: `رصيدك يتبدل مع رصيد المهاجم (${$m(tot[A.by] || 0)})` };
     if (c === 6) {
@@ -2016,7 +2168,7 @@
       cd = cp.cd,
       h = cd.hold[p.pid];
     if (!h) return null;
-    const o = { rsv: h.rsv ? 1 : 0, no: cd.no && cd.no[p.pid] ? 1 : 0, opts: h.opts.slice(), old: h.old || 0, pick: h.pick || 0, used: h.used ? 1 : 0, gone: h.gone ? 1 : 0, drew: h.drew ? 1 : 0, left: Math.max(0, CDS().lastUse(cp.list.length) - Math.max(0, cp.i)) };
+    const o = { rsv: h.rsv ? 1 : 0, no: cd.no && cd.no[p.pid] ? 1 : 0, opts: h.opts.slice(), old: h.old || 0, pick: h.pick || 0, used: h.used ? 1 : 0, lock: cdLocked(p.side) ? 1 : 0, gone: h.gone ? 1 : 0, drew: h.drew ? 1 : 0, left: Math.max(0, CDS().lastUse(cp.list.length) - Math.max(0, cp.i)) };
     const A = cd.pend.find((x) => x.def[p.side] && x.def[p.side].ps.includes(p.pid) && !x.def[p.side].r && !(x.def[p.side].no || []).includes(p.pid));
     if (A && !h.used) o.def = Object.assign({ k: A.k, c: A.c, by: teamName(A.by), bn: (H.sv.players[A.pid] || {}).name || "", bp: A.pid, until: A.until, mine: h.pick }, cdPreview(A, p.side));
     return o;

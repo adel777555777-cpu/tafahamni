@@ -1371,6 +1371,7 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
   <div class="tf-nxframe"><div class="tf-nximg"><div style="background-image:url('${esc(gCover(id))}')"></div></div></div>
   <div class="tf-nxped" aria-hidden="true"></div>
   <h1 class="tf-nxtitle">${esc(gTitle(id))} <small>· قيمة اللعبة <span class="tf-num" dir="ltr">${money(cp.base)}</span></small></h1>
+  ${gShort(id) ? `<p class="tf-nxgoal">🎯 ${esc(gShort(id).g)}</p>` : ""}${fxChips(room, cp)}
   <div class="tf-nxround">الجولة <span class="tf-num">${cp.i + 1}</span> من <span class="tf-num">${n}</span></div>
   <div class="tf-nxdots"><div>${dots}</div></div>
  </div>
@@ -1496,7 +1497,7 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
         ].join("");
         body = `<div class="tf-gwrap">${sidePlayers(room, ps, 0)}<div class="tf-guide">
 <div class="tf-g-k">${W ? "" : kick}</div>
-<div class="tf-g-c"><div class="tf-coverframe"><div style="background-image:url('${esc(gCover(id))}')"></div></div><h1 class="tf-gname">${esc(gTitle(id))}</h1></div>
+<div class="tf-g-c"><div class="tf-coverframe"><div style="background-image:url('${esc(gCover(id))}')"></div></div><h1 class="tf-gname">${esc(gTitle(id))}</h1>${fxChips(room, cp)}</div>
 <div class="tf-g-i"><div class="tf-gribbon">📖 شرح اللعبة</div>${s ? `<p class="tf-ggoal">🎯 ${esc(s.g)}</p><ol class="tf-gsteps">${s.s.map((x, i) => `<li><span class="tf-num">${i + 1}</span>${esc(x)}</li>`).join("")}</ol>` : `<p class="tf-ggoal">${esc(gDesc(id))}</p>`}</div><div class="tf-g-d"><div class="tf-gcards">${cards}</div></div>
 <div class="tf-g-b">${mine ? (mine.r ? '<button class="tf-btn tf-go tf-xl tf-got" disabled>✓ جاهز</button>' : '<button class="tf-btn tf-go tf-xl tf-got" data-i="got">✓ فهمت</button>') : !D.host ? '<p class="tf-muted">تتفرج على هاللعبة 👀</p>' : ""}<div class="tf-timebar"><i data-until="${I.until}" data-from="${I.t0}"></i></div></div>
 </div>${sidePlayers(room, ps, 1)}</div>`;
@@ -1576,7 +1577,16 @@ ${opt.pick ? `<button class="tf-btn tf-xl tf-block" data-zk="pick">✓ اختي�
       .map((p) => `<li style="--tc:${seatColor(p.sd)}"><img src="${avSrc(p.av)}" alt=""><b>${esc(p.nm)}</b><i class="tf-cdic ${p.ok ? "tf-cdic-ok" : "tf-cdic-wait"}" aria-hidden="true">?</i><span class="${p.ok ? "tf-ok" : "tf-muted"}">${p.ok ? "✓ تم الاختيار" : "يختار الآن…"}</span></li>`)
       .join("")}</ul><div class="tf-cdbar"><i style="width:${st.length ? Math.round((ok / st.length) * 100) : 0}%"></i></div><p class="tf-cdcount">تم الاختيار <span class="tf-num" dir="ltr">${ok} / ${st.length}</span></p>${list || ""}</div>`;
   }
-  const cdRules = `<div class="tf-cdpanel tf-cdrules"><h4>ℹ️ معلومات مهمة</h4><ul><li>🃏 تختار كرت واحد فقط من 3 كروت</li><li>🔒 الاختيار نهائي وما يتغير</li><li>🙈 كرتك يبقى سري لين تستخدمه</li><li>⏱️ تستخدمه في مهلة 15 ثانية بعد نتائج كل لعبة</li><li>⌛ تستخدمه لين قبل آخر جولة</li><li>🔄 لو المسابقة أكثر من 6 جولات تتوزع كروت جديدة كل جولتين</li></ul></div>`;
+  const cdRules = `<div class="tf-cdpanel tf-cdrules"><h4>ℹ️ معلومات مهمة</h4><ul><li>🃏 يطلع لك كرتين وتختار واحد منهم</li><li>🎴 كل لاعب كروته غير الثاني، ما تتكرر</li><li>🔒 الاختيار نهائي وما يتغير</li><li>🙈 كرتك يبقى سري لين تستخدمه</li><li>⏱️ تستخدمه في مهلة 20 ثانية بعد نتائج كل لعبة</li><li>⌛ تستخدمه لين قبل آخر جولة</li><li>🔄 لو المسابقة أكثر من 6 جولات تتوزع كروت جديدة كل جولتين</li></ul></div>`;
+  /* شريط الألعاب الجاية (في شاشة اختيار الكرت) */
+  function upGames(D) {
+    const cp = D.cp,
+      from = Math.max(cp.i + 1, (cp.cd && cp.cd.re) || 0);
+    return `<div class="tf-ug"><b>🎮 الألعاب الجاية:</b><div>${cp.list
+      .slice(from)
+      .map((g, k) => `<span class="${k ? "" : "now"}"><i style="background-image:url('${esc(gCover(g))}')"></i><em><small>${k ? `الجولة <b class="tf-num">${from + k + 1}</b>` : "القادمة"}</small>${esc(gTitle(g))}</em></span>`)
+      .join("")}</div></div>`;
+  }
   /* شاشة اختيار الكرت (قبل أول جولة) */
   SCR["x-cards"] = {
     mount(el) {
@@ -1608,7 +1618,7 @@ ${opt.pick ? `<button class="tf-btn tf-xl tf-block" data-zk="pick">✓ اختي�
             el.isConnected && SCR["x-cards"].update(el);
           }, 6000);
         }
-        if (e.target.closest("[data-now]")) ask("اللي ما اختار ياخذ كرت عشوائي من كروته الثلاثة، وتبدأ الجولة.", () => TF.CP.now(), { title: "ابدأ الآن", yes: "ابدأ" });
+        if (e.target.closest("[data-now]")) ask("اللي ما اختار ياخذ كرت عشوائي من كرتيه، وتبدأ الجولة.", () => TF.CP.now(), { title: "ابدأ الآن", yes: "ابدأ" });
       });
       play("shuffle");
     },
@@ -1626,13 +1636,14 @@ ${opt.pick ? `<button class="tf-btn tf-xl tf-block" data-zk="pick">✓ اختي�
             return `<div class="tf-cdslot${on ? " tf-on" : ""}"><button type="button" class="tf-cdc tf-cdc2${on ? " tf-on" : ""}" data-cdo="${c}" aria-pressed="${on}" aria-label="${esc(CDS().get(c).n)}: ${esc(CDS().get(c).d)}"${el._busy ? " disabled" : ""}>${on ? '<span class="tf-cdtk" aria-hidden="true">✓</span>' : ""}${cardImg(c)}</button>${on ? `<button type="button" class="tf-btn tf-cdconf" data-cdok${el._busy ? " disabled" : ""}>${el._busy ? "⏳ جاري الحفظ…" : "✓ تأكيد الاختيار"}</button>` : ""}</div>`;
           })
           .join("");
-        body = `<div class="tf-cdhead"><div class="tf-kicker">${cd.re ? "🔄 توزيع جديد" : "🎴 الكروت السرية"}</div><h1 class="tf-cdh1">اختر كرتك السري</h1><p class="tf-goal">${cd.re && D.cp.until ? `⏳ <b class="tf-num" data-ring="${D.cp.until}">30</b> · ` : ""}${mine.old ? "كرتك القديم موجود معها. " : ""}عندك 3 كروت عشوائية. اضغط على الكرت لاختياره، وبعدين أكّد اختيارك من الزر اللي تحته.</p></div>
-<div class="tf-cdlay"><aside class="tf-cdside">${cdProgress(cd)}</aside><div class="tf-cdrow" id="cdrow">${cards}</div><aside class="tf-cdside tf-cdside2">${cdRules}</aside></div>
+        body = `<div class="tf-cdhead"><div class="tf-kicker">${cd.re ? "🔄 توزيع جديد" : "🎴 الكروت السرية"}</div><h1 class="tf-cdh1">اختر كرتك السري</h1><p class="tf-goal">${cd.re && D.cp.until ? `⏳ <b class="tf-num" data-ring="${D.cp.until}">30</b> · ` : ""}${mine.old ? "كرتك القديم موجود معها. " : ""}طلع لك كرتين، اختر واحد: اضغط عليه وبعدين أكّد من الزر اللي تحته.</p></div>
+${upGames(D)}
+<div class="tf-cdlay"><aside class="tf-cdside">${cdProgress(cd)}</aside><div class="tf-cdrow tf-cdrow2" id="cdrow">${cards}</div><aside class="tf-cdside tf-cdside2">${cdRules}</aside></div>
 <div class="tf-cdfoot">${el._sel ? `<button type="button" class="tf-btn tf-ghost tf-cdcancel" data-cdx${el._busy ? " disabled" : ""}>إلغاء الاختيار</button>` : '<p class="tf-muted">👆 اضغط على كرت لاختياره</p>'}</div>`;
       } else if (mine && mine.pick) {
         body = `<div class="tf-cddone"><div class="tf-cdtick" aria-hidden="true">✓</div><h1 class="tf-cdh1">تم اختيار كرتك!</h1>${cardImg(mine.pick, "tf-cdmid")}<p class="tf-goal">انحفظ كرتك السري. تقدر تستخدمه في الوقت المناسب لين قبل آخر جولة من زر «كرتي السري» فوق.</p></div>${cdProgress(cd)}`;
       } else {
-        body = `<div class="tf-cdhead"><div class="tf-kicker">🎴 الكروت السرية</div><h1 class="tf-cdh1">انتظار اللاعبين</h1><p class="tf-goal">كل لاعب وصله 3 كروت ويختار واحد. أنواع الكروت سرية ومحد يشوفها.</p></div><div class="tf-cdwait">${cdProgress(cd, hostBar(D, '<button class="tf-btn tf-block" data-now>ابدأ الآن ⏭</button>'))}${cdRules}</div>`;
+        body = `<div class="tf-cdhead"><div class="tf-kicker">🎴 الكروت السرية</div><h1 class="tf-cdh1">انتظار اللاعبين</h1><p class="tf-goal">كل لاعب وصله كرتين ويختار واحد. ما فيه كرت مكرر بين اللاعبين، وأنواعها سرية.</p></div><div class="tf-cdwait">${cdProgress(cd, hostBar(D, '<button class="tf-btn tf-block" data-now>ابدأ الآن ⏭</button>'))}${cdRules}</div>`;
       }
       const row = $("#cdrow", el),
         sx = row ? row.scrollLeft : null;
@@ -1689,95 +1700,169 @@ ${opt.pick ? `<button class="tf-btn tf-xl tf-block" data-zk="pick">✓ اختي�
       o && o.remove();
     }
   }
-  /* كشف نتيجة الكرت للجميع */
+  /* رمز الأثر اللي يطير على المستهدف */
+  const CDFX = { 2: "😈", 3: "🧊", 4: "👑", 5: "🔄", 6: "⚖️", 7: "💸", 8: "🏆", 10: "🎁", 11: "⚡", 12: "🦹", 13: "🃏", 14: "☂️", 15: "🧾", 16: "🙃", 17: "🌟", 18: "🤝", 19: "🎰", 20: "🔒", 21: "🚀", 22: "🧭" };
+  /* فلوس تطير من اللي خسر للي كسب */
+  function coinsFly(o, d) {
+    const at = (t) => {
+      const e = o.querySelector(`[data-ck="${t}"] img`);
+      if (!e) return null;
+      const r = e.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    };
+    const L = [],
+      W = [];
+    d.forEach((v, t) => (v < 0 ? L : v > 0 ? W : []).push(t));
+    const mid = [innerWidth / 2, innerHeight * 0.45];
+    const PR = [];
+    if (L.length && W.length) L.forEach((a) => W.forEach((b) => PR.push([at(a), at(b)])));
+    else if (W.length) W.forEach((b) => PR.push([mid, at(b)]));
+    else L.forEach((a) => at(a) && PR.push([at(a), [at(a)[0], innerHeight + 60]]));
+    const per = Math.max(3, Math.round(16 / Math.max(1, PR.length)));
+    PR.forEach(([a, b]) => {
+      if (!a || !b) return;
+      for (let i = 0; i < per; i++) {
+        const c = document.createElement("img");
+        c.src = "img/toy_coin.webp";
+        c.className = "ck-coin";
+        c.alt = "";
+        o.appendChild(c);
+        const jx = (Math.random() - 0.5) * 90,
+          up = -60 - Math.random() * 130;
+        const T = (x, y, k, q) => `translate(${x}px,${y}px) translate(-50%,-50%) scale(${k}) rotate(${q}deg)`;
+        const an = c.animate(
+          [
+            { transform: T(a[0], a[1], 0.3, 0), opacity: 0 },
+            { transform: T(a[0] + jx * 0.5, a[1] + up * 0.5, 1, 160), opacity: 1, offset: 0.2 },
+            { transform: T((a[0] + b[0]) / 2 + jx, (a[1] + b[1]) / 2 + up, 1.15, 420), opacity: 1, offset: 0.6 },
+            { transform: T(b[0], b[1], 0.5, 720), opacity: 0.9 },
+          ],
+          { duration: 950 + Math.random() * 450, delay: i * 75, easing: "cubic-bezier(.4,.1,.5,1)", fill: "both" },
+        );
+        an.onfinish = () => c.remove();
+      }
+    });
+  }
+  /* عرض الكرت للجميع: مين رماه، وش نوعه، على مين، وإيش صار بالضبط */
   function showReveal(D, ev) {
     let o = $("#tfCdOv");
     if (!o) {
       o = document.createElement("div");
       o.id = "tfCdOv";
-      o.className = "tf-cdov";
       o.setAttribute("role", "alert");
       o.addEventListener("click", (e) => {
         if (e.target.closest("[data-czoom]")) return o._ev && o._ev.c && cardZoom(o._ev.c);
-        if (e.target === o || e.target.closest("[data-ovx]")) o.remove();
+        if (e.target.closest("[data-ovx]")) o.remove();
       });
       document.body.appendChild(o);
     }
     const fresh = CDU.ovK !== ev.k;
     CDU.ovK = ev.k;
     CDU.ovSt = ev.st;
-    const room = D.room;
-    const msg = `<div class="tf-cdmsg">${esc(ev.msg || "")
-      .split("\n")
-      .map((x) => `<p>${x}</p>`)
-      .join("")}</div>`;
-    if (ev.exp) {
-      o.innerHTML = `<div class="tf-cdbox tf-cdexpbox"><div class="tf-cdexp" aria-hidden="true">⌛</div><h2 class="tf-cdtitle">تنبيه مهم!</h2>${msg}<button class="tf-btn" data-ovx>متابعة ⏵</button></div>`;
-      if (fresh) play("lose");
-      return;
-    }
-    const C = CDS().get(ev.c);
-    const d = ev.d || [];
+    o._ev = ev;
+    const room = D.room,
+      cp = D.cp || {};
+    const C = CDS().get(ev.c),
+      K = CDS().kind(ev.c);
+    const d = ev.d || [],
+      res = ev.res || {};
     const tg = (ev.tg || []).filter((t) => t !== ev.by);
-    const wait = ev.st === "wait" || ev.st === "ann";
-    const ann = ev.st === "ann";
-    const cp = D.cp || {};
-    const gid = cp.list && cp.i >= 0 ? cp.list[cp.i] : "";
-    const chips = `${cp.list && cp.i >= 0 ? `<span class="tf-cdrchip">🎬 الجولة <b class="tf-num">${cp.i + 1}</b> من <b class="tf-num">${cp.list.length}</b></span>` : "<span></span>"}${gid ? `<span class="tf-cdrchip tf-cdrgame">🎮 ${esc(gTitle(gid))}</span>` : "<span></span>"}`;
+    const ann = ev.st === "ann",
+      wait = ev.st === "wait",
+      done = !ann && !wait;
     const uAv = ev.bp ? pidAv(room, ev.bp) : seatAv(room, ev.by),
       uNm = ev.bn || seatName(room, ev.by);
-    const user = `<section class="tf-cdrcol tf-cdruser" style="--tc:${seatColor(ev.by)}"><h4>⚡ ${room.md === "ind" ? "اللاعب المستخدم للكرت" : "المستخدم للكرت"}</h4><div class="tf-cdrme"><img src="${avSrc(uAv)}" alt=""><b>${esc(uNm)}</b>${room.md === "ind" ? "" : `<small>${esc(seatName(room, ev.by))}</small>`}</div></section>`;
-    const tgts = tg.length
-      ? `<section class="tf-cdrcol tf-cdrtg"><h4>👥 ${tg.length > 1 ? `المتأثرون (<span class="tf-num">${tg.length}</span>)` : "المتأثر"}</h4><ul>${tg
-          .map((t) => `<li style="--tc:${seatColor(t)}"><img src="${avSrc(seatAv(room, t))}" alt=""><b>${esc(seatName(room, t))}</b></li>`)
-          .join("")}</ul></section>`
-      : "";
-    const arr = (k) => (tg.length ? `<i class="tf-cdrarr tf-cdrarr-${k}" aria-hidden="true">»</i>` : "");
-    const card = `<button type="button" class="tf-cdrcard" data-czoom aria-label="تكبير الكرت ${esc(C ? C.n : "")}"><span class="tf-cdrimg">${cardImg(ev.c, fresh ? "tf-cdflip" : "")}</span><span class="tf-cdrinfo"><small>الكرت المستخدم</small><b>${esc(C ? C.n : "")}</b>${C ? kindPill(ev.c) : ""}<span class="tf-cdrdesc">${esc(C ? C.d : "")}</span></span></button>`;
-    /* الجدول: كل اللي يخصهم الكرت (المستخدم + المتأثرين) وأي أحد تغيّر رصيده */
-    const inv = ev.b && ev.a && !wait ? seats(room).filter((t) => t === ev.by || tg.includes(t) || d[t]) : [];
-    const cell = (v) => `<span class="tf-cdrchg ${v > 0 ? "tf-up" : v < 0 ? "tf-down" : "tf-zero"} tf-num" dir="ltr">${v ? plus(v) : "0 $"}</span>`;
-    const rows = inv
-      .map(
-        (t) =>
-          `<tr style="--tc:${seatColor(t)}"><th scope="row"><span class="tf-cdrpl"><img src="${avSrc(seatAv(room, t))}" alt=""><b>${esc(t === ev.by && room.md === "ind" ? uNm : seatName(room, t))}</b></span></th><td class="tf-num">${money(ev.b[t] || 0)}</td><td>${cell(d[t] || 0)}</td><td><span class="tf-cdraft tf-num">${money(ev.a[t] || 0)}</span></td></tr>`,
-      )
+    const all = tg.length > 1 && tg.length === seats(room).length - 1;
+    const onTx = !tg.length ? "" : all ? ' على <b class="ck-all">الجميع</b>' : " على " + tg.map((t) => `<b style="--tc:${seatColor(t)}">${esc(seatName(room, t))}</b>`).join(" و");
+    const endAt = done ? ev.at + 6500 : ev.until || ev.at + 5000;
+    const cut = done && !ev.b;
+    const fx = CDFX[ev.c] || "✨";
+    const who = (t, cls, av, nm) => {
+      const q = res[t];
+      const mk = done && !cut ? (q === "blk" ? "🛡️" : q === "ref" ? "↩️" : cls === "ck-t" ? fx : "") : "";
+      return `<div class="ck-p ${cls}${mk ? " ck-hit" : ""}${q ? " ck-safe" : ""}" data-ck="${t}" style="--tc:${seatColor(t)}"><span class="ck-av"><img src="${avSrc(av)}" alt="">${mk ? `<i aria-hidden="true">${mk}</i>` : ""}</span><b>${esc(nm)}</b>${
+        done && ev.b
+          ? `<span class="ck-m tf-num" dir="ltr" data-from="${ev.b[t] || 0}" data-to="${ev.a[t] || 0}">${money(ev.b[t] || 0)}</span>${d[t] ? `<em class="${d[t] > 0 ? "up" : "dn"} tf-num" dir="ltr">${plus(d[t])}</em>` : ""}`
+          : `<span class="ck-m tf-num" dir="ltr">${money((cp.tot || [])[t] || 0)}</span>`
+      }</div>`;
+    };
+    /* اللي تغيّر رصيده وهو مو مستهدف (مثل الضريبة اللي تتوزع) يظهر بعد */
+    const T = done ? tg.concat(seats(room).filter((t) => t !== ev.by && !tg.includes(t) && d[t])) : tg;
+    const msg = esc(ev.msg || "")
+      .split("\n")
+      .map((x) => `<p>${x}</p>`)
       .join("");
-    const table = rows ? `<div class="tf-cdrtw"><table class="tf-cdrtab"><thead><tr><th scope="col">${room.md === "ind" ? "اللاعب" : "الفريق"}</th><th scope="col">الرصيد قبل</th><th scope="col">التغيير</th><th scope="col">الرصيد بعد</th></tr></thead><tbody>${rows}</tbody></table></div>` : "";
-    const side = table ? `<section class="tf-cdrcol tf-cdrtg tf-cdrfin"><h4>💰 النتيجة المالية</h4>${table}</section>` : tgts;
-    const endAt = ev.st === "done" ? ev.at + 4000 : ev.until || ev.at + 4000;
-    const auto = Math.max(0, endAt - hnow());
-    const foot = ann
-      ? `<div class="tf-cdrwait"><div class="tf-cdspin" aria-hidden="true"></div><p>📣 المواجهة تبدأ خلال <b class="tf-num" data-ovt="${endAt}">${Math.ceil(auto / 1000)}</b></p></div>`
-      : wait
-        ? `<div class="tf-cdrwait"><div class="tf-cdspin" aria-hidden="true"></div><p>🛡️ ننتظر رد المدافع… <b class="tf-num" data-ovt="${endAt}">${Math.ceil(auto / 1000)}</b></p></div>`
-        : `<button class="tf-btn tf-xl tf-cdrgo" data-ovx>متابعة ⏵ <span class="tf-cdrcnt tf-num" data-ovt="${endAt}">${Math.ceil(auto / 1000)}</span></button>`;
-    o.innerHTML = `<div class="tf-cdres tf-cdr${wait ? " tf-wait" : ""}${tg.length || table ? "" : " tf-cdr-solo"}" role="dialog" aria-modal="true" aria-label="${wait ? "تم كشف كرت سري" : "تم استخدام كرت سري"}">
-<header class="tf-cdrhd">${chips}<h2 class="tf-cdresh">🎴 ${ann ? "إعلان كرت سري!" : wait ? "عليه هجوم: ننتظر الدفاع" : "نتيجة الكرت السري"}</h2></header>
-<div class="tf-cdrbody"><div class="tf-cdrstage">${user}${arr("a")}<div class="tf-cdrmid">${card}<section class="tf-cdrout"><h3>⚖️ نتيجة الكرت: ${esc(C ? C.n : "")}</h3>${msg}</section></div>${arr("b")}${side}</div></div>
-<footer class="tf-cdrft">${foot}</footer></div>`;
-    o._ev = ev;
+    const left = Math.max(0, Math.ceil((endAt - hnow()) / 1000));
+    const v = C ? C.v : "luck";
+    o.className = `tf-ck ck-${v} ck-${done ? (cut ? "cut" : "done") : ev.st}${T.length ? "" : " ck-solo"}${T.length > 2 ? " ck-many" : ""}`;
+    o.innerHTML = `<div class="ck-rays" aria-hidden="true"></div>
+<header class="ck-h"><span class="ck-k">${K[1]} كرت ${K[0]}</span><h2><b style="--tc:${seatColor(ev.by)}">${esc(uNm)}</b> استخدم «${esc(C ? C.n : "")}»${onTx}</h2></header>
+<div class="ck-s">${who(ev.by, "ck-u", uAv, uNm)}
+<button type="button" class="ck-c" data-czoom aria-label="تكبير الكرت ${esc(C ? C.n : "")}"><span class="ck-ci">${cardImg(ev.c)}<img class="ck-bk" src="img/cards/back.webp" alt=""></span></button>
+${T.length ? `<div class="ck-ts">${T.map((t) => who(t, tg.includes(t) ? "ck-t" : "ck-o", seatAv(room, t), seatName(room, t))).join("")}</div>` : ""}
+${!done && tg.length ? `<div class="ck-bolt" aria-hidden="true">${fx}</div>` : ""}</div>
+<div class="ck-r">${done ? `<h3>${cut ? "الكرت ما اشتغل" : "إيش صار؟"}</h3>${msg}` : `<h3>${wait ? "🛡️ عنده كرت دفاع… بيستخدمه؟" : "وش يسوي هالكرت؟"}</h3><p>${esc(C ? C.d : "")}</p>`}</div>
+<footer class="ck-f">${done ? `<button class="tf-btn tf-xl" data-ovx>متابعة ⏵ <span class="tf-num" data-ovt>${left}</span></button>` : `<div class="ck-bar"><i style="animation-duration:${Math.max(200, endAt - hnow())}ms"></i></div>`}</footer>`;
     if (fresh) {
-      const rs = Object.values(ev.res || {});
+      const rs = Object.values(res);
       if (ann) {
-        play("boom");
-        setTimeout(() => play("card"), 350);
-      } else if (ev.st === "wait") play("suspense");
-      else if (rs.includes("blk")) play("lock");
-      else if (rs.includes("ref")) play("whoosh");
-      else play(d.some((v) => v) ? "cash" : "reveal");
+        play("whoosh");
+        setTimeout(() => play("card"), 500);
+        setTimeout(() => play("boom"), 1050);
+      } else if (wait) play("suspense");
+      else {
+        play(cut ? "no" : rs.includes("blk") ? "lock" : rs.includes("ref") ? "whoosh" : d.some((x) => x) ? "cash" : "reveal");
+        if (d.some((x) => x)) coinsFly(o, d);
+        setTimeout(() => countUp($$("[data-to]", o)), 500);
+        if (v === "bst" && !cut) setTimeout(() => window.confetti && confetti({ n: 70 }), 200);
+      }
     }
     clearInterval(o._t);
     o._t = setInterval(() => {
-      const left = endAt - hnow();
+      const l = endAt - hnow();
       const sp = o.querySelector("[data-ovt]");
-      if (sp) sp.textContent = Math.max(0, Math.ceil(left / 1000));
+      if (sp) sp.textContent = Math.max(0, Math.ceil(l / 1000));
       if (!o.isConnected) return clearInterval(o._t);
-      if (ev.st === "done" && left <= 0) {
+      if (done && l <= 0) {
         clearInterval(o._t);
         if (CDU.ovK === ev.k) o.remove();
       }
     }, 250);
+  }
+  /* تأثيرات الكروت الشغالة على لعبة (شرائح) */
+  function fxChips(room, cp) {
+    const F = (cp.cd && cp.cd.fx) || [];
+    if (!F.length) return "";
+    return `<div class="tf-fxs"><b>🎴 كروت شغالة على هاللعبة:</b>${F.map((f) => `<span class="tf-fx tf-fx-${(CDS().get(f.c) || {}).v}"${f.t >= 0 ? ` style="--tc:${seatColor(f.t)}"` : ""}>${CDFX[f.c] || "🎴"} ${f.t >= 0 ? `<b>${esc(seatName(room, f.t))}</b> ` : ""}${esc(f.x)}</span>`).join("")}</div>`;
+  }
+  /* الكروت اللي أثرها على اللعبة الجاية نفسها */
+  const CDNEXT = [2, 3, 8, 11, 14, 16, 17, 18, 19];
+  /* بطاقة «اللعبة القادمة»: تظهر وقت الكروت عشان اللاعب يعرف وش يستخدم */
+  function nextGameHTML(D) {
+    const { room, cp } = D,
+      i = cp.i + 1,
+      id = cp.list[i];
+    if (!id) return "";
+    const s = gShort(id);
+    const P = TFM_MODES.shares(seats(room).length),
+      base = +((cp.vals || [])[i] || cp.base);
+    const M = meData(),
+      mine = M && M.me && M.me.cd,
+      C = mine && mine.pick && !mine.used && !mine.rsv && !(cp.cd && cp.cd.exp) && CDS().get(mine.pick);
+    const tip = C && C.k !== "def" ? `<p class="tf-ngt">🎴 كرتك «${esc(C.n)}» ${CDNEXT.includes(C.id) ? "أثره على هاللعبة بالذات" : "أثره على الأرصدة على طول"}</p>` : "";
+    const more = cp.list.slice(i + 1, i + 4).map((g) => `<span>${esc(gTitle(g))}</span>`).join("");
+    return `<section class="tf-ng"><div class="tf-ngc" style="background-image:url('${esc(gCover(id))}')"></div><div class="tf-ngx"><small>🎮 اللعبة القادمة · الجولة <b class="tf-num">${i + 1}</b> من <b class="tf-num">${cp.list.length}</b></small><h2>${esc(gTitle(id))}</h2>${s ? `<p>🎯 ${esc(s.g)}</p>` : ""}<div class="tf-ngp">${P.map((p, k) => (p ? `<span>${["🥇", "🥈", "🥉"][k]} <em class="tf-num" dir="ltr">${money(Math.round(base * p))}</em></span>` : "")).join("")}<i>× المضاعف</i></div>${tip}${more ? `<div class="tf-ngm"><b>بعدها:</b>${more}</div>` : ""}</div>${fxChips(room, cp)}</section>`;
+  }
+  /* سجل الكروت: كل كرت انستخدم ومين استخدمه وإيش سوى */
+  function cdHistHTML(D) {
+    const { room, cp } = D,
+      H = ((cp.cd && cp.cd.hist) || []).slice().reverse().slice(0, 6);
+    if (!H.length) return "";
+    return `<section class="tf-ch"><h4>📜 سجل الكروت: مين استخدم إيش</h4><ul>${H.map((h) => {
+      const C = CDS().get(h.c);
+      const all = h.tg.length > 1 && h.tg.length === seats(room).length - 1;
+      return `<li class="${h.i === cp.i ? "now" : ""}" style="--tc:${seatColor(h.by)}">${cardImg(h.c)}<div><p><img src="${avSrc(h.bp ? pidAv(room, h.bp) : seatAv(room, h.by))}" alt=""><b>${esc(h.bn)}</b> استخدم <b class="g">«${esc(C.n)}»</b>${h.tg.length ? ` على ${all ? "الجميع" : h.tg.map((t) => esc(seatName(room, t))).join(" و")}` : ""} <i class="tf-chk tf-fx-${C.v}">${CDS().kind(h.c).slice().reverse().join(" ")}</i><small>الجولة <span class="tf-num">${h.i + 1}</span></small></p><span>${esc(h.msg).split("\n").join("<br>")}</span></div></li>`;
+    }).join("")}</ul></section>`;
   }
   /* «كرتي السري» */
   function myCardModal() {
@@ -1788,11 +1873,13 @@ ${opt.pick ? `<button class="tf-btn tf-xl tf-block" data-zk="pick">✓ اختي�
       c = mine.pick,
       C = CDS().get(c),
       room = D.room;
-    const live = !mine.used && !mine.rsv && !cd.exp && cd.win && C.k !== "def";
-    const st = mine.gone ? ["used", "🃏 انسحب كرتك", "لاعب استخدم «سحب كرت» وأخذ كرتك"] : mine.rsv ? ["used", "✓ تم استخدام الكرت", "ينعرض وينفذ بعد نهاية المهلة"] : mine.used ? ["used", "✓ مستخدم", "استخدمت كرتك"] : cd.exp ? ["exp", "⌛ منتهي", "انتهت صلاحية الكروت"] : C.k === "def" ? ["ok", "🛡️ جاهز للدفاع", "يتفعل لما أحد يهجم عليك بواحد من هالكروت: " + (CDS().BLOCKS[c] || []).map((x) => "«" + CDS().get(x).n + "»").join("، ")] : live ? ["ok", "● جاهز للاستخدام", "مهلة الكروت شغالة الحين! أثره على اللعبة الجاية"] : ["wait", "⏳ ينتظر وقته", "تقدر تستخدمه في مهلة الكروت (15 ثانية) بعد نتائج كل لعبة"];
+    const nx = D.cp.list[D.cp.i + 1];
+    const nxl = nx && !mine.used && !cd.exp && C.k !== "def" ? `<p class="tf-ngl"><i style="background-image:url('${esc(gCover(nx))}')"></i><span>🎮 اللعبة القادمة<b>${esc(gTitle(nx))}</b><small>${CDNEXT.includes(c) ? "كرتك يأثر عليها بالذات" : "كرتك يأثر على الأرصدة على طول"}</small></span></p>` : "";
+    const live = !mine.used && !mine.lock && !mine.rsv && !cd.exp && cd.win && C.k !== "def";
+    const st = mine.gone ? ["used", "🃏 انسحب كرتك", "لاعب استخدم «سحب كرت» وأخذ كرتك"] : mine.rsv ? ["used", "✓ تم استخدام الكرت", "ينعرض وينفذ بعد نهاية المهلة"] : mine.used ? ["used", "✓ مستخدم", "استخدمت كرتك"] : mine.lock ? ["used", "🔒 مقفول", "أحد استخدم عليك «قفل الكروت». ينفتح بعد المهلة الجاية"] : cd.exp ? ["exp", "⌛ منتهي", "انتهت صلاحية الكروت"] : C.k === "def" ? ["ok", "🛡️ جاهز للدفاع", "يتفعل لما أحد يهجم عليك بواحد من هالكروت: " + (CDS().BLOCKS[c] || []).map((x) => "«" + CDS().get(x).n + "»").join("، ")] : live ? ["ok", "● جاهز للاستخدام", "مهلة الكروت شغالة الحين! أثره على اللعبة الجاية"] : ["wait", "⏳ ينتظر وقته", "تقدر تستخدمه في مهلة الكروت (20 ثانية) بعد نتائج كل لعبة"];
     const left = !mine.used && !cd.exp ? `<p class="tf-cdleft">⌛ صالح لمدة <b class="tf-num">${mine.left}</b> ${mine.left === 1 ? "جولة" : "جولات"} أخرى</p>` : "";
     const m = modal(`<div class="tf-mhead"><h3>🎴 كرتي السري</h3><button class="tf-icon" data-close aria-label="إغلاق">✕</button></div>
-<div class="tf-cdzoom">${cardImg(c, "tf-cdbig")}<div class="tf-cdinfo"><div>${kindPill(c)}</div><p class="tf-cdd">${esc(C.d)}</p><div class="tf-cdstate tf-cds-${st[0]}"><b>الحالة: ${st[1]}</b><small>${st[2]}</small></div>${left}<div id="cdact">${live ? `<button class="tf-btn tf-xl tf-block" data-ua="go">⚡ استخدم الآن</button>` : ""}</div><button class="tf-btn tf-ghost tf-block" data-close>إغلاق</button></div></div>`, "tf-cdmodal tf-wide");
+<div class="tf-cdzoom">${cardImg(c, "tf-cdbig")}<div class="tf-cdinfo"><div>${kindPill(c)}</div><p class="tf-cdd">${esc(C.d)}</p><div class="tf-cdstate tf-cds-${st[0]}"><b>الحالة: ${st[1]}</b><small>${st[2]}</small></div>${left}${nxl}<div id="cdact">${live ? `<button class="tf-btn tf-xl tf-block" data-ua="go">⚡ استخدم الآن</button>` : ""}</div><button class="tf-btn tf-ghost tf-block" data-close>إغلاق</button></div></div>`, "tf-cdmodal tf-wide");
     const confirm = (t) => {
       const tgt = t >= 0 ? ` على ${seatName(room, t)}` : room.md !== "ind" && C.tg ? ` على ${seatName(room, 1 - D.me.sd)}` : "";
       ask(`تستخدم «${C.n}»${tgt}؟ الكرت يُستخدم مرة وحدة وينكشف للجميع.`, () => {
@@ -2012,7 +2099,7 @@ ${q("tf-cdkq1")}
   function cdStatus(cp) {
     const cd = cp && cp.cd;
     if (!cd || !cd.on) return "";
-    if (cd.ph === "win") return `<div class="tf-cdwin"><b>🎴 مهلة الكروت السرية</b><div class="tf-ring tf-num" data-ring="${cd.wEnd}" data-from="${cd.wEnd - 15000}">15</div><span>اللي عنده كرت يقرر الحين. الكروت المؤكدة تنعرض بعد المهلة وحدة وحدة.</span></div>`;
+    if (cd.ph === "win") return `<div class="tf-cdwin"><b>🎴 مهلة الكروت السرية</b><div class="tf-ring tf-num" data-ring="${cd.wEnd}" data-from="${cd.wEnd - 20000}">20</div><span>اللي عنده كرت يقرر الحين. الكروت المؤكدة تنعرض بعد المهلة وحدة وحدة.</span></div>`;
     if (cd.ph === "run") return `<div class="tf-cdwin tf-cdrun"><b>🎴 جاري عرض الكروت وتنفيذها…</b><span>الجولة الجاية تبدأ بعد ما تنحسم كل المواجهات</span></div>`;
     return "";
   }
@@ -2024,6 +2111,7 @@ ${q("tf-cdkq1")}
     if (!cd || cd.ph !== "win" || !mine || !mine.pick) return "";
     const C = CDS().get(mine.pick);
     if (!C || mine.used || C.k === "def") return "";
+    if (mine.lock) return `<div class="tf-cdask tf-cdask-no">🔒 كرتك مقفول بكرت «قفل الكروت»</div>`;
     if (mine.rsv) return `<div class="tf-cdask tf-cdask-ok">✓ تم استخدام الكرت · ينعرض بعد المهلة</div>`;
     if (mine.no) return `<div class="tf-cdask tf-cdask-no">احتفظت بكرتك للجولة الجاية</div>`;
     if (U.cdOpen && U.cdOpen === cd.wEnd) {
@@ -2037,7 +2125,7 @@ ${q("tf-cdkq1")}
         : "";
       return `<div class="tf-cdask tf-cdask-open"><div class="tf-cdask-card">${cardImg(mine.pick, "tf-cdask-img")}<div><b>${esc(C.n)}</b><small>${esc(C.d)}</small></div></div>${needT ? '<p class="tf-cdask-q">اختر اللي تستهدفه:</p>' : ""}${tgs}<div class="tf-cdask-row"><button type="button" class="tf-btn tf-cdask-y" data-ca="ok"${needT && U.cdT == null ? " disabled" : ""}>✓ تأكيد</button><button type="button" class="tf-btn tf-ghost" data-ca="back">رجوع</button></div></div>`;
     }
-    return `<div class="tf-cdask"><span>🎴 تستخدم كرتك؟</span><button type="button" class="tf-btn tf-cdask-y" data-ca="use">استخدام</button><button type="button" class="tf-btn tf-ghost" data-ca="no">لا</button></div>`;
+    return `<div class="tf-cdask"><span>🎴 تستخدم «${esc(C.n)}»${D.cp.list[D.cp.i + 1] ? ` قبل «${esc(gTitle(D.cp.list[D.cp.i + 1]))}»` : ""}؟</span><button type="button" class="tf-btn tf-cdask-y" data-ca="use">استخدام</button><button type="button" class="tf-btn tf-ghost" data-ca="no">لا</button></div>`;
   }
   /* نبضات آخر 3 ثواني من مهلة الكروت + تنبيه بدايتها */
   setInterval(() => {
@@ -2120,9 +2208,14 @@ ${q("tf-cdkq1")}
       const cdBusy = cp.cd && (cp.cd.ph === "win" || cp.cd.ph === "run");
       const auto = cp.auto && cp.until && !cdBusy;
       const cdw = cdStatus(cp);
-      const foot = `<div>${cdw}${room.md !== "ind" ? `<div data-cdask>${cdAskHTML()}</div>` : ""}${cdBusy ? "" : nextId ? (auto ? `<div class="tf-nextin"><div class="tf-ring tf-num" data-ring="${cp.until}" data-from="${cp.t0}">9</div>اللعبة التالية خلال</div>` : `<p class="tf-goal" style="margin-top:16px">اللعبة الجاية: <b style="color:#ffe38a">${esc(gTitle(nextId))}</b></p>`) : auto ? `<div class="tf-nextin"><div class="tf-ring tf-num" data-ring="${cp.until}" data-from="${cp.t0}">9</div>التتويج خلال</div>` : ""}</div>${hostBar(D, `<button class="tf-btn tf-sm" data-r="next">${nextId ? "الجولة التالية ⏭" : "التتويج 🏆"}</button>`)}`;
+      const extra = () => {
+        setHTML($("#nxg", el), nextGameHTML(D));
+        setHTML($("#chist", el), cdHistHTML(D));
+      };
+      const foot = `<div>${cdw}${room.md !== "ind" ? `<div data-cdask>${cdAskHTML()}</div>` : ""}${cdBusy ? "" : nextId ? (auto ? `<div class="tf-nextin"><div class="tf-ring tf-num" data-ring="${cp.until}" data-from="${cp.t0}">9</div>اللعبة التالية خلال</div>` : ``) : auto ? `<div class="tf-nextin"><div class="tf-ring tf-num" data-ring="${cp.until}" data-from="${cp.t0}">9</div>التتويج خلال</div>` : ""}</div>${hostBar(D, `<button class="tf-btn tf-sm" data-r="next">${nextId ? "الجولة التالية ⏭" : "التتويج 🏆"}</button>`)}`;
       if (el._k === k) {
         setHTML($("#foot", el), foot);
+        extra();
         const q = $(".tf-res [data-cdask]", el);
         if (q) setHTML(q, cdAskHTML());
         return;
@@ -2159,7 +2252,8 @@ ${q("tf-cdkq1")}
           })
           .join("")}</div>`;
       }
-      setHTML($("#sc", el), `<div class="tf-kicker">💰 تحديث الأرصدة · الجولة <span class="tf-num">${cp.i + 1} / ${cp.list.length}</span></div><h1 class="tf-gtitle">${esc(gTitle(R.gid))}</h1><p class="tf-goal">${winTxt}</p>${(R.cn || []).length ? `<p class="tf-cdnotes">🎴 ${R.cn.map(esc).join(" · ")}</p>` : ""}${pzHTML}${body}<div id="foot"></div>`);
+      setHTML($("#sc", el), `<div class="tf-kicker">💰 تحديث الأرصدة · الجولة <span class="tf-num">${cp.i + 1} / ${cp.list.length}</span></div><h1 class="tf-gtitle">${esc(gTitle(R.gid))}</h1><p class="tf-goal">${winTxt}</p>${(R.cn || []).length ? `<p class="tf-cdnotes">🎴 ${R.cn.map(esc).join(" · ")}</p>` : ""}${pzHTML}<div id="nxg"></div>${body}<div id="foot"></div><div id="chist"></div>`);
+      extra();
       setHTML($("#foot", el), foot);
       setTimeout(() => countUp($$("[data-to]", el)), first ? 500 : 50);
       if (first) {
