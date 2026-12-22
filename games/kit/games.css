@@ -4507,3 +4507,24 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 }
 @media (min-width:900px){.bl-arena{grid-template-columns:230px 1fr 230px}.bl-stage{min-height:min(52vh,480px)}.bl-balwrap{width:260px}.bl-pc{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.bl-balwrap,.bl-handle{transition:none}.bl-play.pumping .bl-handle,.bl-balwrap.grow .bl-bal,.bl-col,.bl-dead .bl-burst{animation:none}}
+/* p51: برا اللوحة — نتيجة التصويت، الخيارات المضللة، وجدول المكافآت */
+.bra-vrl{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,560px)}
+.bra-vrl>div{padding:8px;border-radius:14px;background:#160c33;border:2px solid #2fd37a;display:flex;flex-direction:column;gap:6px;align-items:center}
+.bra-vrl>div.no{border-color:#ff4d5e}
+.bra-vrl h4{margin:0;font-size:15px}
+.bra-vrl span{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:2px solid var(--pc);background:#0d0720;font-size:14px}
+.bra-vrl span img{width:26px;border-radius:50%}
+.bra-vrl em{font-style:normal;font-weight:800;color:#ffc21a}
+.bra-vres b{font-size:clamp(20px,3.2vw,30px)!important}
+.bra-of{display:flex;gap:8px;width:min(100%,420px)}
+.bra-of input{flex:1;min-width:0;min-height:48px;padding:0 12px;border-radius:12px;border:2px solid #ffc21a;background:#0d0720;color:#fff;font:inherit;font-size:17px}
+.bra-pt{border-collapse:collapse;width:min(100%,520px);font-size:14px}
+.bra-pt th,.bra-pt td{padding:6px 8px;border-bottom:1px solid #ffffff22;text-align:center}
+.bra-pt tbody th{display:flex;align-items:center;gap:6px;text-align:start;font-weight:700;border-inline-start:4px solid var(--pc)}
+.bra-pt img{width:26px;border-radius:50%}
+.bra-pt td b{color:#ffc21a}
+@media (max-width:560px){.bra-vrl{grid-template-columns:1fr}}
+.bra-ov{place-items:safe center}
+.bra-board.big canvas{display:none}
+.bra-board.big .bra-ov{position:relative;inset:auto;min-height:min(60vh,420px);overflow:visible}
+.bra-pt td{white-space:nowrap}

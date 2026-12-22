@@ -3420,7 +3420,7 @@
     return "\u2066" + (v > 0 ? "+" : "") + fmt$(v) + "\u2069";
   };
   function prizeLabel(id, m) {
-    if (DOL.has(id)) return id === "tob" ? "الخزنة من عجلة الأموال" : id === "bra" ? "حتى $300 لكل جولة" : "الطاولة كاملة لأقوى ورق";
+    if (DOL.has(id)) return id === "tob" ? "الخزنة من عجلة الأموال" : id === "bra" ? "$50 للتصويت الصح · $100 للتخمين · $50 للتضليل" : "الطاولة كاملة لأقوى ورق";
     m = m || 1;
     const U = PRIZE_UNIT[id];
     if (U) return `${fmt$(rateOf(id) * U[0] * m)} ${U[1]}`;
