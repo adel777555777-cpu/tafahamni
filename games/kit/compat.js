@@ -42,7 +42,9 @@ const T={
  /* وقفها صح!: كل الموجودين يلعبون (حتى 3 من كل فريق = 6 لاعبين) */
  stop: {sizes:null,max:3,draw:false,eq:false},
  /* بالونة الحظ: كل الموجودين ينفخون (حتى 3 من كل فريق)، وأكبر بالونة سليمة لفريقها */
- bln: {sizes:null,max:3,draw:false,eq:false}
+ bln: {sizes:null,max:3,draw:false,eq:false},
+ /* ساحة الليزر: كل عضو يلعب لحاله (حتى 3 من كل فريق) ونيران الزملاء مطفية */
+ lzr: {sizes:null,max:3,draw:false,eq:false}
 };
 const ar=x=>String(x);
 function label(n){return`${ar(n)} ضد ${ar(n)}`}
@@ -71,7 +73,8 @@ const IND={tob:{on:1,c:[2,3,4]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:1,c:
  /* وقفها صح!: كل لاعب لحاله */
  stop:{on:1,c:[2,3,4]},
  /* بالونة الحظ: كل لاعب ببالونته */
- bln:{on:1,c:[2,3,4]}};
+ bln:{on:1,c:[2,3,4]},
+ lzr:{on:1,c:[2,3,4]}};
 function evalInd(id,on){const c=IND[id];on=on|0;
  if(!c)return{st:"lock",why:"هذي اللعبة لنظام الفرق بس"};
  if(!c.on)return{st:"lock",why:"قريبًا في الوضع الفردي"};

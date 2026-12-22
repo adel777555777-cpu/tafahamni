@@ -28,6 +28,7 @@
     ball: { t: "تحدي الكرات", d: "ادفع كرتك بالسر وطيّح كرات الخصم برا الساحة" },
     stop: { t: "وقفها صح! ⏱️", d: "وقّف المؤقت المخفي على الوقت المطلوب بالضبط" },
     bln: { t: "بالونة الحظ 🎈", d: "انفخ بالونتك ووقّف قبل لا تنفجر: الأكبر يفوز" },
+    lzr: { t: "ساحة الليزر 🔫", d: "اختر مكانك وصوّب بالسر… والليزر ينطلق من الكل بنفس اللحظة" },
   };
   const GSHORT = {
     khl: {
@@ -135,6 +136,11 @@
       s: ["اختر اتجاه وقوة الدفع بالسر واضغط «أكّد».", "الكرات تتحرك مع بعض وتتصادم.", "الساحة تتقلص وتطلع فتحات كل دور."],
       p: "اللي يطيّح كرتين الخصم يفوز.",
     },
+    lzr: {
+      g: "ابقَ آخر واحد ما انصاب بالليزر.",
+      s: ["عندك 10 ثواني: تحرّك واختر زاوية مسدسك بالسر، واضغط «تثبيت».", "ينكشف الكل والليزر ينطلق من الجميع بنفس اللحظة، والشعاع يخترق كل اللي في طريقه.", "اللي ينصاب يطلع، والساحة تتقلص كل جولة."],
+      p: "آخر ناجي يفوز (وفي الفرق: آخر فريق باقي له لاعب).",
+    },
     bln: {
       g: "كبّر بالونتك أكثر من الكل بدون ما تنفجر.",
       s: ["كل ضغطة على «انفخ» تكبّر البالونة.", "قد تنفجر في أي لحظة! وكل بالونة لها نقطة انفجار سرية.", "اضغط «انتهيت» لما تكتفي عشان تحتفظ بحجمها."],
@@ -159,8 +165,9 @@
     bet: "وقت محدد بعد ما تنتهي المزايدة",
     pasha: "وقت محدد لكل سؤال، والأسرع ياخذ نقاط أكثر",
     stop: "الوقت المطلوب + مهلة 10 ثواني للي ما وقف",
+    lzr: "10 ثواني تحضير لكل جولة، والساحة تتقلص كل جولة",
     bln: "45 ثانية للنفخ (30 أو 60 من الإعدادات)، واللي ما يضغط «انتهيت» تتثبت بالونته",
   };
-  const COVER = {"bln": "img/g_bln.webp", "stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
+  const COVER = {"lzr": "img/g_lzr.webp", "bln": "img/g_bln.webp", "stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
   window.TFH_GUIDE = { GAMES, GSHORT, GTIME, COVER };
 })();
