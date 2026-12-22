@@ -54,12 +54,15 @@ N.reg({
  init(ctx,o){const S=X.SCENES||[];
   /* p43: المقاطع المرفوعة والمقصوصة بس (clips/peNN.mp4)، بدون مقاطع مولّدة أو مرسومة أو يوتيوب */
   const RC=(X.RCLIPS||[]).filter(c=>OWN(c));
-  const pool=RC.map(c=>({k:"vid",url:c.url,t:c.title,opts:c.opts.slice(),o:c.o,pause:c.pause}));
+  const pool=RC.map(c=>({k:"vid",url:c.url,t:c.title,opts:c.opts.slice(),o:c.o,pause:c.pause,cat:c.cat||""}));
   const cnt=[3,6,9].includes(+o.n)?+o.n:6;
   /* r133: المقاطع اللي انلعبت بهالجلسة تتأخر، عشان ما يتكرر موقف قبل ما تخلص الجديدة */
   const kOf=x=>x.url||(x.y&&x.y.id)||("cv"+x.si);let U=[];try{U=JSON.parse(sessionStorage.getItem("tfh-clip-used")||"[]")}catch(e){}
   const fresh=shuffle(pool.filter(x=>!U.includes(kOf(x)))),old=shuffle(pool.filter(x=>U.includes(kOf(x))));
-  const list=[...fresh,...old];while(list.length<cnt)list.push(...shuffle(pool));list.length=cnt;
+  const src=[...fresh,...old];while(src.length<cnt)src.push(...shuffle(pool));
+  /* تنويع: ما يجي نفس النوع (حيوانات، سيارات، مضحكة…) مرتين ورا بعض، ونوازن بين الأنواع */
+  const list=[],cn={};while(list.length<cnt){const last=list.length?list[list.length-1].cat:null,win=cnt+4;let bi=0,bv=1e9;
+   src.slice(0,win).forEach((x,i)=>{const v=(cn[x.cat]||0)*10+(x.cat===last?100:0);if(v<bv){bv=v;bi=i}});const x=src.splice(bi,1)[0];cn[x.cat]=(cn[x.cat]||0)+1;list.push(x)}
   try{sessionStorage.setItem("tfh-clip-used",JSON.stringify([...new Set([...U,...list.map(kOf)])].slice(-200)))}catch(e){}
   const L=list.map(s=>{if(s.k==="cv"){const sc=S[s.si],p=sc.init();return{k:"cv",si:s.si,p,t:sc.t,opts:sc.opts.slice(),o:p.o,pause:sc.pause(p),dur:sc.dur(p)}}return{...s}});
   const usedQ=new Set(L.map(s=>s.q).filter(Boolean));const res=shuffle(pool.filter(s=>s.k==="yt"&&!usedQ.has(s.q))).slice(0,4);
