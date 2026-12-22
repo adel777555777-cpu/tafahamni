@@ -1127,7 +1127,7 @@
      ← اختيار المشاركين (قرعة إذا لزم) ← عد تنازلي ← اللعبة ← تحديث الأرصدة ← الجولة التالية … ← التتويج
      الأموال: مكاسب اللعبة نفسها (نقاطها × تسعيرتها) + مكافأة الفوز = قيمة اللعبة الأساسية × المضاعف
   ============================================================ */
-  const MS = { money: 5000, next: 4500, wheel: 6000, guide: 25000, go: 3000, result: 8000, cdwin: 20000, draw: 7000, reveal: 2800 };
+  const MS = { money: 5000, next: 4500, spin: 5000, guide: 25000, go: 3000, result: 8000, cdwin: 20000, draw: 7000, reveal: 2800 };
   const WHEEL = [1, 1.5, 2, 3];
   const WHEEL_W = [40, 30, 20, 10];
   function cpNew() {
@@ -1165,10 +1165,10 @@
       cp = sv && sv.cp;
     if (!cp) return null;
     const o = { on: !!cp.on, st: cp.st, list: cp.list.slice(), i: cp.i, tot: cp.tot.slice(), n: cp.n, base: cpVal(cp), vals: (cp.vals || []).slice(), mult: cp.mult || 1, auto: cp.auto !== false, t0: cp.t0 || 0, until: cp.until || 0, res: cp.res.map((r) => ({ id: r.id, gain: r.gain, mult: r.mult })), rank: cpRank(cp.tot) };
-    if (cp.st === "wheel") o.wheel = { k: cp.wk, opts: WHEEL };
     if (cp.st === "intro" && cp.intro) {
       const I = cp.intro;
       o.intro = { gid: I.gid, ph: I.ph, t0: I.t0, until: I.until, msg: I.msg || "", lab: I.lab || "" };
+      if (I.wh) o.intro.wh = { k: I.wh.k, t0: I.wh.t0, opts: WHEEL };
       if (I.ph === "guide" || I.ph === "go") o.intro.ps = cpReadyList().map((p) => ({ pid: p.pid, nm: clip(p.name, 16), sd: p.side, av: p.av || "", r: (I.rd || []).includes(p.pid) ? 1 : 0 }));
       if (I.ph === "draw") {
         const shown = now() >= I.t0 + MS.reveal;
@@ -1229,12 +1229,13 @@
     cp.wk = k;
     cp.mult = WHEEL[k];
     log(`🎡 مضاعف مكافأة الفوز: ×${cp.mult}`, "sys");
-    cpPhase("wheel", MS.wheel);
+    cpGuide(k);
   }
-  function cpGuide() {
+  /* القرعة والشرح بشاشة وحدة: العجلة فوق والشرح تحتها */
+  function cpGuide(k) {
     const cp = H.sv.cp,
       t = now();
-    cp.intro = { gid: cp.list[cp.i], ph: "guide", t0: t, until: t + MS.guide, rd: [] };
+    cp.intro = { gid: cp.list[cp.i], ph: "guide", t0: t, until: t + MS.guide + (k == null ? 0 : MS.spin), rd: [], wh: k == null ? null : { k, t0: t } };
     cpPhase("intro", 0);
   }
   function cpFinal() {
@@ -1316,7 +1317,6 @@
       return;
     }
     if (cp.st === "next" && t >= cp.until) return cpWheel();
-    if (cp.st === "wheel" && t >= cp.until) return cpGuide();
     if (cp.st === "intro" && cp.intro) {
       const I = cp.intro;
       if (I.ph === "guide") {
@@ -1327,6 +1327,8 @@
           I._sig = sig;
           mark();
         }
+        /* ما نبدأ قبل ما توقف العجلة، حتى لو الكل ضغط «فهمت» */
+        if (I.wh && t < I.wh.t0 + MS.spin) return;
         if (all || !ps.length || t >= I.until) {
           cpLineup(I);
           mark(true);
@@ -2049,7 +2051,6 @@
       if (cp.st === "money") return cp.cd && cp.cd.on ? cdStart() : cpNextRound(0), "";
       if (cp.st === "cards") return cdForce(), "";
       if (cp.st === "next") return cpWheel(), "";
-      if (cp.st === "wheel") return cpGuide(), "";
       if (cp.st === "result") return cpNextRound(cp.i + 1), "";
       if (cp.st !== "intro" || !I) return "";
       if (I.ph === "guide") cpLineup(I);

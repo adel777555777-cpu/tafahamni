@@ -118,6 +118,7 @@
 
   /* ---------- the palette ---------- */
   const FX = {
+    laser: () => (tone(1500, 0.32, { type: "sawtooth", vol: 0.13, to: 160, lp: 3800 }), tone(760, 0.26, { type: "sine", vol: 0.16, to: 110 })),
     tap: () => tone(1250, 0.05, { type: "sine", vol: 0.16, to: 900 }),
     click: () => tone(1100, 0.05, { type: "sine", vol: 0.15, to: 820 }),
     pick: () => tone(880, 0.07, { type: "triangle", vol: 0.18, to: 1320 }),

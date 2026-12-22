@@ -1381,73 +1381,61 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
       );
     },
   };
-  /* عجلة مضاعفة المكافأة: كل الأجهزة تشوف نفس النتيجة (تحددها جهة الهوست) */
-  SCR["x-wheel"] = {
-    mount(el) {
-      el.innerHTML = `<section class="tf-scene tf-wheelscene"><div class="tf-scene-in"><div class="tf-kicker">🎡 قرعة مضاعفة المكافأة</div><h1 class="tf-gtitle tf-wt" id="gt"></h1><div class="tf-reelwrap"><i class="tf-reel-ptr" aria-hidden="true"></i><div class="tf-reel" id="reel" aria-hidden="true"><div class="tf-reel-strip" id="strip"></div><div class="tf-reel-win"></div></div></div><div id="out" class="tf-wout" aria-live="polite"></div><div id="hb"></div></div></section>`;
-      el.addEventListener("click", (e) => {
-        if (e.target.closest("[data-now]")) TF.CP.now();
-      });
-    },
-    update(el) {
-      const D = roomData();
-      if (!D || !D.cp.wheel) return;
-      const { cp } = D;
-      const opts = cp.wheel.opts || NET.WHEEL || [1, 1.5, 2, 3];
-      const k = cp.wheel.k | 0;
-      $("#gt", el).textContent = gTitle(cp.list[cp.i]);
-      setHTML($("#hb", el), hostBar(D, '<button class="tf-btn tf-xl tf-wnext" data-now>التالي ⏭</button>'));
-      const key = cp.t0 + "|" + k;
-      if (el._k === key) return;
-      el._k = key;
-      const REP = 14;
-      const cells = [];
-      for (let r = 0; r < REP; r++) opts.forEach((v) => cells.push(v));
-      const strip = $("#strip", el);
-      const reel = $("#reel", el);
-      /* مقاسات التخطيط الفعلية (offsetWidth ما يتأثر بحركة دخول الشاشة) — 3 خانات ظاهرة والوسطى هي النتيجة */
-      const w = reel.clientWidth / 3;
-      strip.innerHTML = cells.map((v, i) => `<span data-c="${i}" style="width:${w}px">×${v}</span>`).join("");
-      const C = reel.clientWidth / 2;
-      const target = (REP - 3) * opts.length + k;
-      const to = C - (target * w + w / 2);
-      const from = C - (1 * w + w / 2);
-      const SPIN = 4300;
-      const elapsed = Math.max(0, hnow() - cp.t0);
-      const left = Math.max(0, SPIN - elapsed);
-      strip.style.transition = "none";
-      strip.style.transform = `translateX(${left ? from : to}px)`;
-      const out = $("#out", el);
-      out.innerHTML = "";
-      const showRes = () => {
-        const mult = opts[k];
-        const hit = strip.querySelector(`[data-c="${target}"]`);
-        hit && hit.classList.add("tf-hit");
-        out.innerHTML = `<div class="tf-mult tf-num">×${mult}</div><div class="tf-reward"><span>مكافأة الفوز:</span> <span dir="ltr" class="tf-num">${money(cp.base)} × ${mult} = <b>${money(Math.round(cp.base * mult))}</b></span></div>`;
-        play(mult >= 2 ? "win" : "reveal");
-        if (mult >= 3) window.confetti && confetti({ n: 120 });
-      };
-      if (left) {
-        play("drum");
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            strip.style.transition = `transform ${left}ms cubic-bezier(0.12, 0.75, 0.12, 1)`;
-            strip.style.transform = `translateX(${to}px)`;
-          }),
-        );
-        let ticks = 0;
-        const tk = setInterval(() => {
-          if (++ticks > 18 || !el.isConnected) return clearInterval(tk);
-          play("tick");
-        }, 220);
-        setTimeout(() => el.isConnected && showRes(), left + 120);
-      } else showRes();
-    },
-  };
+  /* عجلة مضاعفة المكافأة: كل الأجهزة تشوف نفس النتيجة (تحددها جهة الهوست). تنعرض فوق الشرح بنفس الشاشة */
+  const SPIN = 4300;
+  function wheelMount(el, W, base) {
+    const key = W.t0 + "|" + W.k;
+    if (el._k === key) return;
+    el._k = key;
+    el.innerHTML = `<div class="tf-reelwrap"><i class="tf-reel-ptr" aria-hidden="true"></i><div class="tf-reel" id="reel" aria-hidden="true"><div class="tf-reel-strip" id="strip"></div><div class="tf-reel-win"></div></div></div><div id="out" class="tf-wout" aria-live="polite"></div>`;
+    const opts = W.opts || [1, 1.5, 2, 3];
+    const k = W.k | 0;
+    const REP = 14;
+    const cells = [];
+    for (let r = 0; r < REP; r++) opts.forEach((v) => cells.push(v));
+    const strip = $("#strip", el);
+    const reel = $("#reel", el);
+    /* 3 خانات ظاهرة والوسطى هي النتيجة */
+    const w = reel.clientWidth / 3;
+    strip.innerHTML = cells.map((v, i) => `<span data-c="${i}" style="width:${w}px">×${v}</span>`).join("");
+    const C = reel.clientWidth / 2;
+    const target = (REP - 3) * opts.length + k;
+    const to = C - (target * w + w / 2);
+    const from = C - (1 * w + w / 2);
+    const left = Math.max(0, SPIN - Math.max(0, hnow() - W.t0));
+    strip.style.transition = "none";
+    strip.style.transform = `translateX(${left ? from : to}px)`;
+    const out = $("#out", el);
+    out.innerHTML = '<span class="tf-wwait">🎡 قرعة مضاعفة المكافأة…</span>';
+    const showRes = () => {
+      const mult = opts[k];
+      const hit = strip.querySelector(`[data-c="${target}"]`);
+      hit && hit.classList.add("tf-hit");
+      out.innerHTML = `<div class="tf-reward"><span>مكافأة الفوز:</span> <span dir="ltr" class="tf-num">${money(base)} × ${mult} = <b>${money(Math.round(base * mult))}</b></span></div>`;
+      play(mult >= 2 ? "win" : "reveal");
+      render();
+    };
+    if (left) {
+      play("drum");
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          strip.style.transition = `transform ${left}ms cubic-bezier(0.12, 0.75, 0.12, 1)`;
+          strip.style.transform = `translateX(${to}px)`;
+        }),
+      );
+      setTimeout(() => el.isConnected && el._k === key && showRes(), left + 120);
+    } else showRes();
+  }
+  /* أسماء اللاعبين على الجنبين (الأزرق يمين والأحمر يسار، والفردي بالتناوب). بالجوال ينزلون تحت */
+  function sidePlayers(room, ps, sd) {
+    const ind = room.md === "ind";
+    const L = ps.slice().sort((x, y) => x.sd - y.sd).filter((p, i) => (ind ? i % 2 : p.sd) === sd);
+    return `<aside class="tf-gside tf-gs${sd}"${ind ? "" : ` style="--tc:${seatColor(sd)}"`}>${ind ? "" : `<h4>${esc(seatName(room, sd))}</h4>`}${L.map((p) => `<div class="tf-gsp${p.r ? " tf-r" : ""}" style="--tc:${seatColor(p.sd)}"><img src="${avSrc(p.av)}" alt=""><b>${esc(p.nm)}</b><i>${p.r ? "✓ جاهز" : "يقرأ…"}</i></div>`).join("")}</aside>`;
+  }
   /* شرح اللعبة + «فهمت» + الجاهزية ← المشاركين ← عد تنازلي */
   SCR["x-intro"] = {
     mount(el) {
-      el.innerHTML = `<section class="tf-scene"><div class="tf-scene-in" id="sc"></div></section>`;
+      el.innerHTML = `<section class="tf-scene tf-introscene"><div class="tf-scene-in"><div id="wh" class="tf-wheeltop" hidden></div><div id="sc"></div></div></section>`;
       el.addEventListener("click", (e) => {
         const b = e.target.closest("[data-i]");
         if (!b) return;
@@ -1472,13 +1460,24 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
       const { room, cp } = D,
         I = cp.intro,
         id = I.gid;
-      const kick = `<div class="tf-kicker">🎬 الجولة <span class="tf-num">${cp.i + 1} / ${cp.list.length}</span> · المضاعف <span class="tf-num">×${cp.mult || 1}</span></div>`;
+      const wh = $("#wh", el);
+      const W = I.ph === "guide" ? I.wh : null;
+      const spinning = !!W && hnow() < W.t0 + SPIN;
+      if (wh.hidden !== !W) wh.hidden = !W;
+      if (W) wheelMount(wh, W, cp.base);
+      /* ملفات اللعبة تنحمّل وقت الشرح عشان تفتح جاهزة */
+      if (el._pre !== id) {
+        el._pre = id;
+        const gm = NET.games[id];
+        gm && gm.preload && gm.preload();
+      }
+      const kick = `<div class="tf-kicker">🎬 الجولة <span class="tf-num">${cp.i + 1} / ${cp.list.length}</span> · المضاعف <span class="tf-num">${spinning ? "؟" : "×" + (cp.mult || 1)}</span></div>`;
       let body = "",
         hb = "";
       if (I.ph === "guide") {
         const s = gShort(id);
         const mine = !D.host && (I.ps || []).find((p) => p.pid === D.me.pid);
-        const ps = (I.ps || []).map((p) => `<span class="tf-p${p.r ? " tf-r" : ""}"><img src="${avSrc(p.av)}" alt="">${esc(p.nm)}</span>`).join("");
+        const ps = I.ps || [];
         const tm = GD().GTIME[id];
         const MD = TFM_MODES.of(room.cfg),
           kd = TFM_MODES.kind(MD, id);
@@ -1486,16 +1485,15 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
         const cards = [
           kd ? card("tf-cmode", kd[0], esc(kd[1]) + ":", esc(TFM_MODES.how(MD, id))) : "",
           s && s.p ? card("tf-crule", "🏅", "", esc(s.p)) : "",
-          card("tf-cwin", "🏆", "الفائز ياخذ", `<em class="tf-num">${money(Math.round(cp.base * (cp.mult || 1)))}</em>`),
+          card("tf-cwin", "🏆", "الفائز ياخذ", `<em class="tf-num">${money(Math.round(cp.base * (spinning ? 1 : cp.mult || 1)))}</em>`),
           tm ? card("tf-ctime", "⏱", "", esc(tm)) : "",
         ].join("");
-        body = `<div class="tf-guide">
-<div class="tf-g-k">${kick}</div>
+        body = `<div class="tf-gwrap">${sidePlayers(room, ps, 0)}<div class="tf-guide">
+<div class="tf-g-k">${W ? "" : kick}</div>
 <div class="tf-g-c"><div class="tf-coverframe"><div style="background-image:url('${esc(gCover(id))}')"></div></div><h1 class="tf-gname">${esc(gTitle(id))}</h1></div>
-<div class="tf-g-i"><div class="tf-gribbon">📖 شرح اللعبة</div>${s ? `<p class="tf-ggoal">🎯 ${esc(s.g)}</p><ol class="tf-gsteps">${s.s.map((x, i) => `<li><span class="tf-num">${i + 1}</span>${esc(x)}</li>`).join("")}</ol>` : `<p class="tf-ggoal">${esc(gDesc(id))}</p>`}<div class="tf-gcards">${cards}</div></div>
-<div class="tf-g-p"><div class="tf-gplayers"><span class="tf-gpt">اللاعبون في هذه المواجهة</span><div class="tf-ready">${ps || '<span class="tf-muted">ننتظر اللاعبين…</span>'}</div></div></div>
+<div class="tf-g-i"><div class="tf-gribbon">📖 شرح اللعبة</div>${s ? `<p class="tf-ggoal">🎯 ${esc(s.g)}</p><ol class="tf-gsteps">${s.s.map((x, i) => `<li><span class="tf-num">${i + 1}</span>${esc(x)}</li>`).join("")}</ol>` : `<p class="tf-ggoal">${esc(gDesc(id))}</p>`}</div><div class="tf-g-d"><div class="tf-gcards">${cards}</div></div>
 <div class="tf-g-b">${mine ? (mine.r ? '<button class="tf-btn tf-go tf-xl tf-got" disabled>✓ جاهز</button>' : '<button class="tf-btn tf-go tf-xl tf-got" data-i="got">✓ فهمت</button>') : !D.host ? '<p class="tf-muted">تتفرج على هاللعبة 👀</p>' : ""}<div class="tf-timebar"><i data-until="${I.until}" data-from="${I.t0}"></i></div></div>
-</div>`;
+</div>${sidePlayers(room, ps, 1)}</div>`;
         hb = '<button class="tf-btn tf-sm" data-i="now">ابدأ بدون انتظار ⏭</button><button class="tf-btn tf-ghost tf-sm" data-i="skip">تخطّي اللعبة</button>';
       } else if (I.ph === "draw") {
         const ind = room.md === "ind";
@@ -1900,7 +1898,7 @@ ${q("tf-cdkq1")}
   }
   function roomBar(room, cp, gid) {
     const S = seats(room);
-    return `<div class="tf-roombar"><div class="tf-gname">${gid ? `<img src="${esc(gCover(gid))}" alt="">` : ""}<span><b>${esc(gid ? gTitle(gid) : "المسابقة")}</b><small>الجولة <span class="tf-num">${cp.i + 1}/${cp.list.length}</span> · المضاعف <span class="tf-num">×${cp.mult || 1}</span></small></span></div><div class="tf-board">${S.map((t) => {
+    return `<div class="tf-roombar"><div class="tf-gname">${gid ? `<img src="${esc(gCover(gid))}" alt="">` : ""}<span><b>${esc(gid ? gTitle(gid) : "المسابقة")}</b><small>الجولة <span class="tf-num">${cp.i + 1}/${cp.list.length}</span></small></span><span class="tf-multchip" title="مضاعف المكافأة وجائزة الفوز"><b class="tf-num">×${cp.mult || 1}</b><em class="tf-num" dir="ltr">${money(Math.round(cp.base * (cp.mult || 1)))}</em></span></div><div class="tf-board">${S.map((t) => {
       const a = seatAvs(room, t)[0];
       return `<div class="tf-sc" data-sc="${t}" style="--tc:${seatColor(t)}"><img src="${avSrc(a)}" alt=""><span class="tf-n">${esc(seatName(room, t))}</span><span class="tf-v tf-num">${money((cp.tot || [])[t] || 0)}</span></div>`;
     }).join("")}</div></div>`;

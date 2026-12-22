@@ -439,7 +439,7 @@
     const muzzle = new THREE.Object3D();
     muzzle.position.z = 0.4;
     gun.add(muzzle);
-    const flash = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: P.gun, transparent: true, opacity: 0 }));
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: 0 }));
     flash.position.z = 0.42;
     gun.add(flash);
     /* ---- الحلقة الأرضية بلون اللاعب ---- */
@@ -452,24 +452,48 @@
     disc.position.y = 0.015;
     root.add(disc);
     /* مؤشر اتجاه محلي (للاعب نفسه فقط قبل التثبيت) */
-    const aimL = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 2.6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }));
-    aimL.rotation.x = -Math.PI / 2;
-    aimL.position.set(0, 0.04, 0.6 + 1.3);
+    /* ضوء التصويب بنفس لون اللاعب: خط رفيع يمشي لين نهاية الماب (أو أول حاجز) */
+    const aimT = (() => {
+      const cv = document.createElement("canvas");
+      cv.width = 64;
+      cv.height = 256;
+      const x = cv.getContext("2d");
+      const im = x.createImageData(64, 256);
+      for (let j = 0; j < 256; j++)
+        for (let i = 0; i < 64; i++) {
+          const u = Math.abs(i - 31.5) / 32,
+            f = 0.75 + (0.25 * j) / 255;
+          const a = Math.min(1, 1.5 * Math.pow(1 - u, 1.4)) * f;
+          const o = (j * 64 + i) * 4;
+          im.data[o] = im.data[o + 1] = im.data[o + 2] = 255;
+          im.data[o + 3] = Math.round(a * 255);
+        }
+      x.putImageData(im, 0, 0);
+      return new THREE.CanvasTexture(cv);
+    })();
+    const aimM = new THREE.MeshBasicMaterial({ color: ringCol, map: aimT, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    const coreM = new THREE.MeshBasicMaterial({ color: new THREE.Color(ringCol), map: aimT, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
     const aimG = new THREE.Group();
+    const aimL = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 1), aimM);
+    aimL.rotation.x = Math.PI / 2;
+    aimL.position.set(0, 0.05, 1);
     aimG.add(aimL);
-    const tipA = new THREE.Mesh(new THREE.CircleGeometry(0.14, 3), aimL.material);
-    tipA.rotation.x = -Math.PI / 2;
-    tipA.rotation.z = Math.PI / 2;
-    tipA.position.set(0, 0.04, 3.0);
-    aimG.add(tipA);
+    const aimC = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 1), coreM);
+    aimC.rotation.x = Math.PI / 2;
+    aimC.position.set(0, 0.06, 1);
+    aimG.add(aimC);
+    /* نقطة ضوء عند فوهة المسدس */
+    const aimDot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: ringCol, toneMapped: false }));
+    aimDot.position.z = 0.42;
+    gun.add(aimDot);
     aimG.visible = false;
     root.add(aimG);
     root.traverse((o) => {
-      if (o.isMesh && o !== ring && o !== disc && o !== flash) {
+      if (o.isMesh && o !== ring && o !== disc && o !== flash && o !== aimL && o !== aimC && o !== aimDot) {
         o.castShadow = true;
       }
     });
-    return { root, hips, torso, legs, arms, gun, muzzle, flash, ring, disc, aimG, mats: M, type, gunCol: P.gun };
+    return { root, hips, torso, legs, arms, gun, muzzle, flash, ring, disc, aimG, aimS: [aimL, aimC], mats: M, type, gunCol: P.gun };
   }
 
   /* ---------------- المشهد ---------------- */
@@ -484,19 +508,19 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene();
     scene.background = skyTex(THREE);
-    scene.fog = new THREE.Fog(0x3a2468, 32, 80);
+    scene.fog = new THREE.Fog(0x3a2468, 52, 130);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
     const hemi = new THREE.HemisphereLight(0xeee6ff, 0x4a3a6a, 1.0);
     scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff0dc, 1.5);
-    sun.position.set(-8, 14, -6);
+    sun.position.set(-11, 20, -8);
     sun.castShadow = true;
     sun.shadow.mapSize.set(mob ? 1024 : 2048, mob ? 1024 : 2048);
     const sc = sun.shadow.camera;
-    sc.left = sc.bottom = -9;
-    sc.right = sc.top = 9;
+    sc.left = sc.bottom = -(opt.R0 || 6) - 3;
+    sc.right = sc.top = (opt.R0 || 6) + 3;
     sc.near = 1;
-    sc.far = 40;
+    sc.far = 60;
     scene.add(sun);
     const R0 = opt.R0 || 6;
     /* الأرضية: بلاط حجري دائري + شعار الهدف بالوسط (مثل المرجع المعتمد) */
@@ -526,7 +550,7 @@
     const lampM = new THREE.MeshBasicMaterial({ color: 0xffb640 });
     const lampG = new THREE.MeshBasicMaterial({ color: 0xff9a2a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
     const rimR = rng(13);
-    const NR = 40,
+    const NR = Math.round((R0 * 4) / 3) * 5,
       RR = R0 + 0.62;
     for (let i = 0; i < NR; i++) {
       const a = (i / NR) * TAU;
@@ -650,6 +674,7 @@
     /* حالة */
     const ents = new Map();
     const beams = [];
+    const WHITE = new THREE.Color(0xffffff);
     let camYaw = 0,
       camYawT = 0,
       curR = R0,
@@ -663,7 +688,7 @@
         if (nextB.userData.r !== nxt) {
           nextB.userData.r = nxt;
           nextB.geometry.dispose();
-          nextB.geometry = new THREE.TorusGeometry(nxt, 0.05, 6, 96);
+          nextB.geometry = new THREE.TorusGeometry(nxt, 0.09, 6, 96);
         }
       } else nextB.visible = false;
     }
@@ -753,11 +778,15 @@
       const fitR = Math.max(curR, 2.8) + 0.55;
       const vf = (camera.fov * Math.PI) / 180;
       const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
-      const d = Math.max((fitR * Math.sin(el) + 1.5) / Math.tan(vf / 2), (fitR + 0.3) / Math.tan(hf / 2));
+      /* الساحة كاملة داخل الشاشة: الحافة القريبة، والبعيدة مع طول الشخصية، والجنبين */
+      const s = fitR * 0.17,
+        tv = Math.tan(vf / 2),
+        rw = fitR + 0.35;
+      const d = Math.max(((rw - s) * Math.sin(el)) / tv + (rw - s) * Math.cos(el), ((rw + s) * Math.sin(el) + 1.2) / tv - (rw + s) * Math.cos(el), rw / Math.tan(hf / 2) + fitR * 0.14);
       const yaw = camYaw;
-      camera.position.set(Math.sin(yaw) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(yaw) * Math.cos(el) * d);
+      camera.position.set(Math.sin(yaw) * (Math.cos(el) * d + s), Math.sin(el) * d, Math.cos(yaw) * (Math.cos(el) * d + s));
       if (shakeT > 0) camera.position.x += (Math.random() - 0.5) * shakeT * 0.25;
-      camera.lookAt(0, 0.35, 0.1);
+      camera.lookAt(Math.sin(yaw) * s, 0, Math.cos(yaw) * s);
     }
     const yawOf = (a) => Math.atan2(Math.cos(a), Math.sin(a));
     const lerpAng = (a, b, k) => {
@@ -799,8 +828,8 @@
       /* arr: [{x,y,a,len,col,k}] k=0..1 التقدم، op=الشفافية */
       while (beams.length < arr.length) {
         const g = new THREE.Group();
-        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }));
-        const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, toneMapped: false }));
+        const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }));
         g.add(core);
         g.add(glow);
         scene.add(g);
@@ -823,8 +852,9 @@
         b.core.scale.set(1, L, 1);
         b.glow.scale.set(1, L, 1);
         b.glow.material.color.set(B.col);
+        b.core.material.color.set(B.col).lerp(WHITE, 0.35);
         b.core.material.opacity = B.op;
-        b.glow.material.opacity = 0.55 * B.op;
+        b.glow.material.opacity = 0.6 * B.op;
         if (b.spark.visible) {
           b.spark.position.set(B.x + dx * B.len, 1.45, B.y + dz * B.len);
           b.spark.material.color.set(B.col);
@@ -838,7 +868,7 @@
       if (Math.abs(curR - (dim.userData.r || 0)) > 0.01) {
         dim.userData.r = curR;
         bound.geometry.dispose();
-        bound.geometry = new THREE.TorusGeometry(curR, 0.06, 8, 96);
+        bound.geometry = new THREE.TorusGeometry(curR, 0.09, 8, 96);
         boundG.geometry.dispose();
         boundG.geometry = new THREE.TorusGeometry(curR, 0.2, 6, 96);
         dim.geometry.dispose();
@@ -880,6 +910,13 @@
         c.torso.rotation.y = e.aim;
         c.aimG.rotation.y = e.aim;
         c.aimG.visible = !!d.aimL;
+        if (d.aimL) {
+          const L = Math.max(0.05, (d.aimLen || 4) / CS - 0.45);
+          c.aimS.forEach((m) => {
+            m.scale.y = L;
+            m.position.z = 0.45 + L / 2;
+          });
+        }
         /* دورة المشي: خطوات فعلية */
         const walk = Math.min(1, e.spd / 2);
         e.phase += dt * (6 + e.spd * 3) * (walk > 0.05 ? 1 : 0);
