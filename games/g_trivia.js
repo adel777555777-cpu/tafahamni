@@ -27,6 +27,8 @@ const AR_T=w=>{w=w.replace(/^و(?=ال)/,"");if(w.length>3&&w.startsWith("ال")
 const AR_STOP=new Set(["كره","برج","رجل","سلطنه","دوله","مدينه","شركه","لعبه","نادي","جزيره","عظيم","في","من","the","of"]);
 function lev(a,b){if(a===b)return 0;const m=a.length,n2=b.length;if(Math.abs(m-n2)>2)return 9;let p=Array.from({length:n2+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n2;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n2]}
 const near=(a,b)=>{const L=Math.min(a.length,b.length);if(L<2)return a===b;const d=lev(a,b);return d===0||(L>=4&&d<=1)||(L>=7&&d<=2)};
+function flash(html,k){let o=document.getElementById("trxFlash");if(!o){o=document.createElement("div");o.id="trxFlash";o.setAttribute("role","status");document.body.appendChild(o)}
+ o.className="trx-flash "+k;o.innerHTML=html;void o.offsetWidth;o.classList.add("on");clearTimeout(o._t);o._t=setTimeout(()=>o.classList.remove("on"),2600)}
 function isRight(guess,ans){const G=AR_N(guess),A=AR_N(ans);if(!G||!A)return false;
  const g=G.split(" ").map(AR_T).filter(Boolean),a=A.split(" ").map(AR_T).filter(Boolean);
  const gj=g.join(""),aj=a.join("");if(near(gj,aj))return true;
@@ -89,7 +91,7 @@ N.reg({
   if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
   const st=el._st||(el._st={});st.v=v;st.api=api;bindT(el);
   /* r97: العنوان ونتيجة الفرق موجودة فوق في إطار اللعبة، فهنا نخلي النتيجة بس للنهاية */
-  const sc=`<div class="trx-sc sm"${v.final?"":" hidden"}>${N.SD().map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${M$(v.sc[t])}</b></div>`).join("")}</div>`;
+  const sc=`<div class="trx-sc sm">${N.SD().map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${M$(v.sc[t])}</b></div>`).join("")}</div>`;
   if(v.final){const w=(a=>{const mx=Math.max(...a),t=a.map((x,i)=>x===mx?i:-1).filter(i=>i>=0);return t.length===1?t[0]:-1})(v.sc);const h=`<div class="hz trx-old trx2">${sc}<div class="verdict"><h3>${w<0?"تعادل!":"🏆 فاز "+esc(api.teamName(w))}</h3></div></div>`;if(el._h!==h){el._h=h;el.innerHTML=h}return}
   const T=api.teamName(v.team),mine=v.meT===v.team;
   if(v.ph==="pick"){const ic=c=>({"أكلة":"🍔","دولة":"🌍","جهاز":"📱","شركة سيارات":"🚗","لاعب كرة قدم":"⚽","لعبة بلايستيشن":"🎮","دولة عربية":"🕌","مدينة سعودية":"🏙️","حيوان":"🦁","أكلة شعبية":"🍲","حلويات":"🍰","فاكهة":"🍎","مشروب":"🥤","رياضة":"🏅","معلم سياحي":"🗽","مهنة":"👷","الفضاء":"🚀","جسم الإنسان":"🫀","أداة":"🔧","مدينة عالمية":"🌆"})[c]||"🌐";
@@ -109,8 +111,12 @@ N.reg({
   const res=v.done?`<div class="verdict"><h3>${v.won?`صح! +${M$(v.won)} لـ ${esc(T)}`:"خلصت المحاولات"}</h3><div class="ans">الإجابة: <b>${esc(v.ans||"")}</b></div></div>`:"";
   const key=JSON.stringify([v.ph,v.k,v.hints.map(h=>h.o),v.tries,v.gs,v.pend,v.done,v.canOpen,v.canAns,v.sc]);
   if(st.key===key)return;const keepTxt=el.querySelector(".trx-f input")?.value||"";const hadFocus=document.activeElement&&el.contains(document.activeElement)&&document.activeElement.name==="a";
-  if(st.done!==v.done&&v.done){const f=v.won?api.sfx.ok:api.sfx.no;f&&f.call(api.sfx)}else if(!v.done&&(st.gn||0)<v.gs.length&&v.gs.length&&!v.gs[v.gs.length-1].ok){try{api.sfx.no&&api.sfx.no()}catch(_){}}st.done=v.done;st.gn=v.gs.length;
-  st.key=key;el._h="";el.innerHTML=`<div class="hz trx-old trx2">${sc}${head}${hint}${tiles}${tries}${pend}${gs}${form}${res}</div>`;
+  /* p49: نتيجة الإجابة تطلع فورًا فوق الشاشة للكل (صح + النقاط، أو غلط + المحاولات الباقية) */
+  const fresh=(st.gn||0)<v.gs.length&&st.qk===v.k;
+  if(st.done!==v.done&&v.done){const f=v.won?api.sfx.ok:api.sfx.no;f&&f.call(api.sfx);flash(v.won?`✓ صح! +${M$(v.won)} لـ ${esc(T)}`:`✗ خلصت المحاولات · الإجابة: ${esc(v.ans||"")}`,v.won?"ok":"no")}
+  else if(!v.done&&fresh&&!v.gs[v.gs.length-1].ok){try{api.sfx.no&&api.sfx.no()}catch(_){}const g=v.gs[v.gs.length-1];flash(`✗ غلط: «${esc(g.x)}» · باقي ${n(v.tries)} ${v.tries===1?"محاولة":"محاولات"}`,"no")}
+  st.done=v.done;st.gn=v.gs.length;st.qk=v.k;
+  st.key=key;el._h="";el.innerHTML=`<div class="hz trx-old trx2">${head}${sc}${res}${pend}${form}${gs}${hint}${tiles}${tries}</div>`;
   el.querySelectorAll(".tl.sc").forEach(scInit);
   const inp=el.querySelector(".trx-f input");if(inp){inp.value=keepTxt;if(hadFocus){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}}}}
 });

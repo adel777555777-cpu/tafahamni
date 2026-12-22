@@ -4394,3 +4394,9 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 /* r149: زر الصوت بنص واضح */
 .mm-vsnd{width:auto!important;height:36px!important;padding:0 12px!important;border-radius:999px!important;font:800 13px Tajawal,sans-serif!important;gap:4px;white-space:nowrap;background:#0b7a3e!important;border-color:#b6ffd2!important}
 .mm-vsnd.off{background:#000b!important;border-color:#ffffffaa!important}
+/* p49: لوحة الأسئلة — نتيجة الإجابة الفورية */
+.trx-flash{position:fixed;top:calc(70px + env(safe-area-inset-top));left:50%;z-index:9000;transform:translate(-50%,-20px);opacity:0;pointer-events:none;max-width:min(92vw,560px);padding:14px 20px;border-radius:18px;font-weight:800;font-size:clamp(17px,4.6vw,22px);text-align:center;color:#fff;box-shadow:0 10px 30px #0009;transition:opacity .2s,transform .25s}
+.trx-flash.on{opacity:1;transform:translate(-50%,0)}
+.trx-flash.ok{background:linear-gradient(180deg,#22c55e,#15803d);border:2px solid #86efac}
+.trx-flash.no{background:linear-gradient(180deg,#ef4444,#b91c1c);border:2px solid #fca5a5}
+@media (prefers-reduced-motion:reduce){.trx-flash{transition:none}}
