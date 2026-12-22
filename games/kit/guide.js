@@ -28,6 +28,7 @@
     ball: { t: "تحدي الكرات", d: "ادفع كرتك بالسر وطيّح كرات الخصم برا الساحة" },
     stop: { t: "وقفها صح! ⏱️", d: "وقّف المؤقت المخفي على الوقت المطلوب بالضبط" },
     bln: { t: "بالونة الحظ 🎈", d: "انفخ بالونتك ووقّف قبل لا تنفجر: الأكبر يفوز" },
+    hnt: { t: "صائد المتخفّين 🎯", d: "اندمج وسط الحشد واجمع الكنوز… أو اصطاد المتخفّين من فوق السطح" },
     lzr: { t: "ساحة الليزر 🔫", d: "اختر مكانك وصوّب بالسر… والليزر ينطلق من الكل بنفس اللحظة" },
   };
   const GSHORT = {
@@ -136,6 +137,11 @@
       s: ["عندك 15 ثانية: صوّب بخطك الملوّن وحدد قوة الدفع بالسر، واضغط «تثبيت».", "الكرات تنطلق مع بعض بنفس اللحظة وتتصادم.", "الساحة تتقلص وتطلع فتحات كل دور."],
       p: "اللي يطيّح كرتين الخصم يفوز.",
     },
+    hnt: {
+      g: "اجمع أكثر غنائم وأنت متخفّي، واكشف الباقين لما يجي دورك قناص.",
+      s: ["كل جولة لاعب واحد قناص فوق السطح، والباقين متخفّين وسط حشد شخصيات آلية بنفس الشكل بالضبط.", "المتخفّي يمشي مثل الحشد ويجمع العملات والجواهر والصناديق (كل غرض $100).", "القناص يراقب بالمنظار وعنده 5 طلقات: يصيب اللاعب الحقيقي = ينكشف ويوقف جمعه.", "كل لاعب ياخذ دور القناص مرة وحدة."],
+      p: "كل غرض تجمعه = $100 لرصيدك.",
+    },
     lzr: {
       g: "ابقَ آخر واحد ما انصاب بالليزر.",
       s: ["عندك 10 ثواني: تحرّك واختر زاوية مسدسك بالسر، واضغط «تثبيت».", "الليزر ينطلق من الجميع بنفس اللحظة ويخترق كل اللي في طريقه، والساحة تتقلص لين يبقى واحد.", "كل ماب غير: الأول سادة، الثاني متاريس، والثالث مرايا تعكس الليزر."],
@@ -165,9 +171,10 @@
     bet: "وقت محدد بعد ما تنتهي المزايدة",
     pasha: "وقت محدد لكل سؤال، والأسرع ياخذ نقاط أكثر",
     stop: "الوقت المطلوب + مهلة 10 ثواني للي ما وقف",
+    hnt: "75 ثانية لكل جولة (60 أو 90 من الإعدادات)، وعدد الجولات = عدد اللاعبين",
     lzr: "10 ثواني تحضير لكل جولة، والساحة تتقلص كل جولة",
     bln: "45 ثانية للنفخ (30 أو 60 من الإعدادات)، واللي ما يضغط «انتهيت» تتثبت بالونته",
   };
-  const COVER = {"lzr": "img/g_lzr.webp", "bln": "img/g_bln.webp", "stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
+  const COVER = {"hnt": "img/g_hnt.webp", "lzr": "img/g_lzr.webp", "bln": "img/g_bln.webp", "stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
   window.TFH_GUIDE = { GAMES, GSHORT, GTIME, COVER };
 })();

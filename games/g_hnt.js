@@ -1,0 +1,1178 @@
+/* =====================================================================
+   صائد المتخفّين 🎯 — لعبة تمويه ثلاثية الأبعاد
+   لاعب واحد «قناص» فوق سطح مبنى، والباقين «متخفّين» وسط حشد شخصيات آلية (NPC)
+   كلها بنفس الشكل بالضبط. المتخفّي يجمع العملات والجواهر والصناديق ويحاول يتصرف مثل الحشد،
+   والقناص يراقب بالمنظار ويحاول يصيب اللاعبين الحقيقيين قبل ما يخلص الوقت.
+   القناص يتبدّل كل جولة، وكل لاعب ياخذ دور القناص مرة وحدة.
+
+   • ما فيه أي اسم أو علامة أو لون يفرّق اللاعب الحقيقي عن الآلي (ولا حتى للهوست).
+   • حركة الشخصيات الآلية «محددة سلفًا» من رقم بذرة الجولة: كل جهاز يحسبها بنفسه وتطلع متطابقة
+     بكل الشاشات بدون ما تنرسل على الشبكة. اللي ينرسل بس: مواقع المتخفّين، الأغراض، الطلقات.
+   • جهاز الهوست هو المرجع: يتحقق من سرعة الحركة والتصادم، ومن مسافة الجمع (كل غرض ينجمع مرة وحدة)،
+     ومن مسار الطلقة (يحسب مواقع الكل لحظة الإطلاق، وأول جسم يقطعه الشعاع هو المصاب).
+   • النقاط: كل غرض = $100 (قابلة للتعديل من VAL). القناص ما ياخذ نقاط إضافية (SNIPE_PTS = 0)
+     لين يعتمد صاحب المشروع جدول نقاطه، حسب وثيقة المواصفات.
+   ===================================================================== */
+(function () {
+  "use strict";
+  const N = window.NET;
+  if (!N) return;
+  const { esc, TC } = N;
+
+  /* ---------------- الإعدادات ---------------- */
+  const VAL = { coin: 100, gem: 100, chest: 100 }; /* قيمة كل غرض */
+  const SNIPE_PTS = 0; /* نقاط القناص لكل إصابة (صفر لين يعتمدها صاحب المشروع) */
+  const AMMO = 5,
+    RELOAD = 1600; /* طلقات كل جولة، ومدة إعادة التلقيم بين الطلقات */
+  const ITEMS = 12; /* عدد الأغراض الموجودة بنفس الوقت */
+  const RESPAWN = 4000;
+  const INTRO = 7000,
+    RRES = 7000;
+  const WALK = 1.45,
+    RUN = 3.1; /* سرعة المتخفّي (الآليين يمشون بين 1.05 و1.5) */
+  const PICK_R = 1.7;
+  const BODY_R = 0.42,
+    BODY_H = 1.75; /* جسم الإصابة */
+  const NPC_OPT = { s: 18, m: 26, l: 34 };
+  const M$ = (p) => {
+    const T = window.TFH_MONEY;
+    const r = T ? T.rate("hnt") : 1;
+    const v = Math.round((+p || 0) * r);
+    return T ? T.fmt(v) : "$" + v;
+  };
+  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp");
+  const rint = (k) => {
+    try {
+      const a = new Uint32Array(1);
+      crypto.getRandomValues(a);
+      return a[0] % k;
+    } catch (e) {
+      return Math.floor(Math.random() * k);
+    }
+  };
+
+  /* =================== المحاكاة المشتركة (نفس النتيجة بكل جهاز) =================== */
+  const SIM = (function () {
+    const HALF = 13.6; /* حدود الساحة المفتوحة للمشي */
+    function rng(s) {
+      return () => {
+        s |= 0;
+        s = (s + 0x6d2b79f5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    /* العوائق: دوائر {c:1,x,y,r} أو مستطيلات {x,y,w,h} (w على x و h على y) */
+    const OBS = [
+      { c: 1, x: 0, y: 0, r: 2.5, k: "fountain" },
+      { x: 0, y: 4.3, w: 1.7, h: 0.55, k: "bench" },
+      { x: 0, y: -4.3, w: 1.7, h: 0.55, k: "bench" },
+      { x: 4.3, y: 0, w: 0.55, h: 1.7, k: "bench" },
+      { x: -4.3, y: 0, w: 0.55, h: 1.7, k: "bench" },
+      { c: 1, x: 7.6, y: 7.6, r: 0.85, k: "palm" },
+      { c: 1, x: -7.6, y: 7.6, r: 0.85, k: "palm" },
+      { c: 1, x: 7.6, y: -7.6, r: 0.85, k: "palm" },
+      { c: 1, x: -7.6, y: -7.6, r: 0.85, k: "palm" },
+      { x: -10.6, y: -2.6, w: 2.0, h: 3.4, k: "stall", rot: 1 },
+      { x: 10.6, y: 2.6, w: 2.0, h: 3.4, k: "stall", rot: 3 },
+      { x: 2.6, y: -10.6, w: 3.4, h: 2.0, k: "stall", rot: 0 },
+      { x: -2.6, y: 10.6, w: 3.4, h: 2.0, k: "stall", rot: 2 },
+      { x: -5.2, y: -10.4, w: 3.0, h: 0.95, k: "hedge" },
+      { x: 5.2, y: 10.4, w: 3.0, h: 0.95, k: "hedge" },
+      { x: 10.4, y: -5.2, w: 0.95, h: 3.0, k: "hedge" },
+      { x: -10.4, y: 5.2, w: 0.95, h: 3.0, k: "hedge" },
+      { x: -12.4, y: -8.2, w: 1.0, h: 1.0, k: "crate" },
+      { x: 12.4, y: 8.2, w: 1.0, h: 1.0, k: "crate" },
+      { x: 8.2, y: -12.4, w: 1.0, h: 1.0, k: "crate" },
+      { x: -8.2, y: 12.4, w: 1.0, h: 1.0, k: "crate" },
+    ];
+    function clear(x, y, pad) {
+      if (Math.abs(x) > HALF - pad + 0.35 || Math.abs(y) > HALF - pad + 0.35) return false;
+      for (const o of OBS) {
+        if (o.c) {
+          if (Math.hypot(x - o.x, y - o.y) < o.r + pad) return false;
+        } else if (Math.abs(x - o.x) < o.w / 2 + pad && Math.abs(y - o.y) < o.h / 2 + pad) return false;
+      }
+      return true;
+    }
+    function los(ax, ay, bx, by, pad) {
+      const d = Math.hypot(bx - ax, by - ay),
+        n = Math.max(1, Math.ceil(d / 0.3));
+      for (let i = 0; i <= n; i++) {
+        const k = i / n;
+        if (!clear(ax + (bx - ax) * k, ay + (by - ay) * k, pad)) return false;
+      }
+      return true;
+    }
+    /* إزاحة نقطة برا العوائق وداخل الساحة (للاعب الحقيقي) */
+    function push(x, y, rad) {
+      const lim = HALF - rad + 0.35;
+      for (let it = 0; it < 3; it++) {
+        for (const o of OBS) {
+          if (o.c) {
+            const dx = x - o.x,
+              dy = y - o.y,
+              d = Math.hypot(dx, dy),
+              m = o.r + rad;
+            if (d < m) {
+              const k = d > 1e-6 ? m / d : 0;
+              x = d > 1e-6 ? o.x + dx * k : o.x + m;
+              y = d > 1e-6 ? o.y + dy * k : o.y;
+            }
+          } else {
+            const ex = o.w / 2 + rad,
+              ey = o.h / 2 + rad,
+              lx = x - o.x,
+              ly = y - o.y;
+            if (Math.abs(lx) < ex && Math.abs(ly) < ey) {
+              if (ex - Math.abs(lx) < ey - Math.abs(ly)) x = o.x + Math.sign(lx || 1) * ex;
+              else y = o.y + Math.sign(ly || 1) * ey;
+            }
+          }
+        }
+        x = Math.max(-lim, Math.min(lim, x));
+        y = Math.max(-lim, Math.min(lim, y));
+      }
+      return [x, y];
+    }
+    /* شبكة نقاط المشي، وكل نقطة تعرف النقاط اللي تشوفها بخط مستقيم */
+    let NODES = null;
+    function nodes() {
+      if (NODES) return NODES;
+      const L = [];
+      for (let i = -7; i <= 7; i++)
+        for (let j = -7; j <= 7; j++) {
+          const x = i * 1.8,
+            y = j * 1.8;
+          if (clear(x, y, 0.95)) L.push({ x, y, v: [] });
+        }
+      for (let a = 0; a < L.length; a++)
+        for (let b = a + 1; b < L.length; b++) {
+          const d = Math.hypot(L[a].x - L[b].x, L[a].y - L[b].y);
+          if (d < 2.4 || d > 11) continue;
+          if (los(L[a].x, L[a].y, L[b].x, L[b].y, 0.8)) {
+            L[a].v.push(b);
+            L[b].v.push(a);
+          }
+        }
+      NODES = L;
+      return L;
+    }
+    /* جدول حركة شخصية آلية: مقاطع متتالية (مشي، وقفة، التفات، التقاط وهمي) */
+    function npc(seed, i) {
+      const r = rng((seed | 0) * 7919 + i * 104729 + 17);
+      const L = nodes();
+      let ni = Math.floor(r() * L.length);
+      const jx = () => (r() - 0.5) * 0.7;
+      let x = L[ni].x + jx(),
+        y = L[ni].y + jx();
+      let h = r() * Math.PI * 2;
+      const segs = [];
+      let t = 0,
+        dist = 0,
+        last = -1;
+      const look = r() * 10;
+      /* بداية: وقفة قصيرة بأطوال مختلفة عشان ما يتحركون كلهم بنفس اللحظة */
+      segs.push({ k: "idle", t0: -30, t1: r() * 1.6, x0: x, y0: y, x1: x, y1: y, h0: h, h1: h, d0: 0 });
+      t = segs[0].t1;
+      function more() {
+        const q = r();
+        let s;
+        if (q < 0.64) {
+          const V = L[ni].v;
+          let nj = V.length ? V[Math.floor(r() * V.length)] : ni;
+          if (nj === last && V.length > 1) nj = V[Math.floor(r() * V.length)];
+          const tx = L[nj].x + jx(),
+            ty = L[nj].y + jx();
+          const d = Math.hypot(tx - x, ty - y);
+          const sp = 1.05 + r() * 0.45;
+          const h1 = Math.atan2(tx - x, ty - y);
+          s = { k: "walk", t0: t, t1: t + Math.max(0.4, d / sp), x0: x, y0: y, x1: tx, y1: ty, h0: h, h1, d0: dist, sp };
+          dist += d;
+          last = ni;
+          ni = nj;
+          x = tx;
+          y = ty;
+          h = h1;
+        } else if (q < 0.82) {
+          s = { k: "idle", t0: t, t1: t + 0.8 + r() * 2.2, x0: x, y0: y, x1: x, y1: y, h0: h, h1: h, d0: dist };
+        } else if (q < 0.91) {
+          s = { k: "pick", t0: t, t1: t + 1.25, x0: x, y0: y, x1: x, y1: y, h0: h, h1: h, d0: dist };
+        } else {
+          const h1 = h + (r() - 0.5) * 3.2;
+          s = { k: "look", t0: t, t1: t + 1 + r() * 1.4, x0: x, y0: y, x1: x, y1: y, h0: h, h1, d0: dist };
+          h = h1;
+        }
+        segs.push(s);
+        t = s.t1;
+      }
+      let cur = 0;
+      const o = {
+        look,
+        /* الحالة عند الثانية ts من بداية الجولة */
+        at(ts) {
+          while (t <= ts) more();
+          if (segs[cur].t0 > ts) cur = 0;
+          while (cur < segs.length - 1 && segs[cur].t1 <= ts) cur++;
+          const s = segs[cur];
+          const u = Math.max(0, Math.min(1, (ts - s.t0) / Math.max(1e-3, s.t1 - s.t0)));
+          const out = { k: s.k, x: s.x0 + (s.x1 - s.x0) * u, y: s.y0 + (s.y1 - s.y0) * u, h: s.h1, d: s.d0, sp: 0, pk: 0, lk: 0 };
+          if (s.k === "walk") {
+            const tt = ts - s.t0;
+            const turn = Math.min(1, tt / 0.35);
+            out.h = lerpA(s.h0, s.h1, turn);
+            out.d = s.d0 + Math.hypot(out.x - s.x0, out.y - s.y0);
+            out.sp = s.sp;
+            out.e = Math.max(0, Math.min(1, tt / 0.3, (s.t1 - ts) / 0.3));
+          } else if (s.k === "look") out.h = lerpA(s.h0, s.h1, Math.min(1, (ts - s.t0) / 0.6));
+          else if (s.k === "pick") out.pk = u;
+          if (s.k === "idle" || s.k === "look") out.lk = 1;
+          return out;
+        },
+      };
+      return o;
+    }
+    function lerpA(a, b, k) {
+      const d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+      return a + d * k;
+    }
+    const cache = new Map();
+    function crowd(seed, n) {
+      const key = seed + ":" + n;
+      if (!cache.has(key)) {
+        if (cache.size > 6) cache.clear();
+        const A = [];
+        for (let i = 0; i < n; i++) A.push(npc(seed, i));
+        cache.set(key, A);
+      }
+      return cache.get(key);
+    }
+    /* تقاطع شعاع مع جسم واقف (أسطوانة) — يرجع المسافة أو Infinity */
+    function rayBody(o, d, x, z, dead) {
+      if (dead) return Infinity;
+      const ox = o[0] - x,
+        oz = o[2] - z;
+      const a = d[0] * d[0] + d[2] * d[2];
+      if (a < 1e-9) return Infinity;
+      const b = 2 * (ox * d[0] + oz * d[2]);
+      const c = ox * ox + oz * oz - BODY_R * BODY_R;
+      const disc = b * b - 4 * a * c;
+      if (disc < 0) return Infinity;
+      const sq = Math.sqrt(disc);
+      for (const t of [(-b - sq) / (2 * a), (-b + sq) / (2 * a)]) {
+        if (t <= 0) continue;
+        const yy = o[1] + d[1] * t;
+        if (yy >= 0 && yy <= BODY_H) return t;
+      }
+      /* من فوق (الطلقة نازلة على الراس) */
+      if (d[1] < 0) {
+        const t = (BODY_H - o[1]) / d[1];
+        if (t > 0) {
+          const px = ox + d[0] * t,
+            pz = oz + d[2] * t;
+          if (px * px + pz * pz <= BODY_R * BODY_R) return t;
+        }
+      }
+      return Infinity;
+    }
+    return { OBS, HALF, clear, los, push, nodes, crowd, rayBody, rng, lerpA };
+  })();
+  window.HNT_SIM = SIM;
+
+  /* =================== منطق اللعبة (جهاز الهوست) =================== */
+  function roster(ctx) {
+    return N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
+  }
+  const HIST = new Map(); /* تاريخ مواقع المتخفّين (ما ينحفظ بحالة اللعبة) */
+  function newGame(G) {
+    G.ph = "ready";
+    G.gid = N.rid(6);
+    G.pl = [];
+    G.order = [];
+    G.rd = 0;
+    G.tot = {};
+    G.hits = {};
+    G.applied = [];
+    G.res = null;
+  }
+  function spawnItem(G, now) {
+    const L = SIM.nodes();
+    for (let tries = 0; tries < 40; tries++) {
+      const nd = L[rint(L.length)];
+      const x = +(nd.x + (Math.random() - 0.5) * 1.2).toFixed(2),
+        y = +(nd.y + (Math.random() - 0.5) * 1.2).toFixed(2);
+      if (!SIM.clear(x, y, 0.5)) continue;
+      if (G.items.some((it) => Math.hypot(it.x - x, it.y - y) < 2.6)) continue;
+      const q = Math.random();
+      const k = q < 0.6 ? "coin" : q < 0.88 ? "gem" : "chest";
+      G.items.push({ i: ++G.iseq, k, x, y });
+      return;
+    }
+  }
+  function startRound(G, ctx) {
+    const now = ctx.now();
+    const sn = G.order[G.rd];
+    G.sn = sn.pid;
+    G.seed = 1 + rint(2e9);
+    G.hid = G.pl.filter((p) => p.pid !== sn.pid).slice(0, 3);
+    /* أرقام خانات عشوائية للمتخفّين (ما تنربط بالأسماء بالترتيب) */
+    const slots = [0, 1, 2].slice(0, G.hid.length);
+    for (let i = slots.length - 1; i > 0; i--) {
+      const j = rint(i + 1);
+      [slots[i], slots[j]] = [slots[j], slots[i]];
+    }
+    G.hp = {};
+    const L = SIM.nodes();
+    const used = [];
+    G.hid.forEach((p, i) => {
+      let nd;
+      for (let k = 0; k < 40; k++) {
+        nd = L[rint(L.length)];
+        if (used.every((u) => Math.hypot(u.x - nd.x, u.y - nd.y) > 6)) break;
+      }
+      used.push(nd);
+      G.hp[p.pid] = { s: slots[i], x: nd.x, y: nd.y, h: Math.random() * 6.28, r: 0, t: now, pk: 0, dead: 0, got: 0 };
+      HIST.set(G.gid + p.pid, [{ t: now, x: nd.x, y: nd.y }]);
+    });
+    G.items = [];
+    G.iseq = 0;
+    G.resp = [];
+    for (let i = 0; i < ITEMS; i++) spawnItem(G, now);
+    G.dn = {};
+    G.shots = [];
+    G.ammo = AMMO;
+    G.rel = 0;
+    G.aim = null;
+    G.t0 = now + INTRO;
+    G.until = G.t0 + G.o.lim * 1000;
+    G.endAt = 0;
+    G.rhits = 0;
+    G.ph = "intro";
+    G.res = null;
+    G.mvT = 0;
+    ctx.log(`🎯 صائد المتخفّين: الجولة ${G.rd + 1} · القناص ${sn.nm}`, "sys");
+  }
+  function endRound(G, ctx, why) {
+    if (G.ph !== "run") return false;
+    G.ph = "rres";
+    G.resAt = ctx.now();
+    const R = G.pl.map((p) => {
+      const h = G.hp[p.pid];
+      return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, sn: p.pid === G.sn ? 1 : 0, got: h ? h.got : 0, dead: h ? (h.dead ? 1 : 0) : 0, hits: p.pid === G.sn ? G.rhits || 0 : 0, tot: G.tot[p.pid] || 0 };
+    });
+    G.res = { rd: G.rd, why, rows: R, sn: G.sn, shots: AMMO - G.ammo, hits: G.rhits || 0, npc: Object.keys(G.dn).length };
+    ctx.log(`🎯 نهاية الجولة ${G.rd + 1}: ${why}`, "sys");
+    return true;
+  }
+  function hitTest(G, o, d, t, ctx) {
+    const ts = (t - G.t0) / 1000;
+    const C = SIM.crowd(G.seed, G.o.npc);
+    let best = Infinity,
+      who = null;
+    C.forEach((n, i) => {
+      const deadAt = G.dn[i];
+      if (deadAt && deadAt < t) return;
+      const s = n.at(ts);
+      const tt = SIM.rayBody(o, d, s.x, s.y, 0);
+      if (tt < best) {
+        best = tt;
+        who = { k: "n", i, x: s.x, y: s.y };
+      }
+    });
+    /* المتخفّي: نجرب مواقعه آخر ثانية (تأخير الشبكة عند القناص) */
+    G.hid.forEach((p) => {
+      const h = G.hp[p.pid];
+      if (!h || h.dead) return;
+      const H = HIST.get(G.gid + p.pid) || [{ t: h.t, x: h.x, y: h.y }];
+      for (const back of [0, 250, 500, 800]) {
+        const q = posAtHist(H, t - back);
+        const tt = SIM.rayBody(o, d, q.x, q.y, 0);
+        if (tt < best - 0.05) {
+          best = tt;
+          who = { k: "h", pid: p.pid, x: q.x, y: q.y };
+        }
+      }
+    });
+    return { best, who };
+  }
+  function posAtHist(H, t) {
+    if (t <= H[0].t) return H[0];
+    for (let i = H.length - 1; i >= 0; i--) {
+      if (H[i].t <= t) {
+        const a = H[i],
+          b = H[i + 1];
+        if (!b) return a;
+        const k = (t - a.t) / Math.max(1, b.t - a.t);
+        return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+      }
+    }
+    return H[H.length - 1];
+  }
+
+  N.reg({
+    id: "hnt",
+    title: "صائد المتخفّين",
+    skin: "gx-hnt",
+    how: "كل جولة لاعب واحد <b>قناص</b> فوق سطح مبنى، والباقين <b>متخفّين</b> وسط حشد شخصيات آلية <b>بنفس الشكل بالضبط</b>. المتخفّي يمشي مثل الحشد و<b>يجمع العملات والجواهر والصناديق</b> (كل غرض $100). القناص يراقب بالمنظار ويحاول <b>يصيب اللاعبين الحقيقيين</b> قبل ما يخلص الوقت، وعنده 5 طلقات بس. كل لاعب ياخذ دور القناص مرة.",
+    defaults: () => ({ lim: 75, npc: "m" }),
+    setupHTML(o) {
+      return `<div class="nx-opts"><b>وقت الجولة</b><div class="seg2">${[60, 75, 90].map((v) => `<button type="button" data-nx="opt" data-k="lim" data-v="${v}" aria-pressed="${String(o.lim) === String(v)}">${v} ثانية</button>`).join("")}</div>
+<b>عدد الشخصيات الآلية</b><div class="seg2">${[["s", "قليل 18"], ["m", "متوسط 26"], ["l", "كثير 34"]].map(([k, t]) => `<button type="button" data-nx="opt" data-k="npc" data-v="${k}" aria-pressed="${o.npc === k}">${t}</button>`).join("")}</div></div>`;
+    },
+    check(ctx) {
+      return roster(ctx).length < 2 ? "تحتاج لاعبين اثنين على الأقل" : "";
+    },
+    init(ctx, o) {
+      const G = { o: { lim: [60, 75, 90].includes(+o.lim) ? +o.lim : 75, npc: NPC_OPT[o.npc] || NPC_OPT.m } };
+      newGame(G);
+      return G;
+    },
+    view(G, who, ctx) {
+      const now = ctx.now();
+      const v = { ph: G.ph, gid: G.gid, rd: G.rd, nr: G.order.length, lim: G.o.lim, n: G.o.npc };
+      const list = G.ph === "ready" ? roster(ctx) : G.pl;
+      const live = G.ph === "intro" || G.ph === "run" || G.ph === "rres";
+      v.ps = list.map((p) => {
+        const h = live && G.hp ? G.hp[p.pid] : null;
+        return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid), r: live ? (p.pid === G.sn ? "snp" : h ? (h.dead ? "dead" : "hid") : "out") : "", tot: G.tot[p.pid] || 0 };
+      });
+      if (live) {
+        Object.assign(v, { seed: G.seed, t0: G.t0, until: G.until, sn: G.sn, ammo: G.ammo, rel: G.rel, endAt: G.endAt });
+        v.items = G.items.map((it) => [it.i, it.k, it.x, it.y]);
+        v.hid = G.hid.map((p) => {
+          const h = G.hp[p.pid];
+          return [h.s, +h.x.toFixed(2), +h.y.toFixed(2), +h.h.toFixed(2), h.r, h.pk, h.dead, h.t];
+        });
+        v.dn = G.dn;
+        v.shots = G.shots;
+        v.aim = G.aim;
+        v.left = G.hid.filter((p) => !G.hp[p.pid].dead).length;
+      }
+      if (who.role === "player" && N.isSeat(who.side)) {
+        const h = live && G.hp ? G.hp[who.pid] : null;
+        v.me = { r: live ? (who.pid === G.sn ? "snp" : h ? (h.dead ? "dead" : "hid") : "out") : "", t: who.side };
+        if (h) Object.assign(v.me, { s: h.s, x: h.x, y: h.y, h: h.h, got: h.got });
+      }
+      if (G.ph === "rres" || G.ph === "final") {
+        v.res = G.res;
+        v.resAt = G.resAt;
+      }
+      if (G.ph === "final") v.final = G.final;
+      if (who.role === "host") {
+        v.status = list.map((p) => {
+          const r = (v.ps.find((q) => q.pid === p.pid) || {}).r;
+          return { pid: p.pid, sd: p.t, r: "", x: G.ph === "ready" ? "جاهز" : r === "snp" ? "🎯 القناص" : r === "dead" ? "انكشف" : r === "hid" ? "متخفّي" : "—", ok: true, now: false };
+        });
+        v.ctl =
+          G.ph === "ready"
+            ? [{ c: "start", t: "▶ ابدأ" }]
+            : G.ph === "run" || G.ph === "intro"
+              ? [{ c: "force", t: "⏭ أنهِ الجولة الحين", ghost: true }]
+              : G.ph === "rres"
+                ? [{ c: "next", t: "⏩ الجولة الجاية الحين", ghost: true }]
+                : [{ c: "redo", t: "🔁 إعادة اللعبة (تنسحب المكاسب)", ghost: true }];
+      }
+      return v;
+    },
+    act(G, who, a, d, ctx) {
+      if (!["mv", "pk", "sh", "aim"].includes(a)) return "";
+      if (!N.isSeat(who.side)) return "المتفرج يشاهد بس";
+      const now = ctx.now();
+      if (G.ph !== "run" || now < G.t0) return 0;
+      d = d || {};
+      if (a === "aim") {
+        if (who.pid !== G.sn) return 0;
+        const yw = +d.y,
+          pt = +d.p;
+        if (!isFinite(yw) || !isFinite(pt)) return 0;
+        G.aim = { y: +yw.toFixed(3), p: +pt.toFixed(3), z: Math.max(1, Math.min(4, +d.z || 1)), t: now };
+        return true;
+      }
+      if (a === "sh") {
+        if (who.pid !== G.sn) return "مو دورك قناص";
+        if (G.ammo <= 0) return "خلصت الطلقات";
+        if (now < G.rel - 150) return "إعادة التلقيم…";
+        const o = (d.o || []).map(Number),
+          dv = (d.d || []).map(Number);
+        if (o.length !== 3 || dv.length !== 3 || o.concat(dv).some((x) => !isFinite(x))) return 0;
+        const L = Math.hypot(dv[0], dv[1], dv[2]);
+        if (L < 1e-6) return 0;
+        const dn = dv.map((x) => x / L);
+        const t = Math.max(now - 1500, Math.min(now, +d.t || now));
+        G.ammo--;
+        G.rel = now + RELOAD;
+        const { best, who: hit } = hitTest(G, o, dn, t, ctx);
+        /* نقطة نهاية الطلقة: الجسم المصاب أو الأرض */
+        let tEnd = best;
+        if (!isFinite(tEnd)) tEnd = dn[1] < -1e-3 ? -o[1] / dn[1] : 60;
+        const end = [o[0] + dn[0] * tEnd, Math.max(0, o[1] + dn[1] * tEnd), o[2] + dn[2] * tEnd].map((x) => +x.toFixed(2));
+        const shot = { id: N.rid(5), at: now, o: o.map((x) => +x.toFixed(2)), e: end, k: hit ? hit.k : "" };
+        if (hit && hit.k === "n") {
+          G.dn[hit.i] = now;
+          ctx.log("🎯 القناص أصاب شخصية آلية", "act");
+        } else if (hit && hit.k === "h") {
+          const h = G.hp[hit.pid];
+          h.dead = now;
+          h.x = +hit.x.toFixed(2);
+          h.y = +hit.y.toFixed(2);
+          shot.s = h.s;
+          G.rhits = (G.rhits || 0) + 1;
+          G.hits[G.sn] = (G.hits[G.sn] || 0) + 1;
+          const p = G.pl.find((q) => q.pid === hit.pid);
+          ctx.log(`💥 القناص كشف ${p ? p.nm : "متخفّي"}!`, "act");
+          ctx.toast(hit.pid, "💥 أصابك القناص! انكشفت");
+          if (SNIPE_PTS) {
+            const sp = G.pl.find((q) => q.pid === G.sn);
+            if (sp && ctx.add(sp.t, SNIPE_PTS, "صائد المتخفّين: إصابة", `hnt:${G.gid}:${G.rd}:hit:${hit.pid}`)) G.applied.push([sp.t, SNIPE_PTS]);
+          }
+          if (G.hid.every((q) => G.hp[q.pid].dead)) G.endAt = now + 2600;
+        }
+        G.shots.push(shot);
+        if (G.shots.length > 6) G.shots.shift();
+        return true;
+      }
+      const h = G.hp[who.pid];
+      if (!h) return 0;
+      if (h.dead) return a === "pk" ? "انكشفت، ما تقدر تجمع" : 0;
+      if (a === "mv") {
+        let x = +d.x,
+          y = +d.y;
+        if (!isFinite(x) || !isFinite(y)) return 0;
+        const dt = Math.max(0.05, (now - h.t) / 1000);
+        const maxd = RUN * 1.35 * dt + 0.6;
+        const dd = Math.hypot(x - h.x, y - h.y);
+        if (dd > maxd) {
+          x = h.x + ((x - h.x) * maxd) / dd;
+          y = h.y + ((y - h.y) * maxd) / dd;
+        }
+        [x, y] = SIM.push(x, y, 0.38);
+        h.x = x;
+        h.y = y;
+        h.h = isFinite(+d.h) ? +(+d.h).toFixed(3) : h.h;
+        h.r = d.r ? 1 : 0;
+        h.t = now;
+        const H = HIST.get(G.gid + who.pid) || [];
+        H.push({ t: now, x, y });
+        while (H.length > 14) H.shift();
+        HIST.set(G.gid + who.pid, H);
+        /* نوزّع التحديثات بحد أقصى 4 مرات بالثانية للكل */
+        if (now - (G.mvT || 0) < 220) return 0;
+        G.mvT = now;
+        return true;
+      }
+      if (a === "pk") {
+        h.pk = now;
+        const it = G.items.find((q) => q.i === +d.i);
+        if (!it) return "سبقك أحد عليه";
+        if (Math.hypot(it.x - h.x, it.y - h.y) > PICK_R + 0.6) return "قرّب أكثر";
+        G.items = G.items.filter((q) => q !== it);
+        G.resp.push(now + RESPAWN);
+        const val = VAL[it.k] || 100;
+        h.got += val;
+        G.tot[who.pid] = (G.tot[who.pid] || 0) + val;
+        if (ctx.add(who.side, val, "صائد المتخفّين: جمع", `hnt:${G.gid}:${G.rd}:it:${it.i}`)) G.applied.push([who.side, val]);
+        return true;
+      }
+      return 0;
+    },
+    ctl(G, c, d, ctx) {
+      if (c === "start" && G.ph === "ready") {
+        const R = roster(ctx);
+        if (R.length < 2) return "تحتاج لاعبين اثنين على الأقل";
+        G.pl = R.slice(0, 4);
+        /* ترتيب القناصين: كل لاعب مرة وحدة، بترتيب عشوائي */
+        const O = G.pl.slice();
+        for (let i = O.length - 1; i > 0; i--) {
+          const j = rint(i + 1);
+          [O[i], O[j]] = [O[j], O[i]];
+        }
+        G.order = O;
+        G.rd = 0;
+        G.tot = {};
+        startRound(G, ctx);
+        return true;
+      }
+      if (c === "force" && (G.ph === "run" || G.ph === "intro")) {
+        if (G.ph === "intro") G.ph = "run";
+        return endRound(G, ctx, "الهوست أنهى الجولة");
+      }
+      if (c === "next" && G.ph === "rres") {
+        G.resAt = ctx.now() - RRES;
+        return true;
+      }
+      if (c === "redo" && G.ph === "final") {
+        (G.applied || []).forEach(([t, p]) => ctx.add(t, -p, "إعادة صائد المتخفّين: سحب المكاسب"));
+        newGame(G);
+        ctx.log("الهوست أعاد «صائد المتخفّين»", "sys");
+        return true;
+      }
+      return "";
+    },
+    tick(G, ctx) {
+      const now = ctx.now();
+      if (G.ph === "intro" && now >= G.t0) {
+        G.ph = "run";
+        return true;
+      }
+      if (G.ph === "run") {
+        if (now > G.until) return endRound(G, ctx, "خلص الوقت");
+        if (G.endAt && now > G.endAt) return endRound(G, ctx, "القناص كشف كل المتخفّين");
+        let ch = false;
+        /* أغراض جديدة مكان اللي انجمعت */
+        G.resp = G.resp.filter((t) => {
+          if (t <= now) {
+            spawnItem(G, now);
+            ch = true;
+            return false;
+          }
+          return true;
+        });
+        /* الشخصيات الآلية أحيانًا تمر على غرض وتاخذه (عشان اختفاء الغرض ما يفضح المتخفّي) */
+        const ts = (now - G.t0) / 1000;
+        const C = SIM.crowd(G.seed, G.o.npc);
+        for (const it of G.items.slice()) {
+          for (let i = 0; i < C.length; i++) {
+            if (G.dn[i]) continue;
+            const s = C[i].at(ts);
+            if (Math.hypot(s.x - it.x, s.y - it.y) < 0.75 && Math.random() < 0.4) {
+              G.items = G.items.filter((q) => q !== it);
+              G.resp.push(now + RESPAWN);
+              ch = true;
+              break;
+            }
+          }
+        }
+        return ch;
+      }
+      if (G.ph === "rres" && now > G.resAt + RRES) {
+        G.rd++;
+        if (G.rd >= G.order.length) {
+          G.ph = "final";
+          const T = G.pl.map((p) => ({ pid: p.pid, t: p.t, nm: p.nm, av: p.av, tot: G.tot[p.pid] || 0, hits: G.hits[p.pid] || 0 }));
+          T.sort((a, b) => b.tot - a.tot || b.hits - a.hits);
+          G.final = T;
+          ctx.log("🎯 صائد المتخفّين: انتهت اللعبة", "sys");
+        } else startRound(G, ctx);
+        return true;
+      }
+      return false;
+    },
+    render(el, v, api) {
+      const st = el._st || (el._st = {});
+      st.v = v;
+      st.api = api;
+      bind(el);
+      if (!v || v.ph == null) {
+        el.innerHTML = '<div class="hn"><p class="hn-muted">…</p></div>';
+        return;
+      }
+      if (v.ph === "ready") {
+        if (st.key !== "ready") {
+          st.key = "ready";
+          teardown(st);
+          el.innerHTML = readyHTML(v, api);
+        }
+        return;
+      }
+      if (v.ph === "final") {
+        if (st.key !== "final") {
+          st.key = "final";
+          teardown(st);
+          el.innerHTML = finalHTML(v, api);
+          sfx(api, "fanfare");
+        }
+        return;
+      }
+      /* intro / run / rres = نفس المشهد */
+      const role = v.me ? v.me.r : "watch";
+      const key = "live|" + v.gid + "|" + v.rd + "|" + role.replace("dead", "hid");
+      if (st.key !== key) {
+        st.key = key;
+        teardown(st);
+        el.innerHTML = liveHTML(v, api, role);
+        st.role = role === "dead" ? "hid" : role;
+        st.loc = null;
+        st.seen = {};
+        init3d(el);
+      }
+      paint(el);
+    },
+  });
+
+  const sfx = (api, k) => {
+    try {
+      api.sfx[k] && api.sfx[k]();
+    } catch (e) {}
+  };
+  const colOf = (t) => TC[t] || "#ffd25a";
+  function teardown(st) {
+    if (st.g3) {
+      try {
+        st.g3.dispose();
+      } catch (e) {}
+      st.g3 = null;
+    }
+    st.loading = 0;
+  }
+
+  /* ---------------- الشاشات ---------------- */
+  function head(v, extra) {
+    return `<header class="hn-hd"><div class="hn-brand">تفهمني</div><h2 class="hn-title"><span aria-hidden="true">⌖</span> صائد المتخفّين</h2><div class="hn-rd">${v.nr ? `الجولة ${Math.min(v.rd + 1, v.nr)} / ${v.nr}` : ""}</div>${extra || ""}</header>`;
+  }
+  function readyHTML(v, api) {
+    return `<div class="hn hn-ready">${head(v)}
+<div class="hn-cover"><img src="img/g_hnt.webp" alt=""></div>
+<p class="hn-lead">كل جولة: <b>قناص</b> واحد فوق السطح، والباقين <b>متخفّين</b> وسط الحشد.</p>
+<ul class="hn-rules"><li>🕵️ المتخفّي: امشِ مثل الشخصيات الآلية واجمع الأغراض (كل غرض ${M$(100)})</li><li>🎯 القناص: راقب بالمنظار واكشف اللاعبين الحقيقيين (5 طلقات)</li><li>🔁 كل لاعب ياخذ دور القناص مرة وحدة</li></ul>
+<div class="hn-ros">${v.ps.map((p) => `<div class="hn-pc" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
+<p class="hn-muted">بانتظار بداية الهوست…</p></div>`;
+  }
+  function liveHTML(v, api, role) {
+    const snp = role === "snp",
+      hid = role === "hid" || role === "dead";
+    return `<div class="hn hn-live${snp ? " is-snp" : hid ? " is-hid" : " is-watch"}">
+<div class="hn-stage" data-hn="stage">
+<canvas class="hn-cv" aria-label="ساحة صائد المتخفّين"></canvas>
+<div class="hn-hud">
+ <div class="hn-top"><div class="hn-brand">تفهمني</div><div class="hn-title"><span aria-hidden="true">⌖</span> صائد المتخفّين</div><div class="hn-rd">الجولة ${v.rd + 1} / ${v.nr}</div></div>
+ <div class="hn-l"><div class="hn-box" data-hn="lbox"></div></div>
+ <div class="hn-r"><div class="hn-box hn-time"><small>الوقت المتبقي</small><b data-hn="time" dir="ltr">--:--</b></div></div>
+</div>
+${snp ? `<div class="hn-scope" data-hn="scope" aria-hidden="true"><i></i></div><div class="hn-cross" aria-hidden="true"></div>
+<div class="hn-ctl hn-sctl"><button type="button" class="hn-zoom" data-hn="zoom">🔭<small>x1</small></button><div class="hn-ammo" data-hn="ammo"></div><button type="button" class="hn-fire" data-hn="fire" aria-label="إطلاق">⌖</button></div>
+<p class="hn-tip" data-hn="tip">اسحب للتصويب · 🔭 للتقريب · ⌖ أو Space للإطلاق</p>` : ""}
+${hid ? `<div class="hn-ctl hn-hctl"><div class="hn-joy" data-hn="joy"><i></i></div><div class="hn-btns"><button type="button" class="hn-run" data-hn="run" aria-label="جري">🏃</button><button type="button" class="hn-pick" data-hn="pick"><span aria-hidden="true">✋</span><small>جمع</small></button></div></div>
+<p class="hn-tip" data-hn="tip">اندمج مع الحشد · اسحب يمين الشاشة لتدوير الكاميرا</p>` : ""}
+<div class="hn-flash" data-hn="flash" hidden></div>
+<div class="hn-ov" data-hn="ov" hidden></div>
+<div class="hn-load" data-hn="load">⏳ جاري تحميل المدينة…</div>
+</div>
+<div class="hn-under"><div class="hn-ros" data-hn="ros"></div></div>
+</div>`;
+  }
+  function finalHTML(v, api) {
+    const F = v.final || [];
+    const top = F.length ? F[0].tot : 0;
+    return `<div class="hn hn-final">${head(v)}
+<h3 class="hn-sub">🏆 النتائج النهائية</h3>
+<table class="hn-tab"><thead><tr><th>اللاعب</th><th>جمع</th><th>إصابات القناص</th></tr></thead><tbody>
+${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === api.me ? " me" : ""}" style="--tc:${colOf(r.t)}"><td><img src="${av(r.av)}" alt=""> ${esc(r.nm)}${r.tot === top && top > 0 ? " 👑" : ""}</td><td dir="ltr">${M$(r.tot)}</td><td>${r.hits}</td></tr>`).join("")}
+</tbody></table><p class="hn-muted">المكاسب انضافت للأرصدة مع كل غرض انجمع</p></div>`;
+  }
+  function rosHTML(v, api) {
+    return v.ps
+      .map((p) => {
+        const tag = p.r === "snp" ? "🎯 القناص" : p.r === "dead" ? "💥 انكشف" : p.r === "hid" ? "🕵️ متخفّي" : "";
+        return `<div class="hn-pc${p.pid === api.me ? " me" : ""}${p.r === "dead" ? " dead" : ""}${p.on === false ? " off" : ""}" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b><i>${tag}</i></div>`;
+      })
+      .join("");
+  }
+  function resHTML(v, api) {
+    const R = v.res;
+    if (!R) return "";
+    const rows = R.rows
+      .map((r) => `<tr class="${r.pid === api.me ? "me" : ""}" style="--tc:${colOf(r.t)}"><td><img src="${av(r.av)}" alt=""> ${esc(r.nm)}</td><td>${r.sn ? "🎯 قناص" : r.dead ? "💥 انكشف" : "🕵️ نجا"}</td><td><bdi dir="ltr">${r.sn ? `${r.hits} إصابة` : (r.got ? "+" : "") + M$(r.got)}</bdi></td></tr>`)
+      .join("");
+    return `<div class="hn-card"><h3>نهاية الجولة ${R.rd + 1}</h3><p class="hn-muted">${esc(R.why)} · الطلقات ${R.shots}/${AMMO} · أصاب ${R.hits} لاعب و${R.npc} آلي</p>
+<table class="hn-tab"><thead><tr><th>اللاعب</th><th>الدور</th><th>الجولة</th></tr></thead><tbody>${rows}</tbody></table>
+<p class="hn-muted">${v.rd + 1 < v.nr ? "الجولة الجاية بقناص جديد…" : "النتائج النهائية جاية…"}</p></div>`;
+  }
+
+  /* ---------------- التحديث الدوري للواجهة ---------------- */
+  function paint(el) {
+    const st = el._st;
+    const v = st.v,
+      api = st.api;
+    if (!v || !st.key || !st.key.startsWith("live")) return;
+    const q = (k) => el.querySelector(`[data-hn="${k}"]`);
+    const ros = q("ros");
+    if (ros) {
+      const h = rosHTML(v, api);
+      if (ros._h !== h) {
+        ros._h = h;
+        ros.innerHTML = h;
+      }
+    }
+    const lb = q("lbox");
+    if (lb) {
+      const me = v.me || {};
+      const h =
+        st.role === "snp"
+          ? `<div><small>المتخفّين بالميدان</small><b>${v.left ?? "-"}</b></div><div><small>الشخصيات</small><b>${(v.n || 0) + (v.hid || []).length}</b></div>`
+          : st.role === "hid"
+            ? `<div class="hn-money"><small>رصيدك بالجولة</small><b dir="ltr">${M$(me.got || 0)}</b></div>`
+            : `<div><small>القناص</small><b>${esc((v.ps.find((p) => p.pid === v.sn) || {}).nm || "")}</b></div><div><small>بالميدان</small><b>${v.left ?? "-"}</b></div>`;
+      if (lb._h !== h) {
+        lb._h = h;
+        lb.innerHTML = h;
+      }
+    }
+    /* الطبقة العلوية: تعريف الدور / نتيجة الجولة */
+    const ov = q("ov");
+    if (ov) {
+      let h = "";
+      if (v.ph === "intro") {
+        const snName = (v.ps.find((p) => p.pid === v.sn) || {}).nm || "";
+        h =
+          st.role === "snp"
+            ? `<div class="hn-card hn-role"><div class="hn-ic">🎯</div><h3>أنت القناص</h3><p>راقب الحشد من السطح… اللاعبين الحقيقيين يتصرفون مثل الآليين. عندك <b>${AMMO} طلقات</b> بس.</p><p class="hn-muted">اسحب للتصويب · 🔭 للتقريب · ⌖ للإطلاق</p></div>`
+            : st.role === "hid"
+              ? `<div class="hn-card hn-role"><div class="hn-ic">🕵️</div><h3>أنت متخفّي</h3><p>القناص <b>${esc(snName)}</b> يراقبك من فوق. امشِ مثل الحشد واجمع العملات والجواهر والصناديق.</p><p class="hn-muted">لا تجري كثير… الجري يلفت النظر!</p></div>`
+              : `<div class="hn-card hn-role"><div class="hn-ic">👀</div><h3>القناص: ${esc(snName)}</h3><p>المتخفّين وسط الحشد… تابع وش يصير.</p></div>`;
+        h += `<div class="hn-cd" data-hn="cd"></div>`;
+      } else if (v.ph === "rres") h = resHTML(v, api);
+      if (ov._h !== h) {
+        ov._h = h;
+        ov.innerHTML = h;
+        ov.hidden = !h;
+      }
+    }
+    /* أصوات الأحداث (الطلقات والجمع) — مرة وحدة لكل حدث */
+    const seen = st.seen || (st.seen = {});
+    (v.shots || []).forEach((s) => {
+      if (seen[s.id]) return;
+      seen[s.id] = 1;
+      if (api.now() - s.at > 4000) return;
+      sfx(api, "boom");
+      if (s.k === "h") {
+        setTimeout(() => sfx(api, "hit"), 120);
+        flash(el, s.s === (v.me || {}).s && st.role === "hid" ? "💥 أصابك القناص! انكشفت" : st.role === "snp" ? "🎯 إصابة! كشفت لاعب حقيقي" : "💥 القناص كشف متخفّي!", "bad");
+      } else if (s.k === "n" && st.role === "snp") flash(el, "أصبت شخصية آلية… مو لاعب", "");
+    });
+    if (v.ph === "rres" && !seen["r" + v.rd]) {
+      seen["r" + v.rd] = 1;
+      sfx(api, "drum");
+    }
+    const ammo = q("ammo");
+    if (ammo) {
+      const h = `<span>${"▮".repeat(Math.max(0, v.ammo || 0))}<i>${"▯".repeat(Math.max(0, AMMO - (v.ammo || 0)))}</i></span><b dir="ltr">${v.ammo || 0} / ${AMMO}</b>`;
+      if (ammo._h !== h) {
+        ammo._h = h;
+        ammo.innerHTML = h;
+      }
+    }
+  }
+  function flash(el, txt, cls) {
+    const f = el.querySelector('[data-hn="flash"]');
+    if (!f) return;
+    f.textContent = txt;
+    f.className = "hn-flash " + (cls || "");
+    f.hidden = false;
+    clearTimeout(f._t);
+    f._t = setTimeout(() => (f.hidden = true), 2200);
+  }
+
+  /* ---------------- المشهد ثلاثي الأبعاد ---------------- */
+  const THREE_URLS = ["js/vendor/three.min.js?v=158", "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"];
+  const scr = {};
+  function loadScript(u) {
+    return (
+      scr[u] ||
+      (scr[u] = new Promise((res, rej) => {
+        const s = document.createElement("script");
+        s.src = u;
+        s.async = true;
+        s.onload = res;
+        s.onerror = () => {
+          delete scr[u];
+          s.remove();
+          rej(new Error(u));
+        };
+        document.head.appendChild(s);
+      }))
+    );
+  }
+  async function init3d(el) {
+    const st = el._st;
+    const tok = (st.tok = (st.tok || 0) + 1);
+    const cv = el.querySelector(".hn-cv");
+    const ld = el.querySelector('[data-hn="load"]');
+    try {
+      if (!window.THREE) await loadScript(THREE_URLS[0]).catch(() => loadScript(THREE_URLS[1]));
+      await loadScript("js/hnt3d.js?v=" + (window.TFM_BUILD || "1"));
+      if (st.tok !== tok || !el.isConnected) return;
+      const t = document.createElement("canvas");
+      if (!(t.getContext("webgl2") || t.getContext("webgl"))) throw new Error("webgl");
+      st.g3 = window.HNT3D.create(window.THREE, cv, { sim: SIM, mode: st.role === "snp" ? "snp" : st.role === "hid" ? "tp" : "ov" });
+      if (ld) ld.hidden = true;
+      loop(el, tok);
+    } catch (e) {
+      if (ld) ld.textContent = "⚠️ جهازك ما يدعم الرسم ثلاثي الأبعاد (WebGL)";
+    }
+  }
+  /* حلقة الإطار: المحاكاة المحلية + الإرسال + الرسم */
+  function loop(el, tok) {
+    const st = el._st;
+    let last = performance.now();
+    const fr = () => {
+      if (st.tok !== tok || !el.isConnected || !st.g3) {
+        if (!el.isConnected) teardown(st);
+        return;
+      }
+      requestAnimationFrame(fr);
+      const pn = performance.now();
+      const dt = Math.min(0.1, (pn - last) / 1000);
+      last = pn;
+      frame(el, dt);
+    };
+    requestAnimationFrame(fr);
+  }
+  function frame(el, dt) {
+    const st = el._st;
+    const v = st.v,
+      api = st.api,
+      g = st.g3;
+    const now = api.now();
+    const me = v.me || {};
+    const running = v.ph === "run" && now >= v.t0;
+    /* المؤقت */
+    const tm = el.querySelector('[data-hn="time"]');
+    if (tm) {
+      const left = v.ph === "intro" ? v.lim * 1000 : v.ph === "run" ? Math.max(0, v.until - now) : 0;
+      const s = Math.ceil(left / 1000);
+      const txt = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      if (tm.textContent !== txt) tm.textContent = txt;
+      tm.parentElement.classList.toggle("warn", v.ph === "run" && s <= 10);
+    }
+    const cd = el.querySelector('[data-hn="cd"]');
+    if (cd) {
+      const s = Math.ceil((v.t0 - now) / 1000);
+      const txt = s > 0 ? String(s) : "انطلق!";
+      if (cd.textContent !== txt) {
+        cd.textContent = txt;
+        if (s > 0 && s <= 3) sfx(api, "count");
+        if (s <= 0) sfx(api, "go");
+      }
+    }
+    /* حركة المتخفّي المحلية */
+    if (st.role === "hid" && me.r === "hid" && me.s != null) {
+      if (!st.loc) st.loc = { x: me.x, y: me.y, h: me.h, camY: me.h, run: 0, pk: 0, sent: 0, lastS: 0, d: 0, sp: 0 };
+      const L = st.loc;
+      const inp = st.inp || { x: 0, y: 0 };
+      let mx = inp.x,
+        my = inp.y;
+      if (st.keys) {
+        const K = st.keys;
+        mx += (K.d ? 1 : 0) - (K.a ? 1 : 0);
+        my += (K.w ? 1 : 0) - (K.s ? 1 : 0);
+      }
+      const m = Math.min(1, Math.hypot(mx, my));
+      L.run = !!(st.runOn || (st.keys && st.keys.shift));
+      let sp = 0;
+      if (running && m > 0.12 && now - L.pk > 900) {
+        /* الحركة بالنسبة لاتجاه الكاميرا */
+        const a = Math.atan2(mx, my) + L.camY;
+        sp = (L.run ? RUN : WALK) * Math.min(1, m * 1.2);
+        const nx = L.x + Math.sin(a) * sp * dt,
+          ny = L.y + Math.cos(a) * sp * dt;
+        const [px, py] = SIM.push(nx, ny, 0.38);
+        L.d += Math.hypot(px - L.x, py - L.y);
+        L.x = px;
+        L.y = py;
+        L.h = SIM.lerpA(L.h, a, Math.min(1, dt * 7));
+        /* الكاميرا تلحق اتجاه المشي بهدوء */
+        if (!st.drag) L.camY = SIM.lerpA(L.camY, L.h, Math.min(1, dt * 1.2));
+      }
+      L.sp += (sp - L.sp) * Math.min(1, dt * 10);
+      if (running && now - L.lastS > 300 && (Math.abs(L.x - (L.sx ?? 1e9)) > 0.01 || Math.abs(L.y - (L.sy ?? 1e9)) > 0.01 || L.run !== L.sr || Math.abs(L.h - (L.sh ?? 0)) > 0.15)) {
+        L.lastS = now;
+        L.sx = L.x;
+        L.sy = L.y;
+        L.sr = L.run;
+        L.sh = L.h;
+        api.send("mv", { x: +L.x.toFixed(2), y: +L.y.toFixed(2), h: +L.h.toFixed(2), r: L.run ? 1 : 0 });
+      }
+      /* زر الجمع يتفعل لما فيه غرض قريب */
+      const near = nearItem(v, L, st.gone || {});
+      const pb = el.querySelector('[data-hn="pick"]');
+      if (pb) pb.classList.toggle("on", !!near && running);
+      st.near = near;
+    } else if (st.role === "hid" && me.r === "dead" && st.loc) st.loc.dead = 1;
+    /* القناص: إرسال التصويب (عشان الكل يشوف الليزر الأحمر) */
+    if (st.role === "snp" && running) {
+      const a = g.snpAim();
+      if (now - (st.aimS || 0) > 330 && (Math.abs(a.y - (st.ay ?? 9)) > 0.004 || Math.abs(a.p - (st.ap ?? 9)) > 0.004 || a.z !== st.az)) {
+        st.aimS = now;
+        st.ay = a.y;
+        st.ap = a.p;
+        st.az = a.z;
+        api.send("aim", { y: a.y, p: a.p, z: a.z });
+      }
+      const fb = el.querySelector('[data-hn="fire"]');
+      const rel = Math.max(0, (v.rel || 0) - now);
+      if (fb) {
+        fb.disabled = !(v.ammo > 0) || rel > 0;
+        fb.style.setProperty("--rl", String(rel / RELOAD));
+      }
+    }
+    g.update(v, { now, dt, loc: st.loc, gone: st.gone || {}, role: st.role, me });
+  }
+  function nearItem(v, L, gone) {
+    let best = null,
+      bd = PICK_R;
+    (v.items || []).forEach((it) => {
+      if (gone[it[0]]) return;
+      const d = Math.hypot(it[2] - L.x, it[3] - L.y);
+      if (d < bd) {
+        bd = d;
+        best = it;
+      }
+    });
+    return best;
+  }
+
+  /* ---------------- التحكم ---------------- */
+  function bind(el) {
+    if (el._hnB) return;
+    el._hnB = 1;
+    const st = el._st;
+    const doPick = () => {
+      const v = st.v,
+        api = st.api;
+      if (!st.loc || !v || v.ph !== "run") return;
+      st.loc.pk = api.now();
+      if (st.g3) st.g3.localPick(st.loc.pk);
+      const it = st.near;
+      if (!it) {
+        sfx(api, "tap");
+        return;
+      }
+      (st.gone || (st.gone = {}))[it[0]] = 1;
+      sfx(api, it[1] === "gem" ? "sparkle" : it[1] === "chest" ? "cash" : "coin");
+      flash(el, `+${M$(VAL[it[1]] || 100)}`, "good");
+      api.send("pk", { i: it[0] });
+      api.send("mv", { x: +st.loc.x.toFixed(2), y: +st.loc.y.toFixed(2), h: +st.loc.h.toFixed(2), r: 0 });
+    };
+    const doFire = () => {
+      const v = st.v,
+        api = st.api;
+      if (!st.g3 || !v || v.ph !== "run" || st.role !== "snp") return;
+      if (!(v.ammo > 0) || api.now() < (v.rel || 0)) return;
+      const s = st.g3.snpShot();
+      sfx(api, "boom");
+      api.send("sh", { o: s.o, d: s.d, t: api.now() });
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-hn]");
+      if (!b) return;
+      const k = b.dataset.hn;
+      if (k === "pick") doPick();
+      else if (k === "fire") doFire();
+      else if (k === "run") {
+        st.runOn = !st.runOn;
+        b.classList.toggle("on", st.runOn);
+      } else if (k === "zoom" && st.g3) {
+        const z = st.g3.snpZoom();
+        b.querySelector("small").textContent = "x" + z;
+        const sc = el.querySelector('[data-hn="scope"]');
+        if (sc) sc.classList.toggle("on", z > 1);
+        sfx(st.api, "click");
+      }
+    });
+    /* عصا التحكم */
+    let jp = null;
+    el.addEventListener("pointerdown", (e) => {
+      const joy = e.target.closest('[data-hn="joy"]');
+      if (joy) {
+        e.preventDefault();
+        jp = { id: e.pointerId, el: joy };
+        try {
+          joy.setPointerCapture(e.pointerId);
+        } catch (x) {}
+        moveJoy(e);
+        return;
+      }
+      const stg = e.target.closest(".hn-cv");
+      if (stg && st.g3) {
+        st.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        try {
+          stg.setPointerCapture(e.pointerId);
+        } catch (x) {}
+      }
+    });
+    const moveJoy = (e) => {
+      const r = jp.el.getBoundingClientRect();
+      const cx = r.left + r.width / 2,
+        cy = r.top + r.height / 2,
+        R = r.width / 2;
+      let dx = (e.clientX - cx) / R,
+        dy = (e.clientY - cy) / R;
+      const m = Math.hypot(dx, dy);
+      if (m > 1) {
+        dx /= m;
+        dy /= m;
+      }
+      st.inp = { x: dx, y: -dy };
+      jp.el.querySelector("i").style.transform = `translate(${dx * R * 0.55}px,${dy * R * 0.55}px)`;
+    };
+    el.addEventListener("pointermove", (e) => {
+      if (jp && e.pointerId === jp.id) {
+        moveJoy(e);
+        return;
+      }
+      if (st.drag && e.pointerId === st.drag.id && st.g3) {
+        const dx = e.clientX - st.drag.x,
+          dy = e.clientY - st.drag.y;
+        st.drag.x = e.clientX;
+        st.drag.y = e.clientY;
+        if (st.role === "snp") st.g3.snpLook(dx, dy);
+        else if (st.loc) st.loc.camY -= dx * 0.008;
+        else st.g3.ovLook(dx);
+      }
+    });
+    const up = (e) => {
+      if (jp && e.pointerId === jp.id) {
+        jp.el.querySelector("i").style.transform = "";
+        jp = null;
+        st.inp = { x: 0, y: 0 };
+      }
+      if (st.drag && e.pointerId === st.drag.id) st.drag = null;
+    };
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener(
+      "wheel",
+      (e) => {
+        if (st.role === "snp" && st.g3 && e.target.closest(".hn-cv")) {
+          e.preventDefault();
+          const z = st.g3.snpZoom(e.deltaY < 0 ? 1 : -1);
+          const b = el.querySelector('[data-hn="zoom"] small');
+          if (b) b.textContent = "x" + z;
+          const sc = el.querySelector('[data-hn="scope"]');
+          if (sc) sc.classList.toggle("on", z > 1);
+        }
+      },
+      { passive: false }
+    );
+    /* الكيبورد: WASD / الأسهم، Shift جري، E جمع، Space إطلاق */
+    const map = { KeyW: "w", ArrowUp: "w", KeyS: "s", ArrowDown: "s", KeyA: "a", ArrowLeft: "a", KeyD: "d", ArrowRight: "d", ShiftLeft: "shift", ShiftRight: "shift" };
+    const kd = (e) => {
+      if (!el.isConnected) {
+        document.removeEventListener("keydown", kd);
+        document.removeEventListener("keyup", ku);
+        return;
+      }
+      if (/input|textarea/i.test((e.target && e.target.tagName) || "")) return;
+      const k = map[e.code];
+      if (k && st.role === "hid") {
+        (st.keys || (st.keys = {}))[k] = 1;
+        e.preventDefault();
+      } else if (e.code === "KeyE" && st.role === "hid") doPick();
+      else if (e.code === "Space" && st.role === "snp") {
+        e.preventDefault();
+        doFire();
+      }
+    };
+    const ku = (e) => {
+      const k = map[e.code];
+      if (k && st.keys) st.keys[k] = 0;
+    };
+    document.addEventListener("keydown", kd);
+    document.addEventListener("keyup", ku);
+    /* زر الفأرة على المشهد للقناص بالكمبيوتر = إطلاق (لو ما سحب) */
+    el.addEventListener("dblclick", (e) => {
+      if (st.role === "snp" && e.target.closest(".hn-cv")) doFire();
+    });
+  }
+})();
