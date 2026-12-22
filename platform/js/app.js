@@ -1045,7 +1045,7 @@ ${U.custom ? customHTML(c, nums) : ""}
     const m = modal(`<div class="tf-mhead"><h3>⚙ إعدادات الجولة</h3><button class="tf-icon" data-close aria-label="إغلاق">✕</button></div><div id="rs"></div><button class="tf-btn tf-block" data-close style="margin-top:16px">تم</button>`, "tf-wide");
     const draw = () => {
       const rl = roundList();
-      $("#rs", m).innerHTML = `<label class="tf-field">💰 قيمة اللعبة الأساسية (مكافأة الفوز قبل المضاعف)<input class="tf-input tf-num" id="base" inputmode="numeric" value="${U.set.base}"></label>
+      $("#rs", m).innerHTML = `<label class="tf-field">💰 قيمة اللعبة الأساسية (مجموع جوائز الفوز قبل المضاعف، وتتوزع على المراكز)<input class="tf-input tf-num" id="base" inputmode="numeric" value="${U.set.base}"></label>
 <div class="tf-field">🔁 عدد الجولات<div class="tf-nums"><button type="button" data-r="-1" aria-label="أقل">−</button><button type="button" disabled class="tf-num" style="width:70px">${rl.length}</button><button type="button" data-r="1" aria-label="أكثر">+</button></div></div>
 <button class="tf-switch" data-s="wheel" aria-pressed="${!!U.set.wheel}"><span>🎡 عجلة مضاعفة المكافأة قبل كل جولة (×1 · ×1.5 · ×2 · ×3)</span><i></i></button>
 <button class="tf-switch" data-s="auto" aria-pressed="${!!U.set.auto}"><span>⏭ الانتقال التلقائي للجولة التالية</span><i></i></button>
@@ -1411,7 +1411,7 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
       const mult = opts[k];
       const hit = strip.querySelector(`[data-c="${target}"]`);
       hit && hit.classList.add("tf-hit");
-      out.innerHTML = `<div class="tf-reward"><span>مكافأة الفوز:</span> <span dir="ltr" class="tf-num">${money(base)} × ${mult} = <b>${money(Math.round(base * mult))}</b></span></div>`;
+      out.innerHTML = `<div class="tf-reward"><span>${seats((roomData() || {}).room).length > 2 ? "مجموع الجوائز:" : "مكافأة الفوز:"}</span> <span dir="ltr" class="tf-num">${money(base)} × ${mult} = <b>${money(Math.round(base * mult))}</b></span></div>`;
       play(mult >= 2 ? "win" : "reveal");
       render();
     };
@@ -1481,11 +1481,17 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
         const tm = GD().GTIME[id];
         const MD = TFM_MODES.of(room.cfg),
           kd = TFM_MODES.kind(MD, id);
+        /* جوائز المراكز: الأول الأكثر، والأخير صفر */
+        const prizeCard = (n, pot) => {
+          const P = TFM_MODES.shares(n);
+          if (n < 3) return card("tf-cwin", "🏆", "الفائز ياخذ", `<em class="tf-num">${money(Math.round(pot))}</em>`);
+          return card("tf-cwin tf-cwin3", "🏆", "جوائز الفوز", P.map((p, i) => `<span class="tf-pz tf-pz${i + 1}">${p ? ["🥇", "🥈", "🥉"][i] : "الأخير"} <em class="tf-num">${money(Math.round(pot * p))}</em></span>`).join(""));
+        };
         const card = (cls, ic, t, x) => `<div class="tf-gcard ${cls}"><b>${ic} ${t}</b>${x ? `<span>${x}</span>` : ""}</div>`;
         const cards = [
           kd ? card("tf-cmode", kd[0], esc(kd[1]) + ":", esc(TFM_MODES.how(MD, id))) : "",
           s && s.p ? card("tf-crule", "🏅", "", esc(s.p)) : "",
-          card("tf-cwin", "🏆", "الفائز ياخذ", `<em class="tf-num">${money(Math.round(cp.base * (spinning ? 1 : cp.mult || 1)))}</em>`),
+          prizeCard(seats(room).length, cp.base * (spinning ? 1 : cp.mult || 1)),
           tm ? card("tf-ctime", "⏱", "", esc(tm)) : "",
         ].join("");
         body = `<div class="tf-gwrap">${sidePlayers(room, ps, 0)}<div class="tf-guide">
@@ -2132,6 +2138,9 @@ ${q("tf-cdkq1")}
         return M && M.me && typeof M.me.sd === "number" ? M.me.sd : -9;
       })();
       let body;
+      /* توزيع جائزة الفوز على المراكز (يطلع من 3 لاعبين وفوق) */
+      const pzs = !R.x && S.length > 2 && (R.win || []).length ? S.filter((t) => (R.pl || [])[t]).sort((a, b) => R.pl[a] - R.pl[b] || (R.bonus[b] || 0) - (R.bonus[a] || 0)) : [];
+      const pzHTML = pzs.length ? `<div class="tf-pzs"><b>جوائز الفوز</b>${S.slice().sort((a, b) => (R.pl[a] || 99) - (R.pl[b] || 99)).map((t) => `<span class="tf-pz${R.bonus[t] ? "" : " z"}">${R.bonus[t] ? ["", "🥇", "🥈", "🥉"][R.pl[t]] || "🏅" : ""} ${esc(seatName(room, t))} <em class="tf-num">${R.bonus[t] ? plus(R.bonus[t]) : money(0)}</em></span>`).join("")}</div>` : "";
       const winTxt = R.x ? "انتهت الجولة بدون مكافأة" : R.win && R.win.length ? `🏆 الفائز بالجولة: ${R.win.map((t) => esc(seatName(room, t))).join(" و")} · مكافأة الفوز ×${R.mult}` : "ما فيه فائز بالجولة";
       if (room.md !== "ind") {
         body = `<div class="tf-teamres">${S.map((t) => `<div class="tf-tres${(R.win || []).includes(t) ? " tf-win" : ""}" style="--tc:${seatColor(t)}"><h3>${esc(seatName(room, t))}<span class="tf-cdics">${seatCdIcons(room, cp, t)}</span></h3><div class="tf-money tf-num" data-from="${shown[t] || 0}" data-to="${live[t] || 0}">${money(shown[t] || 0)}</div><div class="tf-plus tf-num">${R.gain[t] ? plus(R.gain[t]) : ""}</div><div class="tf-avrow" style="--tc:${seatColor(t)}">${seatAvs(room, t)
@@ -2150,7 +2159,7 @@ ${q("tf-cdkq1")}
           })
           .join("")}</div>`;
       }
-      setHTML($("#sc", el), `<div class="tf-kicker">💰 تحديث الأرصدة · الجولة <span class="tf-num">${cp.i + 1} / ${cp.list.length}</span></div><h1 class="tf-gtitle">${esc(gTitle(R.gid))}</h1><p class="tf-goal">${winTxt}</p>${(R.cn || []).length ? `<p class="tf-cdnotes">🎴 ${R.cn.map(esc).join(" · ")}</p>` : ""}${body}<div id="foot"></div>`);
+      setHTML($("#sc", el), `<div class="tf-kicker">💰 تحديث الأرصدة · الجولة <span class="tf-num">${cp.i + 1} / ${cp.list.length}</span></div><h1 class="tf-gtitle">${esc(gTitle(R.gid))}</h1><p class="tf-goal">${winTxt}</p>${(R.cn || []).length ? `<p class="tf-cdnotes">🎴 ${R.cn.map(esc).join(" · ")}</p>` : ""}${pzHTML}${body}<div id="foot"></div>`);
       setHTML($("#foot", el), foot);
       setTimeout(() => countUp($$("[data-to]", el)), first ? 500 : 50);
       if (first) {

@@ -5078,3 +5078,13 @@ html[data-scr="choose"] .tf-main {
   /* زر «فهمت» يبقى ظاهر بدون نزول */
   .tf-g-b { position: sticky; bottom: 8px; z-index: 6; padding-bottom: 2px; }
 }
+
+/* جوائز المراكز */
+.tf-pzs{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:2px auto 14px}
+.tf-pzs>b{color:var(--tf-gold-hi);font-size:16px}
+.tf-pz{display:inline-flex;align-items:center;gap:6px;background:#0b0f2acc;border:1.5px solid #ffcf5a;border-radius:999px;padding:4px 13px;font-weight:800;color:#fff;white-space:nowrap}
+.tf-pz em{font-style:normal;color:#5fe07a}
+.tf-pz.z{border-color:#ffffff30;opacity:.7}.tf-pz.z em{color:#c8c8d8}
+.tf-gcard.tf-cwin3>span{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.tf-gcard.tf-cwin3 .tf-pz{padding:2px 10px;font-size:14px}.tf-gcard.tf-cwin3 .tf-pz em{font-size:16px}
+.tf-res .tf-r.tf-top{height:auto;min-height:0;overflow:visible}

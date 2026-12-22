@@ -1382,20 +1382,23 @@
     if (cp.st === "result" && cp.cd && cp.cd.on && cdRun() && cp.cd.ph !== "done") return;
     if (cp.st === "result" && cp.auto !== false && cp.until && t >= cp.until && !(cp.cd && cp.cd.pend && cp.cd.pend.length)) return cpNextRound(cp.i + 1);
   }
-  /* اعتماد نتيجة لعبة: مكاسب اللعبة + مكافأة الفوز (القيمة الأساسية × المضاعف) للفائز */
-  function cpGameDone(id, raw, w, cancelled) {
+  /* اعتماد نتيجة لعبة: مكاسب اللعبة + مكافأة الفوز (القيمة الأساسية × المضاعف) موزعة على المراكز (TFM_MODES.SHARES) */
+  function cpGameDone(id, raw, w, cancelled, stand) {
     const sv = H.sv,
       cp = sv.cp;
     if (!cp || !cp.on || cp.st !== "play") return;
     const seats = SD();
     const game = cancelled ? ZZ() : gainOf(id, raw);
     const bonus = ZZ();
-    let winners = [];
+    let winners = [],
+      place = {};
     if (!cancelled) {
       const vals = seats.map((t) => +(raw || [])[t] || 0);
       const mx = Math.max(...vals);
       if (mx > 0) winners = seats.filter((t) => vals[t] === mx);
-      const B = cdBonus(seats, winners, cpVal(cp), cp.mult || 1);
+      const DV = window.TFM_MODES.split(seats, raw, stand);
+      place = DV.pl;
+      const B = cdBonus(seats, winners, DV.sh, cpVal(cp), cp.mult || 1);
       winners = B.winners;
       B.bonus.forEach((v, t) => (bonus[t] = v));
       var cnotes = B.notes;
@@ -1408,7 +1411,7 @@
       cp.tot[t] = Math.max(0, Math.round((cp.tot[t] || 0) + (gain[t] || 0)));
     });
     cp.res.push({ id, raw: (raw || []).slice(), gain, game, bonus, mult: cp.mult || 1, w: winners });
-    cp.result = { gid: id, gain, game, bonus, before, after: cp.tot.slice(), win: winners, mult: cp.mult || 1, last: cp.i >= cp.list.length - 1 ? 1 : 0, x: cancelled ? 1 : 0, cn: (!cancelled && cnotes) || [] };
+    cp.result = { gid: id, gain, game, bonus, pl: seats.map((t) => place[t] || 0), before, after: cp.tot.slice(), win: winners, mult: cp.mult || 1, last: cp.i >= cp.list.length - 1 ? 1 : 0, x: cancelled ? 1 : 0, cn: (!cancelled && cnotes) || [] };
     log(`💰 نتيجة «${(NET.games[id] || {}).title || id}»: ${seats.map((t) => teamName(t) + " +$" + n(gain[t] || 0)).join(" · ")}`, "pts");
     const cw = cp.cd && cp.cd.on ? cdWinStart() : false;
     cpPhase("result", cw ? 0 : MS.result);
@@ -1921,24 +1924,26 @@
     emit("cp");
   }
   /* معدّلات مكافأة الفوز من الكروت (تنحسب عند اعتماد نتيجة اللعبة) */
-  function cdBonus(seats, winners, prize0, mult) {
+  function cdBonus(seats, winners, sh, prize0, mult) {
     const cp = H.sv.cp,
       cd = cp.cd,
       notes = [];
     const bonus = seats.map(() => 0);
     if (!cd || !cd.on) {
-      winners.forEach((t) => (bonus[t] = Math.round((prize0 * mult) / winners.length)));
+      seats.forEach((t) => (bonus[t] = Math.round(prize0 * mult * (sh[t] || 0))));
       return { bonus, winners, notes };
     }
-    /* «أنت الفايز»: صاحبه ياخذ مكافأة الفوز كاملة، والفايزين الطبيعيين يبقون بمكافأتهم بدون أي خصم */
+    /* «أنت الفايز»: صاحبه ياخذ جائزة المركز الأول كاملة، والباقين يبقون بجوائزهم بدون أي خصم */
     const nat = winners.slice();
     const forced = seats.filter((s) => cd.rf[s] && cd.rf[s].win);
     forced.forEach((s) => notes.push(`🏆 «أنت الفايز»: ${teamName(s)}`));
     winners = nat.concat(forced.filter((s) => !nat.includes(s)));
-    const natN = nat.filter((s) => !forced.includes(s)).length || 1;
-    winners.forEach((t) => {
+    const first = window.TFM_MODES.shares(seats.length)[0];
+    seats.forEach((t) => {
+      const part = forced.includes(t) ? Math.max(first, sh[t] || 0) : sh[t] || 0;
+      if (!part) return;
       const r = cd.rf[t] || {};
-      let v = (prize0 * mult) / (forced.includes(t) ? 1 : natN);
+      let v = prize0 * mult * part;
       if (r.curse) {
         v *= 0.5;
         notes.push(`😈 اللعنة: ${teamName(t)} ياخذ نص المكافأة`);
@@ -2468,13 +2473,21 @@
       const w = top.length === 1 ? top[0] : -1;
       sv.hist.push({ id: g.id, t: (NET.games[g.id] || {}).title, sc, w, at: now() });
       log(`اعتمد الهوست النتيجة: ${sc.map((v, i) => teamName(i) + " " + n(v)).join(" · ")}`, "sys");
+      /* ترتيب إضافي من اللعبة نفسها لو تسجل الفائز بس */
+      let stand = null;
+      try {
+        const m = NET.games[g.id];
+        stand = m && m.standing ? m.standing(g) : null;
+      } catch (e) {
+        console.error(e);
+      }
       sv.game = null;
       sv.lu = null;
       sv.gn = 0;
       blobClear();
       mark(true);
       try {
-        cpGameDone(g.id, sv.score.slice(), w);
+        cpGameDone(g.id, sv.score.slice(), w, false, stand);
       } catch (e) {
         console.error(e);
       }

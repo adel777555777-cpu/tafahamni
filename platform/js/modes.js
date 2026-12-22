@@ -110,7 +110,37 @@
     const r = m && m.g.find((x) => x[0] === id);
     return r ? r[1] : "";
   };
+  /* توزيع مكافأة الفوز على المراكز (نسبة من قيمة اللعبة × المضاعف). الأخير دايمًا صفر.
+     غيّر الأرقام هنا فقط، وكل الألعاب والشاشات تمشي عليها */
+  const SHARES = { 2: [1, 0], 3: [0.7, 0.3, 0], 4: [0.6, 0.3, 0.1, 0] };
+  /* نصيب كل مقعد: raw = نقاط اللعبة، st = ترتيب إضافي للألعاب اللي تسجل الفائز بس (أكبر = أفضل، null = ما له مركز).
+     المتعادلين يتقاسمون جوائز مراكزهم، واللي ما حقق شي ما ياخذ */
+  function split(seats, raw, st) {
+    const P = SHARES[seats.length] || SHARES[4];
+    const v = (t) => +(raw || [])[t] || 0;
+    const s = (t) => (st && st[t] != null ? +st[t] : null);
+    const cmp = (a, b) => v(b) - v(a) || (v(a) > 0 ? 0 : (s(b) == null ? -1e12 : s(b)) - (s(a) == null ? -1e12 : s(a)));
+    const o = seats.slice().sort((a, b) => cmp(a, b) || a - b);
+    const sh = {},
+      pl = {};
+    for (let i = 0; i < o.length; ) {
+      let j = i;
+      while (j < o.length && cmp(o[i], o[j]) === 0) j++;
+      const g = o.slice(i, j);
+      const sum = P.slice(i, j).reduce((a, b) => a + b, 0);
+      g.forEach((t) => {
+        const ok = v(o[0]) > 0 && (v(t) > 0 || s(t) != null);
+        pl[t] = ok ? i + 1 : 0;
+        sh[t] = ok ? sum / g.length : 0;
+      });
+      i = j;
+    }
+    return { sh, pl };
+  }
   window.TFM_MODES = {
+    SHARES,
+    shares: (n) => SHARES[n] || SHARES[4],
+    split,
     K,
     MODES,
     list: () => [MODES["1v1"], MODES["3p"], MODES["2v2"]],
