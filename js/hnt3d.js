@@ -3,7 +3,7 @@
    • الحشد: كل الشخصيات (الآلية والحقيقية) نفس المجسم بالضبط، مرسومة بـ InstancedMesh (6 أجزاء = 6 أوامر رسم بس
      مهما كان العدد). لكل شخصية هيكل: حوض ← رجلين، جذع ← راس + ذراعين، وحركات: وقوف وتنفس، مشي/جري بخطوات
      مربوطة بالمسافة (بدون انزلاق)، التفات، تلفّت، التقاط، سقوط عند الإصابة.
-   • الكاميرات: «tp» خلف المتخفّي، «snp» القناص من السطح مع منظار x1/x2/x4، «ov» مشاهدة عامة. */
+   • الكاميرات: «tp» خلف المتخفّي، «snp» القناص من السطح بسلاح ظاهر وسكوب بتقريب متدرج x1–x8، «ov» مشاهدة عامة. */
 (function () {
   "use strict";
   const TAU = Math.PI * 2;
@@ -513,6 +513,72 @@
     }
 
     /* ---------------- القناص فوق السطح + الليزر ---------------- */
+    /* قناصة كاملة: ماسورة طويلة وكاتم، سكوب بعدسات، أخمص، مخزن، وركيزة. تتجه لمحور +z */
+    function mkRifle() {
+      const g = new THREE.Group();
+      const met = new THREE.MeshStandardMaterial({ color: 0x353945, metalness: 0.55, roughness: 0.42, emissive: 0x10131c, emissiveIntensity: 1 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x15161c, metalness: 0.4, roughness: 0.5, emissive: 0x07080c, emissiveIntensity: 1 });
+      const wood = new THREE.MeshStandardMaterial({ color: 0x5d6b3a, roughness: 0.8, emissive: 0x14180b, emissiveIntensity: 1 });
+      const box = (w, h, d, m, x, y, z, rx) => {
+        const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+        o.position.set(x, y, z);
+        if (rx) o.rotation.x = rx;
+        g.add(o);
+        return o;
+      };
+      const cyl = (r1, r2, L, m, x, y, z) => {
+        const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, L, 18), m);
+        o.rotation.x = Math.PI / 2;
+        o.position.set(x, y, z);
+        g.add(o);
+        return o;
+      };
+      box(0.075, 0.1, 0.62, wood, 0, -0.01, 0.18); /* الجسم */
+      box(0.06, 0.07, 0.42, wood, 0, -0.01, 0.62); /* مقدمة الخشب */
+      box(0.06, 0.09, 0.3, wood, 0, -0.045, -0.26, 0.12);
+      box(0.065, 0.17, 0.16, wood, 0, -0.07, -0.44); /* الأخمص */
+      box(0.068, 0.175, 0.025, dark, 0, -0.07, -0.53);
+      box(0.05, 0.15, 0.065, wood, 0, -0.12, -0.03, 0.35); /* المقبض */
+      box(0.045, 0.13, 0.11, dark, 0, -0.11, 0.24, -0.08); /* المخزن */
+      cyl(0.017, 0.02, 0.85, met, 0, 0.022, 1.12);
+      cyl(0.03, 0.03, 0.2, dark, 0, 0.022, 1.6); /* الكاتم */
+      box(0.03, 0.02, 0.34, met, 0, 0.055, 0.2);
+      /* السكوب */
+      box(0.03, 0.05, 0.035, dark, 0, 0.08, 0.1);
+      box(0.03, 0.05, 0.035, dark, 0, 0.08, 0.32);
+      cyl(0.026, 0.026, 0.4, dark, 0, 0.125, 0.2);
+      cyl(0.046, 0.028, 0.12, dark, 0, 0.125, 0.44);
+      cyl(0.036, 0.036, 0.09, dark, 0, 0.125, -0.02);
+      const kn = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.045, 12), met);
+      kn.position.set(0, 0.165, 0.21);
+      g.add(kn);
+      const kn2 = kn.clone();
+      kn2.rotation.z = Math.PI / 2;
+      kn2.position.set(-0.04, 0.125, 0.21);
+      g.add(kn2);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.04, 20), new THREE.MeshBasicMaterial({ color: 0x66c8ff }));
+      lens.position.set(0, 0.125, 0.502);
+      g.add(lens);
+      const eye = new THREE.Mesh(new THREE.CircleGeometry(0.03, 20), new THREE.MeshStandardMaterial({ color: 0x0b1a28, metalness: 0.9, roughness: 0.15, emissive: 0x0d2536, emissiveIntensity: 1 }));
+      eye.rotation.y = Math.PI;
+      eye.position.set(0, 0.125, -0.067);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.033, 0.005, 8, 24), met);
+      rim.position.set(0, 0.125, -0.066);
+      g.add(rim);
+      g.add(eye);
+      /* ذراع الترباس */
+      const bolt = new THREE.Group();
+      const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.09, 8), met);
+      bm.rotation.z = Math.PI / 2 - 0.5;
+      bm.position.set(-0.07, 0.01, 0);
+      const bk = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), dark);
+      bk.position.set(-0.11, -0.012, 0);
+      bolt.add(bm, bk);
+      bolt.position.set(0, 0.02, 0.02);
+      g.add(bolt);
+      g.userData.bolt = bolt;
+      return g;
+    }
     const snp = new THREE.Group();
     {
       const blk = M(0x1d1a26);
@@ -526,17 +592,16 @@
       const ph = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.04, 6, 16, Math.PI), M(0x111111));
       ph.position.y = 1.22;
       ph.rotation.y = Math.PI / 2;
-      const gun = new THREE.Group();
-      gun.position.set(0.15, 0.95, 0.2);
-      const gb = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.8), M(0x2a2a30, { metalness: 0.5 }));
-      gb.position.z = 0.3;
-      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.8, 8), M(0x2a2a30, { metalness: 0.5 }));
-      br.rotation.x = Math.PI / 2;
-      br.position.z = 1.0;
-      const scp = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.35, 10), M(0x111111));
-      scp.rotation.x = Math.PI / 2;
-      scp.position.set(0, 0.11, 0.3);
-      gun.add(gb, br, scp);
+      const gun = mkRifle();
+      gun.position.set(0.12, 1.0, 0.28);
+      gun.scale.setScalar(1.25);
+      /* ذراعين ماسكة السلاح */
+      for (const [ax, az, len, ry] of [[-0.2, 0.42, 0.62, 0.5], [0.3, 0.16, 0.4, -0.35]]) {
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, len, 4, 8), blk);
+        arm.rotation.set(Math.PI / 2 - 0.1, 0, ry);
+        arm.position.set(ax, 0.88, az);
+        snp.add(arm);
+      }
       snp.add(b, hd, sc, ph, gun);
       snp.userData.gun = gun;
       snp.traverse((o) => o.isMesh && (o.castShadow = true));
@@ -558,6 +623,7 @@
     function shotFx(s) {
       const o = V3(s.o[0], s.o[1], s.o[2]),
         e = V3(s.e[0], s.e[1], s.e[2]);
+      if (mode === "snp") o.addScaledVector(e.clone().sub(o).normalize(), 2.2).y -= 0.12; /* ما يغطي الشاشة */
       const L = o.distanceTo(e);
       const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, L, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
       tr.position.copy(o).lerp(e, 0.5);
@@ -579,10 +645,40 @@
     }
 
     /* ---------------- الكاميرات ---------------- */
-    const ZO = [1, 2, 4];
-    const S = { y0: Math.atan2(-SNP_POS[0], -SNP_POS[2]), y: 0, p: -0.5, zi: 0, kick: 0 };
-    S.y = S.y0;
+    const ZMAX = 8,
+      ZMIN = 2; /* السكوب من x2 إلى x8 بتدرج، وx1 = النظرة العامة */
+    const S = { y0: Math.atan2(-SNP_POS[0], -SNP_POS[2]), y: 0, p: -0.62, z: 1, last: 4, zs: 1, kick: 0, sx: 0, sy: 0 };
+    S.y = S.y0 + 0.17; /* البداية على ممر فاضي، مو على النخلة */
     const snpDir = (y, p) => V3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
+    /* السلاح بيد القناص (منظور أول) */
+    let vm = null;
+    if (mode === "snp") {
+      vm = new THREE.Group();
+      const r = mkRifle();
+      r.rotation.y = Math.PI;
+      const skin = new THREE.MeshStandardMaterial({ color: 0x15131c, roughness: 0.75, emissive: 0x0b0a12, emissiveIntensity: 1 });
+      const hand = (x, y, z) => {
+        const h = new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 10), skin);
+        h.scale.set(1, 0.85, 1.3);
+        h.position.set(x, y, z);
+        return h;
+      };
+      const arm = (x0, y0, z0, x1, y1, z1) => {
+        const A = V3(x0, y0, z0),
+          B = V3(x1, y1, z1);
+        const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, A.distanceTo(B), 5, 12), skin);
+        m.position.copy(A).lerp(B, 0.5);
+        m.quaternion.setFromUnitVectors(V3(0, 1, 0), B.clone().sub(A).normalize());
+        return m;
+      };
+      vm.add(r, hand(0, -0.07, -0.6), arm(0, -0.09, -0.58, -0.42, -0.42, 0.1), hand(0.01, -0.13, 0.03), arm(0.02, -0.15, 0.06, 0.2, -0.5, 0.4));
+      vm.userData.r = r;
+      const vl = new THREE.PointLight(0xffe2b8, 1.1, 3, 1.6);
+      vl.position.set(-0.35, 0.55, 0.25);
+      vm.add(vl);
+      camera.add(vm);
+      scene.add(camera);
+    }
     let ovA = 0.7;
     const tpCam = { x: 0, y: 6, z: 10, init: 0 };
     /* المتخفّين البعيدين: تنعيم المواقع */
@@ -707,7 +803,6 @@
         if (shotsSeen.has(s.id)) return;
         shotsSeen.add(s.id);
         if (now - s.at < 3000) shotFx(s);
-        if (mode === "snp") S.kick = 1;
       });
       for (let i = fx.length - 1; i >= 0; i--) {
         const F = fx[i];
@@ -747,38 +842,74 @@
       const camMode = mode === "tp" && c.loc && !c.loc.dead ? "tp" : mode === "snp" ? "snp" : "ov";
       if (camMode === "tp") {
         const L = c.loc;
-        /* الكاميرا خلف اللاعب، وتقرب (وترتفع) لو وراه جدار عشان ما تدخل المباني */
-        const sx = -Math.sin(L.camY),
-          sz = -Math.cos(L.camY);
-        let back = 4.4;
-        const lim = 14.3;
-        if (sx > 1e-3) back = Math.min(back, (lim - L.x) / sx);
-        if (sx < -1e-3) back = Math.min(back, (-lim - L.x) / sx);
-        if (sz > 1e-3) back = Math.min(back, (lim - L.y) / sz);
-        if (sz < -1e-3) back = Math.min(back, (-lim - L.y) / sz);
-        back = Math.max(1.2, back);
-        const up = 2.7 + (4.4 - back) * 0.55;
-        const cx = L.x + sx * back,
-          cz = L.y + sz * back;
-        if (!tpCam.init) {
-          Object.assign(tpCam, { x: cx, y: up, z: cz, init: 1 });
+        /* كاميرا الكتف: تدور حول اللاعب بالماوس/الإصبع، وتقرب لو وراها جدار أو كشك */
+        const pt = L.camP == null ? 0.34 : L.camP;
+        const cp = Math.cos(pt);
+        const fx0 = Math.sin(L.camY),
+          fz0 = Math.cos(L.camY);
+        const sx = -fx0 * cp,
+          sz = -fz0 * cp,
+          sy = Math.sin(pt);
+        const k = tpCam.init ? 1 - Math.exp(-dt * 16) : 1;
+        tpCam.x += (L.x - tpCam.x) * k;
+        tpCam.z += (L.y - tpCam.z) * k;
+        const ty = 1.62,
+          lim = 14.3;
+        let back = 4.6;
+        if (sx > 1e-3) back = Math.min(back, (lim - tpCam.x) / sx);
+        if (sx < -1e-3) back = Math.min(back, (-lim - tpCam.x) / sx);
+        if (sz > 1e-3) back = Math.min(back, (lim - tpCam.z) / sz);
+        if (sz < -1e-3) back = Math.min(back, (-lim - tpCam.z) / sz);
+        for (let q = 0.6; q < back; q += 0.2) {
+          const qx = tpCam.x + sx * q,
+            qz = tpCam.z + sz * q,
+            qy = ty + sy * q;
+          if (qy < 3.1 && SIM.OBS.some((o) => o.k === "stall" && Math.abs(qx - o.x) < o.w / 2 + 0.35 && Math.abs(qz - o.y) < o.h / 2 + 0.35)) {
+            back = q - 0.2;
+            break;
+          }
         }
-        const k = Math.min(1, dt * 6);
-        tpCam.x += (cx - tpCam.x) * k;
-        tpCam.z += (cz - tpCam.z) * k;
-        tpCam.y += (up - tpCam.y) * k;
-        camera.position.set(tpCam.x, tpCam.y, tpCam.z);
-        camera.fov = 60;
-        camera.lookAt(L.x + Math.sin(L.camY) * 2.2, 1.0, L.y + Math.cos(L.camY) * 2.2);
+        back = Math.max(1.1, back);
+        if (!tpCam.init) {
+          tpCam.b = back;
+          tpCam.init = 1;
+        }
+        tpCam.b += (back - tpCam.b) * (back < tpCam.b ? Math.min(1, dt * 18) : Math.min(1, dt * 4));
+        const rs = 0.38; /* إزاحة بسيطة لليمين */
+        const ox = -fz0 * rs,
+          oz = fx0 * rs;
+        camera.position.set(tpCam.x + sx * tpCam.b + ox, Math.max(0.35, ty + sy * tpCam.b), tpCam.z + sz * tpCam.b + oz);
+        const fv = (camera.aspect < 0.8 ? 68 : 58) + (L.run && L.sp > 2 ? 5 : 0);
+        camera.fov += (fv - camera.fov) * Math.min(1, dt * 7);
+        camera.lookAt(tpCam.x + ox + fx0 * cp * 3, ty - sy * 3, tpCam.z + oz + fz0 * cp * 3);
       } else if (camMode === "snp") {
         S.kick = Math.max(0, S.kick - dt * 4);
         /* x1: زاوية رؤية أفقية ~78° مهما كان شكل الشاشة (الجوال الطولي يشوف الساحة كاملة) */
         const base = Math.min(100, Math.max(50, (2 * Math.atan(Math.tan((78 * Math.PI) / 360) / camera.aspect) * 180) / Math.PI));
-        const fov = base / ZO[S.zi];
-        camera.fov += (fov - camera.fov) * Math.min(1, dt * 10);
+        S.zs += (S.z - S.zs) * (1 - Math.exp(-dt * 11));
+        camera.fov = (2 * Math.atan(Math.tan((base * Math.PI) / 360) / S.zs) * 180) / Math.PI;
         camera.position.set(SNP_POS[0], SNP_POS[1], SNP_POS[2]);
-        const d = snpDir(S.y, S.p + S.kick * 0.04);
+        /* نَفَس خفيف جدًا وقت السكوب (الطلقة تروح لوسط العلامة بالضبط) */
+        const am = S.z > 1 ? 0.0016 : 0;
+        S.sx = Math.sin(tt * 0.9) * am;
+        S.sy = Math.sin(tt * 1.45 + 1) * am * 0.8;
+        const d = snpDir(S.y + S.sx, S.p + S.sy + S.kick * S.kick * (S.z > 1 ? 0.1 / S.z : 0.05));
         camera.lookAt(camera.position.clone().add(d));
+        if (vm) {
+          /* السلاح يرتفع لعين اللاعب وقت فتح السكوب ثم يختفي ورا العدسة */
+          const u = Math.max(0, Math.min(1, (S.zs - 1) / 0.7));
+          vm.visible = S.zs < 1.75;
+          const prt = camera.aspect < 0.8;
+          const sc = Math.tan((camera.fov * Math.PI) / 360) / Math.tan((50 * Math.PI) / 360);
+          vm.scale.set(sc, sc, 1);
+          const bx = prt ? 0.15 : 0.34,
+            by = prt ? -0.3 : -0.31;
+          const rel = Math.max(0, ((v.rel || 0) - now) / 1600);
+          const br = rel > 0 ? Math.sin(Math.min(1, rel) * Math.PI) : 0;
+          vm.position.set((bx + (0 - bx) * u) * sc, (by + (-0.13 - by) * u + Math.sin(tt * 1.3) * 0.004 - br * 0.03) * sc, -0.62 - (1 - u) * 0.2 + S.kick * 0.14);
+          vm.rotation.set(0.03 + S.kick * 0.09, (1 - u) * 0.07, -br * 0.16);
+          vm.userData.r.userData.bolt.position.z = 0.02 - br * 0.1;
+        }
       } else {
         ovA += dt * 0.04;
         const r = 27;
@@ -792,7 +923,7 @@
 
     return {
       update,
-      snpAim: () => ({ y: +S.y.toFixed(3), p: +S.p.toFixed(3), z: ZO[S.zi] }),
+      snpAim: () => ({ y: +S.y.toFixed(3), p: +S.p.toFixed(3), z: +S.z.toFixed(1) }),
       snpLook(dx, dy) {
         const k = (0.0042 * camera.fov) / 58;
         S.y -= dx * k;
@@ -800,14 +931,21 @@
         S.y = Math.max(S.y0 - 0.95, Math.min(S.y0 + 0.95, S.y));
         S.p = Math.max(-1.3, Math.min(-0.1, S.p));
       },
-      snpZoom(dir) {
-        if (dir) S.zi = Math.max(0, Math.min(ZO.length - 1, S.zi + dir));
-        else S.zi = (S.zi + 1) % ZO.length;
-        return ZO[S.zi];
+      /* التقريب: رقم من 1 (نظرة عامة) إلى 8، وأقل من 2 يقفل السكوب */
+      snpSet(z) {
+        z = Math.min(ZMAX, z);
+        S.z = z < ZMIN - 0.01 ? 1 : z;
+        if (S.z > 1) S.last = S.z;
+        return S.z;
+      },
+      snpToggle: () => (S.z = S.z > 1 ? 1 : S.last),
+      snpZ: () => S.z,
+      snpKick() {
+        S.kick = 1;
       },
       snpShot() {
-        const d = snpDir(S.y, S.p);
-        return { o: SNP_POS.slice(), d: [+d.x.toFixed(4), +d.y.toFixed(4), +d.z.toFixed(4)] };
+        const d = snpDir(S.y + S.sx, S.p + S.sy);
+        return { o: SNP_POS.slice(), d: [+d.x.toFixed(5), +d.y.toFixed(5), +d.z.toFixed(5)] };
       },
       ovLook(dx) {
         ovA -= dx * 0.006;

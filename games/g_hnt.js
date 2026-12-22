@@ -414,7 +414,7 @@
     id: "hnt",
     title: "صائد المتخفّين",
     skin: "gx-hnt",
-    how: "كل جولة لاعب واحد <b>قناص</b> فوق سطح مبنى، والباقين <b>متخفّين</b> وسط حشد شخصيات آلية <b>بنفس الشكل بالضبط</b>. المتخفّي يمشي مثل الحشد و<b>يجمع العملات والجواهر والصناديق</b> (كل غرض $100). القناص يراقب بالمنظار ويحاول <b>يصيب اللاعبين الحقيقيين</b> قبل ما يخلص الوقت، وعنده 5 طلقات بس. كل لاعب ياخذ دور القناص مرة.",
+    how: "كل جولة لاعب واحد <b>قناص</b> فوق سطح مبنى، والباقين <b>متخفّين</b> وسط حشد شخصيات آلية <b>بنفس الشكل بالضبط</b>. المتخفّي يمشي مثل الحشد و<b>يجمع العملات والجواهر والصناديق</b>. القناص يراقب بالمنظار ويحاول <b>يصيب اللاعبين الحقيقيين</b> قبل ما يخلص الوقت، وعنده 5 طلقات بس. كل لاعب ياخذ دور القناص مرة.",
     defaults: () => ({ lim: 75, npc: "m" }),
     setupHTML(o) {
       return `<div class="nx-opts"><b>وقت الجولة</b><div class="seg2">${[60, 75, 90].map((v) => `<button type="button" data-nx="opt" data-k="lim" data-v="${v}" aria-pressed="${String(o.lim) === String(v)}">${v} ثانية</button>`).join("")}</div>
@@ -486,7 +486,7 @@
         const yw = +d.y,
           pt = +d.p;
         if (!isFinite(yw) || !isFinite(pt)) return 0;
-        G.aim = { y: +yw.toFixed(3), p: +pt.toFixed(3), z: Math.max(1, Math.min(4, +d.z || 1)), t: now };
+        G.aim = { y: +yw.toFixed(3), p: +pt.toFixed(3), z: Math.max(1, Math.min(8, +d.z || 1)), t: now };
         return true;
       }
       if (a === "sh") {
@@ -694,6 +694,12 @@
         st.role = role === "dead" ? "hid" : role;
         st.loc = null;
         st.seen = {};
+        /* أرقام الأغراض تبدأ من جديد كل جولة، فلازم ننسى اللي انجمع قبل */
+        st.gone = {};
+        st.near = null;
+        st.keys = {};
+        st.inp = { x: 0, y: 0 };
+        st.runJ = st.auto = st.fireAt = 0;
         init3d(el);
       }
       paint(el);
@@ -706,7 +712,14 @@
     } catch (e) {}
   };
   const colOf = (t) => TC[t] || "#ffd25a";
+  const isTouch = () => matchMedia("(pointer:coarse)").matches || !matchMedia("(any-pointer:fine)").matches;
+  const unlock = () => {
+    try {
+      if (document.pointerLockElement && document.pointerLockElement.closest(".hn-stage")) document.exitPointerLock();
+    } catch (e) {}
+  };
   function teardown(st) {
+    unlock();
     if (st.g3) {
       try {
         st.g3.dispose();
@@ -715,6 +728,22 @@
     }
     st.loading = 0;
   }
+
+  /* علامة السكوب: خطوط رفيعة بتدريج ونقطة حمراء بالوسط */
+  const RET = (() => {
+    let h = '<circle r="98.5" fill="none" stroke="#000" stroke-width="3"/><circle r="96" fill="none" stroke="#9fd8ff" stroke-opacity=".16" stroke-width="1"/>';
+    const th = 'stroke="#05060a" stroke-width="2.6"',
+      tn = 'stroke="#05060a" stroke-width=".7"';
+    for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      h += `<path d="M${x * 97} ${y * 97}L${x * 52} ${y * 52}" ${th}/><path d="M${x * 52} ${y * 52}L${x * 4} ${y * 4}" ${tn}/>`;
+      for (let i = 1; i <= 4; i++) {
+        const q = i * 10.4,
+          w = i % 2 ? 1.6 : 2.8;
+        h += `<path d="M${x * q - y * w} ${y * q - x * w}L${x * q + y * w} ${y * q + x * w}" ${tn}/>`;
+      }
+    }
+    return h + '<circle r="1.1" fill="#ff2d3d"/><circle r="2.6" fill="none" stroke="#ff2d3d" stroke-opacity=".55" stroke-width=".5"/>';
+  })();
 
   /* ---------------- الشاشات ---------------- */
   function head(v, extra) {
@@ -731,7 +760,7 @@
   function liveHTML(v, api, role) {
     const snp = role === "snp",
       hid = role === "hid" || role === "dead";
-    return `<div class="hn hn-live${snp ? " is-snp" : hid ? " is-hid" : " is-watch"}">
+    return `<div class="hn hn-live${snp ? " is-snp" : hid ? " is-hid" : " is-watch"}${isTouch() ? " is-touch" : " is-pc"}">
 <div class="hn-stage" data-hn="stage">
 <canvas class="hn-cv" aria-label="ساحة صائد المتخفّين"></canvas>
 <div class="hn-hud">
@@ -739,11 +768,16 @@
  <div class="hn-l"><div class="hn-box" data-hn="lbox"></div></div>
  <div class="hn-r"><div class="hn-box hn-time"><small>الوقت المتبقي</small><b data-hn="time" dir="ltr">--:--</b></div></div>
 </div>
-${snp ? `<div class="hn-scope" data-hn="scope" aria-hidden="true"><i></i></div><div class="hn-cross" aria-hidden="true"></div>
-<div class="hn-ctl hn-sctl"><button type="button" class="hn-zoom" data-hn="zoom">🔭<small>x1</small></button><div class="hn-ammo" data-hn="ammo"></div><button type="button" class="hn-fire" data-hn="fire" aria-label="إطلاق">⌖</button></div>
-<p class="hn-tip" data-hn="tip">اسحب للتصويب · 🔭 للتقريب · ⌖ أو Space للإطلاق</p>` : ""}
-${hid ? `<div class="hn-ctl hn-hctl"><div class="hn-joy" data-hn="joy"><i></i></div><div class="hn-btns"><button type="button" class="hn-run" data-hn="run" aria-label="جري">🏃</button><button type="button" class="hn-pick" data-hn="pick"><span aria-hidden="true">✋</span><small>جمع</small></button></div></div>
-<p class="hn-tip" data-hn="tip">اندمج مع الحشد · اسحب يمين الشاشة لتدوير الكاميرا</p>` : ""}
+${snp ? `<div class="hn-scope" data-hn="scope" aria-hidden="true"><svg viewBox="-100 -100 200 200">${RET}</svg><b class="hn-zv" data-hn="zv" dir="ltr">x4.0</b></div><div class="hn-cross" data-hn="cross" aria-hidden="true"></div>
+<div class="hn-zbar" dir="ltr"><button type="button" data-hn="zin" aria-label="قرّب">＋</button><div class="hn-zsl" data-hn="zsl"><i data-hn="zth"></i></div><button type="button" data-hn="zout" aria-label="بعّد">－</button></div>
+<div class="hn-ctl hn-sctl"><button type="button" class="hn-zoom" data-hn="zoom"><span data-hn="zic">🔭</span><small data-hn="zlb">سكوب</small></button><div class="hn-ammo" data-hn="ammo"></div><button type="button" class="hn-fire" data-hn="fire" aria-label="إطلاق">⌖</button></div>
+<p class="hn-tip hn-t-touch">اسحب للتصويب · إصبعين للتقريب والتبعيد</p>
+<div class="hn-keys"><span><kbd>الماوس</kbd> تصويب</span><span><kbd>كليك يمين</kbd> سكوب / نظرة عامة</span><span><kbd>العجلة</kbd> قرّب وبعّد</span><span><kbd>كليك يسار</kbd> إطلاق</span></div>` : ""}
+${hid ? `<div class="hn-jz" data-hn="jz"></div><div class="hn-joy" data-hn="joy"><i></i><em data-hn="jl">🏃<small>ركض</small></em></div>
+<button type="button" class="hn-pick" data-hn="pick"><span aria-hidden="true">✋</span><small>جمع</small></button>
+<p class="hn-tip hn-t-touch">يسار الشاشة للمشي · ادفع لفوق للركض · يمين الشاشة للكاميرا</p>
+<div class="hn-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> مشي</span><span><kbd>Shift</kbd> ركض</span><span><kbd>الماوس</kbd> الكاميرا</span><span><kbd>E</kbd> جمع</span></div>` : ""}
+${snp || hid ? '<div class="hn-lockm" data-hn="lockm" hidden>🖱️ اضغط هنا للتحكم بالماوس <small>(Esc للخروج)</small></div>' : ""}
 <div class="hn-flash" data-hn="flash" hidden></div>
 <div class="hn-ov" data-hn="ov" hidden></div>
 <div class="hn-load" data-hn="load">⏳ جاري تحميل المدينة…</div>
@@ -816,7 +850,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
         const snName = (v.ps.find((p) => p.pid === v.sn) || {}).nm || "";
         h =
           st.role === "snp"
-            ? `<div class="hn-card hn-role"><div class="hn-ic">🎯</div><h3>أنت القناص</h3><p>راقب الحشد من السطح… اللاعبين الحقيقيين يتصرفون مثل الآليين. عندك <b>${AMMO} طلقات</b> بس.</p><p class="hn-muted">اسحب للتصويب · 🔭 للتقريب · ⌖ للإطلاق</p></div>`
+            ? `<div class="hn-card hn-role"><div class="hn-ic">🎯</div><h3>أنت القناص</h3><p>راقب الحشد من السطح… اللاعبين الحقيقيين يتصرفون مثل الآليين. عندك <b>${AMMO} طلقات</b> بس.</p><p class="hn-muted">النظرة العامة تشوف الساحة كلها · افتح السكوب وقرّب من x2 إلى x8</p></div>`
             : st.role === "hid"
               ? `<div class="hn-card hn-role"><div class="hn-ic">🕵️</div><h3>أنت متخفّي</h3><p>القناص <b>${esc(snName)}</b> يراقبك من فوق. امشِ مثل الحشد واجمع العملات والجواهر والصناديق.</p><p class="hn-muted">لا تجري كثير… الجري يلفت النظر!</p></div>`
               : `<div class="hn-card hn-role"><div class="hn-ic">👀</div><h3>القناص: ${esc(snName)}</h3><p>المتخفّين وسط الحشد… تابع وش يصير.</p></div>`;
@@ -947,34 +981,32 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
     }
     /* حركة المتخفّي المحلية */
     if (st.role === "hid" && me.r === "hid" && me.s != null) {
-      if (!st.loc) st.loc = { x: me.x, y: me.y, h: me.h, camY: me.h, run: 0, pk: 0, sent: 0, lastS: 0, d: 0, sp: 0 };
+      if (!st.loc) st.loc = { x: me.x, y: me.y, h: me.h, camY: me.h, camP: 0.34, vx: 0, vy: 0, run: 0, pk: 0, sent: 0, lastS: 0, d: 0, sp: 0 };
       const L = st.loc;
       const inp = st.inp || { x: 0, y: 0 };
-      let mx = inp.x,
-        my = inp.y;
-      if (st.keys) {
-        const K = st.keys;
-        mx += (K.d ? 1 : 0) - (K.a ? 1 : 0);
-        my += (K.w ? 1 : 0) - (K.s ? 1 : 0);
-      }
-      const m = Math.min(1, Math.hypot(mx, my));
-      L.run = !!(st.runOn || (st.keys && st.keys.shift));
-      let sp = 0;
-      if (running && m > 0.12 && now - L.pk > 900) {
-        /* الحركة بالنسبة لاتجاه الكاميرا */
-        const a = Math.atan2(mx, my) + L.camY;
-        sp = (L.run ? RUN : WALK) * Math.min(1, m * 1.2);
-        const nx = L.x + Math.sin(a) * sp * dt,
-          ny = L.y + Math.cos(a) * sp * dt;
-        const [px, py] = SIM.push(nx, ny, 0.38);
-        L.d += Math.hypot(px - L.x, py - L.y);
+      const K = st.keys || {};
+      let mx = inp.x + (K.d ? 1 : 0) - (K.a ? 1 : 0),
+        my = inp.y + (K.w ? 1 : 0) - (K.s ? 1 : 0);
+      if (st.auto && !mx && !my) my = 1; /* قفل الركض بالجوال */
+      const m = Math.hypot(mx, my);
+      const go = running && m > 0.18 && now - L.pk > 900;
+      L.run = go && !!(K.shift || st.runJ || st.auto);
+      const sp = go ? (L.run ? RUN : WALK) : 0;
+      /* الاتجاه بالنسبة للكاميرا: W قدام، S ورا، A يسار، D يمين */
+      const a = Math.atan2(-mx, my) + L.camY;
+      const ac = 1 - Math.exp(-dt * (go ? 11 : 14)); /* تسارع ووقوف ناعم */
+      L.vx += (Math.sin(a) * sp - L.vx) * ac;
+      L.vy += (Math.cos(a) * sp - L.vy) * ac;
+      const ov = Math.hypot(L.vx, L.vy);
+      if (ov > 0.05) {
+        const [px, py] = SIM.push(L.x + L.vx * dt, L.y + L.vy * dt, 0.38);
+        const mv = Math.hypot(px - L.x, py - L.y);
+        L.d += mv;
         L.x = px;
         L.y = py;
-        L.h = SIM.lerpA(L.h, a, Math.min(1, dt * 7));
-        /* الكاميرا تلحق اتجاه المشي بهدوء */
-        if (!st.drag) L.camY = SIM.lerpA(L.camY, L.h, Math.min(1, dt * 1.2));
-      }
-      L.sp += (sp - L.sp) * Math.min(1, dt * 10);
+        L.sp += (mv / Math.max(dt, 1e-3) - L.sp) * Math.min(1, dt * 12);
+      } else L.sp += (0 - L.sp) * Math.min(1, dt * 12);
+      if (go) L.h = SIM.lerpA(L.h, a, 1 - Math.exp(-dt * 11));
       if (running && now - L.lastS > 300 && (Math.abs(L.x - (L.sx ?? 1e9)) > 0.01 || Math.abs(L.y - (L.sy ?? 1e9)) > 0.01 || L.run !== L.sr || Math.abs(L.h - (L.sh ?? 0)) > 0.15)) {
         L.lastS = now;
         L.sx = L.x;
@@ -984,12 +1016,23 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
         api.send("mv", { x: +L.x.toFixed(2), y: +L.y.toFixed(2), h: +L.h.toFixed(2), r: L.run ? 1 : 0 });
       }
       /* زر الجمع يتفعل لما فيه غرض قريب */
+      /* لو الهوست رفض الجمع يرجع الغرض يبان */
+      for (const k in st.gone) if (now - st.gone[k] > 2000 && v.items.some((q) => q[0] === +k)) delete st.gone[k];
       const near = nearItem(v, L, st.gone || {});
       const pb = el.querySelector('[data-hn="pick"]');
       if (pb) pb.classList.toggle("on", !!near && running);
       st.near = near;
     } else if (st.role === "hid" && me.r === "dead" && st.loc) st.loc.dead = 1;
     /* القناص: إرسال التصويب (عشان الكل يشوف الليزر الأحمر) */
+    const lm = el.querySelector('[data-hn="lockm"]');
+    if (lm) {
+      const show = running && !isTouch() && st.canLock !== false && !document.pointerLockElement && me.r !== "dead";
+      if (lm.hidden === show) lm.hidden = !show;
+    }
+    if (v.ph === "rres") unlock();
+    const tip = el.querySelector(".hn-tip");
+    if (tip) tip.hidden = now - v.t0 > 14000;
+    if (st.role === "snp") zoomUI(el, st);
     if (st.role === "snp" && running) {
       const a = g.snpAim();
       if (now - (st.aimS || 0) > 330 && (Math.abs(a.y - (st.ay ?? 9)) > 0.004 || Math.abs(a.p - (st.ap ?? 9)) > 0.004 || a.z !== st.az)) {
@@ -1007,6 +1050,31 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       }
     }
     g.update(v, { now, dt, loc: st.loc, gone: st.gone || {}, role: st.role, me });
+  }
+  /* واجهة السكوب: المقياس والمنزلق وزر التبديل */
+  const Z8 = Math.log(8);
+  function zoomUI(el, st) {
+    const z = st.g3.snpZ();
+    if (st.zShown === z && el._zc === el.querySelector('[data-hn="zv"]')) return;
+    st.zShown = z;
+    const q = (k) => el.querySelector(`[data-hn="${k}"]`);
+    el._zc = q("zv");
+    const on = z > 1;
+    q("scope").classList.toggle("on", on);
+    q("cross").classList.toggle("off", on);
+    el.querySelector(".hn-live").classList.toggle("scoped", on);
+    if (on) q("zv").textContent = "x" + z.toFixed(1);
+    q("zth").style.bottom = (Math.log(z) / Z8) * 100 + "%";
+    q("zic").textContent = on ? "👁️" : "🔭";
+    q("zlb").textContent = on ? "نظرة عامة" : "سكوب";
+  }
+  /* خطوة تقريب/تبعيد ناعمة: من النظرة العامة يفتح السكوب على x2، وتحت x2 يرجع للنظرة العامة */
+  function zoomBy(st, f) {
+    if (!st.g3) return;
+    const z = st.g3.snpZ();
+    if (z <= 1) {
+      if (f > 1) st.g3.snpSet(2);
+    } else st.g3.snpSet(z * f);
   }
   function nearItem(v, L, gone) {
     let best = null,
@@ -1038,7 +1106,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
         sfx(api, "tap");
         return;
       }
-      (st.gone || (st.gone = {}))[it[0]] = 1;
+      (st.gone || (st.gone = {}))[it[0]] = api.now();
       sfx(api, it[1] === "gem" ? "sparkle" : it[1] === "chest" ? "cash" : "coin");
       flash(el, `+${M$(VAL[it[1]] || 100)}`, "good");
       api.send("pk", { i: it[0] });
@@ -1048,8 +1116,10 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       const v = st.v,
         api = st.api;
       if (!st.g3 || !v || v.ph !== "run" || st.role !== "snp") return;
-      if (!(v.ammo > 0) || api.now() < (v.rel || 0)) return;
+      if (!(v.ammo > 0) || api.now() < Math.max(v.rel || 0, st.fireAt || 0)) return;
+      st.fireAt = api.now() + RELOAD;
       const s = st.g3.snpShot();
+      st.g3.snpKick();
       sfx(api, "boom");
       api.send("sh", { o: s.o, d: s.d, t: api.now() });
     };
@@ -1059,93 +1129,184 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       const k = b.dataset.hn;
       if (k === "pick") doPick();
       else if (k === "fire") doFire();
-      else if (k === "run") {
-        st.runOn = !st.runOn;
-        b.classList.toggle("on", st.runOn);
-      } else if (k === "zoom" && st.g3) {
-        const z = st.g3.snpZoom();
-        b.querySelector("small").textContent = "x" + z;
-        const sc = el.querySelector('[data-hn="scope"]');
-        if (sc) sc.classList.toggle("on", z > 1);
+      else if (k === "zoom" && st.g3) {
+        st.g3.snpToggle();
         sfx(st.api, "click");
-      }
+      } else if (k === "zin") zoomBy(st, 1.35);
+      else if (k === "zout") zoomBy(st, 1 / 1.35);
     });
-    /* عصا التحكم */
-    let jp = null;
-    el.addEventListener("pointerdown", (e) => {
-      const joy = e.target.closest('[data-hn="joy"]');
-      if (joy) {
-        e.preventDefault();
-        jp = { id: e.pointerId, el: joy };
-        try {
-          joy.setPointerCapture(e.pointerId);
-        } catch (x) {}
-        moveJoy(e);
-        return;
+    const look = (dx, dy, s) => {
+      if (!st.g3) return;
+      if (st.role === "snp") st.g3.snpLook(dx * s, dy * s);
+      else if (st.loc) {
+        st.loc.camY -= dx * 0.0062 * s;
+        st.loc.camP = Math.max(-0.12, Math.min(1.15, st.loc.camP + dy * 0.0048 * s));
+      } else st.g3.ovLook(dx);
+    };
+    const live = () => st.v && (st.v.ph === "run" || st.v.ph === "intro") && (st.role === "snp" || st.role === "hid");
+    const locked = () => document.pointerLockElement && el.contains(document.pointerLockElement);
+    const lock = () => {
+      const cv = el.querySelector(".hn-cv");
+      if (!cv || !cv.requestPointerLock || locked() || st.canLock === false) return;
+      try {
+        const p = cv.requestPointerLock();
+        /* لو المتصفح ما يسمح (مرتين ورا بعض) نرجع للسحب بالماوس والضغطة للإطلاق */
+        if (p && p.then) p.then(() => (st.lkF = 0), () => { st.lkF = (st.lkF || 0) + 1; if (st.lkF > 1) st.canLock = false; });
+      } catch (e) {
+        st.canLock = false;
       }
-      const stg = e.target.closest(".hn-cv");
-      if (stg && st.g3) {
-        st.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-        try {
-          stg.setPointerCapture(e.pointerId);
-        } catch (x) {}
-      }
-    });
+    };
+    /* عصا الجوال: تطلع مكان إصبعك يسار الشاشة. دفعة كاملة لفوق = ركض، وتوصيلها لعلامة 🏃 = ركض مقفول */
+    let jp = null,
+      pinch = null,
+      zs = null;
+    const T = new Map(); /* أصابع الكاميرا */
+    const cap = (n, e) => {
+      try {
+        n.setPointerCapture(e.pointerId);
+      } catch (x) {}
+    };
+    const setZ = (e) => {
+      const r = zs.el.getBoundingClientRect();
+      const u = Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height));
+      st.g3 && st.g3.snpSet(u < 0.17 ? 1 : Math.max(2, Math.exp(u * Z8)));
+    };
     const moveJoy = (e) => {
-      const r = jp.el.getBoundingClientRect();
-      const cx = r.left + r.width / 2,
-        cy = r.top + r.height / 2,
-        R = r.width / 2;
-      let dx = (e.clientX - cx) / R,
-        dy = (e.clientY - cy) / R;
+      const R = jp.R;
+      let dx = (e.clientX - jp.x) / R,
+        dy = (e.clientY - jp.y) / R;
       const m = Math.hypot(dx, dy);
+      const up = -dy > Math.abs(dx) * 1.2;
+      st.runJ = up && m > 1.15 ? 1 : 0;
+      jp.lock = up && m > 1.75;
+      jp.el.classList.toggle("run", !!st.runJ);
+      jp.el.classList.toggle("lk", jp.lock);
       if (m > 1) {
         dx /= m;
         dy /= m;
       }
       st.inp = { x: dx, y: -dy };
-      jp.el.querySelector("i").style.transform = `translate(${dx * R * 0.55}px,${dy * R * 0.55}px)`;
+      jp.el.querySelector("i").style.transform = `translate(${dx * R * 0.7}px,${dy * R * 0.7}px)`;
     };
-    el.addEventListener("pointermove", (e) => {
-      if (jp && e.pointerId === jp.id) {
+    el.addEventListener("pointerdown", (e) => {
+      const stg = e.target.closest(".hn-stage");
+      if (!stg) return;
+      const live3 = stg.closest(".hn-live");
+      if (live3) {
+        live3.classList.toggle("is-touch", e.pointerType !== "mouse");
+        live3.classList.toggle("is-pc", e.pointerType === "mouse");
+      }
+      const zl = e.target.closest('[data-hn="zsl"]');
+      if (zl) {
+        e.preventDefault();
+        zs = { id: e.pointerId, el: zl };
+        cap(zl, e);
+        setZ(e);
+        return;
+      }
+      if (e.target.closest("button")) return;
+      if (e.pointerType === "mouse") {
+        if (!live()) return;
+        if (locked()) {
+          if (e.button === 0) st.role === "snp" ? doFire() : doPick();
+          else if (e.button === 2 && st.role === "snp") {
+            st.g3 && st.g3.snpToggle();
+            sfx(st.api, "click");
+          }
+          return;
+        }
+        if (e.button === 2) {
+          if (st.role === "snp" && st.g3) st.g3.snpToggle();
+          return;
+        }
+        lock();
+        T.set(e.pointerId, { x: e.clientX, y: e.clientY, tap: st.canLock === false, x0: e.clientX, y0: e.clientY });
+        if (st.canLock === false) cap(stg, e);
+        return;
+      }
+      if (e.target.closest('[data-hn="jz"],[data-hn="joy"]')) {
+        e.preventDefault();
+        if (jp) return;
+        const j = el.querySelector('[data-hn="joy"]');
+        const sr = stg.getBoundingClientRect(),
+          R = j.offsetWidth / 2;
+        const x = Math.max(sr.left + R + 6, Math.min(sr.right - R, e.clientX)),
+          y = Math.max(sr.top + R, Math.min(sr.bottom - R - 6, e.clientY));
+        j.style.left = x - sr.left - R + "px";
+        j.style.top = y - sr.top - R + "px";
+        j.style.bottom = "auto";
+        j.classList.add("jact");
+        st.auto = 0;
+        jp = { id: e.pointerId, el: j, x, y, R };
+        cap(stg, e);
         moveJoy(e);
         return;
       }
-      if (st.drag && e.pointerId === st.drag.id && st.g3) {
-        const dx = e.clientX - st.drag.x,
-          dy = e.clientY - st.drag.y;
-        st.drag.x = e.clientX;
-        st.drag.y = e.clientY;
-        if (st.role === "snp") st.g3.snpLook(dx, dy);
-        else if (st.loc) st.loc.camY -= dx * 0.008;
-        else st.g3.ovLook(dx);
+      T.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      cap(stg, e);
+      if (T.size === 2 && st.role === "snp" && st.g3) {
+        const [a, b] = [...T.values()];
+        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: st.g3.snpZ() };
       }
     });
+    el.addEventListener("pointermove", (e) => {
+      if (zs && e.pointerId === zs.id) return setZ(e);
+      if (jp && e.pointerId === jp.id) return moveJoy(e);
+      if (locked()) return; /* الماوس المقفول ينقرأ من mousemove */
+      const t = T.get(e.pointerId);
+      if (!t) return;
+      const dx = e.clientX - t.x,
+        dy = e.clientY - t.y;
+      t.x = e.clientX;
+      t.y = e.clientY;
+      if (pinch && T.size >= 2) {
+        const [a, b] = [...T.values()];
+        const z = pinch.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d);
+        st.g3 && st.g3.snpSet(z > 1.25 && z < 2 && pinch.z <= 1 ? 2 : z);
+        return;
+      }
+      look(dx, dy, e.pointerType === "mouse" ? 1 : 1.15);
+    });
+    const mm = (e) => {
+      if (!el.isConnected) return document.removeEventListener("mousemove", mm);
+      /* نتجاهل القفزات الوهمية اللي تطلع من بعض المتصفحات */
+      if (locked() && live() && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) look(e.movementX, e.movementY, 0.5);
+    };
+    document.addEventListener("mousemove", mm);
     const up = (e) => {
+      if (zs && e.pointerId === zs.id) zs = null;
       if (jp && e.pointerId === jp.id) {
-        jp.el.querySelector("i").style.transform = "";
+        const j = jp.el;
+        st.auto = jp.lock && e.type === "pointerup" ? 1 : 0;
+        j.querySelector("i").style.transform = "";
+        j.classList.remove("jact", "run");
+        j.classList.toggle("lk", !!st.auto);
+        j.style.left = j.style.top = j.style.bottom = "";
         jp = null;
+        st.runJ = 0;
         st.inp = { x: 0, y: 0 };
       }
-      if (st.drag && e.pointerId === st.drag.id) st.drag = null;
+      const t = T.get(e.pointerId);
+      if (t && t.tap && e.type === "pointerup" && Math.hypot(e.clientX - t.x0, e.clientY - t.y0) < 6) st.role === "snp" ? doFire() : doPick();
+      T.delete(e.pointerId);
+      if (T.size < 2) pinch = null;
     };
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
+    el.addEventListener("contextmenu", (e) => {
+      if (e.target.closest(".hn-stage")) e.preventDefault();
+    });
     el.addEventListener(
       "wheel",
       (e) => {
-        if (st.role === "snp" && st.g3 && e.target.closest(".hn-cv")) {
+        if (st.role === "snp" && st.g3 && e.target.closest(".hn-stage")) {
           e.preventDefault();
-          const z = st.g3.snpZoom(e.deltaY < 0 ? 1 : -1);
-          const b = el.querySelector('[data-hn="zoom"] small');
-          if (b) b.textContent = "x" + z;
-          const sc = el.querySelector('[data-hn="scope"]');
-          if (sc) sc.classList.toggle("on", z > 1);
+          zoomBy(st, e.deltaY < 0 ? 1.22 : 1 / 1.22);
         }
       },
       { passive: false }
     );
-    /* الكيبورد: WASD / الأسهم، Shift جري، E جمع، Space إطلاق */
+    /* الكيبورد: WASD / الأسهم، Shift ركض، E أو F جمع، Space إطلاق، Q السكوب */
     const map = { KeyW: "w", ArrowUp: "w", KeyS: "s", ArrowDown: "s", KeyA: "a", ArrowLeft: "a", KeyD: "d", ArrowRight: "d", ShiftLeft: "shift", ShiftRight: "shift" };
     const kd = (e) => {
       if (!el.isConnected) {
@@ -1158,7 +1319,8 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       if (k && st.role === "hid") {
         (st.keys || (st.keys = {}))[k] = 1;
         e.preventDefault();
-      } else if (e.code === "KeyE" && st.role === "hid") doPick();
+      } else if ((e.code === "KeyE" || e.code === "KeyF") && st.role === "hid") e.repeat || doPick();
+      else if (e.code === "KeyQ" && st.role === "snp") st.g3 && !e.repeat && st.g3.snpToggle();
       else if (e.code === "Space" && st.role === "snp") {
         e.preventDefault();
         doFire();
@@ -1170,9 +1332,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
     };
     document.addEventListener("keydown", kd);
     document.addEventListener("keyup", ku);
-    /* زر الفأرة على المشهد للقناص بالكمبيوتر = إطلاق (لو ما سحب) */
-    el.addEventListener("dblclick", (e) => {
-      if (st.role === "snp" && e.target.closest(".hn-cv")) doFire();
-    });
+    /* لو طلع من الصفحة وهو ضاغط زر، ما يكمل يمشي لحاله */
+    window.addEventListener("blur", () => (st.keys = {}));
   }
 })();
