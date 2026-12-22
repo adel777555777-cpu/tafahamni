@@ -426,6 +426,21 @@
       scene.add(im);
       return im;
     });
+    /* نسخة حمراء بالكامل للي ينكشف من كثر الوقوف، ومعها ظل أحمر يبان حتى لو ورا كشك أو نخلة */
+    const redM = new THREE.MeshStandardMaterial({ color: 0xff1a26, emissive: 0xff0814, emissiveIntensity: 0.75, roughness: 0.6 });
+    const redG = new THREE.MeshBasicMaterial({ color: 0xff2030, transparent: true, opacity: 0.6, depthFunc: THREE.GreaterDepth, depthWrite: false });
+    const mkRed = (m) =>
+      ["torso", "head", "arm", "arm", "leg", "leg"].map((k) => {
+        const im = new THREE.InstancedMesh(GEO[k], m, 4);
+        im.count = 0;
+        im.frustumCulled = false;
+        im.castShadow = m === redM;
+        scene.add(im);
+        return im;
+      });
+    const reds = mkRed(redM),
+      redX = mkRed(redG);
+    const bend = new Map(); /* نعومة إيقاف انحناء الآلي قرب الأغراض */
     /* هيكل وهمي لحساب مصفوفات كل جزء */
     const RIG = { root: new THREE.Object3D(), torso: new THREE.Object3D(), head: new THREE.Object3D(), armL: new THREE.Object3D(), armR: new THREE.Object3D(), legL: new THREE.Object3D(), legR: new THREE.Object3D() };
     RIG.root.add(RIG.torso, RIG.legL, RIG.legR);
@@ -437,7 +452,7 @@
     RIG.legR.position.set(0.13, 0.5, 0);
     const PORD = ["torso", "head", "armL", "armR", "legL", "legR"];
     /* P = {x,z,h, ph(طور الخطوة), w(قوة المشي 0..1), run, pk(0..1), lk(تلفّت), f(سقوط 0..1), t, sd} */
-    function pose(i, P) {
+    function pose(i, P, sets) {
       const r = RIG;
       const fall = P.f || 0;
       r.root.position.set(P.x, 0, P.z);
@@ -449,7 +464,7 @@
         run = P.run || 0;
       const A = (0.55 + 0.3 * run) * w;
       const sw = Math.sin(P.ph || 0) * A;
-      const c = P.pk ? Math.sin(Math.min(1, P.pk) * Math.PI) : 0;
+      const c = P.pk ? Math.sin(Math.min(1, P.pk) * Math.PI) * (P.bk ?? 1) : 0;
       const bob = Math.abs(Math.cos(P.ph || 0)) * 0.045 * w - c * 0.14;
       r.torso.position.set(0, 0.5 + bob, 0);
       r.torso.rotation.set(0.07 * w + 0.16 * run * w + 0.75 * c, 0, Math.sin(P.ph || 0) * 0.04 * w);
@@ -461,7 +476,7 @@
       r.armL.rotation.set(-sw * 0.85 - 1.1 * c - (fall ? 1.2 * fall : 0), 0, -0.1 - fall * 0.6);
       r.armR.rotation.set(sw * 0.85 - 1.1 * c - (fall ? 1.2 * fall : 0), 0, 0.1 + fall * 0.6);
       r.root.updateMatrixWorld(true);
-      for (let k = 0; k < 6; k++) parts[k].setMatrixAt(i, r[PORD[k]].matrixWorld);
+      for (const S of sets || [parts]) for (let k = 0; k < 6; k++) S[k].setMatrixAt(i, r[PORD[k]].matrixWorld);
     }
 
     /* ---------------- الأغراض ---------------- */
@@ -711,12 +726,18 @@
         const deadAt = dn[i];
         const s = crowd[i].at(deadAt ? Math.min(ts, (deadAt - v.t0) / 1000) : ts);
         const f = deadAt ? Math.min(1, Math.max(0, (now - deadAt) / 500)) : 0;
-        pose(idx++, { x: s.x, z: s.y, h: s.h, ph: (s.d * Math.PI) / 0.6, w: s.k === "walk" ? s.e ?? 1 : 0, pk: s.pk, lk: s.lk, f: f * f * (3 - 2 * f), t: tt, sd: i * 1.7 });
+        /* الآلي ما ينحني قرب أي غرض: اللي ينحني عند الفلوس لاعب حقيقي */
+        const nr = (v.items || []).some((q) => Math.hypot(q[2] - s.x, q[3] - s.y) < 2.6);
+        let bk = bend.has(i) ? bend.get(i) : nr ? 0 : 1;
+        bk += ((nr ? 0 : 1) - bk) * Math.min(1, dt * 8);
+        bend.set(i, bk);
+        pose(idx++, { bk, x: s.x, z: s.y, h: s.h, ph: (s.d * Math.PI) / 0.6, w: s.k === "walk" ? s.e ?? 1 : 0, pk: s.pk, lk: s.lk, f: f * f * (3 - 2 * f), t: tt, sd: i * 1.7 });
         if (deadAt) ring("n" + i, s.x, s.y, 0x9a9aaa);
       }
       /* المتخفّين */
+      let nRed = 0;
       (v.hid || []).forEach((H) => {
-        const [sl, x, y, h, run, pk, dead, ht, dd] = H;
+        const [sl, x, y, h, run, pk, dead, ht, dd, red] = H;
         let P;
         if (c.loc && c.me && c.me.s === sl) {
           const L = c.loc;
@@ -772,8 +793,13 @@
         P.f = f * f * (3 - 2 * f);
         P.t = tt;
         P.sd = 50 + sl * 3.1;
-        pose(idx++, P);
+        if (red && !dead && now < red + 3000 && nRed < 4) pose(nRed++, P, [reds, redX]);
+        else pose(idx++, P);
         if (dead) ring("h" + sl, P.x, P.z, 0xff3a4a);
+      });
+      [...reds, ...redX].forEach((p) => {
+        p.count = nRed;
+        p.instanceMatrix.needsUpdate = true;
       });
       parts.forEach((p) => {
         p.count = idx;

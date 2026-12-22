@@ -13,7 +13,8 @@
    • الفلوس (بالدولار بالضبط، التسعيرة 1:1 من PRIZE0 في content.js):
      كنز $700 (4 بالماب، ياخذ 5 ثواني) · جوهرة $300 (6، ثلاث ثواني) · كوينز $100 (10، ثانية وحدة)
      المتخفّي الصامد ياخذ $300 كل 30 ثانية، والقناص $1000 على كل لاعب يصيده.
-   • القناص عنده 3 محاولات: كل شخصية آلية يصيبها تحسب محاولة، وبعد الثالثة يخرج من القنص والجولة تكمل بدونه.
+   • القناص عنده 3 محاولات: كل شخصية آلية يصيبها تحسب محاولة، وبعد الثالثة تنتهي الجولة ويجي القناص اللي بعده.
+   • الوقوف: اللي يوقف 5 ثواني بمكانه يجيه تحذير، ولو ما تحرك خلال ثانيتين يصير أحمر بالكامل 3 ثواني (وقت أخذ الغرض ما ينحسب).
    ===================================================================== */
 (function () {
   "use strict";
@@ -32,6 +33,10 @@
   const TRIES = 3; /* كم شخصية آلية يقدر يصيب قبل ما يخرج */
   const SURV = 300,
     SURV_T = 30000; /* مكافأة الصمود للمتخفّي */
+  const STILL = 5000, /* وقوف قبل التحذير */
+    WARN = 2000, /* مهلة التحذير */
+    RED = 3000, /* مدة اللون الأحمر */
+    STILL_R = 0.5; /* لازم يبعد هالمسافة (متر) عشان تنحسب حركة */
   const LIM = 90; /* مدة الجولة بالثواني */
   const RELOAD = 1600; /* بين كل طلقة وطلقة */
   const RESPAWN = 4000; /* كل غرض ينأخذ يطلع بداله من نفس النوع */
@@ -357,7 +362,7 @@
         if (used.every((u) => Math.hypot(u.x - nd.x, u.y - nd.y) > 6)) break;
       }
       used.push(nd);
-      G.hp[p.pid] = { s: slots[i], x: nd.x, y: nd.y, h: Math.random() * 6.28, r: 0, t: now, pk: 0, dg: null, dead: 0 };
+      G.hp[p.pid] = { s: slots[i], x: nd.x, y: nd.y, h: Math.random() * 6.28, r: 0, t: now, pk: 0, dg: null, dead: 0, red: 0 };
       HIST.set(G.gid + p.pid, [{ t: now, x: nd.x, y: nd.y }]);
     });
     G.items = [];
@@ -369,12 +374,15 @@
     G.sv = 0; /* كم مرة انصرفت مكافأة الصمود */
     G.miss = 0;
     G.out = 0;
-    G.outS = false;
     G.dn = {};
     G.shots = [];
     G.rel = 0;
     G.aim = null;
     G.t0 = now + INTRO;
+    G.hid.forEach((p) => {
+      const h = G.hp[p.pid];
+      h.an = { x: h.x, y: h.y, t: G.t0 }; /* آخر مكان وقف فيه ومتى */
+    });
     G.until = G.t0 + G.o.lim * 1000;
     G.endAt = 0;
     G.rhits = 0;
@@ -384,6 +392,30 @@
     ctx.log(`🎯 صائد المتخفّين: الجولة ${G.rd + 1} · القناص ${sn.nm}`, "sys");
   }
   const busy = (G, i) => G.hid.some((p) => G.hp[p.pid].dg && G.hp[p.pid].dg.i === i);
+  /* وقوف 5 ثواني ← تحذير ثانيتين ← أحمر 3 ثواني */
+  function checkStill(G, ctx, now) {
+    let ch = false;
+    G.hid.forEach((p) => {
+      const h = G.hp[p.pid];
+      if (h.dead) return;
+      if (h.red && now >= h.red + RED) {
+        h.red = 0;
+        h.an = { x: h.x, y: h.y, t: now };
+        ch = true;
+      } else if (!h.red && !h.dg && now >= h.an.t + STILL + WARN) {
+        h.red = now;
+        ctx.log(`🔴 ${p.nm} وقف كثير وصار ظاهر للقناص`, "act");
+        ch = true;
+      }
+    });
+    return ch;
+  }
+  /* إلغاء الأخذ: وقت الأخذ ما ينحسب وقوف */
+  function dropDig(h, now) {
+    h.an.t += now - h.pk;
+    h.dg = null;
+    h.pk = 0;
+  }
   /* اللي خلّص وقت الأخذ ياخذ الغرض ومكافأته */
   function finishDigs(G, ctx, now) {
     let ch = false;
@@ -393,6 +425,7 @@
       const D = h.dg;
       h.dg = null;
       h.pk = 0;
+      h.an = { x: h.x, y: h.y, t: now };
       G.items = G.items.filter((q) => q.i !== D.i);
       G.resp.push({ t: now + RESPAWN, k: D.k });
       pay(G, ctx, p, KIND[D.k].v, KIND[D.k].nm, "it:" + D.i);
@@ -461,7 +494,7 @@
     id: "hnt",
     title: "صائد المتخفّين",
     skin: "gx-hnt",
-    how: "كل جولة لاعب واحد <b>قناص</b> فوق سطح مبنى، والباقين <b>متخفّين</b> وسط حشد شخصيات آلية <b>بنفس الشكل بالضبط</b>. المتخفّي يمشي مثل الحشد و<b>يجمع الكنوز ($700) والجواهر ($300) والكوينز ($100)</b>. القناص يراقب بالمنظار وياخذ <b>$1,000</b> على كل لاعب يصيده، ولو أصاب 3 شخصيات آلية يخرج. المتخفّي ياخذ <b>$300</b> كل 30 ثانية يصمد فيها. مدة الجولة دقيقة ونصف. كل لاعب ياخذ دور القناص مرة.",
+    how: "كل جولة لاعب واحد <b>قناص</b> فوق سطح مبنى، والباقين <b>متخفّين</b> وسط حشد شخصيات آلية <b>بنفس الشكل بالضبط</b>. المتخفّي يمشي مثل الحشد و<b>يجمع الكنوز ($700) والجواهر ($300) والكوينز ($100)</b>. القناص يراقب بالمنظار وياخذ <b>$1,000</b> على كل لاعب يصيده، ولو أصاب 3 شخصيات آلية تنتهي جولته. اللي يوقف بمكانه 5 ثواني <b>ينكشف باللون الأحمر</b>. المتخفّي ياخذ <b>$300</b> كل 30 ثانية يصمد فيها. مدة الجولة دقيقة ونصف. كل لاعب ياخذ دور القناص مرة.",
     defaults: () => ({ npc: "m" }),
     setupHTML(o) {
       return `<div class="nx-opts"><b>عدد الشخصيات الآلية</b><div class="seg2">${[["s", "قليل 18"], ["m", "متوسط 26"], ["l", "كثير 34"]].map(([k, t]) => `<button type="button" data-nx="opt" data-k="npc" data-v="${k}" aria-pressed="${o.npc === k}">${t}</button>`).join("")}</div></div>`;
@@ -478,18 +511,17 @@
       const now = ctx.now();
       const v = { ph: G.ph, gid: G.gid, rd: G.rd, nr: G.order.length, lim: G.o.lim, n: G.o.npc };
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
-      const snx = !!G.out && now >= G.out; /* خرج القناص */
       const live = G.ph === "intro" || G.ph === "run" || G.ph === "rres";
       v.ps = list.map((p) => {
         const h = live && G.hp ? G.hp[p.pid] : null;
-        return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid), r: live ? (p.pid === G.sn ? (snx ? "snpx" : "snp") : h ? (h.dead ? "dead" : "hid") : "out") : "", tot: G.tot[p.pid] || 0 };
+        return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid), r: live ? (p.pid === G.sn ? "snp" : h ? (h.dead ? "dead" : "hid") : "out") : "", tot: G.tot[p.pid] || 0 };
       });
       if (live) {
         Object.assign(v, { seed: G.seed, t0: G.t0, until: G.until, sn: G.sn, miss: G.miss, snx: G.out ? 1 : 0, rel: G.rel, endAt: G.endAt });
         v.items = G.items.map((it) => [it.i, it.k, it.x, it.y]);
         v.hid = G.hid.map((p) => {
           const h = G.hp[p.pid];
-          return [h.s, +h.x.toFixed(2), +h.y.toFixed(2), +h.h.toFixed(2), h.r, h.pk, h.dead, h.t, h.dg ? KIND[h.dg.k].t : 0];
+          return [h.s, +h.x.toFixed(2), +h.y.toFixed(2), +h.h.toFixed(2), h.r, h.pk, h.dead, h.t, h.dg ? KIND[h.dg.k].t : 0, h.dead ? 0 : h.red];
         });
         v.dn = G.dn;
         v.shots = G.shots;
@@ -498,8 +530,8 @@
       }
       if (who.role === "player" && N.isSeat(who.side)) {
         const h = live && G.hp ? G.hp[who.pid] : null;
-        v.me = { r: live ? (who.pid === G.sn ? (snx ? "snpx" : "snp") : h ? (h.dead ? "dead" : "hid") : "out") : "", t: who.side };
-        if (h) Object.assign(v.me, { s: h.s, x: h.x, y: h.y, h: h.h, dg: h.dg ? h.dg.i : 0 });
+        v.me = { r: live ? (who.pid === G.sn ? "snp" : h ? (h.dead ? "dead" : "hid") : "out") : "", t: who.side };
+        if (h) Object.assign(v.me, { s: h.s, x: h.x, y: h.y, h: h.h, dg: h.dg ? h.dg.i : 0, an: h.an, red: h.red });
         if (live) Object.assign(v.me, { got: (G.gain || {})[who.pid] || 0, ev: (G.ev || {})[who.pid] || null });
       }
       if (G.ph === "rres" || G.ph === "final") {
@@ -510,7 +542,7 @@
       if (who.role === "host") {
         v.status = list.map((p) => {
           const r = (v.ps.find((q) => q.pid === p.pid) || {}).r;
-          return { pid: p.pid, sd: p.t, r: "", x: G.ph === "ready" ? "جاهز" : r === "snp" ? "🎯 القناص" : r === "snpx" ? "🚫 خلصت محاولاته" : r === "dead" ? "انكشف" : r === "hid" ? "متخفّي" : "—", ok: true, now: false };
+          return { pid: p.pid, sd: p.t, r: "", x: G.ph === "ready" ? "جاهز" : r === "snp" ? "🎯 القناص" : r === "dead" ? "انكشف" : r === "hid" ? "متخفّي" : "—", ok: true, now: false };
         });
         v.ctl =
           G.ph === "ready"
@@ -524,7 +556,7 @@
       return v;
     },
     act(G, who, a, d, ctx) {
-      if (!["mv", "pk", "px", "pf", "sh", "aim"].includes(a)) return "";
+      if (!["mv", "pk", "px", "pf", "st", "sh", "aim"].includes(a)) return "";
       if (!N.isSeat(who.side)) return "المتفرج يشاهد بس";
       const now = ctx.now();
       if (G.ph !== "run" || now < G.t0) return 0;
@@ -608,10 +640,8 @@
         h.t = now;
         /* لو تحرك من مكانه ينلغي الأخذ */
         const mvd = h.dg && Math.hypot(x - h.dg.x, y - h.dg.y) > 0.5;
-        if (mvd) {
-          h.dg = null;
-          h.pk = 0;
-        }
+        if (mvd) dropDig(h, now);
+        if (Math.hypot(x - h.an.x, y - h.an.y) > STILL_R) h.an = { x, y, t: now };
         const H = HIST.get(G.gid + who.pid) || [];
         H.push({ t: now, x, y });
         while (H.length > 14) H.shift();
@@ -622,10 +652,10 @@
         return true;
       }
       if (a === "pf") return finishDigs(G, ctx, now) || 0; /* الوقت عند الهوست هو الحكم */
+      if (a === "st") return checkStill(G, ctx, now) || 0;
       if (a === "px") {
         if (!h.dg) return 0;
-        h.dg = null;
-        h.pk = 0;
+        dropDig(h, now);
         return true;
       }
       if (a === "pk") {
@@ -691,7 +721,8 @@
           ch = true;
         }
         if (finishDigs(G, ctx, now)) ch = true;
-        if (G.out && !G.outS && now >= G.out) G.outS = ch = true;
+        if (checkStill(G, ctx, now)) ch = true;
+        if (G.out && now >= G.out) return endRound(G, ctx, "القناص خلّص محاولاته");
         if (now > G.until) return endRound(G, ctx, "خلص الوقت");
         if (G.endAt && now > G.endAt) return endRound(G, ctx, "القناص كشف كل المتخفّين");
         /* أغراض جديدة مكان اللي انجمعت */
@@ -828,7 +859,7 @@
     return `<div class="hn hn-ready">${head(v)}
 <div class="hn-cover"><img src="img/g_hnt.webp" alt=""></div>
 <p class="hn-lead">كل جولة: <b>قناص</b> واحد فوق السطح، والباقين <b>متخفّين</b> وسط الحشد.</p>
-<ul class="hn-rules"><li>🕵️ المتخفّي: امشِ مثل الشخصيات الآلية واجمع الأغراض قبل ما يصيدك القناص. تاخذ ${M$(SURV)} عن كل 30 ثانية تصمد فيها</li><li>🎯 القناص: راقب بالمنظار وصيد اللاعبين الحقيقيين، كل لاعب بـ${M$(SNIPE)}. لو أصبت ${TRIES} شخصيات آلية تخرج</li><li>💰 ${Object.values(KIND).map((k) => `${k.nm} ${M$(k.v)} (${k.t / 1000}ث)`).join(" · ")}</li><li>🔁 كل لاعب ياخذ دور القناص مرة وحدة</li></ul>
+<ul class="hn-rules"><li>🕵️ المتخفّي: امشِ مثل الشخصيات الآلية واجمع الأغراض قبل ما يصيدك القناص. تاخذ ${M$(SURV)} عن كل 30 ثانية تصمد فيها</li><li>🎯 القناص: راقب بالمنظار وصيد اللاعبين الحقيقيين، كل لاعب بـ${M$(SNIPE)}. لو أصبت ${TRIES} شخصيات آلية تنتهي جولتك</li><li>🔴 لا توقف بمكانك أكثر من 5 ثواني… بتصير أحمر والقناص يشوفك</li><li>💰 ${Object.values(KIND).map((k) => `${k.nm} ${M$(k.v)} (${k.t / 1000}ث)`).join(" · ")}</li><li>🔁 كل لاعب ياخذ دور القناص مرة وحدة</li></ul>
 <div class="hn-ros">${v.ps.map((p) => `<div class="hn-pc" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="hn-muted">بانتظار بداية الهوست…</p></div>`;
   }
@@ -852,7 +883,7 @@ ${hid ? `<div class="hn-jz" data-hn="jz"></div><div class="hn-joy" data-hn="joy"
 <button type="button" class="hn-pick" data-hn="pick"><span aria-hidden="true">✋</span><small>جمع</small></button>
 <p class="hn-tip hn-t-touch">يسار الشاشة للمشي · ادفع لفوق للركض · يمين الشاشة للكاميرا</p>
 <div class="hn-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> مشي</span><span><kbd>Shift</kbd> ركض</span><span><kbd>الماوس</kbd> الكاميرا</span><span><kbd>E</kbd> جمع</span></div>` : ""}
-${role === "snpx" ? `<div class="hn-outb">🚫 خلصت محاولاتك الـ${TRIES} وخرجت من القنص<small>تابع الباقين لين تخلص الجولة</small></div>` : ""}${hid ? '<div class="hn-dig" data-hn="dig" hidden><b></b><i></i></div>' : ""}${snp || hid ? '<div class="hn-lockm" data-hn="lockm" hidden>🖱️ اضغط هنا للتحكم بالماوس <small>(Esc للخروج)</small></div>' : ""}
+${hid ? '<div class="hn-edge" data-hn="edge"></div><div class="hn-warn" data-hn="warn" hidden></div>' : ""}${hid ? '<div class="hn-dig" data-hn="dig" hidden><b></b><i></i></div>' : ""}${snp || hid ? '<div class="hn-lockm" data-hn="lockm" hidden>🖱️ اضغط هنا للتحكم بالماوس <small>(Esc للخروج)</small></div>' : ""}
 <div class="hn-flash" data-hn="flash" hidden></div>
 <div class="hn-ov" data-hn="ov" hidden></div>
 <div class="hn-load" data-hn="load">⏳ جاري تحميل المدينة…</div>
@@ -872,7 +903,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
   function rosHTML(v, api) {
     return v.ps
       .map((p) => {
-        const tag = p.r === "snp" ? "🎯 القناص" : p.r === "snpx" ? "🚫 خرج" : p.r === "dead" ? "💥 انكشف" : p.r === "hid" ? "🕵️ متخفّي" : "";
+        const tag = p.r === "snp" ? "🎯 القناص" : p.r === "dead" ? "💥 انكشف" : p.r === "hid" ? "🕵️ متخفّي" : "";
         return `<div class="hn-pc${p.pid === api.me ? " me" : ""}${p.r === "dead" ? " dead" : ""}${p.on === false ? " off" : ""}" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b><i>${tag}</i></div>`;
       })
       .join("");
@@ -927,7 +958,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
           st.role === "snp"
             ? `<div class="hn-card hn-role"><div class="hn-ic">🎯</div><h3>أنت القناص</h3><p>راقب الحشد من السطح… اللاعبين الحقيقيين يتصرفون مثل الآليين. كل لاعب تصيده بـ<b>${M$(SNIPE)}</b>. عندك <b>${TRIES} محاولات</b>: كل شخصية آلية تصيبها تحسب عليك.</p><p class="hn-muted">النظرة العامة تشوف الساحة كلها · افتح السكوب وقرّب من x2 إلى x8</p></div>`
             : st.role === "hid"
-              ? `<div class="hn-card hn-role"><div class="hn-ic">🕵️</div><h3>أنت متخفّي</h3><p>القناص <b>${esc(snName)}</b> يراقبك من فوق. امشِ مثل الحشد واجمع.</p><div class="hn-pr">${Object.keys(KIND).map((k) => `<span class="k-${k}"><b>${KIND[k].nm}</b><i>${M$(KIND[k].v)}</i><small>${KIND[k].t / 1000} ثواني</small></span>`).join("").replace("1 ثواني", "ثانية")}</div><p>وتاخذ <b>${M$(SURV)}</b> كل 30 ثانية تصمد فيها.</p><p class="hn-muted">لو تحركت وأنت تاخذ الغرض ينلغي!</p></div>`
+              ? `<div class="hn-card hn-role"><div class="hn-ic">🕵️</div><h3>أنت متخفّي</h3><p>القناص <b>${esc(snName)}</b> يراقبك من فوق. امشِ مثل الحشد واجمع.</p><div class="hn-pr">${Object.keys(KIND).map((k) => `<span class="k-${k}"><b>${KIND[k].nm}</b><i>${M$(KIND[k].v)}</i><small>${KIND[k].t / 1000} ثواني</small></span>`).join("").replace("1 ثواني", "ثانية")}</div><p>وتاخذ <b>${M$(SURV)}</b> كل 30 ثانية تصمد فيها.</p><p class="hn-muted">لو تحركت وأنت تاخذ الغرض ينلغي. ولو وقفت بدون سبب 5 ثواني تنكشف باللون الأحمر!</p></div>`
               : `<div class="hn-card hn-role"><div class="hn-ic">👀</div><h3>القناص: ${esc(snName)}</h3><p>المتخفّين وسط الحشد… تابع وش يصير.</p></div>`;
         h += `<div class="hn-cd" data-hn="cd"></div>`;
       } else if (v.ph === "rres") h = resHTML(v, api);
@@ -947,12 +978,20 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       if (s.k === "h") {
         setTimeout(() => sfx(api, "hit"), 120);
         flash(el, s.s === (v.me || {}).s && st.role === "hid" ? "💥 أصابك القناص! انكشفت" : st.role === "snp" ? "🎯 إصابة! صدت لاعب حقيقي" : "💥 القناص كشف متخفّي!", "bad");
-      } else if (s.k === "n" && st.role === "snp") flash(el, v.miss >= TRIES ? "🚫 خلصت محاولاتك… خرجت من القنص" : `❌ شخصية آلية! باقي لك ${TRIES - v.miss} ${TRIES - v.miss === 1 ? "محاولة" : "محاولات"}`, "bad");
+      } else if (s.k === "n" && st.role === "snp") flash(el, v.miss >= TRIES ? "🚫 خلصت محاولاتك! انتهت الجولة" : `❌ شخصية آلية! باقي لك ${TRIES - v.miss} ${TRIES - v.miss === 1 ? "محاولة" : "محاولات"}`, "bad");
     });
     if (v.ph === "rres" && !seen["r" + v.rd]) {
       seen["r" + v.rd] = 1;
       sfx(api, "drum");
     }
+    /* تنبيه القناص لما ينكشف واقف */
+    if (st.role === "snp")
+      (v.hid || []).forEach((q) => {
+        if (!q[9] || seen["d" + q[9] + q[0]]) return;
+        seen["d" + q[9] + q[0]] = 1;
+        flash(el, "🔴 فيه متخفّي انكشف! صيده بسرعة", "bad");
+        sfx(api, "count");
+      });
     /* إشعار كل مبلغ يدخل للاعب */
     const ev = v.me && v.me.ev;
     if (ev && !seen["e" + ev.i]) {
@@ -1110,6 +1149,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
         L.sh = L.h;
         api.send("mv", { x: +L.x.toFixed(2), y: +L.y.toFixed(2), h: +L.h.toFixed(2), r: L.run ? 1 : 0 });
       }
+      warnUI(el, st, me, now, running);
       /* زر الجمع يتفعل لما فيه غرض قريب */
       const near = nearItem(v, L);
       const pb = el.querySelector('[data-hn="pick"]');
@@ -1133,7 +1173,10 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
         }
       }
       st.near = near;
-    } else if (st.role === "hid" && me.r === "dead" && st.loc) st.loc.dead = 1;
+    } else if (st.role === "hid" && me.r === "dead" && st.loc) {
+      st.loc.dead = 1;
+      warnUI(el, st, me, now, false);
+    }
     /* القناص: إرسال التصويب (عشان الكل يشوف الليزر الأحمر) */
     const lm = el.querySelector('[data-hn="lockm"]');
     if (lm) {
@@ -1186,6 +1229,38 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
     if (z <= 1) {
       if (f > 1) st.g3.snpSet(2);
     } else st.g3.snpSet(z * f);
+  }
+  /* تحذير الوقوف: عد تنازلي ثم إشعار «أنت ظاهر» */
+  function warnUI(el, st, me, now, running) {
+    const w = el.querySelector('[data-hn="warn"]');
+    const L = st.loc;
+    let tx = "",
+      red = false;
+    if (w && running && me.an) {
+      /* نحسب الوقوف بجهاز اللاعب نفسه عشان التحذير يطلع أكيد حتى لو تأخر الهوست */
+      const busyD = !!(L.dig || me.dg);
+      if (!L.an || me.red || busyD || L.wasD || Math.hypot(L.x - L.an.x, L.y - L.an.y) > STILL_R) L.an = { x: L.x, y: L.y, t: L.an ? now : me.an.t };
+      L.wasD = busyD;
+      const s = now - L.an.t;
+      if (me.red && now < me.red + RED) {
+        red = true;
+        tx = `🔴 القناص يشوفك! اهرب ${Math.ceil((me.red + RED - now) / 1000)}`;
+      } else if (s > STILL) tx = `⚠️ تحرك! بتنكشف بعد ${Math.max(1, Math.ceil((STILL + WARN - s) / 1000))}`;
+      /* ننبه الهوست على الوقت بالضبط بدل ما ينتظر فحصه الدوري */
+      const due = me.red ? now >= me.red + RED : tx && s >= STILL + WARN;
+      if (due && now - (st.stS || 0) > 200) {
+        st.stS = now;
+        st.api.send("st", {});
+      }
+    }
+    if (!w) return;
+    if (w.textContent !== tx) {
+      if (tx) sfx(st.api, red ? "hit" : "count");
+      w.textContent = tx;
+      w.hidden = !tx;
+      w.classList.toggle("red", red);
+      el.querySelector('[data-hn="edge"]').className = "hn-edge" + (red ? " red" : tx ? " warn" : "");
+    }
   }
   function nearItem(v, L) {
     let best = null,
