@@ -1497,7 +1497,7 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
         ].join("");
         body = `<div class="tf-gwrap">${sidePlayers(room, ps, 0)}<div class="tf-guide">
 <div class="tf-g-k">${W ? "" : kick}</div>
-<div class="tf-g-c"><div class="tf-coverframe"><div style="background-image:url('${esc(gCover(id))}')"></div></div><h1 class="tf-gname">${esc(gTitle(id))}</h1>${fxChips(room, cp)}</div>
+<div class="tf-g-c"><div class="tf-coverframe"><div style="background-image:url('${esc(gCover(id))}')"></div></div><h1 class="tf-gname">${esc(gTitle(id))}</h1>${fxChips(room, cp)}${window.TFM_HYPE_UI ? TFM_HYPE_UI.ach(id) : ""}</div>
 <div class="tf-g-i"><div class="tf-gribbon">📖 شرح اللعبة</div>${s ? `<p class="tf-ggoal">🎯 ${esc(s.g)}</p><ol class="tf-gsteps">${s.s.map((x, i) => `<li><span class="tf-num">${i + 1}</span>${esc(x)}</li>`).join("")}</ol>` : `<p class="tf-ggoal">${esc(gDesc(id))}</p>`}</div><div class="tf-g-d"><div class="tf-gcards">${cards}</div></div>
 <div class="tf-g-b">${mine ? (mine.r ? '<button class="tf-btn tf-go tf-xl tf-got" disabled>✓ جاهز</button>' : '<button class="tf-btn tf-go tf-xl tf-got" data-i="got">✓ فهمت</button>') : !D.host ? '<p class="tf-muted">تتفرج على هاللعبة 👀</p>' : ""}<div class="tf-timebar"><i data-until="${I.until}" data-from="${I.t0}"></i></div></div>
 </div>${sidePlayers(room, ps, 1)}</div>`;
@@ -2252,7 +2252,7 @@ ${q("tf-cdkq1")}
           })
           .join("")}</div>`;
       }
-      setHTML($("#sc", el), `<div class="tf-kicker">💰 تحديث الأرصدة · الجولة <span class="tf-num">${cp.i + 1} / ${cp.list.length}</span></div><h1 class="tf-gtitle">${esc(gTitle(R.gid))}</h1><p class="tf-goal">${winTxt}</p>${(R.cn || []).length ? `<p class="tf-cdnotes">🎴 ${R.cn.map(esc).join(" · ")}</p>` : ""}${pzHTML}<div id="nxg"></div>${body}<div id="foot"></div><div id="chist"></div>`);
+      setHTML($("#sc", el), `<div class="tf-kicker">💰 تحديث الأرصدة · الجولة <span class="tf-num">${cp.i + 1} / ${cp.list.length}</span></div><h1 class="tf-gtitle">${esc(gTitle(R.gid))}</h1><p class="tf-goal">${winTxt}</p>${(R.cn || []).length ? `<p class="tf-cdnotes">🎴 ${R.cn.map(esc).join(" · ")}</p>` : ""}${pzHTML}${window.TFM_HYPE_UI ? TFM_HYPE_UI.notes(R, room) : ""}<div id="nxg"></div>${body}<div id="foot"></div><div id="chist"></div>`);
       extra();
       setHTML($("#foot", el), foot);
       setTimeout(() => countUp($$("[data-to]", el)), first ? 500 : 50);
@@ -2356,7 +2356,7 @@ ${q("tf-cdkq1")}
       setHTML(
         $("#sc", el),
         `<div class="tf-final"><i class="tf-spot tf-spl" aria-hidden="true"></i><i class="tf-spot tf-spr" aria-hidden="true"></i><img class="tf-flogo" src="img/logo.webp" alt=""><div class="tf-kicker">🏆 النتائج النهائية</div><h1 class="tf-ftitle"><span class="tf-hl" aria-hidden="true">${laurel(1)}</span><span>${who}</span><span class="tf-hl tf-hr" aria-hidden="true">${laurel(1)}</span></h1>
-<div class="tf-floor"><div class="tf-pods tf-n${order.filter(Boolean).length}">${order.map(pod).join("")}</div></div>${hist}
+<div class="tf-floor"><div class="tf-pods tf-n${order.filter(Boolean).length}">${order.map(pod).join("")}</div></div>${window.TFM_HYPE_UI ? TFM_HYPE_UI.titles(room, cp) : ""}${hist}
 <div class="tf-hostbar">${D.host ? '<button class="tf-btn tf-go" data-f="again">🔁 إعادة اللعب</button><button class="tf-btn tf-ghost" data-f="room">غرفة اللعبة</button><button class="tf-btn tf-ghost" data-f="home">العودة للرئيسية</button>' : '<p class="tf-muted" style="width:100%">الهوست يقرر إذا بتلعبون مسابقة ثانية</p><button class="tf-btn tf-ghost" data-f="home">العودة للرئيسية</button>'}</div></div>`,
       );
       play("fanfare");

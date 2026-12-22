@@ -511,6 +511,11 @@
       pts = Math.round(+pts || 0);
       sv.score[t] += pts;
       log(`${pts >= 0 ? "+" : "−"}${n(Math.abs(pts))} ${teamName(t)}${why ? " · " + why : ""}`, "pts");
+      try {
+        hyAdd(t, pts, why || "");
+      } catch (e) {
+        console.error(e);
+      }
       return true;
     },
     log,
@@ -647,6 +652,7 @@
     const p = sv.players[c.pid];
     if (!p) return { kicked: 1 };
     const v = { me: { pid: p.pid, nm: p.name, sd: p.side }, room: roomPub(), ack: c.seq || 0 };
+    if (sv.cp && sv.cp.hy && sv.cp.hy.pr[p.pid] != null) v.me.pr = sv.cp.hy.pr[p.pid];
     if (p.side === "s") {
       v.gv = { n: gameView({ role: "spec", side: "n" }) };
       SD().forEach((t) => {
@@ -957,6 +963,13 @@
       mark();
       return;
     }
+    /* تفاعلات اللاعبين وتوقع الفائز */
+    if (a === "emo" || a === "pred") {
+      const r = hyAct(p, a, m.d || {});
+      if (r) ctx.toast(p.pid, r);
+      mark();
+      return;
+    }
     /* الكروت السرية */
     if (a === "cpick" || a === "cuse" || a === "cdef" || a === "cno") {
       let r = "";
@@ -1134,6 +1147,168 @@
     return { on: false, st: "lobby", list: [], i: -1, tot: [0, 0], res: [], n: 2, base: 8000, wheel: true, auto: true, adj: [], intro: null, result: null, mult: 1, cd: null };
   }
   const RATES = () => window.TFH_RATES || null;
+  /* ============================================================ الحماس (قوانينه في hype_rules.js) */
+  const HYP = () => window.TFM_HYPE;
+  function hyGet() {
+    const sv = H.sv,
+      cp = sv && sv.cp;
+    if (!cp || !cp.on || !HYP()) return null;
+    if (!cp.hy) cp.hy = { k: 0, ev: [], rx: [], pr: {}, st: {}, g: null };
+    return cp.hy;
+  }
+  function hyEv(o) {
+    const h = hyGet();
+    if (!h) return;
+    h.ev.push(Object.assign({ k: ++h.k, at: now() }, o));
+    h.ev = h.ev.slice(-8);
+    mark(true);
+  }
+  /* سجل إحصائيات الجلسة للألقاب بالنهاية */
+  function hyStat(k, t, v) {
+    const h = hyGet();
+    if (!h || !isSeat(t)) return;
+    const a = (h.st[k] = h.st[k] || ZZ());
+    a[t] = (a[t] || 0) + (v == null ? 1 : v);
+  }
+  function hyGame() {
+    const h = hyGet(),
+      g = H.sv.game;
+    if (!h || !g || H.sv.cp.st !== "play") return null;
+    if (!h.g || h.g.id !== g._k) h.g = { id: g._k, gid: g.id, A: SD().map(() => []), cb: ZZ(), mc: ZZ(), bon: ZZ(), nt: [], bt: null, gAt: HYP().GOLD.has(g.id) ? now() + 25000 + rint(35000) : 0, gold: 0, dbl: {} };
+    return h.g;
+  }
+  /* تُستدعى مع كل نقاط تنضاف داخل اللعبة */
+  function hyAdd(t, pts, why) {
+    const x = hyGame();
+    if (!x || !isSeat(t) || !x.A[t]) return;
+    if (pts < 0 && /إعادة|معطّل|سحب/.test(why)) return;
+    const g = H.sv.game;
+    x.A[t].push({ p: pts, w: why, h: g.hearts ? g.hearts[t] : null });
+    if (!HYP().LIVE.has(x.gid)) return;
+    if (!x.bt) x.bt = { at: now(), p: ZZ() };
+    x.bt.p[t] += pts;
+  }
+  /* كل اللي كسبوا بنفس اللحظة = دفعة وحدة: تنحسب منها السلسلة والفرصة الذهبية */
+  function hyBatch(x) {
+    const b = x.bt,
+      M = HYP().M;
+    x.bt = null;
+    if (!b || !b.p.some((v) => v > 0)) return;
+    const won = SD().filter((t) => b.p[t] > 0),
+      $ = gainOf(x.gid, b.p);
+    const ex = {};
+    SD().forEach((t) => {
+      if (!won.includes(t)) return void (x.cb[t] = 0);
+      x.cb[t]++;
+      x.mc[t] = Math.max(x.mc[t], x.cb[t]);
+      if (x.cb[t] >= M.comboFrom && (x.cs || (x.cs = ZZ()))[t] < M.comboMax) {
+        x.cs[t] += M.combo;
+        x.bon[t] += M.combo;
+        ex[t] = (ex[t] || 0) + M.combo;
+      }
+    });
+    if (x.gold === 1) {
+      x.gold = 2;
+      won.forEach((t) => {
+        x.bon[t] += M.gold;
+        ex[t] = (ex[t] || 0) + M.gold;
+        x.nt.push({ t, i: "⭐", x: "الفرصة الذهبية", a: M.gold });
+        hyStat("gold", t);
+      });
+      hyEv({ e: "pt", g: won.map((t) => ({ t, a: $[t], x: ex[t] || 0, c: x.cb[t] })), gold: 1 });
+    } else hyEv({ e: "pt", g: won.map((t) => ({ t, a: $[t], x: ex[t] || 0, c: x.cb[t] })) });
+  }
+  function hyTick() {
+    const x = hyGame();
+    if (!x) return;
+    const t = now(),
+      g = H.sv.game;
+    if (x.bt && t - x.bt.at > 700) hyBatch(x);
+    if (x.gAt && !x.gold && t >= x.gAt && !H.sv.paused && !x.bt) {
+      x.gold = 1;
+      hyEv({ e: "gold" });
+    }
+    if (x.gid === "lzr" && g.snap && g.snap.pl) g.snap.pl.forEach((p) => (p.hit || []).length >= 2 && (x.dbl[p.t] = 1));
+  }
+  /* نهاية اللعبة: مكافآت الحماس لكل جهة + التوقعات */
+  function hyFinish(id, raw, place, nat) {
+    const h = hyGet(),
+      out = { bon: ZZ(), nt: [] };
+    if (!h) return out;
+    const M = HYP().M,
+      x = h.g && h.g.gid === id ? h.g : null;
+    if (x) {
+      if (x.bt) hyBatch(x);
+      out.bon = SD().map((t) => x.bon[t] || 0);
+      out.nt = x.nt.slice();
+      SD().forEach((t) => {
+        if (x.cs && x.cs[t]) out.nt.push({ t, i: "🔥", x: `سلسلة ${n(x.mc[t])} ورا بعض`, a: x.cs[t] });
+        h.st.combo = h.st.combo || ZZ();
+        h.st.combo[t] = Math.max(h.st.combo[t] || 0, x.mc[t]);
+        const R = HYP().ACH[id];
+        let ok = false;
+        try {
+          ok = !!(R && R[1]({ A: x.A[t], G: H.lastG || {}, raw: raw || [], t, place, dbl: x.dbl }));
+        } catch (e) {}
+        if (ok) {
+          out.bon[t] += M.ach;
+          out.nt.push({ t, i: "🎖️", x: "إنجاز: " + R[0], a: M.ach });
+          hyStat("ach", t);
+        }
+      });
+    }
+    nat.forEach((t) => hyStat("win", t));
+    Object.keys(h.pr).forEach((pid) => {
+      const p = H.sv.players[pid];
+      if (!p || !isSeat(p.side) || !nat.includes(h.pr[pid])) return;
+      out.bon[p.side] += M.pred;
+      out.nt.push({ t: p.side, i: "🔮", x: `${MODE.md === "ind" ? "" : p.name + ": "}توقّع فوز ${teamName(h.pr[pid])}`, a: M.pred });
+      hyStat("pred", p.side);
+    });
+    h.pr = {};
+    h.g = null;
+    return out;
+  }
+  function hyAct(p, a, d) {
+    const h = hyGet();
+    if (!h) return "";
+    if (a === "pred") {
+      const cp = H.sv.cp,
+        t = +d.t;
+      if (cp.st !== "next" && cp.st !== "intro") return "بدأت اللعبة، التوقع قفل";
+      if (!isSeat(p.side) || !SD().includes(t)) return "";
+      if (SD().length > 2 && t === p.side) return "توقع أحد غيرك 😉";
+      h.pr[p.pid] = t;
+      mark(true);
+      return "";
+    }
+    /* تفاعل أو رمية: حد أقصى تقريبًا وحدة كل 600 جزء */
+    h.lt = h.lt || {};
+    if (now() - (h.lt[p.pid] || 0) < 600) return "";
+    const th = d.t != null && SD().includes(+d.t);
+    const L = th ? HYP().THROW : HYP().EMO,
+      e = L[d.e | 0];
+    if (!e) return "";
+    h.lt[p.pid] = now();
+    h.rx.push({ k: ++h.k, at: now(), p: p.pid, nm: clip(p.name, 14), sd: p.side, e, t: th ? +d.t : -1 });
+    h.rx = h.rx.filter((r) => now() - r.at < 6000).slice(-12);
+    hyStat("emo", p.side);
+    mark();
+    return "";
+  }
+  function hyPub() {
+    const h = hyGet();
+    if (!h) return null;
+    const t = now(),
+      x = H.sv.cp.st === "play" ? h.g : null;
+    const o = { ev: h.ev.filter((e) => t - e.at < 6000), rx: h.rx.filter((r) => t - r.at < 5000), pr: Object.keys(h.pr) };
+    if (x) {
+      o.cb = x.cb.slice();
+      o.gold = x.gold === 1 ? 1 : 0;
+    }
+    if (H.sv.cp.st === "final") o.st = h.st;
+    return o;
+  }
   /* مكاسب اللعبة نفسها بالدولار (حسب تسعيرة كل لعبة) */
   function gainOf(id, raw) {
     const R = RATES();
@@ -1164,7 +1339,7 @@
     const sv = H.sv,
       cp = sv && sv.cp;
     if (!cp) return null;
-    const o = { on: !!cp.on, st: cp.st, list: cp.list.slice(), i: cp.i, tot: cp.tot.slice(), n: cp.n, base: cpVal(cp), vals: (cp.vals || []).slice(), mult: cp.mult || 1, auto: cp.auto !== false, t0: cp.t0 || 0, until: cp.until || 0, res: cp.res.map((r) => ({ id: r.id, gain: r.gain, mult: r.mult })), rank: cpRank(cp.tot) };
+    const o = { hy: hyPub(), on: !!cp.on, st: cp.st, list: cp.list.slice(), i: cp.i, tot: cp.tot.slice(), n: cp.n, base: cpVal(cp), vals: (cp.vals || []).slice(), mult: cp.mult || 1, auto: cp.auto !== false, t0: cp.t0 || 0, until: cp.until || 0, res: cp.res.map((r) => ({ id: r.id, gain: r.gain, mult: r.mult })), rank: cpRank(cp.tot) };
     if (cp.st === "intro" && cp.intro) {
       const I = cp.intro;
       o.intro = { gid: I.gid, ph: I.ph, t0: I.t0, until: I.until, msg: I.msg || "", lab: I.lab || "" };
@@ -1307,6 +1482,7 @@
     const cp = sv.cp,
       t = now();
     if (cp.cd && cp.cd.on) cdTick();
+    hyTick();
     if (cp.st === "money" && t >= cp.until) return cp.cd && cp.cd.on ? cdStart() : cpNextRound(0);
     if (cp.st === "cards") {
       if (cdPickedAll()) return cpNextRound(cp.cd.dealt || 0);
@@ -1391,6 +1567,7 @@
     const game = cancelled ? ZZ() : gainOf(id, raw);
     const bonus = ZZ();
     let winners = [],
+      nat0 = [],
       place = {};
     if (!cancelled) {
       const vals = seats.map((t) => +(raw || [])[t] || 0);
@@ -1398,6 +1575,8 @@
       if (mx > 0) winners = seats.filter((t) => vals[t] === mx);
       const DV = window.TFM_MODES.split(seats, raw, stand);
       place = DV.pl;
+      nat0 = seats.filter((t) => place[t] === 1);
+      if (!nat0.length) nat0 = winners.slice();
       const B = cdBonus(seats, winners, DV.sh, cpVal(cp), cp.mult || 1);
       winners = B.winners;
       B.bonus.forEach((v, t) => (bonus[t] = v));
@@ -1405,13 +1584,15 @@
     }
     /* أثر الكروت (اللعنة/المضاعفة/أنت الفائز) يخص اللعبة اللي خلصت بس */
     if (cp.cd && cp.cd.on) (cp.cd.rf = {}), (cp.cd.rg = {});
-    const gain = seats.map((t) => (game[t] || 0) + (bonus[t] || 0));
+    const hyp = cancelled ? { bon: ZZ(), nt: [] } : hyFinish(id, raw, place, nat0);
+    if (cancelled && cp.hy) (cp.hy.pr = {}), (cp.hy.g = null);
+    const gain = seats.map((t) => (game[t] || 0) + (bonus[t] || 0) + (hyp.bon[t] || 0));
     const before = cp.tot.slice();
     seats.forEach((t) => {
       cp.tot[t] = Math.max(0, Math.round((cp.tot[t] || 0) + (gain[t] || 0)));
     });
     cp.res.push({ id, raw: (raw || []).slice(), gain, game, bonus, mult: cp.mult || 1, w: winners });
-    cp.result = { gid: id, gain, game, bonus, pl: seats.map((t) => place[t] || 0), before, after: cp.tot.slice(), win: winners, mult: cp.mult || 1, last: cp.i >= cp.list.length - 1 ? 1 : 0, x: cancelled ? 1 : 0, cn: (!cancelled && cnotes) || [] };
+    cp.result = { gid: id, gain, game, bonus, pl: seats.map((t) => place[t] || 0), before, after: cp.tot.slice(), win: winners, mult: cp.mult || 1, last: cp.i >= cp.list.length - 1 ? 1 : 0, x: cancelled ? 1 : 0, cn: (!cancelled && cnotes) || [], hy: hyp.nt };
     log(`💰 نتيجة «${(NET.games[id] || {}).title || id}»: ${seats.map((t) => teamName(t) + " +$" + n(gain[t] || 0)).join(" · ")}`, "pts");
     const cw = cp.cd && cp.cd.on ? cdWinStart() : false;
     cpPhase("result", cw ? 0 : MS.result);
@@ -2633,6 +2814,7 @@
       } catch (e) {
         console.error(e);
       }
+      H.lastG = g;
       sv.game = null;
       sv.lu = null;
       sv.gn = 0;

@@ -141,6 +141,7 @@
     bumper: () => (tone(240, 0.26, { type: "square", vol: 0.16, to: 760, lp: 2600 }), tone(480, 0.2, { type: "triangle", vol: 0.35, to: 1150, at: 0.02 })),
     boost: () => (tone(260, 0.42, { type: "sawtooth", vol: 0.14, to: 1500, lp: 3000 }), noise(0.4, { f: 700, f2: 4200, q: 0.8, vol: 0.4 })),
     drop: () => (tone(700, 0.7, { type: "triangle", vol: 0.4, to: 70 }), noise(0.5, { f: 420, f2: 90, q: 0.6, vol: 0.8, ft: "lowpass", at: 0.55 })),
+    beat: () => (tone(70, 0.16, { type: "sine", vol: 0.75, to: 45, att: 0.004 }), tone(62, 0.18, { type: "sine", vol: 0.55, to: 40, at: 0.17, att: 0.004 }), tone(880, 0.05, { type: "sine", vol: 0.08 })),
     /* ترباس السلاح: سحب ثم رجوع */
     bolt: () => [[0, 3200, 0.3], [0.09, 2100, 0.34], [0.3, 2700, 0.3], [0.38, 3700, 0.4]].forEach(([at, f, vol]) => noise(0.04, { f, q: 2.5, vol, at })),
     /* ضغط الزناد والسلاح لسا يتلقّم */
