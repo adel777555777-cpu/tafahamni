@@ -181,44 +181,77 @@
   function mat(THREE, color, o) {
     return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55, metalness: 0.05 }, o || {}));
   }
+  /* الساقين: طول كل جزء، ارتفاع الحوض، وارتفاع الكاحل عن الأرض */
+  const LEG = 0.31,
+    HIP = 0.67,
+    ANK = 0.09,
+    TOR = HIP - 0.2; /* الجسم نازل على الحوض عشان ما يصير فراغ بينه وبين الرجول */
+  const GH = (TOR + 0.55) * CS; /* ارتفاع المسدس والليزر */
+  /* خطوة فعلية: القدم ثابتة على الأرض وقت الارتكاز، وترتفع وقت النقلة، والركبة تنثني حسب مكان القدم */
+  const STANCE = 0.5;
+  function poseLeg(L, p, stride, lift) {
+    p -= Math.floor(p);
+    let z,
+      y = 0,
+      toe = 0;
+    if (p < STANCE) z = stride * (0.5 - p / STANCE);
+    else {
+      const u = (p - STANCE) / (1 - STANCE),
+        e = u * u * (3 - 2 * u);
+      z = stride * (e - 0.5);
+      y = lift * Math.sin(Math.PI * u);
+      toe = Math.sin(Math.PI * 2 * u) * 0.45 * Math.min(1, lift * 7);
+    }
+    const dn = L.h - ANK - y;
+    const D = Math.min(LEG * 2 - 0.002, Math.hypot(z, dn));
+    const th = Math.atan2(z, dn) + Math.acos(Math.min(1, D / (2 * LEG)));
+    const kn = Math.PI - Math.acos(Math.max(-1, Math.min(1, 1 - (D * D) / (2 * LEG * LEG))));
+    L.hip.rotation.x = -th;
+    L.knee.rotation.x = kn;
+    L.foot.rotation.x = th - kn + toe;
+  }
   function buildChar(THREE, type, ringCol) {
     const P = TYPES[type] || TYPES.blueberry;
     const M = { body: mat(THREE, P.body, { roughness: 0.45 }), cloth: mat(THREE, P.cloth), shoe: mat(THREE, P.shoe), sole: mat(THREE, P.sole), white: mat(THREE, 0xffffff, { roughness: 0.3 }), black: mat(THREE, 0x15151c, { roughness: 0.3 }), dark: mat(THREE, 0x2b2f45, { metalness: 0.4, roughness: 0.4 }), glow: new THREE.MeshBasicMaterial({ color: P.gun }), green: mat(THREE, 0x3f9a2c), skin: mat(THREE, P.body, { roughness: 0.45 }) };
     const root = new THREE.Group();
     /* ---- الساقين (تتحرك فعليًا مع المشي) ---- */
     const hips = new THREE.Group();
-    hips.position.y = 0.42;
+    hips.position.y = HIP;
     root.add(hips);
+    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 12), M.cloth);
+    pelvis.scale.set(1.05, 0.62, 0.9);
+    pelvis.position.y = 0.04;
+    hips.add(pelvis);
     const legs = [];
     [-1, 1].forEach((s) => {
       const hip = new THREE.Group();
-      hip.position.set(0.15 * s, 0, 0);
+      hip.position.set(0.17 * s, 0, 0);
       hips.add(hip);
-      const up = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.14, 4, 8), M.cloth);
-      up.position.y = -0.1;
+      const up = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, LEG - 0.05, 4, 10), M.cloth);
+      up.position.y = -LEG / 2;
       hip.add(up);
       const knee = new THREE.Group();
-      knee.position.y = -0.2;
+      knee.position.y = -LEG;
       hip.add(knee);
-      const lo = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.12, 4, 8), M.cloth);
-      lo.position.y = -0.08;
+      const lo = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, LEG - 0.05, 4, 10), M.skin);
+      lo.position.y = -LEG / 2;
       knee.add(lo);
       const foot = new THREE.Group();
-      foot.position.y = -0.18;
+      foot.position.y = -LEG;
       knee.add(foot);
-      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), M.shoe);
-      shoe.scale.set(1, 0.62, 1.55);
-      shoe.position.set(0, 0, 0.05);
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 10), M.shoe);
+      shoe.scale.set(1, 0.7, 1.6);
+      shoe.position.set(0, -0.005, 0.06);
       foot.add(shoe);
-      const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.1, 0.03, 14), M.sole);
-      sole.scale.set(1, 1, 1.55);
-      sole.position.set(0, -0.055, 0.05);
+      const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.115, 0.035, 14), M.sole);
+      sole.scale.set(1, 1, 1.6);
+      sole.position.set(0, -0.07, 0.06);
       foot.add(sole);
       legs.push({ hip, knee, foot, s });
     });
     /* ---- الجذع (يلف مع التصويب) ---- */
     const torso = new THREE.Group();
-    torso.position.y = 0.42;
+    torso.position.y = TOR;
     root.add(torso);
     const bodyG = new THREE.Group();
     torso.add(bodyG);
@@ -452,48 +485,16 @@
     disc.position.y = 0.015;
     root.add(disc);
     /* مؤشر اتجاه محلي (للاعب نفسه فقط قبل التثبيت) */
-    /* ضوء التصويب بنفس لون اللاعب: خط رفيع يمشي لين نهاية الماب (أو أول حاجز) */
-    const aimT = (() => {
-      const cv = document.createElement("canvas");
-      cv.width = 64;
-      cv.height = 256;
-      const x = cv.getContext("2d");
-      const im = x.createImageData(64, 256);
-      for (let j = 0; j < 256; j++)
-        for (let i = 0; i < 64; i++) {
-          const u = Math.abs(i - 31.5) / 32,
-            f = 0.75 + (0.25 * j) / 255;
-          const a = Math.min(1, 1.5 * Math.pow(1 - u, 1.4)) * f;
-          const o = (j * 64 + i) * 4;
-          im.data[o] = im.data[o + 1] = im.data[o + 2] = 255;
-          im.data[o + 3] = Math.round(a * 255);
-        }
-      x.putImageData(im, 0, 0);
-      return new THREE.CanvasTexture(cv);
-    })();
-    const aimM = new THREE.MeshBasicMaterial({ color: ringCol, map: aimT, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-    const coreM = new THREE.MeshBasicMaterial({ color: new THREE.Color(ringCol), map: aimT, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
-    const aimG = new THREE.Group();
-    const aimL = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 1), aimM);
-    aimL.rotation.x = Math.PI / 2;
-    aimL.position.set(0, 0.05, 1);
-    aimG.add(aimL);
-    const aimC = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 1), coreM);
-    aimC.rotation.x = Math.PI / 2;
-    aimC.position.set(0, 0.06, 1);
-    aimG.add(aimC);
     /* نقطة ضوء عند فوهة المسدس */
     const aimDot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: ringCol, toneMapped: false }));
     aimDot.position.z = 0.42;
     gun.add(aimDot);
-    aimG.visible = false;
-    root.add(aimG);
     root.traverse((o) => {
-      if (o.isMesh && o !== ring && o !== disc && o !== flash && o !== aimL && o !== aimC && o !== aimDot) {
+      if (o.isMesh && o !== ring && o !== disc && o !== flash && o !== aimDot) {
         o.castShadow = true;
       }
     });
-    return { root, hips, torso, legs, arms, gun, muzzle, flash, ring, disc, aimG, aimS: [aimL, aimC], mats: M, type, gunCol: P.gun };
+    return { root, hips, torso, legs, arms, gun, muzzle, flash, ring, disc, mats: M, type, gunCol: P.gun };
   }
 
   /* ---------------- المشهد ---------------- */
@@ -698,7 +699,9 @@
     const covGlow = new THREE.MeshBasicMaterial({ color: 0xffa83a });
     const crateM = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.9 });
     const crateD = new THREE.MeshStandardMaterial({ color: 0x5e3a20, roughness: 0.9 });
-    const CH = 1.5;
+    const CH = 1.9;
+    const mirM = new THREE.MeshStandardMaterial({ color: 0xbfeaff, metalness: 0.55, roughness: 0.12, emissive: 0x3aa0e0, emissiveIntensity: 0.45 });
+    const mirE = new THREE.MeshBasicMaterial({ color: 0xff7fe6 });
     let covKey = "",
       covGs = [],
       oldCov = [];
@@ -706,7 +709,22 @@
       const g = new THREE.Group();
       g.position.set(b.x, 0, b.y);
       g.rotation.y = -b.r;
-      if (b.k === "c") {
+      if (b.k === "m") {
+        /* مراية: لوح لامع بإطار مضيء */
+        const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, CH, b.h), mirM);
+        m.position.y = CH / 2;
+        g.add(m);
+        [CH, 0.05].forEach((y) => {
+          const e = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.12, 0.1, b.h + 0.1), mirE);
+          e.position.y = y;
+          g.add(e);
+        });
+        [1, -1].forEach((s) => {
+          const e = new THREE.Mesh(new THREE.BoxGeometry(0.1, CH, b.h + 0.1), mirE);
+          e.position.set((b.w / 2 + 0.02) * s, CH / 2, 0);
+          g.add(e);
+        });
+      } else if (b.k === "c") {
         const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, CH * 0.62, b.h), crateM);
         m.position.y = (CH * 0.62) / 2;
         g.add(m);
@@ -802,7 +820,7 @@
         /* بدون أسماء فوق الرؤوس (الأسماء بلوحة اللاعبين). سهم صغير فوق شخصيتي أنا بس */
         const lab = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.2, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }));
         lab.rotation.x = Math.PI;
-        lab.position.y = 1.62;
+        lab.position.y = 1.9;
         lab.visible = false;
         c.root.add(lab);
         e = { c, type: d.type, x: d.x, y: d.y, legYaw: yawOf(d.a), aim: yawOf(d.a), phase: 0, spd: 0, lab, dead: 0, seen: 1 };
@@ -840,13 +858,13 @@
       beams.forEach((b, i) => {
         const B = arr[i];
         b.g.visible = !!B;
-        b.spark.visible = !!(B && B.spark && B.k >= 1);
+        b.spark.visible = !!(B && B.spark);
         if (!B) return;
-        const st = 1.25; /* من الفوهة */
-        const L = Math.max(0.01, (B.len - st) * B.k);
+        const st = B.st; /* من الفوهة، أو من المراية بعد الارتداد */
+        const L = Math.max(0.01, B.len - st);
         const dx = Math.cos(B.a),
           dz = Math.sin(B.a);
-        b.g.position.set(B.x + dx * (st + L / 2), 1.45, B.y + dz * (st + L / 2));
+        b.g.position.set(B.x + dx * (st + L / 2), GH, B.y + dz * (st + L / 2));
         b.g.rotation.set(0, 0, 0);
         b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, 0, dz));
         b.core.scale.set(1, L, 1);
@@ -856,12 +874,69 @@
         b.core.material.opacity = B.op;
         b.glow.material.opacity = 0.6 * B.op;
         if (b.spark.visible) {
-          b.spark.position.set(B.x + dx * B.len, 1.45, B.y + dz * B.len);
+          b.spark.position.set(B.x + dx * B.len, GH, B.y + dz * B.len);
           b.spark.material.color.set(B.col);
           b.spark.material.opacity = B.op;
           b.spark.scale.setScalar(0.7 + Math.random() * 0.6);
         }
       });
+    }
+    /* خط التصويب بلون اللاعب: رفيع، ويمشي على المسار كامل (مع الارتداد من المرايا) */
+    const aimT = (() => {
+      const cv = document.createElement("canvas");
+      cv.width = 64;
+      cv.height = 4;
+      const x = cv.getContext("2d");
+      const im = x.createImageData(64, 4);
+      for (let i = 0; i < 256; i++) {
+        const u = Math.abs((i % 64) - 31.5) / 32;
+        im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255;
+        im.data[i * 4 + 3] = Math.round(255 * Math.min(1, 1.5 * Math.pow(1 - u, 1.4)));
+      }
+      x.putImageData(im, 0, 0);
+      return new THREE.CanvasTexture(cv);
+    })();
+    const aims = [];
+    function setAims(arr) {
+      while (aims.length < arr.length) {
+        const o = { map: aimT, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide };
+        const g = new THREE.Group();
+        const ms = [
+          [0.4, new THREE.MeshBasicMaterial(Object.assign({ opacity: 0.4, blending: THREE.AdditiveBlending }, o)), 0.075],
+          [0.14, new THREE.MeshBasicMaterial(o), 0.09],
+        ].map(([w, m, y]) => {
+          const p = new THREE.Mesh(new THREE.PlaneGeometry(w, 1), m);
+          p.rotation.x = Math.PI / 2;
+          p.position.y = y;
+          g.add(p);
+          return p;
+        });
+        scene.add(g);
+        aims.push({ g, ms });
+      }
+      aims.forEach((b, i) => {
+        const B = arr[i];
+        b.g.visible = !!B && B.len > B.st;
+        if (!b.g.visible) return;
+        const L = B.len - B.st;
+        b.g.position.set(B.x, 0, B.y);
+        b.g.rotation.y = yawOf(B.a);
+        b.ms.forEach((m) => {
+          m.scale.y = L;
+          m.position.z = B.st + L / 2;
+          m.material.color.set(B.col);
+        });
+      });
+    }
+    /* كل ماب له طابعه: السادة أزرق، المتاريس برتقالي، المرايا وردي */
+    const THEME = [null, [0xffffff, 0x8ff6ff, 0x2fd8ff], [0xffe0bd, 0xffd28a, 0xff9a2a], [0xd0c4ff, 0xffb3f2, 0xff4fd8]];
+    let themeK = 0;
+    function setTheme(k) {
+      if (k === themeK || !THEME[k]) return;
+      themeK = k;
+      top.material.color.set(THEME[k][0]);
+      bound.material.color.set(THEME[k][1]);
+      boundG.material.color.set(THEME[k][2]);
     }
     function animate(dt) {
       curR += (targetR - curR) * Math.min(1, dt * 3);
@@ -891,7 +966,7 @@
         e.x = nx;
         e.y = ny;
         const sp = Math.hypot(vx, vy);
-        e.spd += (Math.min(3, sp) - e.spd) * Math.min(1, dt * 10);
+        e.spd += (Math.min(4, sp) - e.spd) * Math.min(1, dt * 10);
         c.root.position.set(e.x, 0, e.y);
         /* اتجاه الرجلين: مع المشي (يقبل المشي للخلف بدون ما يلف الجسم كامل) */
         const aimY = yawOf(d.a);
@@ -899,45 +974,34 @@
         if (e.spd > 0.25) {
           let mv = Math.atan2(vx, vy);
           let diff = ((mv - e.aim + Math.PI) % TAU + TAU) % TAU - Math.PI;
-          if (Math.abs(diff) > Math.PI / 2) mv += Math.PI; /* مشي للخلف */
+          e.back = Math.abs(diff) > Math.PI * (e.back ? 0.45 : 0.55); /* مشي للخلف: الخطوات تنعكس */
+          if (e.back) mv += Math.PI;
+          e.turn = 0;
           e.legYaw = lerpAng(e.legYaw, mv, Math.min(1, dt * 8));
         } else {
           /* واقف: الرجلين تلحق الجذع تدريجيًا */
           let diff = ((e.aim - e.legYaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
-          if (Math.abs(diff) > 0.6) e.legYaw = lerpAng(e.legYaw, e.aim, Math.min(1, dt * 3));
+          e.turn = Math.abs(diff) > 0.6 ? 1 : 0;
+          if (e.turn) e.legYaw = lerpAng(e.legYaw, e.aim, Math.min(1, dt * 5));
         }
         c.hips.rotation.y = e.legYaw;
         c.torso.rotation.y = e.aim;
-        c.aimG.rotation.y = e.aim;
-        c.aimG.visible = !!d.aimL;
-        if (d.aimL) {
-          const L = Math.max(0.05, (d.aimLen || 4) / CS - 0.45);
-          c.aimS.forEach((m) => {
-            m.scale.y = L;
-            m.position.z = 0.45 + L / 2;
-          });
-        }
-        /* دورة المشي: خطوات فعلية */
-        const walk = Math.min(1, e.spd / 2);
-        e.phase += dt * (6 + e.spd * 3) * (walk > 0.05 ? 1 : 0);
+        /* دورة المشي: سرعة الخطوة محسوبة من سرعة الحركة عشان القدم ما تتزحلق */
+        const vl = e.spd / CS;
+        const walk = Math.min(1, vl / 0.5);
+        const stride = 0.2 + 0.26 * Math.min(1, vl / 1.6);
+        e.phase += (dt * STANCE * Math.max(vl, e.turn ? 0.5 : 0) * (e.back ? -1 : 1)) / stride;
+        const amt = Math.max(walk, e.turn ? 0.35 : 0);
+        const bob = (Math.cos(e.phase * Math.PI * 4) * 0.018 - 0.02) * amt;
+        c.hips.position.y = HIP + bob;
         c.legs.forEach((L, i) => {
-          const s = Math.sin(e.phase + (i ? Math.PI : 0));
-          L.hip.rotation.x = s * 0.6 * walk;
-          L.knee.rotation.x = Math.max(0, -Math.cos(e.phase + (i ? Math.PI : 0))) * 0.8 * walk;
-          L.foot.rotation.x = -L.hip.rotation.x * 0.5;
+          L.h = HIP + bob;
+          poseLeg(L, e.phase + i * 0.5, stride * amt, 0.13 * amt);
         });
-        const bob = Math.abs(Math.sin(e.phase)) * 0.05 * walk;
         const breathe = Math.sin(t * 2.2 + e.x) * 0.015;
-        c.torso.position.y = 0.42 + bob;
+        c.torso.position.y = TOR + bob;
         c.torso.scale.y = 1 + breathe;
-        c.torso.rotation.z = Math.sin(e.phase) * 0.06 * walk;
-        if (d.me && walk > 0.3 && opt.onStep) {
-          const ph = Math.floor((e.phase + Math.PI / 2) / Math.PI);
-          if (ph !== e.stepPh) {
-            e.stepPh = ph;
-            opt.onStep();
-          }
-        }
+        c.torso.rotation.z = Math.sin(e.phase * Math.PI * 2) * 0.05 * walk;
         /* التثبيت: الحلقة تتوهج */
         const lk = d.locked ? 0.5 + 0.5 * Math.sin(t * 6) : 0;
         c.ring.scale.setScalar(1 + lk * 0.08);
@@ -952,7 +1016,7 @@
         c.root.rotation.x = -dk * 1.45;
         c.root.position.y = dk > 0.6 ? -(dk - 0.6) * 0.4 : dk * 0.15;
         e.lab.visible = !!d.mk && dk < 0.3;
-        e.lab.position.y = 1.62 + Math.sin(t * 4) * 0.05;
+        e.lab.position.y = 1.9 + Math.sin(t * 4) * 0.05;
         c.ring.visible = c.disc.visible = dk < 0.5;
         if (dk > 0 && !e.hitFx) {
           e.hitFx = 1;
@@ -984,7 +1048,7 @@
     }
     loop();
     const ray = new THREE.Raycaster(),
-      plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.45),
+      plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
       hit = new THREE.Vector3();
     return {
       THREE,
@@ -993,10 +1057,12 @@
       setArena,
       sync,
       setBeams,
+      setAims,
+      setTheme,
       setCovers,
       shake: () => (shakeT = 1),
       rotate: (dir) => (camYawT += (dir * Math.PI) / 2),
-      /* نقطة على الأرض (على ارتفاع المسدس) تحت إصبع/ماوس اللاعب */
+      /* نقطة على الأرض (مستوى خط التصويب) تحت إصبع/ماوس اللاعب */
       pick(cx, cy) {
         const r = canvas.getBoundingClientRect();
         ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -(((cy - r.top) / r.height) * 2 - 1)), camera);
@@ -1011,5 +1077,5 @@
       },
     };
   }
-  window.LaserArena3D = { create };
+  window.LaserArena3D = { create, stoneTex, skyTex };
 })();

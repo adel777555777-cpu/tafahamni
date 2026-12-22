@@ -6,14 +6,16 @@
    القواعد المعتمدة (المواصفات طلبت تحديدها):
    • الشعاع مستقيم من المسدس بالزاوية المثبتة بالضبط، ويكمل لين نهاية الماب ويخترق كل خصم في طريقه،
      وما يوقفه إلا الحاجز.
-   • تسلسل الماب: مفتوحة (جولة 1-2) ← متاريس بحواجز (3-4) ← مفتوحة مصغّرة (5+). التبديل بين الجولات فقط.
+   • المابات: 1 سادة بدون أي شي ← 2 متاريس وصناديق ← 3 مرايا تعكس الليزر.
+     كل ماب يكمل (والساحة تتقلص) لين يبقى آخر ناجي، وبعدها يرجع الكل ويبدأ الماب اللي بعده.
+     اللي يفوز بمابين يحسمها. وإذا تعادلوا بعد الماب الثالث، يفوز صاحب آخر ماب.
    • ما فيه تصويب آلي ولا تتبع، وما يتغير شي بعد التثبيت.
    • الإصابات تنجمع أول، والإقصاء دفعة وحدة (اللي انصاب يطلق برضو).
    • الفرق: النيران الصديقة مطفية.
    • إذا طاح الكل بنفس الجولة: تنعاد الجولة لنفس اللاعبين. وإذا تكرر 3 مرات = تعادل (الكل فايز، بدون قرعة).
    • إذا ما انصاب أحد: الساحة تتقلص وتكمل. بعد 8 جولات بدون حسم = تعادل بين الباقين.
    • تقلص الساحة: 100% ← 85% ← 72% ← 60% (حجم البداية القديم) ← 48% ← 37% ← 28%، مع تحذير بالحد الجديد قبلها. اللي برا الحدود الجديدة ينسحب لداخلها (ما يطلع)،
-     واللي داخل حاجز ينزاح لأقرب مكان فاضي. الحجم ما يرجع يكبر عند تبديل الماب.
+     واللي داخل حاجز ينزاح لأقرب مكان فاضي. الماب الجديد يبدأ بحجمه الكامل.
    • انتهى الوقت بدون «تثبيت» = يتثبت على آخر مكان وزاوية وصلت.
 
    الموثوقية: جهاز الهوست هو المرجع. المواقع والزوايا ما تنرسل لأحد قبل الكشف،
@@ -30,12 +32,13 @@
   const PREP = 10000,
     CD = 3000;
   const SHRINK = [1, 0.85, 0.72, 0.6, 0.48, 0.37, 0.28];
-  const MAP_B = 3,
-    MAP_C = 5; /* أول جولة بالمتاريس، وأول جولة بالمفتوحة المصغّرة */
+  const MAPS = ["", "الساحة السادة", "ساحة المتاريس", "ساحة المرايا"];
+  const NMAP = 3,
+    BEST = 2; /* عدد المابات اللي تحسم الفوز */
   const T_REV = 400,
     T_FIRE = 2000,
     T_END = 4600; /* من بداية الكشف */
-  const MAXR = 10,
+  const MAXR = 9,
     MAXWIPE = 3,
     WIN_PTS = 100;
   const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp");
@@ -50,29 +53,37 @@
   };
   const rad = (G) => R0 * SHRINK[Math.min(SHRINK.length - 1, G.rk)];
   const team = () => N.MODE && N.MODE.md !== "ind";
-  const mapOf = (rd) => (rd >= MAP_C ? "C" : rd >= MAP_B ? "B" : "A");
-  /* الحواجز: توزيع متناظر كل 120° (عادل للكل). المواقع نسبة من نصف قطر الساحة الحالي، والأحجام ثابتة. */
-  function coversFor(map, R) {
-    if (map !== "B") return [];
+  /* الحواجز: توزيع متناظر كل 120° (عادل للكل). المواقع نسبة من نصف قطر الساحة الحالي، وكل ما صغرت الساحة تقل الحواجز */
+  function coversFor(mp, R) {
+    if (mp < 2) return [];
     const out = [];
-    const z = Math.max(1, Math.min(1.5, (R / 6) * 1.15)); /* الحواجز تكبر مع الساحة */
+    const z = Math.max(0.85, Math.min(1.5, (R / 6) * 1.15));
+    const box = (x, y, w, h, r, k) => out.push({ x: +x.toFixed(3), y: +y.toFixed(3), w: +(w * z).toFixed(3), h: +(h * z).toFixed(3), r: +r.toFixed(4), k });
     const at = (deg, rr, w, h, rot, k) => {
       const th = (deg * Math.PI) / 180;
-      out.push({ x: +(Math.cos(th) * rr * R).toFixed(3), y: +(Math.sin(th) * rr * R).toFixed(3), w: +(w * z).toFixed(3), h: +(h * z).toFixed(3), r: +(th + Math.PI / 2 + (rot || 0)).toFixed(4), k });
+      box(Math.cos(th) * rr * R, Math.sin(th) * rr * R, w, h, th + Math.PI / 2 + (rot || 0), k);
     };
     [90, 210, 330].forEach((d) => {
+      if (mp === 3) {
+        /* مرايا مايلة بالوسط، ومرايا على الأطراف، وصندوق */
+        if (R < 4) return at(d, 0.55, 0.9, 0.18, 0.6, "m");
+        at(d, 0.36, 1.35, 0.18, 0.7, "m");
+        at(d + 60, 0.78, 1.5, 0.18, 0, "m");
+        if (R > 5.5) at(d, 0.76, 0.62, 0.62, 0.2, "c");
+        return;
+      }
+      if (R < 4) return at(d, 0.55, 0.62, 0.62, 0.2, "c");
       at(d, 0.36, 1.3, 0.32, 0, "w"); /* جدار قصير */
+      if (R < 5.5) return at(d + 60, 0.7, 0.62, 0.62, 0.4, "c");
       at(d + 60, 0.4, 0.62, 0.62, 0.4, "c"); /* صندوق */
-      at(d, 0.76, 0.62, 0.62, 0.2, "c"); /* صندوق خارجي: يعبّي المساحة الجديدة */
+      at(d, 0.76, 0.62, 0.62, 0.2, "c"); /* صندوق خارجي */
       /* حاجز زاوية L: جزء مماسي وجزء شعاعي */
-      const th = ((d + 60) * Math.PI) / 180,
+      const th = ((d + 60) * Math.PI) / 180;
+      const cx = Math.cos(th),
+        cy = Math.sin(th),
         rr = 0.74 * R;
-      const tx = -Math.sin(th),
-        ty = Math.cos(th);
-      const cx = Math.cos(th) * rr,
-        cy = Math.sin(th) * rr;
-      out.push({ x: +(cx - tx * 0.35 * z).toFixed(3), y: +(cy - ty * 0.35 * z).toFixed(3), w: +(1.0 * z).toFixed(3), h: +(0.3 * z).toFixed(3), r: +(th + Math.PI / 2).toFixed(4), k: "w" });
-      out.push({ x: +(cx - (tx * 0.85 + Math.cos(th) * 0.35) * z).toFixed(3), y: +(cy - (ty * 0.85 + Math.sin(th) * 0.35) * z).toFixed(3), w: +(0.3 * z).toFixed(3), h: +(1.0 * z).toFixed(3), r: +(th + Math.PI / 2).toFixed(4), k: "w" });
+      box(cx * rr + cy * 0.35 * z, cy * rr - cx * 0.35 * z, 1.0, 0.3, th + Math.PI / 2, "w");
+      box(cx * rr + (cy * 0.85 - cx * 0.35) * z, cy * rr - (cx * 0.85 + cy * 0.35) * z, 0.3, 1.0, th + Math.PI / 2, "w");
     });
     return out;
   }
@@ -101,49 +112,70 @@
       });
     return [x, y];
   }
-  /* أول مسافة يصطدم فيها الشعاع بحاجز (أو Infinity) */
+  /* أول حاجز يصطدم فيه الشعاع: المسافة واتجاه السطح (للانعكاس) */
   function rayCover(ox, oy, dx, dy, cov) {
-    let best = Infinity;
+    let best = null;
     cov.forEach((b) => {
-      const c = Math.cos(-b.r),
-        s = Math.sin(-b.r);
+      const c = Math.cos(b.r),
+        s = Math.sin(b.r);
       const px = ox - b.x,
         py = oy - b.y;
-      const lx = px * c - py * s,
-        ly = px * s + py * c;
-      const ux = dx * c - dy * s,
-        uy = dx * s + dy * c;
+      const L = [px * c + py * s, -px * s + py * c],
+        U = [dx * c + dy * s, -dx * s + dy * c],
+        E = [b.w / 2, b.h / 2];
       let t0 = -Infinity,
-        t1 = Infinity;
-      for (const [o, u, e] of [
-        [lx, ux, b.w / 2],
-        [ly, uy, b.h / 2],
-      ]) {
-        if (Math.abs(u) < 1e-9) {
-          if (Math.abs(o) > e) return;
-        } else {
-          let a = (-e - o) / u,
-            bb = (e - o) / u;
-          if (a > bb) [a, bb] = [bb, a];
-          t0 = Math.max(t0, a);
-          t1 = Math.min(t1, bb);
+        t1 = Infinity,
+        ax = 0;
+      for (let i = 0; i < 2; i++) {
+        if (Math.abs(U[i]) < 1e-9) {
+          if (Math.abs(L[i]) > E[i]) return;
+          continue;
         }
+        const a = (-E[i] - L[i]) / U[i],
+          d = (E[i] - L[i]) / U[i];
+        const lo = Math.min(a, d);
+        if (lo > t0) {
+          t0 = lo;
+          ax = i;
+        }
+        t1 = Math.min(t1, Math.max(a, d));
       }
-      if (t0 <= t1 && t0 > 0.05 && t0 < best) best = t0;
+      if (t0 > t1 || t0 <= 0.02 || (best && t0 >= best.t)) return;
+      const sg = -Math.sign(U[ax]);
+      best = { t: t0, k: b.k, nx: (ax ? -s : c) * sg, ny: (ax ? c : s) * sg };
     });
     return best;
   }
-  /* طول الشعاع لين حافة الساحة، أو لين أول حاجز. نفس الحساب لخط التصويب وللإطلاق */
+  /* مسار الشعاع كامل: لين حافة الساحة أو أول حاجز، والمرايا تعكسه (حتى 4 مرات). نفس الحساب لخط التصويب وللإطلاق */
   function beamPath(x, y, a, R, cov) {
-    const dx = Math.cos(a),
-      dy = Math.sin(a);
-    const b = x * dx + y * dy,
-      c = x * x + y * y - R * R;
-    const len = -b + Math.sqrt(Math.max(0, b * b - c));
-    const tc = rayCover(x, y, dx, dy, cov || []);
-    return tc < len ? { len: tc, c: 1 } : { len, c: 0 };
+    const segs = [];
+    let dx = Math.cos(a),
+      dy = Math.sin(a),
+      len = 0,
+      stop = "";
+    for (let n = 0; n < 5; n++) {
+      const b = x * dx + y * dy,
+        c = x * x + y * y - R * R;
+      let l = Math.max(0, -b + Math.sqrt(Math.max(0, b * b - c)));
+      const h = rayCover(x, y, dx, dy, cov || []);
+      const hit = h && h.t < l ? h : null;
+      if (hit) l = hit.t;
+      segs.push([+x.toFixed(3), +y.toFixed(3), +Math.atan2(dy, dx).toFixed(4), +l.toFixed(3)]);
+      len += l;
+      if (!hit) break;
+      if (hit.k !== "m" || n === 4) {
+        stop = "c";
+        break;
+      }
+      const q = 2 * (dx * hit.nx + dy * hit.ny);
+      x += dx * l + hit.nx * 0.01;
+      y += dy * l + hit.ny * 0.01;
+      dx -= q * hit.nx;
+      dy -= q * hit.ny;
+    }
+    return { segs, len: +len.toFixed(3), stop };
   }
-  const curCov = (G) => coversFor(G.map || "A", rad(G));
+  const curCov = (G) => coversFor(G.mp || 1, rad(G));
 
   function roster(ctx) {
     return N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
@@ -154,6 +186,8 @@
     G.pl = [];
     G.al = {};
     G.st = {};
+    G.mp = 1;
+    G.wn = {};
     G.rd = 0;
     G.rk = 0;
     G.wipes = 0;
@@ -178,7 +212,6 @@
       });
     }
     G.rd++;
-    G.map = mapOf(G.rd);
     const cov = curCov(G);
     if (!first) {
       alive.forEach((p) => {
@@ -194,8 +227,9 @@
         s.at = now;
       });
     }
+    if (first) alive.forEach((p) => ([G.st[p.pid].x, G.st[p.pid].y] = pushOut(G.st[p.pid].x, G.st[p.pid].y, cov)));
     G.ph = "prep";
-    G.t0 = now + CD;
+    G.t0 = now + CD + (first && G.mp > 1 ? 1500 : 0);
     G.until = G.t0 + PREP;
     G.snap = null;
   }
@@ -217,31 +251,31 @@
     const gone = new Set();
     const cov = curCov(G);
     snap.forEach((S) => {
-      const dx = Math.cos(S.a),
-        dy = Math.sin(S.a);
       const P = beamPath(S.x, S.y, S.a, R, cov);
-      const len = P.len;
-      S.stop = P.c ? "c" : "";
+      S.segs = P.segs;
+      S.len = P.len;
+      S.stop = P.stop;
       S.hit = [];
-      /* الشعاع يخترق كل خصم في طريقه ويكمل لين نهاية الماب (الزميل ما ينصاب، والحاجز يوقفه) */
+      /* الشعاع يخترق كل خصم في طريقه ويكمل (الزميل ما ينصاب، وشعاعك ما يأذيك لو ارتد عليك) */
       snap.forEach((T) => {
         if (T.pid === S.pid) return;
         if (team() && T.t === S.t) return;
-        const px = T.x - S.x,
-          py = T.y - S.y;
-        const u = px * dx + py * dy;
-        const perp = Math.abs(px * dy - py * dx);
-        if (perp > PR) return;
-        const uin = u - Math.sqrt(PR * PR - perp * perp); /* نقطة دخول الشعاع للجسم */
-        if (u <= 0 || uin > len) return;
+        const touch = P.segs.some(([x, y, a, l], n) => {
+          const px = T.x - x,
+            py = T.y - y;
+          const u = px * Math.cos(a) + py * Math.sin(a);
+          if (!n && u <= 0) return false;
+          const v = Math.max(0, Math.min(l, u));
+          return Math.hypot(px - v * Math.cos(a), py - v * Math.sin(a)) <= PR;
+        });
+        if (!touch) return;
         S.hit.push(T.pid);
         hits.push([S.pid, T.pid]);
         gone.add(T.pid);
       });
-      S.len = +len.toFixed(3);
     });
     const before = alive.length;
-    G.snap = { R, pl: snap, at: now + T_REV, gone: [...gone], rd: G.rd, map: G.map, cov };
+    G.snap = { R, pl: snap, at: now + T_REV, gone: [...gone], rd: G.rd, mp: G.mp, cov };
     G.ph = "show";
     G.showAt = now + T_REV;
     gone.forEach((pid) => {
@@ -278,17 +312,39 @@
     G.hist.push({ rd: G.rd, gone: [...gone], v: verdict, n: before });
     ctx.log(`🔫 ساحة الليزر · الجولة ${G.rd}: ${gone.size ? "طاح " + [...gone].map((pid) => (G.pl.find((p) => p.pid === pid) || {}).nm).join("، ") : "ما انصاب أحد"}`, "sys");
     if (G.win) {
+      /* نهاية ماب: نسجل الفوز، وبعدها إما ماب جديد أو نهاية اللعبة */
       const seats = [...new Set(G.win.map((pid) => G.pl.find((p) => p.pid === pid).t))];
-      seats.forEach((t) => {
-        if (ctx.add(t, WIN_PTS, "ساحة الليزر: آخر ناجي", `lzr:${G.gid}:${t}`)) G.applied.push([t, WIN_PTS]);
-      });
+      if (seats.length === 1) G.wn[seats[0]] = (G.wn[seats[0]] || 0) + 1;
+      const all = [...new Set(G.pl.map((p) => p.t))];
+      const top = Math.max(0, ...all.map((t) => G.wn[t] || 0));
+      G.snap.mw = seats;
+      G.snap.more = top < BEST && G.mp < NMAP ? 1 : 0;
+      ctx.log(`🔫 الماب ${G.mp} (${MAPS[G.mp]}): ${seats.length === 1 ? "فاز " + N.teamName(seats[0]) : "تعادل"}`, "sys");
+      if (!G.snap.more) {
+        let W = all.filter((t) => (G.wn[t] || 0) === top);
+        if (W.length > 1 && seats.length === 1 && W.includes(seats[0])) W = seats;
+        G.ws = W;
+        G.win = G.pl.filter((p) => W.includes(p.t)).map((p) => p.pid);
+        W.forEach((t) => {
+          if (ctx.add(t, WIN_PTS, "ساحة الليزر: الفائز", `lzr:${G.gid}:${t}`)) G.applied.push([t, WIN_PTS]);
+        });
+      }
     }
     return true;
   }
   function after(G, ctx) {
     const v = G.snap && G.snap.v;
     if (v === "win" || v === "tie") {
-      G.ph = "final";
+      if (!G.snap.more) {
+        G.ph = "final";
+        return true;
+      }
+      G.mp++;
+      G.rd = G.rk = G.wipes = 0;
+      G.win = null;
+      G.out = {};
+      G.pl.forEach((p) => (G.al[p.pid] = 1));
+      prep(G, ctx, true);
       return true;
     }
     if (v === "next" || v === "miss") G.rk = Math.min(SHRINK.length - 1, G.rk + 1);
@@ -301,7 +357,7 @@
     title: "ساحة الليزر",
     skin: "gx-lzr",
     preload: () => load3d().catch(() => {}),
-    how: "كل لاعب عنده <b>10 ثواني</b> يختار فيها <b>مكانه</b> و<b>زاوية مسدسه</b> (360°) بالسر، ويضغط <b>«تثبيت»</b>. ما أحد يشوف مكان الثاني. بعدين ينكشف الكل و<b>ينطلق الليزر من الجميع بنفس اللحظة</b>: الشعاع مستقيم ويمشي لين نهاية الماب و<b>يخترق كل اللي في طريقه</b>، و<b>الحواجز توقفه</b>. الماب يتغير: مفتوحة ← <b>متاريس</b> ← مفتوحة مصغّرة، والساحة <b>تتقلص كل جولة</b>، و<b>آخر ناجي يفوز</b>. في الفرق ما تصيب زميلك.",
+    how: "كل لاعب عنده <b>10 ثواني</b> يختار فيها <b>مكانه</b> و<b>زاوية مسدسه</b> (360°) بالسر، ويضغط <b>«تثبيت»</b>. ما أحد يشوف مكان الثاني. بعدين ينكشف الكل و<b>ينطلق الليزر من الجميع بنفس اللحظة</b>: الشعاع مستقيم ويمشي لين نهاية الماب و<b>يخترق كل اللي في طريقه</b>، و<b>الحواجز توقفه</b>. الساحة <b>تتقلص كل جولة</b> و<b>آخر ناجي يفوز بالماب</b>، وبعدها يرجع الكل لماب جديد: <b>سادة</b> ← <b>متاريس</b> ← <b>مرايا تعكس الليزر</b>. اللي يفوز بمابين يحسمها. في الفرق ما تصيب زميلك.",
     defaults: () => ({}),
     setupHTML() {
       return `<div class="nx-opts"><b>القوانين</b><span>10 ثواني للتحضير · الشعاع يخترق كل اللي في طريقه والحواجز توقفه · ${team() ? "ما تصيب زميلك · " : ""}طاح الكل = تنعاد الجولة</span></div>`;
@@ -319,7 +375,7 @@
     },
     view(G, who, ctx) {
       const host = who.role === "host";
-      const v = { ph: G.ph, rd: G.rd, R: rad(G), R0, pr: PR, spd: SPD, t0: G.t0, until: G.until, team: team() ? 1 : 0, nxt: R0 * SHRINK[Math.min(SHRINK.length - 1, G.rk + 1)], map: G.map || "A", nmap: mapOf((G.rd || 0) + 1), cov: G.ph === "prep" ? curCov(G) : [] };
+      const v = { ph: G.ph, rd: G.rd, R: rad(G), R0, pr: PR, spd: SPD, t0: G.t0, until: G.until, team: team() ? 1 : 0, nxt: R0 * SHRINK[Math.min(SHRINK.length - 1, G.rk + 1)], mp: G.mp || 1, wn: G.wn || {}, cov: G.ph === "prep" ? curCov(G) : [] };
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
       v.ps = list.map((p) => ({ pid: p.pid, t: p.t, nm: p.nm, av: p.av, al: G.ph === "ready" ? 1 : G.al[p.pid] ? 1 : 0, lk: G.ph === "prep" && G.al[p.pid] && G.st[p.pid] && G.st[p.pid].lk ? 1 : 0, out: G.out[p.pid] || 0, on: ctx.online(p.pid) }));
       if (who.role === "player" && N.isSeat(who.side)) {
@@ -336,6 +392,7 @@
       if (G.ph === "final") {
         v.final = true;
         v.win = G.win;
+        v.ws = G.ws;
         v.prize = WIN_PTS;
       }
       if (host) {
@@ -426,7 +483,7 @@
       }
       /* مكاني المحلي: يبدأ من آخر قيمة من الهوست مع كل جولة جديدة */
       const me = v.me;
-      const rk = v.ph + ":" + v.rd;
+      const rk = v.ph + ":" + v.mp + ":" + v.rd;
       if (st.rk !== rk) {
         st.rk = rk;
         st.loc = me && me.x != null ? { x: me.x, y: me.y, a: me.a, lk: me.lk } : null;
@@ -451,6 +508,7 @@
 <p class="lz-help" data-lz="help"></p>
 </div>`;
   }
+  const stars = (v, t) => ((v.wn || {})[t] ? `<i class="lz-star" title="مابات فاز فيها">${"★".repeat(v.wn[t])}</i>` : "");
   /* ---------------- الواجهة النصية ---------------- */
   function hud(el, v, api) {
     const st = el._st;
@@ -460,11 +518,11 @@
       const ros = el.querySelector(`[data-lz="r${sd}"]`);
       const ps = v.ps.filter((p, i) => (v.team ? p.t : i % 2) === sd);
       const h =
-        (v.team ? `<h4 style="color:${TC[sd]}">${esc(N.teamName(sd))}</h4>` : "") +
+        (v.team ? `<h4 style="color:${TC[sd]}">${esc(N.teamName(sd))}${stars(v, sd)}</h4>` : "") +
         ps
           .map((p) => {
             const tag = !p.al ? '<i class="lz-tag out">💥 طاح</i>' : v.ph === "prep" ? (p.lk ? '<i class="lz-tag ok">🔒 ثبّت</i>' : '<i class="lz-tag">يتحضّر…</i>') : '<i class="lz-tag ok">ناجي</i>';
-            return `<div class="lz-pc${p.al ? "" : " out"}${p.pid === api.me ? " me" : ""}" style="--tc:${colOf(st, v, p)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b>${tag}</div>`;
+            return `<div class="lz-pc${p.al ? "" : " out"}${p.pid === api.me ? " me" : ""}" style="--tc:${colOf(st, v, p)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b>${v.team ? "" : stars(v, p.t)}${tag}</div>`;
           })
           .join("");
       if (ros._h !== h) {
@@ -473,13 +531,13 @@
       }
     });
     const rdEl = el.querySelector('[data-lz="rd"]');
-    const rdt = v.rd ? `الجولة ${v.rd} · الساحة ${Math.round((v.R / v.R0) * 100)}%` : "استعداد";
+    const rdt = v.rd ? `الماب ${v.mp}/${NMAP} · الجولة ${v.rd} · الساحة ${Math.round((v.R / v.R0) * 100)}%` : "استعداد";
     if (rdEl.textContent !== rdt) rdEl.textContent = rdt;
     const playing = v.ph === "prep" && me && me.in && me.al;
     el.querySelector('[data-lz="ctl"]').hidden = !playing;
     el.querySelector(".lz").classList.toggle("lz-playing", !!playing);
     const help = el.querySelector('[data-lz="help"]');
-    const ht = playing ? "الجوال: العصا اليسار للحركة واليمين للتصويب (أو المس الساحة) · الكمبيوتر: WASD أو الأسهم للحركة والماوس للتصويب" : "";
+    const ht = playing ? "الجوال: العصا اليسار للحركة واليمين للتصويب (أو المس الساحة) · الكمبيوتر: WASD أو الأسهم للحركة، والماوس للتصويب، والمسافة للتثبيت" : "";
     if (help.textContent !== ht) help.textContent = ht;
   }
   /* ---------------- الرسم ---------------- */
@@ -523,7 +581,7 @@
       if (!me || !me.in) bt = "👀 اللاعبين يتحضّرون بالسر…";
       else if (!me.al) bt = "💥 طحت · تابع الباقين";
       else if (st.loc && st.loc.lk) bt = `🔒 تم تثبيت قرارك · ثبّت ${v.ps.filter((p) => p.lk).length} من ${v.ps.filter((p) => p.al).length}`;
-      else if (now < v.t0) bt = v.rd === MAP_B ? "🧱 ساحة المتاريس! الحواجز توقف الليزر وتمنع المرور" : v.rd === MAP_C ? "✨ انشالت الحواجز · رجعنا للساحة المفتوحة" : "استعد…";
+      else if (now < v.t0) bt = v.rd === 1 ? ["", "🎯 الماب 1: ساحة سادة", "🧱 الماب 2: المتاريس توقف الليزر", "🪞 الماب 3: المرايا تعكس الليزر!"][v.mp] : "استعد…";
       else bt = "تحرّك وصوّب… وثبّت قبل لا يخلص الوقت";
     } else if (v.snap) {
       bt = showText(v, now, st, api);
@@ -595,15 +653,16 @@
     const nm = (pid) => (sn.pl.find((p) => p.pid === pid) || {}).nm || "";
     if (sn.v === "replay") return `💥 طاح الكل! تنعاد الجولة لنفس اللاعبين`;
     if (sn.v === "win" || sn.v === "tie") {
-      const W = v.win || [];
-      if (v.ph === "final") return sn.v === "tie" ? `🤝 تعادل: ${W.map(nm).join(" و")}` : `👑 الفائز: ${v.team ? N.teamName((sn.pl.find((p) => p.pid === W[0]) || {}).t) : W.map(nm).join(" و")}`;
-      return gone.size ? `طاح: ${[...gone].map(nm).join("، ")}` : "";
+      const who = (S) => S.map((t) => N.teamName(t)).join(" و");
+      if (v.ph === "final") return v.ws && v.ws.length === 1 ? `👑 الفائز باللعبة: ${who(v.ws)}` : `🤝 تعادل: ${who(v.ws || [])}`;
+      if (t < fireT + 1700 && gone.size) return `طاح: ${[...gone].map(nm).join("، ")}`;
+      const r = sn.v === "win" ? `🏅 فاز بالماب ${sn.mp}: ${who(sn.mw)}` : `🤝 تعادل بالماب ${sn.mp}`;
+      return sn.more ? `${r} · الجاي: ${MAPS[sn.mp + 1]}` : r;
     }
     const pct = Math.round((v.nxt / v.R0) * 100);
     const warn = v.nxt < sn.R - 0.01 ? ` · ⚠️ الساحة تتقلص لـ ${pct}%` : "";
-    const mp = v.nmap !== sn.map ? (v.nmap === "B" ? " · 🧱 الجولة الجاية بالمتاريس" : " · الجولة الجاية بدون حواجز") : "";
-    if (sn.v === "miss") return "ما انصاب أحد!" + warn + mp;
-    return `طاح: ${[...gone].map(nm).join("، ")} · الناجون: ${sn.left}` + warn + mp;
+    if (sn.v === "miss") return "ما انصاب أحد!" + warn;
+    return `طاح: ${[...gone].map(nm).join("، ")} · الناجون: ${sn.left}` + warn;
   }
   /* ---------------- المشهد ثلاثي الأبعاد (Three.js) — النسخة الوحيدة للعبة ---------------- */
   const THREE_URLS = ["js/vendor/three.min.js?v=158", "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"];
@@ -686,12 +745,15 @@
     const col = (p) => colOf(st, v, p);
     const sn = v.snap;
     const showing = sn && v.ph !== "prep" && v.ph !== "ready";
+    g.setTheme(v.mp);
     g.setArena(R, showing && (sn.v === "next" || sn.v === "miss") ? v.nxt : 0);
     g.setCovers(showing ? sn.cov || [] : v.ph === "prep" ? v.cov || [] : []);
     const list = [],
-      beams = [];
+      beams = [],
+      aims = [];
+    const addAim = (P, c, op) => P.segs.forEach(([x, y, a, l], n) => aims.push({ x, y, a, len: l, st: n ? 0 : 0.75, col: c, op }));
     if (!showing) {
-      if (v.ph === "prep" && me && me.al && st.loc) list.push({ id: api.me, type: ty[api.me], col: col({ pid: api.me, t: me.t }), nm: "أنت", x: st.loc.x, y: st.loc.y, a: st.loc.a, locked: st.loc.lk, aimL: 1, aimLen: beamPath(st.loc.x, st.loc.y, st.loc.a, R, v.cov).len, me: 1, mk: 1 });
+      if (v.ph === "prep" && me && me.al && st.loc) list.push({ id: api.me, type: ty[api.me], col: col({ pid: api.me, t: me.t }), nm: "أنت", x: st.loc.x, y: st.loc.y, a: st.loc.a, locked: st.loc.lk, me: 1, mk: 1 }), addAim(beamPath(st.loc.x, st.loc.y, st.loc.a, R, v.cov), col({ pid: api.me, t: me.t }), 1);
     } else {
       const t = now - v.showAt;
       const fireT = T_FIRE - T_REV;
@@ -703,12 +765,23 @@
         if (appear <= 0) return;
         const dead = fire && gone.has(p.pid);
         const dk = dead ? Math.min(1, Math.max(0, (t - fireT - 200) / 700)) : 0;
-        list.push({ id: p.pid, type: ty[p.pid] || "blueberry", col: col(p), nm: p.pid === api.me ? "أنت" : p.nm, x: p.x, y: p.y, a: p.a, locked: !fire, aimL: !fire && appear >= 1, aimLen: p.len, op: appear, dk, fire: fire ? Math.min(1, (t - fireT) / 350) : 0, win: W.includes(p.pid) && t > fireT + 1600, me: 0, mk: p.pid === api.me ? 1 : 0 });
-        if (fire && t < fireT + 1500) beams.push({ spark: p.stop === "c", x: p.x, y: p.y, a: p.a, len: p.len, col: col(p), k: Math.min(1, (t - fireT) / 220), op: t < fireT + 1100 ? 1 : Math.max(0, 1 - (t - fireT - 1100) / 400) });
+        list.push({ id: p.pid, type: ty[p.pid] || "blueberry", col: col(p), nm: p.pid === api.me ? "أنت" : p.nm, x: p.x, y: p.y, a: p.a, locked: !fire, op: appear, dk, fire: fire ? Math.min(1, (t - fireT) / 350) : 0, win: W.includes(p.pid) && t > fireT + 1600, me: 0, mk: p.pid === api.me ? 1 : 0 });
+        if (!fire && appear >= 1) addAim(p, col(p), 1);
+        if (fire && t < fireT + 1500) {
+          /* الليزر يمشي على المسار كامل بما فيه الارتداد */
+          const op = t < fireT + 1100 ? 1 : Math.max(0, 1 - (t - fireT - 1100) / 400);
+          let left = p.len * Math.min(1, (t - fireT) / 260);
+          p.segs.forEach(([x, y, a, l], n) => {
+            if (left <= 0) return;
+            beams.push({ x, y, a, len: Math.min(l, left), st: n ? 0 : 1.25, spark: left >= l && (n < p.segs.length - 1 || p.stop === "c"), col: col(p), op });
+            left -= l;
+          });
+        }
       });
     }
     g.sync(list);
     g.setBeams(beams);
+    g.setAims(aims);
   }
   /* ---------------- التحكم ---------------- */
   function bind(el) {
@@ -773,16 +846,21 @@
       });
       cv.addEventListener("pointerdown", aimAt);
     });
-    el.querySelector('[data-lz="lock"]').addEventListener("click", () => {
+    const lockNow = () => {
       const v = st.v;
       if (!st.loc || st.loc.lk || !v || v.ph !== "prep") return;
       st.loc.lk = 1;
       st.api.send("lock", { x: +st.loc.x.toFixed(3), y: +st.loc.y.toFixed(3), a: +st.loc.a.toFixed(4) });
-    });
+    };
+    el.querySelector('[data-lz="lock"]').addEventListener("click", lockNow);
     const keys = (st.keys = {});
     const map = { KeyW: "w", ArrowUp: "w", KeyS: "s", ArrowDown: "s", KeyA: "a", ArrowLeft: "a", KeyD: "d", ArrowRight: "d" };
     const kd = (e) => {
       if (!el.isConnected) return document.removeEventListener("keydown", kd);
+      if (e.code === "Space" && st.loc && !st.loc.lk && st.api.now() >= st.v.t0) {
+        e.preventDefault();
+        return lockNow();
+      }
       const k = map[e.code];
       if (!k || !st.loc || st.loc.lk) return;
       if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
