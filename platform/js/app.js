@@ -2055,14 +2055,22 @@ ${q("tf-cdkq1")}
     else if (z < 1 && r.height < av * 0.88) nz = Math.min(1, z * 1.05);
     if (Math.abs(nz - z) < 0.004) return;
     e._z = nz;
-    e.style.zoom = nz > 0.995 ? "" : nz.toFixed(3);
+    const on = nz <= 0.995;
+    e.style.zoom = on ? nz.toFixed(3) : "";
+    /* نثبّت العرض الأصلي عشان يصغر الكل بنفس النسبة وما تتمدد المربعات */
+    if (e.classList.contains("nx-stage")) {
+      const cs = getComputedStyle(e.parentElement),
+        w = e.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      e.style.width = on ? w + "px" : "";
+      e.style.marginInline = on ? "auto" : "";
+    }
   }
   setInterval(() => {
     if (document.hidden) return;
     const wide = innerWidth >= 900;
     const st = $("#sw>.nx-stage"),
       gid = TF.view && TF.view.room ? TF.view.room.gid : TF.sv && TF.sv.game ? TF.sv.game.id : "";
-    if (st && wide && gid && !NOFIT.has(gid) && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) fitOne(st, 0.6);
+    if (st && wide && gid && !NOFIT.has(gid) && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) fitOne(st, 0.55);
     const sc = $(".tf-introscene .tf-scene-in") || (wide && $(".tf-scene .tf-final"));
     if (sc) fitOne(sc, 0.74);
   }, 180);
