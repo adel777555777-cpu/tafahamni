@@ -832,7 +832,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       }
       if (Math.abs(p.d - e.d) > 4 || Math.abs(p.x - e.x) > 4) (e.d = p.d), (e.x = p.x);
       /* نعومة: مكاني مباشر، والباقين يلحقون هدفهم بدون نقز */
-      const k = p.me ? 1 : 1 - Math.exp(-dt * 11);
+      const k = p.me ? 1 : 1 - Math.exp(-dt * (p.sm ? 26 : 11));
       if (!p.me) (e.d += p.v * dt), (e.x += p.vx * dt);
       const ox = e.x;
       e.x += (p.x - e.x) * k;

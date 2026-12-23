@@ -398,7 +398,7 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
         return;
       }
       e.mk.visible = true;
-      const k = p.me ? 1 : 1 - Math.exp(-dt * 12);
+      const k = p.me ? 1 : 1 - Math.exp(-dt * (p.sm ? 32 : 12));
       const nx = e.x + (p.x - e.x) * k,
         nz = e.z + (p.z - e.z) * k;
       const v = Math.hypot(nx - e.x, nz - e.z) / Math.max(dt, 1e-3);
@@ -437,7 +437,8 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
       if (p.ht >= 0 && p.ht < 0.3 && !e.hz) {
         e.hz = 1;
         for (let i = 0; i < (p.hm ? 26 : 14); i++) sparks.put(e.x, 0.9, e.z, p.hx * 3 + rnd(3.4), 1 + Math.random() * 3.5, p.hz * 3 + rnd(3.4), 0.4 + Math.random() * 0.3, 1, 0.9, 0.35, 9);
-        wave(e.x, e.z, 0xffffff, p.hm ? 2 : 1.2);
+        wave(e.x, e.z, 0xffffff, p.hm ? 2.2 : 1.5);
+        K.pow(e.x - p.hx * 0.1, 1.5, e.z - p.hz * 0.1, p.hm ? 1.35 : 0.85);
         if (!RM) shake = Math.max(shake, p.me ? 0.3 : p.hm ? 0.2 : 0.08);
       } else if (p.ht > 0.4) e.hz = 0;
       if (hit && p.ht < 0.45 && Math.random() < 0.6) dust.put(e.x + rnd(0.2), 0.1, e.z + rnd(0.2), rnd(0.5), 0.6, rnd(0.5), 0.4, 0.9, 0.82, 0.72, 0);
@@ -446,10 +447,12 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
       e.cw.visible = !!p.cr;
       if (p.sp && e.sp > 1 && Math.random() < 0.7) sparks.put(e.x + rnd(0.25), 0.15 + Math.random() * 0.8, e.z + rnd(0.25), rnd(0.3), 0.3, rnd(0.3), 0.35, 1, 0.8, 0.1, 0);
       const w = p.win ? Math.abs(Math.sin(t * 6)) * 0.55 : 0;
-      c.root.position.set(e.x + Math.sin(e.h) * e.lun, y + w, e.z + Math.cos(e.h) * e.lun);
-      const tl = hit && p.ht < 0.5 ? Math.sin((p.ht / 0.5) * Math.PI) * 0.3 : 0;
+            const hu = hit ? Math.min(1, p.ht / 0.62) : 1,
+        tl = hu < 1 ? Math.sin(Math.pow(hu, 0.62) * Math.PI) * (p.hm ? 1.25 : 0.95) : 0,
+        hp = hu < 1 ? Math.sin(Math.min(1, hu / 0.75) * Math.PI) * (p.hm ? 0.95 : 0.55) : 0;
       c.ring.visible = c.disc.visible = tl < 0.1;
       if (tl) e.h = Math.atan2(-p.hx, -p.hz); /* وجهه لليم اللي ضربه */
+      c.root.position.set(e.x + Math.sin(e.h) * e.lun, y + w + hp, e.z + Math.cos(e.h) * e.lun);
       c.root.rotation.set(-tl, p.win ? t * 3 : e.h, 0, "YXZ");
       c.root.scale.set(CS * (1 + (e.sq - e.sv) * 0.6), CS * (1 - e.sq + e.sv), CS * (1 + (e.sq - e.sv) * 0.6));
       /* الجري والقفز */

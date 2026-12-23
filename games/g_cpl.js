@@ -253,7 +253,7 @@
       v.ps = (live ? G.pl : R0).map((p) => {
         const s = live && G.st ? G.st[p.pid] : null;
         return s
-          ? { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid), x: +s.x.toFixed(2), z: +s.z.toFixed(2), h: +(+s.h).toFixed(2), g: s.g ? 1 : 0, j: s.j || 0, ts: s.t, dead: s.dead, rx: s.rx, rz: s.rz, sw: s.sw, rs: s.rs || 0 }
+          ? { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid), x: +s.x.toFixed(2), z: +s.z.toFixed(2), h: +(+s.h).toFixed(2), g: s.g ? 1 : 0, j: s.j || 0, ts: s.t, vx: s.vx || 0, vz: s.vz || 0, dead: s.dead, rx: s.rx, rz: s.rz, sw: s.sw, rs: s.rs || 0 }
           : { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid) };
       });
       if (live) Object.assign(v, { wave: G.wave, col: G.col, A: G.A, W: G.W, E: G.E, D: G.D, U: G.U, Nx: G.N, allFail: G.allFail || 0, fail: G.lastFail || [] });
@@ -276,6 +276,19 @@
                 : [{ c: "force", t: "⏭ أنهِ الجولة (تعادل)", ghost: true }];
       }
       return v;
+    },
+    fast: {
+      a: { mv: 1 },
+      get: (G, pid) => {
+        const s = (G.ph === "play" || G.ph === "count") && G.st && G.st[pid];
+        return s && !s.dead ? { p: pid, r: G.rd, x: +s.x.toFixed(3), z: +s.z.toFixed(3), h: +(+s.h).toFixed(2), g: s.g ? 1 : 0, j: s.j || 0, ts: s.t, vx: s.vx || 0, vz: s.vz || 0 } : 0;
+      },
+      ap(v, q) {
+        const p = v.rd === q.r && v.ps.find((x) => x.pid === q.p);
+        if (!p || p.dead || !(q.ts > p.ts)) return;
+        const { r, p: _, ...o } = q;
+        Object.assign(p, o);
+      },
     },
     act(G, who, a, d, ctx) {
       if (a !== "mv") return "";
@@ -309,18 +322,20 @@
       s.x = x;
       s.z = z;
       s.h = isFinite(+d.h) ? +d.h : s.h;
+      s.vx = isFinite(+d.vx) ? +Math.max(-9, Math.min(9, +d.vx)).toFixed(2) : 0;
+      s.vz = isFinite(+d.vz) ? +Math.max(-9, Math.min(9, +d.vz)).toFixed(2) : 0;
       s.g = d.g ? 1 : 0;
       s.j = d.j ? 1 : 0;
       s.t = t;
       const H = HIST.get(G.gid + G.rd + who.pid) || [];
       H.push({ t, x, z, g: s.g, f: d.f ? 1 : 0 });
-      while (H.length > 40) H.shift();
+      while (H.length > 110) H.shift();
       HIST.set(G.gid + G.rd + who.pid, H);
       /* طاح بالماء بنفسه أثناء المهلة (طلع برا المنصات) */
       if (d.f && G.ph === "play" && hexAt(x, z) === -1 && t < G.E) {
         s.ff = 1;
       }
-      return true;
+      return 2;
     },
     ctl(G, c, d, ctx) {
       if (c === "start" && G.ph === "ready") {
@@ -807,14 +822,17 @@
     /* لحظة انتهاء المهلة نرسل الموقع النهائي فورًا */
     const atEnd = v.E && now >= v.E && !st.ev["e" + v.rd + ":" + v.A];
     if (atEnd) st.ev["e" + v.rd + ":" + v.A] = 1;
-    if (!(st.sendNow || atEnd || (ch && now - (L.st || 0) > 180) || now - (L.st || 0) > 1500)) return;
+    if (!(st.sendNow || atEnd || (ch && now - (L.st || 0) > (st.api.ms ? st.api.ms() : 180)) || now - (L.st || 0) > 1500)) return;
+    const imp = st.sendNow || atEnd || L.f;
     st.sendNow = 0;
     L.st = now;
     L.sx = L.x;
     L.sz = L.z;
     L.sg = L.g;
     L.sf = L.f;
-    st.api.send("mv", { x: +L.x.toFixed(3), z: +L.z.toFixed(3), h: +L.h.toFixed(2), g: L.g ? 1 : 0, j: L.g ? 0 : 1, f: L.f ? 1 : 0, t: Math.round(now) });
+    const M = { x: +L.x.toFixed(3), z: +L.z.toFixed(3), h: +L.h.toFixed(2), g: L.g ? 1 : 0, j: L.g ? 0 : 1, f: L.f ? 1 : 0, t: Math.round(now), vx: +L.vx.toFixed(2), vz: +L.vz.toFixed(2) };
+    /* المهم (سقوط، موقع نهاية المهلة) على الخط المضمون، والمشي على السريع */
+    (imp || !st.api.fast ? st.api.send : st.api.fast)("mv", M);
   }
 
   /* ---------------- التحكم ---------------- */

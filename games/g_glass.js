@@ -196,6 +196,13 @@
       }
       return v;
     },
+    fast: {
+      a: { mv: 1 },
+      get: (G, pid) => (G.ph === "walk" && !G.fall && G.cw && chooser(G) === pid ? { a: G.tn, s: G.cw.s, j: G.cw.j } : 0),
+      ap(v, q) {
+        if (v.ph === "walk" && v.cw && v.tn === q.a && !v.fall && q.s[0] > v.cw.s[0]) v.cw = { ...v.cw, s: q.s, j: q.j };
+      },
+    },
     act(G, who, a, d, ctx) {
       const R = G.rounds[G.r],
         t = who.side,
@@ -237,9 +244,7 @@
         G.cw.s = [Math.round(s[0]), +(+s[1]).toFixed(3), +(+s[2]).toFixed(3), +(+s[3]).toFixed(2), +(+s[4]).toFixed(2)];
         const nj = num(d.j) && +d.j !== G.cw.j && +d.j <= now + 200;
         if (nj) G.cw.j = Math.round(+d.j);
-        if (!nj && now - (G.mvT || 0) < 95) return 0;
-        G.mvT = now;
-        return true;
+        return 2;
       }
       if (now < G.t0) return 0;
       if (a === "land") {
@@ -674,11 +679,11 @@
         for (let i = 0; i < k && !L.dead; i++) move(st, dt / k, now - (1 - (i + 1) / k) * dt * 1000, can);
         const pn = performance.now(),
           mv = Math.hypot(L.vx, L.v) > 0.05;
-        if (can && (L.jn || pn - L.sent > (mv || L.mv ? 95 : 400))) {
+        if (can && (L.jn || pn - L.sent > (mv || L.mv ? (api.ms ? api.ms() : 95) : 400))) {
           L.sent = pn;
           L.mv = mv;
           L.jn = 0;
-          api.send("mv", { a: v.tn, s: [Math.round(now), +L.x.toFixed(3), +L.d.toFixed(3), +L.vx.toFixed(2), +L.v.toFixed(2)], j: L.j });
+          (api.fast || api.send)("mv", { a: v.tn, s: [Math.round(now), +L.x.toFixed(3), +L.d.toFixed(3), +L.vx.toFixed(2), +L.v.toFixed(2)], j: L.j });
         }
       } else if (!v.fall && now - L.dead > 1500) L.dead = 0, L.un = 0; /* الهوست ما أكد */
     } else if (L && v.ph === "end") move(st, dt, now, false);
@@ -694,8 +699,9 @@
         const s = v.cw.s;
         if (L && o.me) Object.assign(o, { x: L.x, d: L.d, v: L.dead ? 0 : L.v, vx: L.dead ? 0 : L.vx, h: L.h, y: L.dead ? 0 : L.y, ju: (now - L.j) / 1000 / C.JT });
         else {
-          const u = walk && !v.fall && !v.pend ? Math.max(0, Math.min(0.22, (now - s[0]) / 1000)) : 0;
-          Object.assign(o, { x: s[1] + s[3] * u, d: s[2] + s[4] * u, vx: v.pend ? 0 : s[3], v: v.pend ? 0 : s[4], y: v.fall ? 0 : jumpY(v.cw.j, now), ju: (now - v.cw.j) / 1000 / C.JT });
+          const m = walk && !v.fall ? TFM_MV.at((st.mvb = st.mvb || {}), p.pid + v.tn, s, now, { ex: 0.22 }) : [s[1], s[2], s[3], s[4], 0],
+            jt = now - Math.min(m[4], 160);
+          Object.assign(o, { x: m[0], d: m[1], vx: v.pend ? 0 : m[2], v: v.pend ? 0 : m[3], sm: 1, y: v.fall ? 0 : jumpY(v.cw.j, jt), ju: (jt - v.cw.j) / 1000 / C.JT });
           if (v.pend) (o.vx = o.v = 0);
           if (Math.hypot(s[3], s[4]) > 0.4) st.wh = Math.atan2(s[3], s[4]);
           else if (ts < 0) st.wh = 0;

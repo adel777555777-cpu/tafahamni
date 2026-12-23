@@ -497,7 +497,7 @@
       const h = G.hp[p.pid];
       if (!h || h.dead) return;
       const H = HIST.get(G.gid + p.pid) || [{ t: h.t, x: h.x, y: h.y }];
-      for (const back of [0, 250, 500, 800]) {
+      for (const back of [0, 160, 320, 500, 800]) {
         const q = posAtHist(H, t - back);
         const tt = SIM.rayBody(o, d, q.x, q.y, 0);
         if (tt < best - 0.05) {
@@ -590,6 +590,21 @@
       }
       return v;
     },
+    fast: {
+      a: { mv: 1, aim: 1 },
+      get(G, pid) {
+        if (G.ph !== "run") return 0;
+        if (pid === G.sn) return G.aim ? { sd: G.seed, am: G.aim } : 0;
+        const h = G.hp && G.hp[pid];
+        return h && !h.dead ? { sd: G.seed, i: h.s, x: +h.x.toFixed(2), y: +h.y.toFixed(2), h: +h.h.toFixed(2), r: h.r, t: h.t } : 0;
+      },
+      ap(v, q) {
+        if (v.seed !== q.sd) return;
+        if (q.am) return void (v.aim = q.am);
+        const H = (v.hid || []).find((x) => x[0] === q.i);
+        if (H && !H[6] && q.t > H[7]) (H[1] = q.x), (H[2] = q.y), (H[3] = q.h), (H[4] = q.r), (H[7] = q.t);
+      },
+    },
     act(G, who, a, d, ctx) {
       if (a === "end") return G.ph === "run" && ctx.now() > G.until ? endRound(G, ctx, "خلص الوقت") : 0;
       if (!["mv", "pk", "px", "pf", "st", "sh", "aim", "tn", "rd"].includes(a)) return "";
@@ -603,7 +618,7 @@
           pt = +d.p;
         if (!isFinite(yw) || !isFinite(pt)) return 0;
         G.aim = { y: +yw.toFixed(3), p: +pt.toFixed(3), z: Math.max(1, Math.min(8, +d.z || 1)), t: now };
-        return true;
+        return 2;
       }
       /* كشّاف القناص: مرة بالجولة، يحدد منطقة فيها متخفّي (مو مكانه بالضبط) */
       if (a === "rd") {
@@ -686,19 +701,17 @@
         h.y = y;
         h.h = isFinite(+d.h) ? +(+d.h).toFixed(3) : h.h;
         h.r = d.r ? 1 : 0;
-        h.t = now;
+        h.t = Math.max((h.t || 0) + 1, Math.min(now, Math.max(now - 500, +d.t || now)));
         /* لو تحرك من مكانه ينلغي الأخذ */
         const mvd = h.dg && Math.hypot(x - h.dg.x, y - h.dg.y) > 0.5;
         if (mvd) dropDig(h, now);
         if (Math.hypot(x - h.an.x, y - h.an.y) > STILL_R) h.an = { x, y, t: now };
         const H = HIST.get(G.gid + who.pid) || [];
-        H.push({ t: now, x, y });
-        while (H.length > 14) H.shift();
+        H.push({ t: h.t, x, y });
+        while (H.length > 70) H.shift();
         HIST.set(G.gid + who.pid, H);
         /* نوزّع التحديثات بحد أقصى 4 مرات بالثانية للكل */
-        if (!mvd && now - (G.mvT || 0) < 220) return 0;
-        G.mvT = now;
-        return true;
+        return mvd ? true : 2;
       }
       /* صفير: $200 بس المنطقة حولك تبان للقناص */
       if (a === "tn") {
@@ -1239,13 +1252,13 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
         L.sp += (mv / Math.max(dt, 1e-3) - L.sp) * Math.min(1, dt * 12);
       } else L.sp += (0 - L.sp) * Math.min(1, dt * 12);
       if (go) L.h = SIM.lerpA(L.h, a, 1 - Math.exp(-dt * 11));
-      if (running && now - L.lastS > 300 && (Math.abs(L.x - (L.sx ?? 1e9)) > 0.01 || Math.abs(L.y - (L.sy ?? 1e9)) > 0.01 || L.run !== L.sr || Math.abs(L.h - (L.sh ?? 0)) > 0.15)) {
+      if (running && now - L.lastS > (api.ms ? Math.max(66, api.ms()) : 300) && (Math.abs(L.x - (L.sx ?? 1e9)) > 0.01 || Math.abs(L.y - (L.sy ?? 1e9)) > 0.01 || L.run !== L.sr || Math.abs(L.h - (L.sh ?? 0)) > 0.15)) {
         L.lastS = now;
         L.sx = L.x;
         L.sy = L.y;
         L.sr = L.run;
         L.sh = L.h;
-        api.send("mv", { x: +L.x.toFixed(2), y: +L.y.toFixed(2), h: +L.h.toFixed(2), r: L.run ? 1 : 0 });
+        (api.fast || api.send)("mv", { x: +L.x.toFixed(2), y: +L.y.toFixed(2), h: +L.h.toFixed(2), r: L.run ? 1 : 0, t: Math.round(now) });
       }
       warnUI(el, st, me, now, running);
       /* زر الجمع يتفعل لما فيه غرض قريب */
@@ -1305,12 +1318,12 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
     }
     if (st.role === "snp" && running) {
       const a = g.snpAim();
-      if (now - (st.aimS || 0) > 330 && (Math.abs(a.y - (st.ay ?? 9)) > 0.004 || Math.abs(a.p - (st.ap ?? 9)) > 0.004 || a.z !== st.az)) {
+      if (now - (st.aimS || 0) > (api.ms ? 110 : 330) && (Math.abs(a.y - (st.ay ?? 9)) > 0.004 || Math.abs(a.p - (st.ap ?? 9)) > 0.004 || a.z !== st.az)) {
         st.aimS = now;
         st.ay = a.y;
         st.ap = a.p;
         st.az = a.z;
-        api.send("aim", { y: a.y, p: a.p, z: a.z });
+        (api.fast || api.send)("aim", { y: a.y, p: a.p, z: a.z });
       }
       const fb = el.querySelector('[data-hn="fire"]');
       const rel = Math.max(0, (v.rel || 0) - now);

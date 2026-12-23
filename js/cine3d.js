@@ -325,6 +325,39 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       return m;
     });
     let wi = 0;
+    /* نجمة الارتطام: تبان لحظة وصول القبضة عشان يعرف الكل مين ضرب مين */
+    const powT = (() => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 128;
+      const x = c.getContext("2d");
+      [[62, 34, "#ff7a1a"], [50, 27, "#ffd83a"], [32, 17, "#ffffff"]].forEach(([a, b, k]) => {
+        x.fillStyle = k;
+        x.beginPath();
+        for (let i = 0; i < 20; i++) {
+          const r = i % 2 ? b : a * (i % 4 ? 0.82 : 1), t = (i / 20) * TAU;
+          x.lineTo(64 + Math.cos(t) * r, 64 + Math.sin(t) * r);
+        }
+        x.fill();
+      });
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+    const pows = Array.from({ length: 4 }, () => {
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: powT, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false }));
+      m.userData = { t: 9, k: 1 };
+      m.visible = false;
+      m.renderOrder = 9;
+      scene.add(m);
+      return m;
+    });
+    let pwi = 0;
+    const pow = (x, y, z, k) => {
+      const m = pows[(pwi = (pwi + 1) % 4)];
+      m.position.set(x, y, z);
+      m.userData = { t: 0, k: k || 1 };
+      m.material.rotation = Math.random() * TAU;
+    };
     /* y < 0 = على الأرض، وغيرها تواجه الكاميرا (ضربة) */
     const wave = (x, z, hex, k, y, gy) => {
       const w = waves[(wi = (wi + 1) % 6)];
@@ -446,8 +479,8 @@ vRoughnessMapUv=wU;
       JA = [[0, [-0.5, 2.3, -0.15, 1.2]], [0.3, [-0.35, 2.05, -0.2, 1.25]], [0.6, [-0.2, 1.6, -0.2, 1.2]], [1, [-0.1, 1.15, -0.4, 1.05]]],
       JT = [[0, [0.3, 0, 0]], [0.35, [0.22, 0, 0]], [0.65, [-0.02, 0, 0]], [1, [0.16, 0, 0]]];
     /* الضربة (ثواني): سحب ← انطلاق ← ثبات ← رجوع */
-    const PA = [[0, [0.3, 0.35, -1.4, 1]], [0.06, [1.3, 0.6, -2.0, 0.95]], [0.11, [-1.6, 0.02, -0.02, 2.1]], [0.3, [-1.55, 0.02, -0.02, 1.95]], [0.5, [-0.3, 0.3, -1.3, 1]]],
-      PT = [[0, [0, 0, 0]], [0.06, [-0.12, -1.0, 0]], [0.11, [0.32, 0.5, 0]], [0.3, [0.28, 0.42, 0]], [0.5, [0, 0, 0]]];
+    const PA = [[0, [0.3, 0.35, -1.4, 1]], [0.09, [1.7, 0.75, -2.1, 0.9]], [0.15, [-1.6, 0.02, 0, 2.75]], [0.42, [-1.55, 0.02, -0.02, 2.55]], [0.7, [-0.3, 0.3, -1.3, 1]]],
+      PT = [[0, [0, 0, 0]], [0.09, [-0.28, -1.35, 0]], [0.15, [0.5, 0.75, 0]], [0.42, [0.44, 0.62, 0]], [0.7, [0, 0, 0]]];
     /* وضعية الجسم فوق الحركة الأساسية. o: {air, ju 0..1, pn ثواني الضربة أو -1, ht ثواني من تلقي ضربة أو -1, hs جهة، tw زاوية الخصم، run} */
     function act(e, o) {
       let ov = null;
@@ -470,10 +503,10 @@ vRoughnessMapUv=wU;
         ov.K = 460;
         ov.C = 24;
       }
-      e.pn = o.pn >= 0 && o.pn < 0.55 ? o.pn : -1;
+      e.pn = o.pn >= 0 && o.pn < 0.76 ? o.pn : -1;
       if (e.pn >= 0) {
-        if (o.pn < 0.06 && !e.pz) (e.pz = 1), (e.sd = e.sd ? 0 : 1);
-        const pn = e.pn, sd = e.sd ? 1 : 0, T = key(PT, pn), B = (ov && ov.A) || A, N2 = [B[0], B[1]], bt = (ov && ov.T) || [0, 0, 0], f = sm(0.03, 0.1, pn) * sm(0.55, 0.32, pn);
+        if (!e.pz) (e.pz = 1), (e.sd = e.sd ? 0 : 1);
+        const pn = e.pn, sd = e.sd ? 1 : 0, T = key(PT, pn), B = (ov && ov.A) || A, N2 = [B[0], B[1]], bt = (ov && ov.T) || [0, 0, 0], f = sm(0.05, 0.14, pn) * sm(0.74, 0.44, pn);
         ov = ov || {};
         N2[sd] = key(PA, pn);
         N2[1 - sd] = B[1 - sd] || [0.35, 0.4, -1.7, 1];
@@ -482,8 +515,8 @@ vRoughnessMapUv=wU;
         ov.h = (ov.h || 0) - 0.03 * f;
         ov.K = 2600;
         ov.C = 84;
-        e.lun = sm(0.05, 0.12, pn) * sm(0.52, 0.3, pn) * 0.3;
-        e.gl = 1 + 0.75 * sm(0.02, 0.1, pn) * sm(0.5, 0.32, pn);
+        e.lun = sm(0.08, 0.16, pn) * sm(0.72, 0.42, pn) * 0.6 - sm(0, 0.08, pn) * sm(0.14, 0.09, pn) * 0.18;
+        e.gl = 1 + 1.35 * sm(0.04, 0.14, pn) * sm(0.7, 0.44, pn);
       } else (e.pz = 0), (e.lun = 0), (e.gl = 1);
       return ov;
     }
@@ -764,7 +797,7 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
     }
     let warm = 0;
     return {
-      THREE, uT, uL, world, stone, act, lib, maps, orb, crack, f2, f3, n3, sm, glowC, cloud, spark, wave, splash, hero, reset, die, tune, rnd,
+      THREE, uT, uL, world, stone, act, lib, maps, orb, crack, f2, f3, n3, sm, glowC, cloud, spark, wave, pow, splash, hero, reset, die, tune, rnd,
       get post() { return post; },
       quality: Q,
       shake: (v) => (shake = Math.max(shake, RM ? 0 : v)),
@@ -798,6 +831,15 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
           if (u.f) w.quaternion.copy(camera.quaternion);
           w.scale.setScalar((0.25 + (1 - Math.pow(1 - u.t, 2)) * 1.2) * u.k);
           w.material.opacity = Math.pow(1 - u.t, 1.6);
+        });
+        pows.forEach((m) => {
+          const q = m.userData;
+          q.t += dt;
+          const w = q.t / 0.42;
+          m.visible = w < 1;
+          if (!m.visible) return;
+          m.scale.setScalar(q.k * 0.72 * (w < 0.22 ? 0.4 + (w / 0.22) * 1.9 : 2.3 - (w - 0.22) * 0.7));
+          m.material.opacity = Math.min(1, (1 - w) * 2.4);
         });
         shake *= Math.exp(-dt * 6);
         const t = performance.now() / 1000, px = camera.position.x, py = camera.position.y;

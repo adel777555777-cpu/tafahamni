@@ -301,8 +301,17 @@
       paused: false,
     };
   }
-  function svSave() {
+  /* الحفظ على الجهاز ثقيل: مرة كل 0.7 ثانية بالكثير، وعند إغلاق الصفحة */
+  let svT = 0,
+    svQ = 0;
+  function svSave(force) {
     if (!H.sv) return;
+    const t = Date.now();
+    if (!force && t - svT < 700) {
+      if (!svQ) svQ = setTimeout(() => ((svQ = 0), svSave(true)), 720 - (t - svT));
+      return;
+    }
+    svT = t;
     H.sv.at = now();
     try {
       localStorage.setItem("tfm-sv-" + H.code, JSON.stringify(H.sv));
@@ -524,7 +533,10 @@
       H.toasts[pid] = { id: rid(4), x: clip(txt, 120) };
     },
     save: () => mark(),
+    /* تشغيل tick بعد وقت قصير (مثل الحكم بين ضربتين) */
+    later: (ms) => void setTimeout(tickGame, Math.max(5, ms)),
   };
+  addEventListener("pagehide", () => svSave(true));
   NET.ctx = ctx;
   function curMod() {
     const g = H.sv && H.sv.game;
@@ -775,14 +787,119 @@
     if (cur || !out.length) out.push(cur);
     return out;
   }
+  const ONCL = !!(window.TFMTransport && window.TFMTransport.ONCL);
   H.sentP = new Map();
+  /* ============ خط الحركة السريع ============
+     مكان اللاعب يروح للهوست برسالة صغيرة لحالها، والهوست يوزع المكان بس على الباقين
+     (بدل ما يعيد إرسال شاشة اللعبة كاملة لكل جهاز مع كل خطوة).
+     اللعبة تعرّف: fast:{ a:{mv:1}, get(G,pid)→رقعة, ap(v,رقعة) } و act ترجع 2 لو الرسالة حركة بس */
+  const FQ = { m: new Map(), t: 0, at: 0, full: 0, n: 0 };
+  async function onMove(d) {
+    const sv = H.sv;
+    if (!sv || !d) return;
+    const cid = String(d.cid || ""),
+      c = sv.cids[cid];
+    if (!c || !sv.game || sv.paused) return;
+    let m;
+    try {
+      m = await unseal(await keyOf(cid), d.b);
+    } catch (e) {
+      return;
+    }
+    if (!m || typeof m.n !== "number" || (c.fs === m.k && m.n <= (c.fn || 0))) return;
+    c.fs = m.k;
+    c.fn = m.n;
+    c.seen = now();
+    const p = sv.players[c.pid],
+      mod = curMod();
+    if (!p || !mod || !mod.fast || !mod.fast.a[m.a] || benched(p) || !sv.game) return;
+    let r;
+    try {
+      r = mod.act(sv.game, whoOf(p.pid), m.a, m.d, ctx);
+    } catch (e) {
+      console.error(e);
+      return;
+    }
+    if (r && r !== 2) mark();
+    else if (now() - FQ.full > 1500) (FQ.full = now()), mark();
+    FQ.m.set(p.pid, cid);
+    fastSoon();
+  }
+  function fastSoon() {
+    if (FQ.t) return;
+    const gap = H.g && H.g.direct && H.g.direct() ? 30 : 75;
+    FQ.t = setTimeout(async () => {
+      FQ.t = 0;
+      FQ.at = Date.now();
+      const sv = H.sv,
+        mod = curMod();
+      if (!sv || !sv.game || !mod || !mod.fast || !H.g) return FQ.m.clear();
+      const L = [];
+      FQ.m.forEach((cid, pid) => {
+        const q = mod.fast.get(sv.game, pid);
+        if (q) L.push([cid, q]);
+      });
+      FQ.m.clear();
+      if (!L.length) return;
+      fastApply(mod, L.map((x) => x[1]));
+      const n = ++FQ.n,
+        gk = sv.game._k,
+        t = now();
+      for (const cid in sv.cids) {
+        const c = sv.cids[cid];
+        if (t - (c.seen || 0) > ONLINE_MS) continue;
+        const q = L.filter((x) => x[0] !== cid).map((x) => x[1]);
+        if (!q.length) continue;
+        try {
+          H.g.emit("nf", { c: cid, hs: sv.hs, b: await seal(await keyOf(cid), { n, gk, q, now: t }) }).catch(() => {});
+        } catch (e) {}
+      }
+    }, Math.max(4, gap - (Date.now() - FQ.at)));
+  }
+  /* نركّب الأماكن الجديدة على شاشة اللعبة المفتوحة مباشرة */
+  function fastApply(mod, q) {
+    document.querySelectorAll(".nx-stage").forEach((el) => {
+      const v = el._st && el._st.v;
+      if (v)
+        try {
+          q.forEach((x) => mod.fast.ap(v, x));
+        } catch (e) {}
+    });
+  }
+  async function onFast(d) {
+    if (!d || d.c !== C.cid || !C.key || !C.view || !C.view.room) return;
+    let m;
+    try {
+      m = await unseal(C.key, d.b);
+    } catch (e) {
+      return;
+    }
+    if (d.hs !== C.hs || !m || (C.fn && m.n <= C.fn && m.n > C.fn - 500) || m.gk !== C.view.room.gk) return;
+    C.fn = m.n;
+    C.hostAt = Date.now();
+    clock(m.now);
+    const mod = NET.games[C.view.room.gid];
+    if (mod && mod.fast) fastApply(mod, m.q);
+  }
+  /* رسالة حركة: ما تنعاد وما تنتظر دور، والجديدة تلغي اللي قبلها */
+  const FK = rid(6);
+  let fnum = 0;
+  async function sendFast(a, d) {
+    if (!C.key || !C.g) return;
+    const n = ++fnum,
+      g = C.g;
+    const b = await seal(C.key, { k: FK, n, a, d });
+    g.emit("nm", { cid: C.cid, b }).catch(() => {});
+  }
+  const fastMs = () => (C.g && C.g.direct && C.g.direct() ? 50 : 90);
   async function emitPieces(cid, p) {
     const g = H.g;
     if (!g) return;
     for (let k = 0; k < p.ps.length; k++) {
       g.emit("nv", { hs: p.hs, s: p.s, c: cid, k, n: p.ps.length, d: p.ps[k] }).catch(() => {});
       /* stay inside the room's budget (about 40 messages a second, shared with everything else) */
-      if (++H.sentN % 12 === 0) await sleep(320);
+      /* الحد هذا لغرفة claude.ai بس؛ كان يوقف التحديثات ثلث ثانية على الموقع العام ويسبب التقطيع */
+      if (++H.sentN % 12 === 0 && ONCL) await sleep(320);
     }
   }
   H.sentN = 0;
@@ -1057,6 +1174,7 @@
     H.g = g;
     g.on("nh", (m) => onHello(m.data));
     g.on("na", (m) => onAct(m.data));
+    g.on("nm", (m) => onMove(m.data));
     g.onPeers((c) => onPresence(c.peers || []));
     const announce = () => {
       if (H.g === g && H.sv) {
@@ -2941,6 +3059,7 @@
     C.g = g;
     g.on("nk", (m) => onHK(m.data));
     g.on("nv", (m) => onNV(m.data));
+    g.on("nf", (m) => onFast(m.data));
     g.on("nb", (m) => cbPiece(m.data));
     g.on("nq", (m) => cbAck(m.data));
     clearInterval(C.hi);
@@ -3158,7 +3277,7 @@
     }
     const ack = v.ack || 0;
     C.pend = C.pend.filter((m) => m.s > ack);
-    presenceSync();
+    if (ONCL) presenceSync();
     if (v.toast && v.toast.id !== C.lastToast) {
       C.lastToast = v.toast.id;
       flash(v.toast.x);
@@ -3176,23 +3295,32 @@
     NET.clientStop();
     emit("kicked", code);
   }
+  /* الإرسال بالدور عشان ما يسبق فعل فعلًا قبله */
+  let sq = Promise.resolve();
+  const queue = (f) => (sq = sq.then(f, f).catch(() => {}));
   async function send(a, d) {
     if (!C.code) return;
     const m = { s: ++C.seq, a, d };
     LS.set("tfm-seq-" + C.code, C.seq);
     C.pend.push(m);
     if (C.pend.length > 12) C.pend.shift();
-    await resend();
+    clearTimeout(C.rsT);
+    C.rsT = setTimeout(() => C.pend.length && queue(resend), 800);
+    await queue(resend);
   }
   async function resend() {
     if (!C.key || !C.g || !C.pend.length) return;
     const boxes = [];
-    for (const m of C.pend) {
+    /* الجديد ينرسل مرة، واللي ما جاه رد ينعاد بعد نص ثانية (كان كل ضغطة تعيد إرسال آخر 12 رسالة) */
+    const t = Date.now();
+    for (const m of C.pend.slice()) {
+      if (m.at && t - m.at < 550) continue;
+      m.at = t;
       if (!m.box) m.box = await seal(C.key, m);
       boxes.push({ cid: C.cid, b: m.box });
     }
-    for (const b of boxes) C.g.emit("na", b).catch(() => {});
-    presenceSync(boxes);
+    for (const b of boxes) C.g && C.g.emit("na", b).catch(() => {});
+    if (ONCL) presenceSync(boxes);
   }
   function presenceSync(boxes) {
     if (!C.g || !C.hk) return;
@@ -3440,6 +3568,9 @@
         myName: me.nm,
         host: false,
         send,
+        /* الحركة على الخط السريع، وكم ننتظر بين كل مكانين */
+        fast: sendFast,
+        ms: fastMs,
         ctl: () => {},
         now: () => {
           const t = hnow();

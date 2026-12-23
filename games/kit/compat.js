@@ -56,7 +56,7 @@ const T={
  /* منصة الألوان: 2-4 لاعبين */
  cpl: {sizes:null,max:2,draw:false,eq:false},
  /* جسر الحمم: 2-4 لاعبين */
- jsr: {sizes:null,max:2,draw:false,eq:false}
+ jsr: {sizes:null,max:3,draw:false,eq:false}
 };
 const ar=x=>String(x);
 function label(n){return`${ar(n)} ضد ${ar(n)}`}

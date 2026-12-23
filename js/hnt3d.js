@@ -1146,25 +1146,21 @@
             R = { buf: [], x, y, h, d: 0, sp: 0 };
             remote.set(sl, R);
           }
-          if (!R.buf.length || R.buf[R.buf.length - 1].t !== ht) {
-            R.buf.push({ t: ht, x, y, h });
-            if (R.buf.length > 8) R.buf.shift();
+          /* مكانه الناعم: التأخير 320ms ثابت عشان يطابق حكم الطلقة عند الهوست */
+          const B = R.buf,
+            lb = B[B.length - 1];
+          if (!lb || lb.t !== ht) {
+            B.push({ t: ht, x, y });
+            if (B.length > 30) B.shift();
           }
-          /* نعرض الموقع قبل 320ms مع تنعيم (عشان الحركة تطلع سلسة مثل الآليين) */
           const rt = now - 320;
-          const B = R.buf;
-          let tx = B[B.length - 1].x,
-            ty = B[B.length - 1].y;
-          for (let k = B.length - 1; k > 0; k--) {
-            if (B[k - 1].t <= rt) {
-              const a = B[k - 1],
-                b = B[k];
-              const u = Math.max(0, Math.min(1, (rt - a.t) / Math.max(1, b.t - a.t)));
-              tx = a.x + (b.x - a.x) * u;
-              ty = a.y + (b.y - a.y) * u;
-              break;
-            }
-          }
+          let q = B.length - 1;
+          while (q > 0 && B[q].t > rt) q--;
+          const a = B[q],
+            b = B[q + 1],
+            u = b ? Math.max(0, Math.min(1, (rt - a.t) / Math.max(1, b.t - a.t))) : 0;
+          let tx = b ? a.x + (b.x - a.x) * u : a.x,
+            ty = b ? a.y + (b.y - a.y) * u : a.y;
           if (dead) {
             tx = x;
             ty = y;

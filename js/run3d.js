@@ -889,8 +889,8 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
       JA = [[0, [-0.5, 2.3, -0.15, 1.2]], [0.3, [-0.35, 2.05, -0.2, 1.25]], [0.6, [-0.2, 1.6, -0.2, 1.2]], [1, [-0.1, 1.15, -0.4, 1.05]]],
       JT = [[0, [0.3, 0, 0]], [0.35, [0.22, 0, 0]], [0.65, [-0.02, 0, 0]], [1, [0.16, 0, 0]]];
     /* الضربة (ثواني): سحب ← انطلاق ← ثبات ← رجوع */
-    const PA = [[0, [0.3, 0.35, -1.4, 1]], [0.06, [1.3, 0.6, -2.0, 0.95]], [0.11, [-1.6, 0.02, -0.02, 2.1]], [0.3, [-1.55, 0.02, -0.02, 1.95]], [0.5, [-0.3, 0.3, -1.3, 1]]],
-      PT = [[0, [0, 0, 0]], [0.06, [-0.12, -1.0, 0]], [0.11, [0.32, 0.5, 0]], [0.3, [0.28, 0.42, 0]], [0.5, [0, 0, 0]]];
+    const PA = [[0, [0.3, 0.35, -1.4, 1]], [0.09, [1.7, 0.75, -2.1, 0.9]], [0.15, [-1.6, 0.02, 0, 2.75]], [0.42, [-1.55, 0.02, -0.02, 2.55]], [0.7, [-0.3, 0.3, -1.3, 1]]],
+      PT = [[0, [0, 0, 0]], [0.09, [-0.28, -1.35, 0]], [0.15, [0.5, 0.75, 0]], [0.42, [0.44, 0.62, 0]], [0.7, [0, 0, 0]]];
     const HV = new THREE.Vector3();
     let shake = 0,
       kick = 0;
@@ -939,7 +939,7 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
       }
       if (p.d < e.d - 5) (e.d = p.d), (e.x = p.x);
       /* نعومة: مكاني مباشر، والباقين يلحقون هدفهم بدون نقز */
-      const k = p.me ? 1 : 1 - Math.exp(-dt * 11);
+      const k = p.me ? 1 : 1 - Math.exp(-dt * (p.sm ? 26 : 11));
       if (!p.me) (e.d += p.v * dt), (e.x += p.vx * dt);
       const ox = e.x;
       e.x += (p.x - e.x) * k;
@@ -973,7 +973,7 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
       if (p.bst)
         for (let i = 0; i < 2; i++) if (Math.random() < 0.7) spark(e.x + rnd(0.45), 0.2 + Math.random() * 1.7, e.d - 0.2 + rnd(0.3), rnd(0.2), 0.1, -7 - Math.random() * 4, 0.28, 1, 0.68, 0.16);
       /* الضربة */
-      const pn = p.pn >= 0 && p.pn < 0.55 ? p.pn : -1,
+      const pn = p.pn >= 0 && p.pn < 0.76 ? p.pn : -1,
         ds = p.ps == null ? 1 : p.ps,
         sd = ds < 0 ? 0 : 1, /* الذراع القريبة من الخصم */
         tw = cl(p.pa == null ? 0 : p.pa, -1.25, 1.25);
@@ -1030,7 +1030,7 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
         N2[1 - sd] = B[1 - sd] || [0.35, 0.4, -1.7, 1];
         ov.A = N2;
         /* الجذع يلف لجهة الخصم وقت الانطلاق */
-        const f = sm(0.03, 0.1, pn) * sm(0.55, 0.32, pn);
+        const f = sm(0.05, 0.14, pn) * sm(0.74, 0.44, pn);
         const bt = ov.T || [0, 0, 0];
         ov.T = [bt[0] + T[0], bt[1] + T[1] * (sd ? 1 : -1) * 0.7 + tw * f, bt[2] - (sd ? 1 : -1) * 0.12 * f];
         ov.h = (ov.h || 0) - 0.03 * f;
@@ -1041,8 +1041,8 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
       e.h += (tgH - e.h) * (1 - Math.exp(-dt * 11));
       e.bank += (cl(e.vx * -0.052, -0.24, 0.24) - e.bank) * (1 - Math.exp(-dt * 9));
       const wj = p.win ? Math.abs(Math.sin(t * 5.4)) * 0.5 : 0,
-        lun = pn >= 0 ? sm(0.05, 0.12, pn) * sm(0.52, 0.3, pn) * 0.26 : 0,
-        hx = hit ? e.hs * Math.sin(Math.min(1, p.ht / 0.5) * Math.PI) * 0.2 : 0;
+        lun = pn >= 0 ? sm(0.08, 0.16, pn) * sm(0.72, 0.42, pn) * 0.45 : 0,
+        hx = hit ? e.hs * Math.sin(Math.min(1, p.ht / 0.55) * Math.PI) * 0.5 : 0;
       c.root.position.set(e.x + hx + (pn >= 0 ? Math.sin(tw) * lun : 0), y + wj, e.d + lun * Math.cos(tw));
       c.root.rotation.set((p.bst ? 0.13 : 0.035) * (run ? 1 : 0), e.h, e.bank, "YXZ");
       c.root.scale.set(CS * (1 + e.sq * 0.55), CS * (1 - e.sq), CS * (1 + e.sq * 0.55));

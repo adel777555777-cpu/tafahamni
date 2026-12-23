@@ -18,7 +18,7 @@
     CMP: 1.12, BST: 1.62, BT: 0.95, STM: 0.42, STT: 0.7, /* التسريع ومدته، والتعثر */
     RH: 0.6, RR: 0.42, BH: 1.15, BD: 0.62, /* الأسطوانة: ارتفاع اللمس ونصف العمق، الصندوق: الارتفاع ونصف العمق */
     K0: -7, KD: 1.2, KV: 5.1, KA: 0.03, KR: 0.4, /* الصخرة: البداية، التأخير، السرعة، التسارع، مقدمتها */
-    HR: 1.5, HCD: 3000, WU: 0.2, SLW: 0.65, SLT: 0.45, SAFE: 2200, KOT: 2500, /* الضربة */
+    HR: 1.5, HCD: 3000, WU: 0.2, SLW: 0.65, SLT: 0.45, HWT: 70, HLK: 800, SAFE: 2200, KOT: 2500, /* الضربة */
     CD: 3600, RRES: 7000, LATE: 900,
   };
   function rng(s) {
@@ -282,7 +282,32 @@
     return true;
   }
   /* الضربة: الحكم للهوست بس (المدى، أمامه أو جنبه، التبريد، الحماية) */
+  /* الأولوية لمن ضرب أول: الضربات تنتظر لحظة قصيرة وتترتب بوقت الضغطة الفعلي،
+     واللي انضرب تنلغي ضربته وما يقدر يرد لين يتوازن */
   function strike(G, who, d, ctx) {
+    const now = ctx.now();
+    if (G.ph !== "run" || !d || d.r !== G.rd) return 0;
+    const Q = (G.hq = G.hq || []);
+    if (Q.some((h) => h.p === who.pid)) return 0;
+    Q.push({ p: who.pid, d: { r: d.r, to: d.to }, at: now, t: num(d.t) ? Math.max(now - 260, Math.min(now, +d.t)) : now });
+    ctx.later && ctx.later(C.HWT + 6);
+    return 0;
+  }
+  function judge(G, ctx) {
+    const Q = G.hq || [],
+      now = ctx.now();
+    if (!Q.length || now - Q[0].at < C.HWT) return false;
+    G.hq = [];
+    let ch = false;
+    Q.sort((a, b) => a.t - b.t).forEach((h) => {
+      const S = G.S[h.p];
+      if (!S || S.dead) return;
+      if (S.hb && now - S.hb.t < C.HLK) return event(G, ctx, { k: "x", a: h.p, b: S.hb.by }), (ch = true);
+      if (hitOne(G, { pid: h.p }, h.d, ctx)) ch = true;
+    });
+    return ch;
+  }
+  function hitOne(G, who, d, ctx) {
     const S = G.S[who.pid],
       now = ctx.now(),
       ts = (now - G.t0) / 1000;
@@ -318,6 +343,17 @@
     title: "سباق النجاة",
     skin: "gx-fire",
     preload: () => load3d().catch(() => {}),
+    fast: {
+      a: { mv: 1 },
+      get: (G, pid) => {
+        const S = G.S && G.S[pid];
+        return G.ph === "run" && S && !S.dead && !S.fin ? { p: pid, r: G.rd, s: S.s[S.s.length - 1], j: S.j[S.j.length - 1] || 0 } : 0;
+      },
+      ap(v, q) {
+        const p = v.ph === "run" && v.rd === q.r && v.ps.find((x) => x.pid === q.p);
+        if (p && p.s && !p.d && q.s[0] > p.s[0]) (p.s = q.s), q.j && (p.j = q.j);
+      },
+    },
     how: "",
     defaults: () => ({ rn: 3 }),
     setupHTML(o) {
@@ -391,10 +427,9 @@
         S.s.push([Math.round(t), +dd.toFixed(3), +x.toFixed(3), cv(v, 9), cv(vx, 5)]);
       });
       while (S.s.length > 16) S.s.shift();
-      if (advance(G, ctx)) return true;
-      if (!key && now - (G.mvT || 0) < 130) return 0;
-      G.mvT = now;
-      return true;
+      const jd = judge(G, ctx);
+      if (advance(G, ctx) || jd) return true;
+      return S.bt !== S.bt0 ? ((S.bt0 = S.bt), true) : 2;
     },
     ctl(G, c, d, ctx) {
       if (c === "start" && G.ph === "ready") {
@@ -416,7 +451,10 @@
     tick(G, ctx) {
       const now = ctx.now();
       if (thaw(G, now)) return true;
-      if (G.ph === "run") return now > G.t0 ? advance(G, ctx) : false;
+      if (G.ph === "run") {
+        const j = judge(G, ctx);
+        return (now > G.t0 && advance(G, ctx)) || j;
+      }
       if (G.ph === "rres" && now >= G.resAt) {
         if (G.res.more) startRound(G, ctx);
         else {
@@ -596,14 +634,22 @@
       if (now - e.t > 1600) return;
       const A = (st.fx[e.a] = st.fx[e.a] || {}),
         B = e.b && (st.fx[e.b] = st.fx[e.b] || {});
-      if (e.k !== "ko" && e.a !== me) (A.pn = now), (A.pt = e.b || 0);
+      if ((e.k === "h" || e.k === "w") && e.a !== me) (A.pn = now - (e.k === "h" ? 90 : 0)), (A.pt = e.b || 0);
+      if (e.k === "x") {
+        if (e.a === me) L && (L.pn = 0), pop(el, `⚡ ${nmOf(v, e.b)} سبقك!`, "bad");
+        else A.pn = 0;
+        return;
+      }
       if (e.k === "h") {
-        B.ht = now;
+        B.ht = now + 60;
+        B.pn = 0;
         B.hb = e.a;
         sfx(api, "punch");
         if (e.b === me && L && !L.dead) {
           /* إبطاء قصير بس، والقفز يبقى شغال */
           L.sl = (now - v.t0) / 1000 + C.SLT;
+          L.pn = 0;
+          L.hc = Math.max(L.hc, now + C.HLK);
           pop(el, `🥊 ${nmOf(v, e.a)} ضربك!`, "bad");
           try {
             navigator.vibrate && navigator.vibrate(60);
@@ -634,7 +680,7 @@
     /* زمن التجهيز: الضربة توصل للهوست بعده */
     L.pt = b;
     const r = v.rd;
-    setTimeout(() => st.api.send("hit", { r, to: b }), C.WU * 1000 * 0.6);
+    st.api.send("hit", { r, to: b, t: Math.round(now) });
   }
   const doJump = (el) => {
     const L = el._st.loc;
@@ -725,12 +771,15 @@
       if (L.air && !y) sfx(api, "land"), st.g3 && st.g3.burst("land", L.x, L.d);
       L.air = y > 0;
       const pn = performance.now();
-      if (jn || L.now || pn - L.sent > 100) {
+      if (jn || L.now || pn - L.sent > (api.ms ? api.ms() : 100)) {
+        const imp = L.now;
         L.sent = pn;
         L.now = 0;
         L.q.push([Math.round(v.t0 + L.t * 1000), +L.d.toFixed(3), +L.x.toFixed(3), +L.v.toFixed(2), +L.vx.toFixed(2)]);
         L.q = L.q.slice(-3);
-        api.send("mv", { r: v.rd, s: L.q, j: L.j > 0 ? Math.round(v.t0 + L.j * 1000) : 0, b: L.dead || 0, w: L.why || "" });
+        const M = { r: v.rd, s: L.q, j: L.j > 0 ? Math.round(v.t0 + L.j * 1000) : 0, b: L.dead || 0, w: L.why || "" };
+        if (api.fast) api.fast("mv", M);
+        if (!api.fast || imp || L.dead) api.send("mv", M);
       }
     } else if (L && L.fin && ts < L.fin + 1.6) {
       /* بعد الخط: يهدّي ويحتفل */
@@ -752,8 +801,10 @@
           const u = Math.min(1.24, Math.max(0, (now - p.f) / 1000));
           Object.assign(o, { d: C.L + C.SPD * u - 2.1 * u * u, x: p.X, v: C.SPD - 4.2 * u, fin: 1 });
         } else {
-          const u = live ? Math.max(0, Math.min(0.32, (now - p.s[0]) / 1000)) : 0;
-          Object.assign(o, { d: p.s[1] + (p.s[3] || (live && ts < 0.5 ? 2 : 0)) * u, x: Math.max(-3.7, Math.min(3.7, p.s[2] + p.s[4] * u)), v: live ? p.s[3] : 0, vx: p.s[4], y: p.j ? jumpY((p.j - v.t0) / 1000, ts) : 0, ju: p.j ? (ts - (p.j - v.t0) / 1000) / C.JT : 0, bst: now < (p.bt || 0) - 250 ? 1 : 0 });
+          /* مكانه الناعم بين آخر عيّنتين */
+          const m = TFM_MV.at((st.mv = st.mv || {}), p.pid, p.s, now, { ex: 0.32 }),
+            jl = Math.min(m[4], 110) / 1000;
+          Object.assign(o, { d: live ? m[0] : p.s[1], x: Math.max(-3.7, Math.min(3.7, m[1])), v: live ? m[2] : 0, vx: m[3], sm: 1, y: p.j ? jumpY((p.j - v.t0) / 1000, ts - jl) : 0, ju: p.j ? (ts - jl - (p.j - v.t0) / 1000) / C.JT : 0, bst: now < (p.bt || 0) - 250 ? 1 : 0 });
         }
       } else (o.d = 0), (o.x = v.ps.length < 2 ? 0 : -3 + (6 * i) / (v.ps.length - 1));
       if (v.ph === "rres" && v.res && v.res.win === p.t) o.win = 1;

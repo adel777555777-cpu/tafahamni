@@ -18,7 +18,7 @@
     SPD: 3.1, JV: 8.6, G: 26.5, JT: (2 * 8.6) / 26.5, CDJ: 0.06, BUF: 170,
     W0: 55, WMAX: 140, WEND: 185, /* سرعة الدوران بالدرجات/ثانية */
     LIM: 90000, ARM2: 35000, CD: 3600, RRES: 6000, SAME: 60, LATE: 900,
-    HR: 1.75, HCD: 2200, HD: 2, HDG: 3.4, HT: 0.2, STUN: 330, SAFE: 1100, /* الضربة: المدى، التبريد، مسافة الدفع (والقفاز الكبير)، زمن الاندفاع، الدوخة، الحماية بعدها */
+    HR: 1.75, HCD: 2200, HD: 2, HDG: 3.4, HT: 0.2, STUN: 330, HWT: 70, HLK: 800, SAFE: 1100, /* الضربة: المدى، التبريد، مسافة الدفع (والقفاز الكبير)، زمن الاندفاع، الدوخة، الحماية بعدها */
     KOT: 3000, SPK: 1.45, SPT: 5000, IMM: 900, ITL: 9, ITR: 0.8, /* وقت احتساب التطييح، القوى */
   };
   /* ---------------- المحاكاة المشتركة (هوست وأجهزة) ---------------- */
@@ -272,7 +272,32 @@
     ctx.log(`🔥 حلقة النار · الجولة ${G.rd}: ${win.length === 1 ? "فاز " + N.teamName(win[0]) : "تعادل"}`, "sys");
   }
   /* الضربة: الهوست يتأكد من المدى والتبريد، ويبلّغ الكل باتجاه الدفع (والمضروب يطبقها على جهازه فورًا) */
+  /* الأولوية لمن ضرب أول: الضربات تنتظر لحظة قصيرة وتترتب بوقت الضغطة الفعلي،
+     واللي انضرب تنلغي ضربته وما يقدر يرد لين يتوازن */
   function strike(G, who, d, ctx) {
+    const now = ctx.now();
+    if (G.ph !== "run" || !d || d.r !== G.rd) return 0;
+    const Q = (G.hq = G.hq || []);
+    if (Q.some((h) => h.p === who.pid)) return 0;
+    Q.push({ p: who.pid, d: { r: d.r, to: d.to }, at: now, t: num(d.t) ? Math.max(now - 260, Math.min(now, +d.t)) : now });
+    ctx.later && ctx.later(C.HWT + 6);
+    return 0;
+  }
+  function judge(G, ctx) {
+    const Q = G.hq || [],
+      now = ctx.now();
+    if (!Q.length || now - Q[0].at < C.HWT) return false;
+    G.hq = [];
+    let ch = false;
+    Q.sort((a, b) => a.t - b.t).forEach((h) => {
+      const S = G.S[h.p];
+      if (!S || S.dead) return;
+      if (S.hb && now - S.hb.t < C.HLK) return event(G, ctx, { k: "x", a: h.p, b: S.hb.by }), (ch = true);
+      if (hitOne(G, { pid: h.p }, h.d, ctx)) ch = true;
+    });
+    return ch;
+  }
+  function hitOne(G, who, d, ctx) {
     const S = G.S[who.pid],
       now = ctx.now();
     if (G.ph !== "run" || !S || S.dead || !d || d.r !== G.rd || now < G.t0) return 0;
@@ -310,6 +335,17 @@
     title: "حلقة النار",
     skin: "gx-fire",
     preload: () => load3d().catch(() => {}),
+    fast: {
+      a: { mv: 1 },
+      get: (G, pid) => {
+        const S = G.S && G.S[pid];
+        return G.ph === "run" && S && !S.dead ? { p: pid, r: G.rd, s: S.s[S.s.length - 1], j: S.j[S.j.length - 1] || 0 } : 0;
+      },
+      ap(v, q) {
+        const p = v.ph === "run" && v.rd === q.r && v.ps.find((x) => x.pid === q.p);
+        if (p && p.s && !p.d && q.s[0] > p.s[0]) (p.s = q.s), q.j && (p.j = q.j);
+      },
+    },
     how: "",
     defaults: () => ({ arm: "g", rn: 3 }),
     setupHTML(o) {
@@ -397,11 +433,9 @@
         event(G, ctx, { k: "it", a: who.pid, it: o.k });
         got = 1;
       });
-      if (advance(G, ctx)) return true;
-      /* القفزة تتوزع على طول، والحركة بحد أقصى 7 مرات بالثانية للكل */
-      if (!jumped && !got && now - (G.mvT || 0) < 140) return 0;
-      G.mvT = now;
-      return true;
+      const jd = judge(G, ctx);
+      if (advance(G, ctx) || jd || got) return true;
+      return 2; /* حركة بس: تمشي على الخط السريع */
     },
     ctl(G, c, d, ctx) {
       if (c === "start" && G.ph === "ready") {
@@ -441,7 +475,10 @@
         });
         return true;
       }
-      if (G.ph === "run") return now > G.t0 ? advance(G, ctx) : false;
+      if (G.ph === "run") {
+        const j = judge(G, ctx);
+        return (now > G.t0 && advance(G, ctx)) || j;
+      }
       if (G.ph === "rres" && now >= G.resAt) {
         if (G.res.more) startRound(G, ctx);
         else {
@@ -639,22 +676,31 @@
         B = e.b && (X[e.b] = X[e.b] || {});
       if ((e.k === "h" || e.k === "w") && e.a !== me) A.pn = now;
       if (e.k === "h") {
-        const pre = e.a === me && now - (B.ht || 0) < 1200; /* ضربتي عرضتها على جهازي فورًا */
-        if (!pre) B.ht = now;
+        /* المضروب يتأثر لحظة وصول القبضة، والضربة تنعرض من نصها لو وصلت متأخرة */
+        if (e.a !== me) A.pn = now - 90;
+        B.ht = now + 60;
+        B.pn = 0;
         B.hx = e.dx;
         B.hz = e.dz;
         B.hm = e.m;
         A.gu = e.m ? now : 0;
-        if (!pre) sfx(api, e.m ? "punchBig" : "punch");
+        sfx(api, e.m ? "punchBig" : "punch");
         if (e.b === me && L && !L.burn) {
           L.kx = (e.dx * e.D) / C.HT;
           L.kz = (e.dz * e.D) / C.HT;
           L.st = now + C.STUN;
+          L.pn = 0;
+          L.hc = Math.max(L.hc, now + C.HLK);
+          L.hw = Math.max(1, L.hc - now);
           pop(el, `🥊 ${nmOf(v, e.a)} ضربك!`, "bad");
           try {
             navigator.vibrate && navigator.vibrate(60);
           } catch (_) {}
         } else if (e.a === me) pop(el, e.m ? "💥 طيّرته!" : "🥊 ضربة!", "near");
+      } else if (e.k === "x") {
+        /* انضرب قبل ما توصل ضربته: تنلغي */
+        if (e.a === me) L && (L.pn = 0), pop(el, `⚡ ${nmOf(v, e.b)} سبقك!`, "bad");
+        else A.pn = 0;
       } else if (e.k === "it") {
         A.it = now;
         if (e.a === me) pop(el, `${IT[e.it][0]} ${IT[e.it][1]}: ${IT[e.it][2]}`, "near"), sfx(api, "sparkle");
@@ -700,11 +746,9 @@
     L.hc = now + L.hw;
     if (T) {
       L.h = T.h;
-      const B = (st.fx[T.id] = st.fx[T.id] || {});
-      if (now - (B.ht || 0) > C.SAFE) (B.ht = now), (B.hx = Math.sin(T.h)), (B.hz = Math.cos(T.h)), (B.hm = me.gl), sfx(st.api, me.gl ? "punchBig" : "punch");
-      else sfx(st.api, "swing");
-    } else sfx(st.api, "swing");
-    st.api.send("hit", { r: v.rd, to: T ? T.id : 0 });
+    }
+    sfx(st.api, "swing");
+    st.api.send("hit", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
   }
   function doJump(el) {
     const st = el._st;
@@ -833,12 +877,14 @@
         L.air = y > 0 ? 1 : (L.air && sfx(api, "land"), 0);
         const pn = performance.now();
         const mvg = Math.hypot(rvx, rvz) > 0.05;
-        if (jn || L.burn || L.sb || pn - L.sent > (Math.hypot(L.kx, L.kz) > 0.5 ? 60 : mvg || L.mvg ? 100 : 180)) {
+        if (jn || L.burn || L.sb || pn - L.sent > (Math.hypot(L.kx, L.kz) > 0.5 ? 45 : mvg || L.mvg ? (api.ms ? api.ms() : 100) : 180)) {
           L.sent = pn;
           L.mvg = mvg;
           L.q.push([Math.round(now), +L.x.toFixed(3), +L.z.toFixed(3), +rvx.toFixed(2), +rvz.toFixed(2)]);
           L.q = L.q.slice(-3);
-          api.send("mv", { r: v.rd, s: L.q, j: L.j || 0, b: L.burn || L.sb || 0 });
+          const M = { r: v.rd, s: L.q, j: L.j || 0, b: L.burn || L.sb || 0 };
+          if (api.fast) api.fast("mv", M);
+          if (!api.fast || L.burn || L.sb) api.send("mv", M);
           L.sb = 0;
         }
       } else if (L.burn && performance.now() - L.bt > 1600) L.burn = 0; /* الهوست ما أكد: كمّل */
@@ -864,11 +910,13 @@
       if (p.d) return Object.assign(o, { x: p.x, z: p.z, y: 0, k: (now - p.d) / 1000, a: v.seed ? fire(v.seed, v.a0, (p.d - v.t0) / 1000).a : 0 });
       if (o.me && L) return Object.assign(o, { x: L.x, z: L.z, h: L.h, y: live || v.ph === "rres" ? jumpY(L.j, now) : 0, jt: L.j, burn: L.burn });
       if (p.s) {
-        const u = run ? Math.max(0, Math.min(Math.hypot(p.s[3], p.s[4]) > 5 ? 0.1 : 0.25, (now - p.s[0]) / 1000)) : 0;
-        [o.x, o.z] = clampR(p.s[1] + p.s[3] * u, p.s[2] + p.s[4] * u);
-        o.y = jumpY(p.j, now);
+        /* مكانه الناعم بين آخر عيّنتين (متأخر جزء بسيط حسب الاتصال) */
+        const m = TFM_MV.at((st.mv = st.mv || {}), p.pid, p.s, now, { ex: 0.25 });
+        [o.x, o.z] = run ? clampR(m[0], m[1]) : [p.s[1], p.s[2]];
+        o.sm = 1;
+        o.y = jumpY(p.j, now - Math.min(m[4], 110));
         o.jt = p.j;
-        if (Math.hypot(p.s[3], p.s[4]) > 0.3 && o.ht > 0.6) o.h = Math.atan2(p.s[3], p.s[4]);
+        if (Math.hypot(m[2], m[3]) > 0.3 && (o.ht > 0.6 || o.ht < 0)) o.h = Math.atan2(m[2], m[3]);
       } else {
         const a = (i / v.ps.length) * TAU + 0.6;
         o.x = Math.cos(a) * 6.2;

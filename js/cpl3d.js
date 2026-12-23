@@ -402,29 +402,12 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
           C.ph = (L.d * Math.PI) / 0.75;
         } else {
           /* الآخرين: تنعيم من آخر المواقع (عرض متأخر 150ms) */
-          if (!C.buf.length || C.buf[C.buf.length - 1].t !== p.ts) {
-            C.buf.push({ t: p.ts, x: p.x, z: p.z, g: p.g });
-            if (C.buf.length > 8) C.buf.shift();
-          }
-          const rt = now - 150;
-          const B = C.buf;
-          let tx = B[B.length - 1].x,
-            tz = B[B.length - 1].z,
-            g = B[B.length - 1].g;
-          for (let k = B.length - 1; k > 0; k--) {
-            if (B[k - 1].t <= rt) {
-              const a = B[k - 1],
-                b = B[k];
-              const u = Math.max(0, Math.min(1, (rt - a.t) / Math.max(1, b.t - a.t)));
-              tx = a.x + (b.x - a.x) * u;
-              tz = a.z + (b.z - a.z) * u;
-              g = u < 0.5 ? a.g : b.g;
-              break;
-            }
-          }
-          const k = Math.min(1, dt * 14);
-          const nx = C.x + (tx - C.x) * k,
-            nz = C.z + (tz - C.z) * k;
+          const m = window.TFM_MV.at((C.mv = C.mv || {}), 1, [p.ts, p.x, p.z, p.vx || 0, p.vz || 0], now, { ex: 0.2 }),
+            k = 1 - Math.exp(-dt * 30),
+            far = Math.hypot(m[0] - C.x, m[1] - C.z) > 5,
+            nx = far ? m[0] : C.x + (m[0] - C.x) * k,
+            nz = far ? m[1] : C.z + (m[1] - C.z) * k,
+            g = p.g;
           const md = Math.hypot(nx - C.x, nz - C.z);
           C.sp += (md / Math.max(dt, 1e-3) - C.sp) * Math.min(1, dt * 8);
           if (md > 0.003) C.h = Math.atan2(nx - C.x, nz - C.z);

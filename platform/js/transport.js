@@ -268,6 +268,113 @@ window.TFHRelay = (function () {
       hubAt = 0,
       best = null;
     const links = [];
+    /* ===== خط مباشر بين جهاز الهوست وكل لاعب (WebRTC): الحركة ما تلف على خادم عام.
+       المرحّلات تبقى للتعارف وكاحتياط لو الشبكة تمنع الاتصال المباشر ===== */
+    const RTC = window.RTCPeerConnection,
+      ICE = { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }] },
+      dcs = new Map(); /* الهوست: لاعب ← خطه المباشر */
+    let dcl = null, /* اللاعب: خطه المباشر */
+      dcTry = 0,
+      dcT = 0;
+    function dcMake(sig, key, peerId, offer) {
+      const pc = new RTC(ICE),
+        D = { pc, key, open: false, r: null, f: null, q: [], rem: false, dead: false, at: Date.now() };
+      const put = (ch, o) => {
+        try {
+          ch.send(JSON.stringify(o));
+          return true;
+        } catch (e) {
+          return false;
+        }
+      };
+      D.link = {
+        kind: "dc",
+        toHub: (o) => put(D.r, o),
+        toPeers: (o) => put(D.r, o),
+        fast: (o) => (D.f && D.f.readyState === "open" ? D.f.bufferedAmount > 60000 || put(D.f, o) : put(D.r, o)),
+      };
+      const chan = (ch) => {
+        if (ch.label === "r") D.r = ch;
+        else D.f = ch;
+        ch.onmessage = (e) => {
+          let m;
+          try {
+            m = JSON.parse(e.data);
+          } catch (x) {
+            return;
+          }
+          D.at = Date.now();
+          onMsg(m, peerId, D.link);
+        };
+        ch.onopen = () => {
+          if (ch.label !== "r" || D.dead) return;
+          D.open = true;
+          D.onopen && D.onopen();
+        };
+        ch.onclose = () => D.end();
+      };
+      D.end = () => {
+        if (D.dead) return;
+        D.dead = true;
+        D.open = false;
+        try {
+          pc.close();
+        } catch (e) {}
+        D.onend && D.onend();
+      };
+      pc.onicecandidate = (e) => e.candidate && sig({ t: "rtc", k: key, c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate });
+      pc.onconnectionstatechange = () => {
+        const s = pc.connectionState;
+        if (s === "failed" || s === "closed") D.end();
+        else if (s === "disconnected") setTimeout(() => pc.connectionState !== "connected" && D.end(), 3500);
+      };
+      pc.ondatachannel = (e) => chan(e.channel);
+      D.signal = async (m) => {
+        try {
+          if (m.d) {
+            await pc.setRemoteDescription(m.d);
+            D.rem = true;
+            for (const c of D.q.splice(0)) await pc.addIceCandidate(c).catch(() => {});
+            if (m.d.type === "offer") {
+              await pc.setLocalDescription(await pc.createAnswer());
+              sig({ t: "rtc", k: key, d: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+            }
+          } else if (m.c) D.rem ? await pc.addIceCandidate(m.c).catch(() => {}) : D.q.push(m.c);
+        } catch (e) {
+          D.end();
+        }
+      };
+      if (offer) {
+        chan(pc.createDataChannel("r"));
+        chan(pc.createDataChannel("f", { ordered: false, maxRetransmits: 0 }));
+        pc.createOffer()
+          .then((o) => pc.setLocalDescription(o))
+          .then(() => sig({ t: "rtc", k: key, d: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } }))
+          .catch(() => D.end());
+      }
+      /* ما فتح خلال 20 ثانية: نلغيه ونجرب بعدين */
+      setTimeout(() => D.open || D.end(), 20000);
+      return D;
+    }
+    const dcSoon = (ms) => {
+      if (asHub || !RTC || dead) return;
+      clearTimeout(dcT);
+      dcT = setTimeout(() => {
+        if (dead || (dcl && !dcl.dead)) return;
+        if (!ok) return dcSoon(2000);
+        const D = (dcl = dcMake((o) => (best ? best.toHub(o) : links.forEach((l) => l.toHub(o))), rid(), HUB, true));
+        D.onopen = () => ((dcTry = 0), (window.TFHNet.dc = 1));
+        D.onend = () => {
+          if (dcl === D) dcl = null;
+          window.TFHNet.dc = 0;
+          dcSoon(Math.min(60000, 1500 * Math.pow(2, dcTry++)));
+        };
+      }, ms);
+    };
+    const via = (id, v) => {
+      const D = dcs.get(id);
+      return D && D.open ? D.link : v && v.link;
+    };
     const snap = () => {
       const m = new Map();
       peers.forEach((v, k) => m.set(k, v));
@@ -330,9 +437,10 @@ window.TFHRelay = (function () {
     const toAll = (obj, except) => {
       const by = new Map();
       peers.forEach((v, id) => {
-        if (id === except || !v.link) return;
-        if (!by.has(v.link)) by.set(v.link, []);
-        by.get(v.link).push(id);
+        const l = via(id, v);
+        if (id === except || !l) return;
+        if (!by.has(l)) by.set(l, []);
+        by.get(l).push(id);
       });
       by.forEach((ids, l) => l.toPeers(obj, ids));
     };
@@ -351,8 +459,24 @@ window.TFHRelay = (function () {
         const id = String(from).slice(0, 60);
         if (!id || id === myId) return;
         const known = peers.get(id);
-        if (m.t === "pr") {
-          peers.set(id, { presence: m.p && typeof m.p === "object" ? m.p : {}, at: Date.now(), link });
+        if (m.t === "rtc") {
+          if (!RTC) return;
+          let D = dcs.get(id);
+          if (m.d && m.d.type === "offer" && (!D || D.key !== m.k)) {
+            D && D.end();
+            const back = link;
+            D = dcMake((o) => back.toPeers(o, [id]), m.k, id, false);
+            const me = D;
+            D.onopen = () => (window.TFHNet.dcn = [...dcs.values()].filter((x) => x.open).length);
+            D.onend = () => {
+              if (dcs.get(id) === me) dcs.delete(id);
+              window.TFHNet.dcn = [...dcs.values()].filter((x) => x.open).length;
+            };
+            dcs.set(id, D);
+          }
+          if (D && D.key === m.k) D.signal(m);
+        } else if (m.t === "pr") {
+          peers.set(id, { presence: m.p && typeof m.p === "object" ? m.p : {}, at: Date.now(), link: link.kind === "dc" ? known && known.link : link });
           if (!known) link.toPeers({ t: "peers", list: list(), hi: HI }, [id]);
           peersSoon();
           fire();
@@ -375,13 +499,22 @@ window.TFHRelay = (function () {
       } else {
         if (from !== HUB) return;
         hubAt = Date.now();
-        if (!best) best = link;
+        if (m.t === "rtc") {
+          if (dcl && dcl.key === m.k) dcl.signal(m);
+          return;
+        }
+        if (!best && link.kind !== "dc") best = link;
         /* r136: هوست جديد (حدّث صفحته أو انتقل لنافذة ثانية): نعتمده فورًا ونعرّفه بنفسنا على كل الخطوط */
         if (m.hi && m.hi !== hubHi) {
           const was = hubHi;
           hubHi = m.hi;
-          best = link;
-          if (was) links.forEach((l) => l.toHub({ t: "pr", p: pres }));
+          if (link.kind !== "dc") best = link;
+          if (was) {
+            links.forEach((l) => l.toHub({ t: "pr", p: pres }));
+            dcl && link.kind !== "dc" && dcl.end();
+          }
+          dcTry = 0;
+          dcSoon(was ? 900 : 300);
         }
         if (m.t === "peers") {
           peers = new Map(
@@ -414,6 +547,7 @@ window.TFHRelay = (function () {
           .then(addL)
           .catch(() => {});
     const toHub = (obj) => {
+      if (dcl && dcl.open && dcl.link.toHub(obj)) return;
       if (best) best.toHub(obj);
       else links.forEach((l) => l.toHub(obj));
     };
@@ -468,14 +602,19 @@ window.TFHRelay = (function () {
     };
     addEventListener("pagehide", () => {
       bye();
+      dcl && dcl.end();
+      dcs.forEach((D) => D.end());
       links.forEach((l) => l.close());
     });
     return {
       name: code,
+      /* كم جهاز على الخط المباشر (الهوست)، وهل أنا عليه (اللاعب) */
+      direct: () => (asHub ? [...dcs.values()].filter((D) => D.open).length : dcl && dcl.open ? 1 : 0),
       emit: async (topic, data) => {
         deliver(topic, data, myId);
+        const fast = topic === "nm" || topic === "nf";
         if (asHub) {
-          const c = topic === "nv" && data && data.c;
+          const c = (topic === "nv" || topic === "nf") && data && data.c;
           if (c) {
             const ids = [];
             peers.forEach((v, id) => {
@@ -485,17 +624,19 @@ window.TFHRelay = (function () {
             if (ids.length) {
               const by = new Map();
               ids.forEach((id) => {
-                const v = peers.get(id);
-                if (!v || !v.link) return;
-                if (!by.has(v.link)) by.set(v.link, []);
-                by.get(v.link).push(id);
+                const l = via(id, peers.get(id));
+                if (!l) return;
+                if (fast && l.fast) return void l.fast({ t: "ev", topic, data, from: myId });
+                if (!by.has(l)) by.set(l, []);
+                by.get(l).push(id);
               });
               by.forEach((l, lk) => lk.toPeers({ t: "ev", topic, data, from: myId }, l));
               return;
             }
           }
           toAll({ t: "ev", topic, data, from: myId });
-        } else toHub({ t: "ev", topic, data });
+        } else if (fast && dcl && dcl.open) dcl.link.fast({ t: "ev", topic, data });
+        else toHub({ t: "ev", topic, data });
       },
       on: (t, f) => {
         (ls[t] = ls[t] || []).push(f);
@@ -529,6 +670,9 @@ window.TFHRelay = (function () {
         dead = true;
         (window.TFM_BG || window).clearInterval(tick);
         bye();
+        clearTimeout(dcT);
+        dcl && dcl.end();
+        dcs.forEach((D) => D.end());
         links.forEach((l) => l.close());
       },
     };
@@ -808,6 +952,7 @@ window.TFHmerge = function (rs) {
       const u = rs.map((r) => r.onPeers(h));
       return () => u.forEach((x) => x());
     },
+    direct: () => rs.reduce((n, r) => n + (r.direct ? r.direct() : 0), 0),
     connected: () => rs.some((r) => r.connected()),
     onConnection: (f) => {
       const u = rs.map((r) => r.onConnection(() => f(rs.some((r) => r.connected()))));
