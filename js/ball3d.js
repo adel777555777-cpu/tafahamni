@@ -135,7 +135,7 @@ async function create(THREE,canvas,opt){opt=opt||{};
   pds.forEach((m,i)=>{m.rotation.z=t*.9;m.material.opacity=.92+Math.sin(t*5+i)*.08;m.userData.c.scale.y=1+Math.sin(t*3+i)*.25});
   /* دفعة كاميرا مع الضربات */
   punch*=Math.pow(.02,dt);camera.zoom=1+punch*.045;camera.updateProjectionMatrix();
-  Q.t+=real/1000;Q.n++;if(mv&&Q.t>1.5){const f=Q.n/Q.t;Q.t=Q.n=0;if(f<36&&Q.pr>.75){Q.pr=Math.max(.75,Q.pr*.82);renderer.setPixelRatio(Q.pr);renderer.setSize(canvas.clientWidth||300,canvas.clientHeight||200,false)}}else if(!mv)Q.t=Q.n=0;
+  Q.t+=real/1000;Q.n++;if(mv&&Q.t>1.5){const f=Q.n/Q.t;Q.t=Q.n=0;if(f<36&&Q.pr>.75){Q.pr=Math.max(.75,Q.pr*.82);renderer.setPixelRatio(Q.pr);renderer.setSize(canvas.clientWidth||300,canvas.clientHeight||200,false);render()}}else if(!mv)Q.t=Q.n=0;
   return true}
  {const sa=setArena;setArena=function(o){setFx(o.bp||[],o.pd||[]);return sa(o)}}
  setTheme(1);

@@ -785,7 +785,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
         const fps = Q.n / Q.t;
         Q.t = Q.n = 0;
         if (fps < 40 && !document.hidden) {
-          if (pr > 0.75) renderer.setPixelRatio((pr = Math.max(0.75, pr * 0.82))), renderer.setSize(W, H, false);
+          if (pr > 0.75) renderer.setPixelRatio((pr = Math.max(0.75, pr * 0.82))), renderer.setSize(W, H, false), renderer.render(scene, camera);
           else if (renderer.shadowMap.enabled && fps < 28) {
             sun.castShadow = false;
             renderer.shadowMap.enabled = false;

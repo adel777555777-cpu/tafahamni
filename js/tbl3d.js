@@ -375,45 +375,14 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     };
     const labs = [];
     /* ---- مسار التصويب ---- */
-    const AN = 26,
-      aimM = Array.from({ length: AN }, () => {
-        const sh = new THREE.Shape();
-        sh.moveTo(-0.17, -0.1);
-        sh.lineTo(0, 0.06);
-        sh.lineTo(0.17, -0.1);
-        sh.lineTo(0.17, 0.02);
-        sh.lineTo(0, 0.18);
-        sh.lineTo(-0.17, 0.02);
-        const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
-        m.rotation.order = "YXZ";
-        m.renderOrder = 3;
-        scene.add(m);
-        return m;
-      });
+    const arw = window.TFM_POW.arrow(THREE, 3);
+    scene.add(arw.mesh);
     function drawAim(a, t, P) {
-      const pts = a ? a.pts : [];
-      let k = 0,
-        L = 0,
-        nx = 0.45 + ((t * 1.1) % 0.27);
-      const col = a && P[a.i] ? P[a.i].col : "#fff";
-      for (let i = 1; i < pts.length && k < AN; i++) {
-        const [x0, z0] = pts[i - 1],
-          [x1, z1] = pts[i],
-          l = Math.hypot(x1 - x0, z1 - z0);
-        while (L + l >= nx && k < AN && l > 1e-6) {
-          const q = (nx - L) / l,
-            m = aimM[k++];
-          m.visible = true;
-          m.position.set(x0 + (x1 - x0) * q, 0.035, z0 + (z1 - z0) * q);
-          m.rotation.set(-Math.PI / 2, Math.atan2(-(x1 - x0), -(z1 - z0)), 0);
-          m.material.color.set(col).lerp(new THREE.Color(0xffffff), 0.55);
-          m.material.opacity = (a.me ? 1 : 0.65) * Math.max(0.2, 1.15 - nx / 3.4);
-          m.scale.setScalar(0.8 + (a.p / 100) * 0.7);
-          nx += 0.27;
-        }
-        L += l;
-      }
-      for (; k < AN; k++) aimM[k].visible = false;
+      if (!a || !P[a.i]) return arw.set(null);
+      const [x, z] = SIM.SPN[a.s],
+        r = (a.a * Math.PI) / 1800,
+        k = C.R + 0.06;
+      arw.set({ x: x + Math.cos(r) * k, z: z + Math.sin(r) * k, y: 0.05, a: r, L: a.L, W: 0.86, p: a.p, on: a.on, col: P[a.i].col, op: a.me ? 1 : 0.8 });
     }
     /* ---- الشخصيات ---- */
     const CS = 1.35,
@@ -492,11 +461,11 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
         el = ((tall ? 58 : 44) * Math.PI) / 180,
         dx = tall ? Math.sign(mx) : 0,
         dz = tall ? 0 : Math.sign(mz);
-      /* المساحة الحرة بين اللوحات فوق وشريط القوة تحت */
+      /* المساحة الحرة بين اللوحات فوق وزر الجوال تحت */
       const top = tall ? 118 : h < 480 ? 46 : 62,
-        bot = tall ? 150 : 70,
+        bot = tall ? 100 : tc ? 34 : 14,
         free = Math.max(120, h - top - bot),
-        side = !tall && w / h < 2.6 ? 0.985 : 0.985;
+        side = !tall && tc ? 0.8 : 0.985;
       const pts = [];
       [-1, 1].forEach((a) => [-1, 1].forEach((b) => [0, 1.75].forEach((y) => pts.push(new THREE.Vector3(a * (y ? C.PX + 0.4 : C.W + 0.4), y, b * (y ? C.PZ + 0.3 : C.D + 0.4))))));
       const q = new THREE.Vector3();
@@ -635,7 +604,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
         const fps = Q.n / Q.t;
         Q.t = Q.n = 0;
         if (fps < 40 && !document.hidden) {
-          if (pr > 0.75) renderer.setPixelRatio((pr = Math.max(0.75, pr * 0.82))), renderer.setSize(W, H, false);
+          if (pr > 0.75) renderer.setPixelRatio((pr = Math.max(0.75, pr * 0.82))), renderer.setSize(W, H, false), renderer.render(scene, camera);
           else if (renderer.shadowMap.enabled && fps < 28) {
             sun.castShadow = false;
             renderer.shadowMap.enabled = false;

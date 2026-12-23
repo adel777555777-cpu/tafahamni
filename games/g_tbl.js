@@ -10,6 +10,7 @@
   const N = window.NET;
   if (!N) return;
   const { esc, TC } = N;
+  const POW = window.TFM_POW;
   /* كل الأرقام قابلة للضبط (متر وثانية) */
   const C = {
     W: 6, D: 4, R: 0.34, PX: 5.5, PZ: 3.5, PR: 0.72, /* نصف الطاولة، القرص، منصات الزوايا */
@@ -293,14 +294,17 @@
       const an = clampA(p.s, +d.a),
         pw = Math.max(0, Math.min(100, Math.round(+d.p)));
       if (a === "dr") {
-        G.dr = { a: an, p: pw };
+        /* c: متى بدأ يشحن (كل الأجهزة تحسب التردد من نفس اللحظة) */
+        const c0 = num(d.c) && d.c >= G.at && d.c <= ctx.now() + 150 ? Math.round(d.c) : 0,
+          sw = (c0 ? 1 : 0) !== (G.dr && G.dr.c ? 1 : 0);
+        G.dr = { a: an, c: c0 };
         const now = ctx.now();
-        if (now - (G.drT || 0) < 240) return 0;
+        if (!sw && now - (G.drT || 0) < 240) return 0;
         G.drT = now;
         return true;
       }
       if (a !== "go") return "";
-      launch(G, ctx, an, pw);
+      launch(G, ctx, an, Math.max(5, pw));
       return true;
     },
     ctl(G, c, d, ctx) {
@@ -345,7 +349,7 @@
         if (!on && !G.dr) {
           G.k++;
           turn(G, ctx);
-        } else launch(G, ctx, G.dr ? G.dr.a : cenA(p.s), G.dr ? G.dr.p : 30);
+        } else launch(G, ctx, G.dr ? G.dr.a : cenA(p.s), G.dr && G.dr.c ? POW.level(Math.min(now, G.adl) - G.dr.c) : 30);
         return true;
       }
       if (G.ph === "move" && now >= G.until) {
@@ -398,9 +402,8 @@
         st.sent = 0;
         const c = cur(v);
         if (c && c.pid === api.me) {
-          /* دوري: نبدأ من اتجاه المركز، والقوة على آخر قوة رميت فيها */
           st.a = cenA(c.s);
-          st.p = st.p == null ? 45 : st.p;
+          st.ch = 0;
           st.K = {};
           pop(el, "🎯 دورك!", "near");
           sfx(api, "go");
@@ -433,9 +436,9 @@
 <div class="fr-top"><div class="fr-chip" data-fr="rd"></div><div class="ti-nx" data-fr="nx"><small></small><i><u></u></i></div><div class="tb-key"><span style="--c:#e8323a">100</span><span style="--c:#2fae55">50</span><span style="--c:#e9e4ee">25</span></div></div>
 <div class="fr-ros" data-fr="ros"></div>
 <div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div>
-<div class="tb-ctl" data-fr="ctl"><button type="button" class="tb-n" data-tb="-1" aria-label="لف يسار">⟲</button><div class="tb-pw" data-tb="pw" role="slider" aria-label="قوة الضربة" aria-valuemin="0" aria-valuemax="100" tabindex="0"><b><u></u></b><span></span></div><button type="button" class="tb-n" data-tb="1" aria-label="لف يمين">⟳</button><button type="button" class="tb-go" data-tb="go">اضرب</button></div>
+<button type="button" class="tb-hold" data-tb="hold"><b>اضغط مطوّل</b><small>واترك للرمي</small></button>
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الطاولة…</b></div></div>
-<p class="fr-help">التصويب: <kbd>الماوس</kbd> أو <kbd>A</kbd><kbd>D</kbd> · القوة: <kbd>العجلة</kbd> أو <kbd>W</kbd><kbd>S</kbd> · الضرب: <kbd>كليك</kbd> أو <kbd>مسافة</kbd></p></div>`;
+<p class="fr-help">التصويب: <kbd>الماوس</kbd> أو <kbd>A</kbd><kbd>D</kbd> · القوة: <kbd>كليك مطوّل</kbd> أو <kbd>مسافة</kbd> واترك للرمي · إلغاء: <kbd>كليك يمين</kbd></p></div>`;
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');
@@ -549,21 +552,41 @@
     const c = cur(st.v);
     return c && c.pid === st.api.me && st.sent !== 1 ? c : null;
   };
-  function draft(st) {
+  function draft(st, force) {
     const v = st.v,
-      n = performance.now();
-    if (!mine(st) || n - (st.dt || 0) < 260 || st.da === st.a + "|" + st.p) return;
+      n = performance.now(),
+      k = st.a + "|" + (st.ch || 0);
+    if (!mine(st) || (!force && n - (st.dt || 0) < 260) || st.da === k) return;
     st.dt = n;
-    st.da = st.a + "|" + st.p;
-    st.api.send("dr", { r: v.r, k: v.k, a: st.a, p: st.p });
+    st.da = k;
+    st.api.send("dr", { r: v.r, k: v.k, a: st.a, p: 0, c: st.ch || 0 });
   }
-  function go(el) {
+  /* الشحن: ضغطة مطوّلة، والترك يرمي بالقوة اللي وقف عليها السهم */
+  function charge(el) {
     const st = el._st,
-      v = st.v;
-    if (!mine(st) || st.api.now() < v.at + 250) return;
+      now = st.api.now();
+    if (!mine(st) || st.ch || now < st.v.at + 200) return;
+    st.ch = Math.round(now);
+    st._hk = -1;
+    draft(st, 1);
+  }
+  function cancel(st) {
+    if (!st.ch) return;
+    st.ch = 0;
+    draft(st, 1);
+  }
+  function release(el) {
+    const st = el._st,
+      v = st.v,
+      ms = st.api.now() - st.ch;
+    if (!st.ch) return;
+    if (!mine(st)) return void (st.ch = 0);
+    if (ms < POW.TAP) return cancel(st), pop(el, "اضغط مطوّل على السهم", "near");
+    const p = POW.level(ms);
     st.sent = 1;
-    st.gt = st.api.now();
-    st.api.send("go", { r: v.r, k: v.k, a: st.a, p: st.p });
+    st.ch = 0;
+    st.lp = p;
+    st.api.send("go", { r: v.r, k: v.k, a: st.a, p });
     sfx(st.api, "swing");
   }
   function frame(el, dt) {
@@ -575,14 +598,11 @@
       me = mine(st);
     if (me) {
       const K = st.K,
-        f = (K.t = K.l || K.r || K.u || K.d ? (K.t || 0) + dt : 0),
+        f = (K.t = K.l || K.r ? (K.t || 0) + dt : 0),
         q = f < 0.25 ? 0.35 : Math.min(3, f * 2);
-      if (K.l || K.r) st.a = clampA(me.s, st.a + (K.r ? 1 : -1) * Math.max(1, Math.round(300 * q * dt)));
-      if (K.u || K.d) {
-        st.pf = (st.pf == null ? st.p : st.pf) + (K.u ? 1 : -1) * 45 * dt;
-        st.pf = Math.max(0, Math.min(100, st.pf));
-        st.p = Math.round(st.pf);
-      } else st.pf = null;
+      if ((K.l || K.r) && !st.ch) st.a = clampA(me.s, st.a + (K.r ? 1 : -1) * Math.max(1, Math.round(300 * q * dt)));
+      /* الوقت بيخلص وهو يشحن: ترمي على قوته الحين */
+      if (st.ch && v.adl - now < 180) release(el);
       draft(st);
     }
     /* لوحة الدور والوقت */
@@ -598,13 +618,6 @@
       const s5 = Math.ceil(lf / 1000);
       if (me && s5 <= 5 && st.s5 !== s5) sfx(api, "tick");
       st.s5 = s5;
-    }
-    const pw = el.querySelector('[data-tb="pw"]');
-    if (st.p != null && pw._p !== st.p) {
-      pw._p = st.p;
-      pw.style.setProperty("--p", st.p);
-      pw.querySelector("span").textContent = `القوة ${st.p}%`;
-      pw.setAttribute("aria-valuenow", st.p);
     }
     /* أماكن الأقراص الحين */
     let D = v.b.map((d) => ({ x: d[0], z: d[1], i: d[2] })),
@@ -640,110 +653,87 @@
       }
     }
     if (!st.g3) return;
-    const aim = c ? (me ? { a: st.a, p: st.p } : v.dr || { a: cenA(c.s), p: 40 }) : null;
     let line = null;
     if (c) {
-      const key = `${v.r}|${v.k}|${aim.a}|${aim.p}|${v.b.length}`;
-      if (st.lk !== key) (st.lk = key), (st.ln = path(v.b, shot(c.s, aim.a, aim.p)));
-      line = { pts: st.ln, i: v.ord[v.k], s: c.s, a: aim.a, p: aim.p, me: c.pid === api.me ? 1 : 0 };
+      const own = c.pid === api.me,
+        q = own && st.a != null ? { a: st.a, c: st.ch } : v.dr || { a: cenA(c.s), c: 0 },
+        pw = q.c ? POW.level(now - q.c) : own && st.sent ? st.lp || 0 : 0;
+      if (own && st.ch) POW.hum(st, api, pw);
+      line = { L: 2.6, i: v.ord[v.k], s: c.s, a: q.a, p: pw, on: q.c ? 1 : 0, me: own ? 1 : 0 };
+      st.line = line;
     }
     const my = v.ps.find((p) => p.pid === api.me);
     st.g3.update({ now, dt, D, P, lab, lead, aim: line, view: my ? my.s : 0, cnt: v.ph === "cnt" ? 1 : 0, W: v.ph === "cnt" ? v.res.pts : null, ps: v.ps.map((p) => ({ id: p.pid, s: p.s, t: p.t, col: colOf(p), sym: SYM[p.s] })) });
-  }
-  /* خط التوقع: أول 3.2 متر من المحاكاة الحقيقية نفسها (وما يبيّن وين بيوقف) */
-  function path(b, s) {
-    const M = sim(b.map((d) => [d[0], d[1]]), s, 1.6),
-      j = M.n - 1,
-      o = [[s.x, s.z]];
-    let L = 0;
-    for (let f = 1; f < M.nf && L < 3.2; f++) {
-      const x = M.F[(f * M.n + j) * 2],
-        z = M.F[(f * M.n + j) * 2 + 1],
-        l = o[o.length - 1];
-      L += Math.hypot(x - l[0], z - l[1]);
-      o.push([x, z]);
-    }
-    return o;
   }
   function bind(el) {
     if (el._tbB) return;
     el._tbB = 1;
     const st = el._st;
-    const KM = { KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", KeyW: "u", ArrowUp: "u", KeyS: "d", ArrowDown: "d" };
+    const KM = { KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r" };
     const kd = (e) => {
       if (!el.isConnected) return document.removeEventListener("keydown", kd), document.removeEventListener("keyup", ku);
       if (st.key !== "live" || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
-      if (e.code === "Space" || e.code === "Enter") {
-        if (!mine(st) && e.code === "Enter") return;
+      if (e.code === "Space") {
         e.preventDefault();
-        if (!e.repeat) go(el);
-      } else if (KM[e.code]) {
+        if (!e.repeat) charge(el);
+      } else if (e.code === "Escape") cancel(st);
+      else if (KM[e.code]) {
         e.preventDefault();
         st.K[KM[e.code]] = 1;
       }
     };
-    const ku = (e) => KM[e.code] && (st.K[KM[e.code]] = 0);
+    const ku = (e) => (e.code === "Space" ? release(el) : KM[e.code] && (st.K[KM[e.code]] = 0));
     document.addEventListener("keydown", kd);
     document.addEventListener("keyup", ku);
-    window.addEventListener("blur", () => (st.K = {}));
+    window.addEventListener("blur", () => ((st.K = {}), cancel(st)));
     const aimAt = (e) => {
       const c = mine(st);
-      if (!c || !st.g3) return;
+      if (!c || !st.g3 || st.ch) return;
       const q = st.g3.pick(e.clientX, e.clientY);
       if (!q) return;
       const dx = q[0] - SPN[c.s][0],
         dz = q[1] - SPN[c.s][1];
       if (Math.hypot(dx, dz) > 0.35) st.a = clampA(c.s, (Math.atan2(dz, dx) * 1800) / Math.PI);
     };
-    const setP = (e) => {
-      const r = el.querySelector('[data-tb="pw"]').getBoundingClientRect();
-      st.p = Math.max(0, Math.min(100, Math.round(((e.clientX - r.left - 8) / (r.width - 16)) * 100)));
-    };
     let dg = null;
+    const cap = (e) => {
+      try {
+        e.target.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    };
     el.addEventListener("pointerdown", (e) => {
       if (st.key !== "live" || !e.target.closest(".fr-stage")) return;
-      const b = e.target.closest("[data-tb]");
-      if (b) {
-        e.preventDefault();
-        const k = b.dataset.tb;
-        if (k === "go") return go(el);
-        dg = { id: e.pointerId, k };
-        try {
-          b.setPointerCapture(e.pointerId);
-        } catch (_) {}
-        if (k === "pw") setP(e);
-        else st.K[k === "1" ? "r" : "l"] = 1;
-        return;
-      }
-      if (!e.target.closest("canvas")) return;
+      const hold = e.target.closest('[data-tb="hold"]'),
+        cv = e.target.closest("canvas");
+      if (!hold && !cv) return;
       e.preventDefault();
-      if (e.pointerType === "mouse") {
-        if (e.button === 0) aimAt(e), go(el);
-        return;
+      if (e.pointerType === "mouse" && e.button !== 0) return cancel(st);
+      if (dg) return;
+      let k = "hold";
+      if (cv && e.pointerType === "mouse") aimAt(e);
+      else if (cv && st.g3) {
+        /* الجوال: الضغط على السهم أو القرص يشحن، وأي مكان ثاني يوجّه */
+        const q = st.g3.pick(e.clientX, e.clientY),
+          l = st.line;
+        if (!(q && l && l.me && POW.near(q[0], q[1], SPN[l.s][0], SPN[l.s][1], (l.a * Math.PI) / 1800, l.L + 0.35, 0.62))) k = "aim";
       }
-      dg = { id: e.pointerId, k: "aim" };
-      aimAt(e);
+      dg = { id: e.pointerId, k };
+      cap(e);
+      k === "aim" ? aimAt(e) : charge(el);
     });
     el.addEventListener("pointermove", (e) => {
-      if (dg && e.pointerId === dg.id) dg.k === "pw" ? setP(e) : dg.k === "aim" && aimAt(e);
-      else if (e.pointerType === "mouse" && e.target.closest && e.target.closest("canvas")) aimAt(e);
+      /* كليك يمين واليسار مضغوط يجي كـ pointermove */
+      if (e.buttons & 2) return cancel(st);
+      if (dg ? dg.k === "aim" && e.pointerId === dg.id : e.pointerType === "mouse" && e.target.closest && e.target.closest("canvas")) aimAt(e);
     });
     const up = (e) => {
       if (!dg || e.pointerId !== dg.id) return;
-      st.K.l = st.K.r = 0;
+      const k = dg.k;
       dg = null;
+      if (k === "hold") e.type === "pointerup" ? release(el) : cancel(st);
     };
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
-    el.addEventListener(
-      "wheel",
-      (e) => {
-        if (st.key !== "live" || !e.target.closest(".fr-stage") || !mine(st)) return;
-        e.preventDefault();
-        st.p = Math.max(0, Math.min(100, st.p + (e.deltaY < 0 ? 2 : -2)));
-      },
-      { passive: false },
-    );
     el.addEventListener("contextmenu", (e) => e.target.closest(".fr-stage") && e.preventDefault());
   }
   window.TFM_TBL = SIM;

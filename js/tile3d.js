@@ -676,7 +676,7 @@ let zt = 0;
         const fps = Q.n / Q.t;
         Q.t = Q.n = 0;
         if (fps < 40 && !document.hidden) {
-          if (pr > 0.75) renderer.setPixelRatio((pr = Math.max(0.75, pr * 0.82))), renderer.setSize(W, H, false);
+          if (pr > 0.75) renderer.setPixelRatio((pr = Math.max(0.75, pr * 0.82))), renderer.setSize(W, H, false), renderer.render(scene, camera);
           else if (renderer.shadowMap.enabled && fps < 28) {
             sun.castShadow = false;
             renderer.shadowMap.enabled = false;

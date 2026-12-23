@@ -9,7 +9,7 @@
 (function(){
 "use strict";
 const N=window.NET,X=window.TFH;if(!N||!X)return;
-const {esc,n,TC,teamName}=N;
+const {esc,n,TC,teamName}=N,POW=window.TFM_POW;
 /* نظام النقاط المعتمد: آخر كرة باقية تكسب لفريقها 50 عن الجولة، والهوست يحدد جولتين أو ثلاث */
 const R=8,BR=0.45,AIM_MS=15000,TH=0.85,FPS=30,Q=200,WIN=50;
 const VMIN=0.5,VMAX=8.2;
@@ -181,7 +181,7 @@ const BALL={engine:"auto"};
 
 N.reg({
  id:"ball",title:"تحدي الكرات",skin:"gx-ball",
- how:`كل لاعب له كرة على <b>ساحة واسعة</b> مثل ساحة الليزر. كل دور عندك <b>15 ثانية</b>: صوّب بخط بلونك، وحدد <b>قوة الدفع</b>، واضغط <b>«تثبيت»</b>، وكله بالسر. أول ما يثبّت الكل (أو يخلص الوقت) تنطلق الكرات كلها <b>بنفس اللحظة</b> وتتصادم بفيزياء حقيقية. <b>المصدّات</b> ترد الكرة بقوة، و<b>بلاط التسريع ⚡</b> يزيد سرعتها. اللي تطيح كرته برا الساحة أو في فتحة يخرج، و<b>الساحة تتقلص كل دور</b> لين تبقى <b>كرة وحدة</b>، وصاحبها يكسب ${n(WIN)} نقطة لفريقه.`,
+ how:`كل لاعب له كرة على <b>ساحة واسعة</b> مثل ساحة الليزر. كل دور عندك <b>15 ثانية</b>: صوّب بخط بلونك، واضغط مطوّل على السهم لتحديد <b>قوة الدفع</b>، واترك للتثبيت، وكله بالسر. أول ما يثبّت الكل (أو يخلص الوقت) تنطلق الكرات كلها <b>بنفس اللحظة</b> وتتصادم بفيزياء حقيقية. <b>المصدّات</b> ترد الكرة بقوة، و<b>بلاط التسريع ⚡</b> يزيد سرعتها. اللي تطيح كرته برا الساحة أو في فتحة يخرج، و<b>الساحة تتقلص كل دور</b> لين تبقى <b>كرة وحدة</b>، وصاحبها يكسب ${n(WIN)} نقطة لفريقه.`,
  defaults:()=>({rn:2,sh:1,ho:1,fx:1}),
  setupHTML(o){const seg=(k,vals,lab,fmt,def)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k]==null?def:o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
   return seg("rn",[2,3],"عدد الجولات",v=>v===2?"جولتين (100)":"3 جولات (150)",2)+seg("sh",[1,2,0],"تقلص الساحة",v=>v===1?"كل دور":v===2?"كل دورين":"بدون تقلص",1)+seg("ho",[1,0],"فتحات الأرض",v=>v?"مع فتحات":"بدون فتحات",1)+seg("fx",[1,0],"المصدّات والتسريع",v=>v?"شغالة":"بدون",1)},
@@ -282,18 +282,14 @@ async function boot(el,st){const cv=el.querySelector(".ob-view canvas");
   st.A=A;st.colK="";st.arrows=[0,1,2,3].map(i=>mkArrow(A,tOf(i)));st.ro=new ResizeObserver(()=>{A.resize();st.dirty=true});st.ro.observe(cv);
   const ld=el.querySelector(".ob-ld");if(ld)ld.remove();if(st.v)recolor(st,st.v);st.dirty=true}
  catch(e){console.warn("ball 3d",e);st.flat=true;const ld=el.querySelector(".ob-ld");if(ld)ld.remove();st.dirty=true}}
-/* نفس تصويب الليزر: خط رفيع بلون اللاعب لين نهاية الساحة، وعليه سهم يبيّن قوة الدفع */
-function mkArrow(A,t){const T=A.THREE,g=new T.Group();
- const o={color:TC[t]||"#ffffff",transparent:true,depthWrite:false,toneMapped:false,fog:false,side:T.DoubleSide};
- const m=new T.MeshBasicMaterial({...o,opacity:.95}),gl=new T.MeshBasicMaterial({...o,opacity:.22}),lm=new T.MeshBasicMaterial({...o,opacity:.8});
- const pl=(w,mt,y)=>{const e=new T.Mesh(new T.PlaneGeometry(1,w),mt);e.rotation.x=-Math.PI/2;e.position.y=y;g.add(e);return e};
- const ln=pl(.07,lm,.06),lg=pl(.26,gl,.05),sh=pl(.2,m,.08);
- const s=new T.Shape();s.moveTo(0,.32);s.lineTo(.55,0);s.lineTo(0,-.32);s.closePath();const hd=new T.Mesh(new T.ShapeGeometry(s),m);hd.rotation.x=-Math.PI/2;hd.position.y=.08;g.add(hd);
- g.visible=false;g.renderOrder=5;A.scene.add(g);g.userData={ln,lg,sh,hd,ms:[m,gl,lm]};return g}
-function setArrow(st,i,pos,a,p,op,rr){const g=st.arrows&&st.arrows[i];if(!g)return;if(!pos||op<=0){g.visible=false;return}
- const u=g.userData,[dx,dz]=dirOf(a*10),bb=pos[0]*dx+pos[2]*dz,c=pos[0]*pos[0]+pos[2]*pos[2]-rr*rr,E=Math.max(.6,-bb+Math.sqrt(Math.max(0,bb*bb-c)));
- const s0=BR+.1,L=.5+3.4*(p/100),fl=Math.max(.05,E-s0);g.visible=true;g.position.set(pos[0],0,pos[2]);g.rotation.y=a*RAD;
- [u.ln,u.lg].forEach(e=>{e.scale.x=fl;e.position.x=s0+fl/2});u.sh.scale.x=L;u.sh.position.x=s0+L/2;u.hd.position.x=s0+L;u.ms[0].opacity=.95*op;u.ms[1].opacity=.22*op;u.ms[2].opacity=.8*op}
+/* خط رفيع بلون اللاعب لين نهاية الساحة، وعليه سهم القوة الموحّد */
+function mkArrow(A,t){const T=A.THREE,g=new T.Group(),lm=new T.MeshBasicMaterial({color:TC[t]||"#ffffff",transparent:true,depthWrite:false,toneMapped:false,fog:false,side:T.DoubleSide,opacity:.5});
+ const ln=new T.Mesh(new T.PlaneGeometry(1,.07),lm);ln.rotation.x=-Math.PI/2;ln.position.y=.06;g.add(ln);g.visible=false;g.renderOrder=5;A.scene.add(g);const ar=POW.arrow(T,7);A.scene.add(ar.mesh);g.userData={ln,ar,ms:[lm]};return g}
+const ALEN=3.3,AWID=1.2;
+function setArrow(st,i,pos,a,p,op,rr,on){const g=st.arrows&&st.arrows[i];if(!g)return;const u=g.userData;if(!pos||op<=0){g.visible=false;u.ar.set(null);return}
+ const[dx,dz]=dirOf(a*10),bb=pos[0]*dx+pos[2]*dz,c=pos[0]*pos[0]+pos[2]*pos[2]-rr*rr,E=Math.max(.6,-bb+Math.sqrt(Math.max(0,bb*bb-c)));
+ const s0=BR+.1,fl=Math.max(.05,E-s0);g.visible=true;g.position.set(pos[0],0,pos[2]);g.rotation.y=a*RAD;u.ln.scale.x=fl;u.ln.position.x=s0+fl/2;u.ms[0].opacity=.5*op;
+ u.ar.set({x:pos[0]+dx*s0,z:pos[2]+dz*s0,y:.09,a:-a*RAD,L:ALEN,W:AWID,p,on,op,col:"#"+u.ms[0].color.getHexString()})}
 
 /* نداءات الحماس: تطلع فوق الساحة مع الضربات */
 function call(el,x,c){const b=el.querySelector(".ob-call");if(!b)return;b.innerHTML=x;b.style.setProperty("--tc",c||"#ffd23f");b.classList.remove("on");void b.offsetWidth;b.classList.add("on")}
@@ -341,6 +337,8 @@ function frame(el){const st=el._ob;if(!st)return;if(!el.isConnected){st.raf=0;go
  if(v.hz&&v.ph!=="end")msg='<b class="sm">⏸ متوقف مؤقتًا</b>';
  const mb=el.querySelector(".ob-msg");if(mb&&mb._h!==msg){mb._h=msg;mb.innerHTML=msg}
  {const tm=el.querySelector(".ob-tm");if(tm){const l=v.ph==="aim"&&v.adl?Math.max(0,Math.ceil((v.adl-now)/1000)):-1,x=l>=0?"⏱️ "+n(l):"";if(tm.textContent!==x){tm.textContent=x;tm.hidden=!x;tm.classList.toggle("low",l>=0&&l<=3)}}}
+ if(st.ch&&(st.chK!==v.gid+"|"+v.k||!canAim(st,v)||v.hz))st.ch=0;
+ if(st.ch){st.aim.p=POW.level(api.now()-st.ch);POW.hum(st,api,st.aim.p);if(v.adl&&v.adl-now<180)release(el)}
  if(st.aim&&canAim(st,v)&&!v.hz){const dk=v.k+"|"+st.aim.a+"|"+st.aim.p;if(st.drK!==dk&&Date.now()-(st.drT||0)>250){st.drK=dk;st.drT=Date.now();api.send("dr",{k:v.k,a:Math.round(norm(st.aim.a)*10)%3600,p:st.aim.p})}}
  /* aim preview (only the owner's screen ever draws it) */
  const aiming=canAim(st,v);const cvx=el.querySelector(".ob-view canvas");if(cvx){const ta=aiming?"none":"pan-y";if(cvx.style.touchAction!==ta)cvx.style.touchAction=ta}
@@ -358,10 +356,10 @@ function frame(el){const st=el._ob;if(!st)return;if(!el.isConnected){st.raf=0;go
  else if(st.flat){flat(el,st,v,P,now,aiming,AV)}}
 function shake(el){const vw=el.querySelector(".ob-view");if(!vw)return;vw.classList.remove("shk");void vw.offsetWidth;vw.classList.add("shk");clearTimeout(vw._sk);vw._sk=setTimeout(()=>vw.classList.remove("shk"),420)}
 function arrowState(st,v,now,P,aiming){let k="";
- for(let i=0;i<4;i++){let a=0,p=0,op=0;
+ for(let i=0;i<4;i++){let a=0,p=0,op=0,on=0;
   if(v.ph==="move"&&v.mv){const t=now-v.mv.at,o=v.mv.ord[i];if(o&&t<350){a=o.a/10;p=o.p;op=t<0?0.85:0.85*(1-t/350)}}
-  else if(i===v.me&&v.role==="player"&&P[i]){if(aiming){a=st.aim.a;p=st.aim.p;op=0.95}else if(v.mine&&(v.ph==="aim"||v.ph==="calc")){a=v.mine.a/10;p=v.mine.p;op=0.45}}
-  setArrow(st,i,P[i],a,p,op,(v.ar&&v.ar.rc)||R);k+=`${i}:${a.toFixed(1)},${p},${op.toFixed(2)};`}
+  else if(i===v.me&&v.role==="player"&&P[i]){if(aiming){a=st.aim.a;p=st.ch?st.aim.p:0;op=1;on=st.ch?1:0}else if(v.mine&&(v.ph==="aim"||v.ph==="calc")){a=v.mine.a/10;p=v.mine.p;op=0.6}}
+  setArrow(st,i,P[i],a,p,op,(v.ar&&v.ar.rc)||R,on);if(on)k+=now+"|";k+=`${i}:${a.toFixed(1)},${p},${op.toFixed(2)};`}
  return k}
 function labels(el,st,v,P){const box=el.querySelector(".ob-lbls");if(!box||!st.A)return;const A=st.A,cv=A.renderer.domElement,w=cv.clientWidth,h=cv.clientHeight;const T=A.THREE,V=new T.Vector3();
  if(box.children.length!==4)box.innerHTML=v.pl.map((p,i)=>`<span style="--tc:${TC[p.t]}"></span>`).join("");
@@ -370,7 +368,7 @@ function labels(el,st,v,P){const box=el.querySelector(".ob-lbls");if(!box||!st.A
   s.style.left=((V.x+1)/2*w).toFixed(1)+"px";s.style.top=((1-V.y)/2*h).toFixed(1)+"px"})}
 function canAim(st,v){if(v.role!=="player"||v.me<0||v.ph!=="aim"||v.hz)return false;const p=v.pl[v.me];if(!p||p.out||p.ok)return false;
  if(st.sent&&st.sent.k===v.k&&st.sent.g===v.gid&&Date.now()-st.sent.at<5000)return false;
- if(!st.aim||st.aim.g!==v.gid){const b=v.b[v.me];st.aim={g:v.gid,a:norm(Math.atan2(b[1],-b[0])/RAD),p:50}}if(st.aim.k!==v.k){st.aim.k=v.k;st.fix=0}return true}
+ if(!st.aim||st.aim.g!==v.gid){const b=v.b[v.me];st.aim={g:v.gid,a:norm(Math.atan2(b[1],-b[0])/RAD),p:40}}if(st.aim.k!==v.k){st.aim.k=v.k;st.aim.p=40}return true}
 function endMsg(st,v,api){const r=v.res;const k=v.gid+"|"+r.at;if(st.endK!==k){st.endK=k;sfx(api,r.w<0?"ok":"win")}
  if(v.ind&&r.rk){return`<div class="ob-win"${r.w>=0?` style="--tc:${TC[r.w]}"`:""}><b>${r.w>=0?`فاز ${esc(api.teamName(r.w))}!`:"تعادل على المركز الأول"}</b><small>${r.why?esc(r.why):""}</small><ol class="ob-rk">${r.rk.map(([t,p,pos])=>`<li style="--tc:${TC[t]}"><em>${n(pos)}</em><span>${esc(api.teamName(t))}</span><b dir="ltr">+${n(p)}</b></li>`).join("")}</ol></div>`}
  if(r.w<0)return`<div class="ob-win tie"><b>🤝 تعادل!</b><small>${r.why?esc(r.why):"طاحت آخر كرتين متنافستين بنفس الدور"}</small></div>`;
@@ -384,7 +382,7 @@ function flat(el,st,v,P,now,aiming,AV){const cv=el.querySelector(".ob-view canva
  AV.holes.forEach(h=>{x.beginPath();x.arc(cx+h.x*s,cy+h.z*s,h.r*s,0,7);if(h.open){x.fillStyle="#050302";x.fill();x.strokeStyle="#ffb020";x.lineWidth=3;x.stroke()}else{x.fillStyle=`rgba(255,225,74,${AV.wp*0.2})`;x.fill();x.strokeStyle=`rgba(255,225,74,${AV.wp})`;x.lineWidth=3;x.setLineDash([6,5]);x.stroke();x.setLineDash([])}});
  ((v.ar&&v.ar.pd)||[]).forEach(h=>{x.beginPath();x.arc(cx+h.x*s,cy+h.z*s,h.r*s,0,7);x.fillStyle="rgba(55,240,255,.35)";x.fill()});((v.ar&&v.ar.bp)||[]).forEach(h=>{x.beginPath();x.arc(cx+h.x*s,cy+h.z*s,h.r*s,0,7);x.fillStyle="#ff4fa0";x.fill();x.strokeStyle="#ffe14a";x.lineWidth=4;x.stroke()});
  P.forEach((p,i)=>{if(!p)return;const sc=p[1]<0?Math.max(0.2,1+p[1]/6):1;x.fillStyle=v.ind?(TC[v.pl[i].t]||"#777"):TC[tOf(i)];x.beginPath();x.arc(cx+p[0]*s,cy+p[2]*s,BR*s*sc,0,7);x.fill()});
- if(aiming&&P[v.me]){const p=P[v.me],[dx,dz]=dirOf(st.aim.a*10),L=(BR+0.45+2.9*st.aim.p/100)*s;x.strokeStyle=TC[v.pl[v.me].t];x.lineWidth=4;x.beginPath();x.moveTo(cx+p[0]*s,cy+p[2]*s);x.lineTo(cx+p[0]*s+dx*L,cy+p[2]*s+dz*L);x.stroke()}}
+ if(aiming&&P[v.me]){const p=P[v.me],[dx,dz]=dirOf(st.aim.a*10),L=(BR+0.45+2.9*(st.ch?st.aim.p:30)/100)*s;x.strokeStyle=TC[v.pl[v.me].t];x.lineWidth=4;x.beginPath();x.moveTo(cx+p[0]*s,cy+p[2]*s);x.lineTo(cx+p[0]*s+dx*L,cy+p[2]*s+dz*L);x.stroke()}}
 
 /* --- panels outside the 3D view --- */
 function put(el,sel,h){const e=el.querySelector(sel);if(e&&e._h!==h){e._h=h;e.innerHTML=h}return e}
@@ -412,35 +410,35 @@ function update(el,st,v,api){try{recolor(st,v)}catch(e){}
  else{ck="end";html=""}
  if(st.ctlK!==ck){st.ctlK=ck;const c=el.querySelector(".ob-ctl");c.innerHTML=html;if(ck.startsWith("aim"))syncAim(el,st)}
  if(me&&me.ok&&st.sent&&st.sent.k===v.k)st.sent=null}
-function aimHTML(v){return`<div class="ob-aim"><div class="ob-joy" tabindex="0" role="slider" aria-label="اتجاه الدفع" aria-valuemin="0" aria-valuemax="359"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" class="o"/><circle r="30" class="i"/><line class="ln" x1="0" y1="0" x2="0" y2="0"/><circle class="kb" r="13"/></svg><span>صوّب</span></div>
- <div class="ob-sd"><label class="ob-pw"><span>قوة الدفع <b dir="ltr"></b> <i></i></span><input type="range" min="5" max="100" step="1" aria-label="قوة الدفع"></label>
- <button type="button" class="ob-go">🔒 تثبيت الدفعة</button></div></div><p class="ob-tip"><span class="pc">الماوس للتصويب، والضغطة تثبّت الاتجاه عشان تعدل القوة</span><span class="mb">صوّب من الدائرة أو بالسحب على الساحة، والقوة من الشريط</span></p>`}
-function syncAim(el,st){const A=st.aim;if(!A)return;const j=el.querySelector(".ob-joy");if(!j)return;const r=A.a*RAD,x=(38*Math.cos(r)).toFixed(1),y=(-38*Math.sin(r)).toFixed(1);
- const kb=j.querySelector(".kb"),ln=j.querySelector(".ln");kb.setAttribute("cx",x);kb.setAttribute("cy",y);ln.setAttribute("x2",x);ln.setAttribute("y2",y);j.setAttribute("aria-valuenow",Math.round(A.a));
- const rg=el.querySelector(".ob-pw input");if(+rg.value!==A.p)rg.value=A.p;
- el.querySelector(".ob-pw b").textContent=`${A.p}%`;el.querySelector(".ob-pw i").textContent=A.p<40?"منخفضة":A.p<75?"متوسطة":"مرتفعة";st.dirty=true}
+function aimHTML(v){return`<button type="button" class="ob-hold"><b>اضغط مطوّل</b><small>واترك للتثبيت</small></button><p class="ob-tip"><span class="pc">الماوس للتصويب · كليك مطوّل أو مسافة للقوة، واترك للتثبيت · كليك يمين للإلغاء</span><span class="mb">المس الساحة للتصويب، واضغط مطوّل على السهم أو الزر للقوة</span></p>`}
+function syncAim(el,st){st.dirty=true}
 function setA(el,st,a){if(!st.aim)return;st.aim.a=norm(Math.round(a*10)/10);syncAim(el,st)}
+/* ضغطة مطوّلة = شحن، والترك = تثبيت الدفعة بالقوة اللي وقف عليها السهم */
+function charge(el){const st=el._ob;if(!st||st.ch||!canAim(st,st.v))return;st.ch=st.api.now();st.chK=st.v.gid+"|"+st.v.k;st._hk=-1;st.dirty=true}
+function uncharge(st){if(st&&st.ch){st.ch=0;st.aim.p=40;st.dirty=true}}
+function release(el){const st=el._ob;if(!st||!st.ch)return;const v=st.v,api=st.api,ms=api.now()-st.ch;if(!canAim(st,v))return void(st.ch=0);
+ if(ms<POW.TAP){uncharge(st);call(el,"اضغط مطوّل على السهم");return}
+ const p=POW.level(ms);st.ch=0;st.aim.p=p;api.send("go",{k:v.k,a:Math.round(norm(st.aim.a)*10)%3600,p});st.sent={k:v.k,g:v.gid,at:Date.now()};sfx(api,"swing");update(el,st,v,api);st.dirty=true}
 function bind(el){if(el._obB)return;el._obB=1;
- const aimFrom=(e,src)=>{const st=el._ob;if(!st||!canAim(st,st.v))return false;
-  if(src==="joy"){const j=el.querySelector(".ob-joy").getBoundingClientRect();const dx=e.clientX-(j.left+j.width/2),dy=e.clientY-(j.top+j.height/2);if(Math.hypot(dx,dy)<6)return true;setA(el,st,Math.atan2(-dy,dx)/RAD);return true}
-  const cv=el.querySelector(".ob-view canvas"),rc=cv.getBoundingClientRect(),me=st.v.me,P=positions(st,st.v,st.api.now())[me];if(!P)return false;
-  if(st.A){const T=st.A.THREE,ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-rc.left)/rc.width*2-1,-((e.clientY-rc.top)/rc.height*2-1)),st.A.camera);const hit=new T.Vector3();if(!ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),hit))return false;
-   const dx=hit.x-P[0],dz=hit.z-P[2];if(Math.hypot(dx,dz)<0.15)return true;setA(el,st,Math.atan2(-dz,dx)/RAD);return true}
-  if(st.fs){const dx=(e.clientX-rc.left)-(st.fs.cx+P[0]*st.fs.s),dy=(e.clientY-rc.top)-(st.fs.cy+P[2]*st.fs.s);setA(el,st,Math.atan2(-dy,dx)/RAD);return true}return false};
- let drag=null;
- el.addEventListener("pointerdown",e=>{const j=e.target.closest(".ob-joy"),c=e.target.closest(".ob-view canvas");if(!j&&!c)return;const src=j?"joy":"cv";const st=el._ob;if(!st||!canAim(st,st.v))return;
-  if(!j&&e.pointerType==="mouse"){st.fix=st.fix?0:1;if(st.fix)aimFrom(e,"cv");return}
-  e.preventDefault();drag=src;try{e.target.setPointerCapture(e.pointerId)}catch(x){}aimFrom(e,src)});
- el.addEventListener("pointermove",e=>{if(drag)return void aimFrom(e,drag);
-  /* الماوس يصوّب لحاله مثل الليزر، والضغطة تثبّت الاتجاه (وضغطة ثانية تفكه) */
-  if(e.pointerType==="mouse"&&e.target.closest(".ob-view canvas")&&el._ob&&!el._ob.fix)aimFrom(e,"cv")});
- const up=()=>{drag=null};el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
- el.addEventListener("keydown",e=>{const j=e.target.closest(".ob-joy");if(!j)return;const st=el._ob;if(!st||!st.aim)return;const s=e.shiftKey?1:5;
-  if(e.key==="ArrowLeft"||e.key==="ArrowUp"){setA(el,st,st.aim.a+s);e.preventDefault()}else if(e.key==="ArrowRight"||e.key==="ArrowDown"){setA(el,st,st.aim.a-s);e.preventDefault()}});
- el.addEventListener("input",e=>{const r=e.target.closest(".ob-pw input");if(!r)return;const st=el._ob;if(!st||!st.aim)return;st.aim.p=Math.max(5,Math.min(100,Math.round(+r.value)));syncAim(el,st)});
- el.addEventListener("click",e=>{const st=el._ob;if(!st)return;const v=st.v,api=st.api;
-  const rb=e.target.closest("[data-rot]");if(rb&&st.aim){st.fix=1;setA(el,st,st.aim.a+(+rb.dataset.rot));sfx(api,"click");return}
-  const go=e.target.closest(".ob-go");if(go&&canAim(st,v)){st.fix=0;api.send("go",{k:v.k,a:Math.round(norm(st.aim.a)*10)%3600,p:st.aim.p});st.sent={k:v.k,g:v.gid,at:Date.now()};update(el,st,v,api);st.dirty=true}});
+ /* مكان اللمسة على الأرض: من مركز كرتي [dx,dz] */
+ const pick=e=>{const st=el._ob,cv=el.querySelector(".ob-view canvas"),rc=cv.getBoundingClientRect(),P=positions(st,st.v,st.api.now())[st.v.me];if(!P)return null;
+  if(st.A){const T=st.A.THREE,ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-rc.left)/rc.width*2-1,-((e.clientY-rc.top)/rc.height*2-1)),st.A.camera);const hit=new T.Vector3();return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),hit)?[hit.x-P[0],hit.z-P[2]]:null}
+  return st.fs?[(e.clientX-rc.left-st.fs.cx)/st.fs.s-P[0],(e.clientY-rc.top-st.fs.cy)/st.fs.s-P[2]]:null};
+ const aimFrom=e=>{const st=el._ob;if(!st||st.ch||!canAim(st,st.v))return;const q=pick(e);if(q&&Math.hypot(q[0],q[1])>=.15)setA(el,st,Math.atan2(-q[1],q[0])/RAD)};
+ let dg=null;
+ el.addEventListener("pointerdown",e=>{const b=e.target.closest(".ob-hold"),c=e.target.closest(".ob-view canvas");if(!b&&!c)return;const st=el._ob;if(!st)return;
+  if(e.pointerType==="mouse"&&e.button!==0)return uncharge(st);if(dg||!canAim(st,st.v))return;e.preventDefault();let k="hold";
+  if(c&&e.pointerType==="mouse")aimFrom(e);else if(c){const q=pick(e);if(!(q&&POW.near(q[0],q[1],0,0,-st.aim.a*RAD,ALEN+.6,.95)))k="aim"}
+  dg={id:e.pointerId,k};try{e.target.setPointerCapture(e.pointerId)}catch(x){}
+  k==="aim"?aimFrom(e):charge(el)});
+ el.addEventListener("pointermove",e=>{if(e.buttons&2)return uncharge(el._ob);if(dg?dg.k==="aim"&&dg.id===e.pointerId:e.pointerType==="mouse"&&e.target.closest(".ob-view canvas"))aimFrom(e)});
+ const up=e=>{if(!dg||e.pointerId!==dg.id)return;const k=dg.k;dg=null;if(k==="hold")e.type==="pointerup"?release(el):uncharge(el._ob)};
+ el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);el.addEventListener("contextmenu",e=>{if(e.target.closest(".ob-view,.ob-hold"))e.preventDefault()});
+ const KR={KeyA:1,ArrowLeft:1,KeyD:-1,ArrowRight:-1};
+ const kd=e=>{if(!el.isConnected){document.removeEventListener("keydown",kd);document.removeEventListener("keyup",ku);return}const st=el._ob;if(!st||!st.v||(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))||!canAim(st,st.v))return;
+  if(e.code==="Space"){e.preventDefault();if(!e.repeat)charge(el)}else if(e.code==="Escape")uncharge(st);else if(KR[e.code]&&!st.ch){e.preventDefault();setA(el,st,st.aim.a+KR[e.code]*(e.repeat?3:1))}};
+ const ku=e=>{if(e.code==="Space")release(el)};
+ document.addEventListener("keydown",kd);document.addEventListener("keyup",ku);window.addEventListener("blur",()=>uncharge(el._ob));
  const cv=el.querySelector(".ob-view canvas");if(cv)cv.style.touchAction="pan-y"}
 
 /* ------------------------------------------------ style */
@@ -477,17 +475,8 @@ const CSS=`
 .ob-msg b.f2{color:#ffd23f;border:2px solid #ff4d4d;animation:obPop .6s}
 @keyframes obShk{20%{transform:translate(-5px,2px)}40%{transform:translate(4px,-3px)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,-1px)}}
 .ob-note{margin:0;text-align:center;font-weight:800;background:#1a0e35cc;border:2px solid #6d3bd1;border-radius:14px;padding:10px}.ob-note.ok{border-color:#2fd37a}.ob-note small{color:#cfd4ff}
-.ob-aim{display:flex;gap:14px;align-items:center;justify-content:center;max-width:640px;margin-inline:auto}
-.ob-joy{position:relative;width:118px;flex:none;aspect-ratio:1;touch-action:none;cursor:crosshair;border-radius:50%;outline-offset:4px}.ob-joy span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:12px;color:#d8ccff}
-.ob-joy svg{width:100%;height:100%;display:block}.ob-joy .o{fill:#1a0f36;stroke:#ff4d5e;stroke-width:3}.ob-joy .i{fill:none;stroke:#ffffff22;stroke-width:1.5}
-.ob-joy .ln{stroke:#ff8a8a;stroke-width:4;stroke-linecap:round}.ob-joy .kb{fill:#f0394d;stroke:#7a0d18;stroke-width:2}
-.ob-joy:focus-visible{outline:3px solid #ffd25a}
-.ob-sd{display:grid;gap:8px;flex:1;min-width:0}
-.ob-pw{display:grid;gap:2px;font-weight:800}.ob-pw b{color:#ffd23f;font-size:18px}.ob-pw i{font-style:normal;color:#cfd4ff;font-size:14px}
-.ob-pw input{width:100%;height:30px;accent-color:#ffd23f;cursor:pointer}
-.ob-go{min-height:54px;border-radius:999px;border:3px solid #fff3b0;background:linear-gradient(180deg,#ffe066,#f4a90c);color:#3a1d00;font-family:inherit;font-weight:900;font-size:clamp(17px,4vw,21px);box-shadow:0 5px 0 #a35f00;cursor:pointer}
 .ob-tip{margin:14px 0 0;text-align:center;color:#cfc3f2;font-size:12.5px;font-weight:700}.ob-tip .pc{display:none}
-@media (min-width:701px) and (pointer:fine){.ob-joy{display:none}.ob-tip{margin-top:8px}.ob-tip .pc{display:inline}.ob-tip .mb{display:none}.ob-sd{grid-template-columns:1fr 1fr;align-items:center;gap:18px}}
+@media (min-width:701px) and (pointer:fine){.ob-tip{margin-top:8px}.ob-tip .pc{display:inline}.ob-tip .mb{display:none}}
 @keyframes obPop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
 @media(max-width:700px){.ob{gap:6px}.ob-hd h3{display:none}.ob-main{display:contents}.ob-view{aspect-ratio:1/.92;order:1}.ob-hd{order:0}.ob-ctl{order:2}.ob-side{order:3;padding:5px;gap:4px;border-radius:12px}.ob-side h4{font-size:13px}.ob{grid-template-columns:1fr 1fr}.ob-hd,.ob-view,.ob-ctl{grid-column:1/-1}.ob-pc{font-size:13px;padding:3px 6px}.ob-pc i{width:18px;height:18px}}
 @media(prefers-reduced-motion:reduce){.ob-msg b.cd,.ob-win{animation:none}}
