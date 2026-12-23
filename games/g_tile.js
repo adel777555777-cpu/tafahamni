@@ -633,6 +633,7 @@
     if (!window.THREE) await loadScript("js/vendor/three.min.js?v=158").catch(() => loadScript("https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"));
     if (!window.LaserArena3D) await loadScript("js/lzr3d.js" + b);
     if (!window.TFM_CHAR) await loadScript("js/char3d.js" + b);
+    if (!window.TFM_CINE) await loadScript("js/cine3d.js" + b);
     if (!window.TILE3D) await loadScript("js/tile3d.js" + b);
   }
   function drop(st) {

@@ -25,11 +25,11 @@
     const L = opt.logic;
     const mob = matchMedia("(pointer:coarse)").matches || Math.min(screen.width, screen.height) < 700;
     const lowFx = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mob, powerPreference: "high-performance" });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mob ? 1.5 : 1.75));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
-    renderer.shadowMap.enabled = !mob;
+    renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x140806);
@@ -52,74 +52,53 @@
     };
 
     /* الإضاءة */
-    scene.add(new THREE.HemisphereLight(0xffc89a, 0x3a1006, 0.75));
-    const key = new THREE.DirectionalLight(0xffe0b8, 1.1);
+    scene.add(new THREE.HemisphereLight(0xc2ccff, 0x7a2c12, 0.95));
+    const key = new THREE.DirectionalLight(0xfff0de, 2.9);
     key.position.set(-5, 12, 6);
-    key.castShadow = !mob;
-    key.shadow.mapSize.set(1024, 1024);
+    key.castShadow = true;
+    key.shadow.mapSize.set(mob ? 1024 : 2048, mob ? 1024 : 2048);
+    key.shadow.bias = -0.0005;
+    key.shadow.normalBias = 0.03;
     Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40 });
     scene.add(key);
     scene.add(key.target);
-    const lavaL = new THREE.PointLight(0xff6a1a, 30, 22, 1.4);
+    const lavaL = new THREE.PointLight(0xff6a1a, mob ? 0 : 16, 22, 1.5);
     scene.add(lavaL);
 
-    /* الحمم */
-    const lavaTex = ctex(
-      256,
-      256,
-      (x, w, h) => {
-        const g = x.createLinearGradient(0, 0, w, h);
-        g.addColorStop(0, "#ff5a0a");
-        g.addColorStop(0.5, "#ff9a1a");
-        g.addColorStop(1, "#ff4a06");
-        x.fillStyle = g;
-        x.fillRect(0, 0, w, h);
-        const r = rng(4);
-        /* قشرة داكنة متشققة والحمم المضيئة بالشقوق */
-        for (let i = 0; i < 70; i++) {
-          const cx = r() * w,
-            cy = r() * h,
-            rr = 12 + r() * 22;
-          x.fillStyle = `rgba(${40 + r() * 30},${12 + r() * 10},6,${(0.78 + r() * 0.2).toFixed(2)})`;
-          x.beginPath();
-          for (let k = 0; k < 7; k++) {
-            const a = (k / 7) * TAU + r() * 0.4;
-            const d = rr * (0.7 + r() * 0.5);
-            x.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d);
-          }
-          x.closePath();
-          x.fill();
-        }
-        for (let i = 0; i < 50; i++) {
-          x.fillStyle = `rgba(255,${200 + r() * 55},${90 + r() * 80},${(0.35 + r() * 0.5).toFixed(2)})`;
-          x.fillRect(r() * w, r() * h, 2 + r() * 3, 2 + r() * 3);
-        }
-      },
-      [14, 24]
+    const CS = 1.5,
+      LVY = -1.2;
+    const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM: lowFx, sun: key, exposure: 1.0 });
+    /* الحمم: قشرة داكنة وشقوق متوهجة، أهدى بعيد عن الجسور */
+    const NO = `float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
+    const lava = new THREE.Mesh(
+      new THREE.PlaneGeometry(120, 140),
+      new THREE.ShaderMaterial({
+        uniforms: { t: K.uT, uL: K.uL, cz: { value: 0 } },
+        vertexShader: "varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}",
+        fragmentShader: `uniform float t,uL,cz;varying vec3 w;${NO}void main(){vec2 p=w.xz*.42;float a=fb(p*.9+vec2(t*.05,-t*.035)),b=fb(p*2.1-vec2(t*.04,-t*.03)+a*2.6),r=fb(p*5.+b*2.);float q=b*.8+r*.25;vec3 c=mix(mix(vec3(.13,.065,.06),vec3(.3,.19,.175),fb(p*9.)),vec3(.88,.2,.02),smoothstep(.5,.74,q));c=mix(c,vec3(1.,.6,.12),smoothstep(.72,.88,q));float d=length(vec2(w.x*.8,cz-w.z));c=mix(c,vec3(.09,.03,.03),smoothstep(12.,34.,d)*.92);gl_FragColor=vec4(uL>.5?pow(c,vec3(2.2))*1.35:c,1.);}`,
+      }),
     );
-    const lava = new THREE.Mesh(new THREE.PlaneGeometry(80, 140), new THREE.MeshStandardMaterial({ map: lavaTex, emissive: 0xff6a10, emissiveMap: lavaTex, emissiveIntensity: 1.0, roughness: 0.7 }));
     lava.rotation.x = -Math.PI / 2;
-    lava.position.set(0, -1.2, -40);
+    lava.position.set(0, LVY, -40);
     scene.add(lava);
 
     /* المحيط: صخور على الجوانب وشلالات حمم ورايات */
-    const rockM = M(0x2a1e1a, { roughness: 0.95, flatShading: true });
     const rr = rng(8);
-    for (let i = 0; i < 26; i++) {
-      for (const sd of [-1, 1]) {
-        const h = 2 + rr() * 5;
-        const g = new THREE.BoxGeometry(3 + rr() * 2, h, 3 + rr() * 2);
-        const P = g.attributes.position;
-        for (let k = 0; k < P.count; k++) {
-          P.setX(k, P.getX(k) * (1 + (rr() - 0.5) * 0.2));
-          P.setZ(k, P.getZ(k) * (1 + (rr() - 0.5) * 0.2));
-        }
-        g.computeVertexNormals();
-        const m = new THREE.Mesh(g, rockM);
-        m.position.set(sd * (13 + rr() * 3), -1.2 + h / 2, 6 - i * 4.6);
-        m.rotation.y = rr() * 3;
-        scene.add(m);
+    {
+      const n = 60,
+        im = new THREE.InstancedMesh(K.orb(6, (x, y, z) => [0.72 + K.f3(x * 2 + 5, y * 2, z * 2, 4) * 0.62, 0]), K.stone("rock"), n),
+        o = new THREE.Object3D();
+      for (let i = 0; i < n; i++) {
+        const k = 1.6 + rr() * 2.2;
+        o.position.set((i % 2 ? 1 : -1) * (13.5 + rr() * 6), LVY - 0.4, 8 - (i / n) * 120);
+        o.rotation.set(rr() * 0.5, rr() * TAU, rr() * 0.5);
+        o.scale.set(k, k * (0.9 + rr() * 1.5), k);
+        o.updateMatrix();
+        im.setMatrixAt(i, o.matrix);
       }
+      im.receiveShadow = true;
+      im.frustumCulled = false;
+      scene.add(im);
     }
     const fallTex = ctex(
       64,
@@ -180,12 +159,13 @@
     for (let i = 0; i < 6; i++) addDecor(-6 - i * 14);
 
     /* المادة المشتركة للبلاط والصخور */
-    const stoneM = M(0x3a2c28, { roughness: 0.9, flatShading: true });
-    const rimM = new THREE.MeshStandardMaterial({ color: 0xff9a2a, emissive: 0xff7a10, emissiveIntensity: 1.3 });
-    const ghostM = new THREE.MeshStandardMaterial({ color: 0x241a18, transparent: true, opacity: 0.55, emissive: 0xff7a10, emissiveIntensity: 0.15 });
+    const stoneM = K.world(K.stone("wall", 0xe0d2ce), 0.45),
+      capM = K.world(K.stone("slab"), 0.5);
+    const rimM = new THREE.MeshStandardMaterial({ color: 0xd49a3c, metalness: 0.92, roughness: 0.32, envMapIntensity: 1.6 });
+    const ghostM = K.world(K.stone("slab", 0x9a8a88, { transparent: true, opacity: 0.6, emissive: 0xff7a10, emissiveIntensity: 0.15 }), 0.5);
     const ghostEdge = new THREE.LineBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.6 });
-    const safeM = new THREE.MeshStandardMaterial({ color: 0xffd23a, emissive: 0xffa010, emissiveIntensity: 0.9, roughness: 0.4 });
-    const darkM = M(0x2a2220, { roughness: 0.9 });
+    const safeM = new THREE.MeshStandardMaterial({ color: 0xffd23a, emissive: 0xffa010, emissiveIntensity: 0.75, roughness: 0.3, metalness: 0.3, envMapIntensity: 1.2 });
+    const darkM = K.world(K.stone("rock", 0x8a7a78), 0.6);
     const tileG = new THREE.BoxGeometry(TILE, 0.32, TILE);
     const edgeG = new THREE.EdgesGeometry(tileG);
 
@@ -197,7 +177,7 @@
     function mkStone(x, z) {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
-      const s = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.6, 1.7), stoneM);
+      const s = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.6, 1.7), [stoneM, stoneM, capM, stoneM, stoneM, stoneM]);
       s.position.y = -0.8;
       s.castShadow = s.receiveShadow = true;
       g.add(s);
@@ -218,6 +198,7 @@
         const t = new THREE.Group();
         t.position.set((c - 1) * 1.0, -0.17, -(2 - r) * 1.0 - 0.5 - 0.85);
         const m = new THREE.Mesh(tileG, ghostM);
+        m.castShadow = true;
         m.receiveShadow = true;
         const e = new THREE.LineSegments(edgeG, ghostEdge);
         t.add(m, e);
@@ -239,87 +220,19 @@
 
     /* ---------------- الشخصيات ---------------- */
     function mkChar(col) {
-      const c = new THREE.Color(col);
-      const bodyM = M(c, { roughness: 0.45 });
-      const white = M(0xffffff, { roughness: 0.4 });
-      const black = M(0x0e0e14, { roughness: 0.3 });
-      const root = new THREE.Group();
-      const torso = new THREE.Group();
-      torso.position.y = 0.45;
-      root.add(torso);
-      const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.75, 8, 16), bodyM);
-      b.position.y = 0.55;
-      torso.add(b);
-      [-1, 1].forEach((s) => {
-        const e = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.1, 4, 8), black);
-        e.position.set(0.1 * s, 0.85, 0.27);
-        torso.add(e);
-        const hl = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), white);
-        hl.position.set(0.1 * s + 0.015, 0.9, 0.31);
-        torso.add(hl);
-      });
-      const arms = [-1, 1].map((s) => {
-        const sh = new THREE.Group();
-        sh.position.set(0.31 * s, 0.6, 0);
-        torso.add(sh);
-        const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.26, 4, 8), bodyM);
-        a.position.y = -0.17;
-        sh.add(a);
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), white);
-        hand.position.y = -0.38;
-        sh.add(hand);
-        return sh;
-      });
-      const legs = [-1, 1].map((s) => {
-        const hp = new THREE.Group();
-        hp.position.set(0.12 * s, 0.45, 0);
-        root.add(hp);
-        const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.24, 4, 8), bodyM);
-        l.position.y = -0.18;
-        hp.add(l);
-        const f = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), white);
-        f.scale.set(1, 0.65, 1.45);
-        f.position.set(0, -0.4, 0.05);
-        hp.add(f);
-        const sole = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.3), bodyM);
-        sole.position.set(0, -0.46, 0.05);
-        hp.add(sole);
-        return hp;
-      });
-      root.traverse((o) => o.isMesh && (o.castShadow = true));
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.52, 28), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, depthWrite: false }));
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.02;
-      root.add(ring);
-      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.26, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      /* الشخصية الموحدة لكل الألعاب الحركية */
+      const c = window.TFM_CHAR.build(THREE, { col, ring: col, rr: 0.36, boxing: 0 });
+      K.hero(c);
+      c.root.scale.setScalar(CS);
+      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 4), new THREE.MeshBasicMaterial({ color: K.glowC(new THREE.Color(col).getHex(), 1.5), toneMapped: false }));
       arrow.rotation.x = Math.PI;
-      arrow.position.y = 2.1;
-      root.add(arrow);
-      scene.add(root);
-      return { root, torso, arms, legs, ring, arrow, ph: 0 };
+      arrow.visible = false;
+      c.root.add(arrow);
+      scene.add(c.root);
+      return { c, root: c.root, ring: c.ring, disc: c.disc, arrow, ph: 0, x: 0, z: 0, y: 0, h: 0, sp: 0, buf: [], col, fall: null, e: {} };
     }
-
     /* ---------------- جزيئات ---------------- */
-    const embers = [];
-    const emberM = new THREE.MeshBasicMaterial({ color: 0xffb040 });
-    for (let i = 0; i < (lowFx || mob ? 18 : 40); i++) {
-      const e = new THREE.Mesh(new THREE.SphereGeometry(0.04, 4, 3), emberM);
-      e.userData = { s: Math.random() * 100 };
-      scene.add(e);
-      embers.push(e);
-    }
-    const fx = [];
-    function burst(x, z) {
-      const n = lowFx ? 5 : 12;
-      for (let i = 0; i < n; i++) {
-        const d = new THREE.Mesh(new THREE.SphereGeometry(0.08, 5, 4), new THREE.MeshBasicMaterial({ color: 0xffc040, transparent: true }));
-        d.position.set(x, -1.1, z);
-        const a = Math.random() * TAU;
-        d.userData.v = V3(Math.cos(a) * 1.5, 3 + Math.random() * 3, Math.sin(a) * 1.5);
-        scene.add(d);
-        fx.push({ d, t: 0 });
-      }
-    }
+    K.tune(scene, { basic: 1.4 });
 
     /* ---------------- التحديث ---------------- */
     let camZ = 6,
@@ -351,7 +264,6 @@
       const now = c.now,
         dt = c.dt;
       const tt = (performance.now() - t0p) / 1000;
-      lavaTex.offset.set(tt * 0.01, -tt * 0.015);
       falls.forEach((f) => (f.material.map.offset.y = -tt * 0.8));
       const pl = v.pl || [];
       const n = Math.max(1, pl.length);
@@ -453,8 +365,8 @@
             if (w >= 1) {
               const tf = (now - v.Z - 455) / 1000 - (entSafe ? 0.25 : 0);
               if (tf > 0) {
-                y = -Math.pow(tf, 2) * 9;
-                fall = 1;
+                y = -0.01;
+                fall = tf;
               }
             }
             face = Math.PI;
@@ -464,26 +376,47 @@
           y = 0;
         }
         if (v.ph === "final" && v.res && v.res.win.includes(p.pid) && (!v.NX || now > v.NX)) y = Math.abs(Math.sin(tt * 6)) * 0.4;
-        /* رشّة لما يوصل الحمم */
-        if (y < -1.1 && !Ln.splashed) {
-          Ln.splashed = 1;
-          burst(pos.x, pos.z);
-          shake = lowFx ? 0 : 0.35;
+        const gone = p.out && !fellNow;
+        ch.arrow.visible = p.pid === c.me && !fall && !gone;
+        ch.arrow.position.y = 1.36 + Math.sin(tt * 4) * 0.05;
+        if (gone) {
+          ch.root.visible = false;
+          return;
         }
-        if (y > -0.5) Ln.splashed = 0;
-        ch.root.position.set(pos.x, y, pos.z);
-        ch.root.visible = y > -2.4;
-        ch.root.rotation.y = face;
-        ch.ph += dt * (walk ? 12 : 0);
-        const sw = Math.sin(ch.ph) * 0.7 * walk;
-        ch.legs[0].rotation.x = sw;
-        ch.legs[1].rotation.x = -sw;
-        ch.arms[0].rotation.x = fall ? -2.6 + Math.sin(tt * 20) * 0.4 : -sw * 0.8;
-        ch.arms[1].rotation.x = fall ? -2.6 + Math.cos(tt * 20) * 0.4 : sw * 0.8;
-        ch.torso.scale.y = 1 + Math.sin(tt * 2.5 + i) * 0.015;
-        ch.ring.visible = y > -0.05 && y < 0.05;
-        ch.arrow.visible = p.pid === c.me;
-        ch.arrow.position.y = 2.1 + Math.sin(tt * 4) * 0.08;
+        if (fall) {
+          /* يحاول يتوازن، يطيح بالحمم، يستنجد ويغرق */
+          Ln.fell = 1;
+          if (ch.ring) ch.ring.visible = ch.disc.visible = false;
+          K.die(ch.c, { kind: "lava", k: fall, x: pos.x, z: pos.z, y0: 0, h: face, cs: CS, surf: LVY, me: p.pid === c.me, hang: 0.22 }, dt);
+          return;
+        }
+        if (Ln.fell) (Ln.fell = 0), K.reset(ch.c);
+        const won = v.ph === "final" && v.res && v.res.win.includes(p.pid) && (!v.NX || now > v.NX) ? 1 : 0;
+        const air = y > 0.03 && !won,
+          sp = Math.hypot(pos.x - (ch.ox == null ? pos.x : ch.ox), pos.z - (ch.oz == null ? pos.z : ch.oz)) / Math.max(dt, 1e-3);
+        ch.ox = pos.x;
+        ch.oz = pos.z;
+        ch.sp += (Math.min(6, sp) - ch.sp) * Math.min(1, dt * 10);
+        const tf = v.ph === "sel" || !walk ? Math.PI : face,
+          dh = Math.atan2(Math.sin(tf - (ch.hh == null ? tf : ch.hh)), Math.cos(tf - (ch.hh == null ? tf : ch.hh)));
+        ch.hh = (ch.hh == null ? tf : ch.hh) + dh * (1 - Math.exp(-dt * 12));
+        ch.at = air ? (ch.at || 0) + dt : 0;
+        if (!air && ch.air) {
+          ch.sq = 0.16;
+          for (let q = 0; q < 6; q++) K.cloud(pos.x + K.rnd(0.2), 0.1, pos.z + K.rnd(0.2), K.rnd(1.6), 0.25, K.rnd(1.6), 0.26, 0.5, { a: 0.35 });
+        }
+        ch.air = air;
+        ch.sq = (ch.sq || 0) * Math.exp(-dt * 11);
+        const jy = air ? y * 1.7 : y,
+          vy = (jy - (ch.oy || 0)) / Math.max(dt, 1e-3);
+        ch.oy = jy;
+        const ov = K.act(ch.e, { air, ju: ch.at / 0.34, pn: -1, ht: -1 });
+        ch.root.visible = true;
+        ch.root.position.set(pos.x, jy, pos.z);
+        ch.root.rotation.set(0, won ? 0 : ch.hh, Math.max(-0.2, Math.min(0.2, dh * -0.25)), "YXZ");
+        ch.root.scale.set(CS * (1 + ch.sq * 0.5), CS * (1 - ch.sq), CS * (1 + ch.sq * 0.5));
+        window.TFM_CHAR.drive(THREE, ch.c, { v: air ? 0 : Math.min(2.5, ch.sp / CS), air, vy: vy / CS, win: won, ov }, dt);
+        ch.ring.visible = ch.disc.visible = !air && !won;
       });
       lanes.forEach((Ln, pid) => {
         if (!pl.some((p) => p.pid === pid)) {
@@ -501,8 +434,7 @@
       }
       const w = canvas.clientWidth || 300,
         h = canvas.clientHeight || 300;
-      const pr = renderer.getPixelRatio();
-      if (canvas.width !== Math.round(w * pr) || canvas.height !== Math.round(h * pr)) renderer.setSize(w, h, false);
+      K.resize(w, h);
       camera.aspect = w / h;
       const halfW = (n * LANE) / 2 + 0.6;
       const vf = (camera.fov * Math.PI) / 180;
@@ -511,38 +443,28 @@
       const dist = Math.max(halfW / Math.tan(hf / 2), 7.5 / Math.tan(vf / 2) * 0.62);
       const tz = -focusK * SEG - 1.9;
       camZ += (tz - camZ) * Math.min(1, dt * 3);
-      shake = Math.max(0, shake - dt);
-      camera.position.set((Math.random() - 0.5) * shake * 0.3, Math.sin(el) * dist, camZ + Math.cos(el) * dist);
+      camera.position.set(0, Math.sin(el) * dist, camZ + Math.cos(el) * dist);
       camera.lookAt(0, -0.3, camZ - 0.6);
       camera.updateProjectionMatrix();
       key.position.set(-5, 12, camZ + 6);
       key.target.position.set(0, 0, camZ);
       lavaL.position.set(0, 1.5, camZ - 3);
       lava.position.z = camZ - 30;
+      lava.material.uniforms.cz.value = camZ - 4;
       decor.position.z = Math.round(camZ / 14) * 14;
       /* الجمر */
-      embers.forEach((e) => {
-        const s = e.userData.s;
-        const yy = ((tt * 0.6 + s) % 4) - 1;
-        e.position.set(Math.sin(s * 7.3) * 11, yy, camZ - 8 + Math.cos(s * 3.1) * 9);
-        e.visible = yy < 2.5;
-      });
-      for (let i = fx.length - 1; i >= 0; i--) {
-        const F = fx[i];
-        F.t += dt;
-        F.d.userData.v.y -= 12 * dt;
-        F.d.position.addScaledVector(F.d.userData.v, dt);
-        F.d.material.opacity = Math.max(0, 1 - F.t);
-        if (F.t > 1) {
-          scene.remove(F.d);
-          fx.splice(i, 1);
-        }
-      }
-      renderer.render(scene, camera);
+      if (Math.random() < dt * (mob ? 6 : 16)) K.spark(K.rnd(10), LVY + 0.1, camZ - 6 + K.rnd(9), K.rnd(0.4), 5 + Math.random() * 2, K.rnd(0.4), 1.1, 0.9, 0.36, 0.08);
+      K.frame(dt);
     }
     return {
       update,
+      renderer,
+      scene,
+      camera,
+      K,
+      quality: K.quality,
       dispose() {
+        K.dispose();
         renderer.dispose();
       },
     };

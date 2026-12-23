@@ -298,7 +298,7 @@
   async function create(THREE, canvas, opt) {
     opt = opt || {};
     const mob = matchMedia("(pointer:coarse)").matches || Math.min(screen.width, screen.height) < 700;
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mob, alpha: false, powerPreference: "high-performance" });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mob ? 1.5 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
@@ -308,9 +308,9 @@
     scene.background = new THREE.Color(0x14161d); /* خلفية سادة: الليزر هو اللون الوحيد */
     scene.fog = new THREE.Fog(0x3a2468, 52, 130);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
-    const hemi = new THREE.HemisphereLight(0xf2f4ff, 0x3a3e4a, 1.15);
+    const hemi = new THREE.HemisphereLight(0xe2eaff, 0x3a3e4a, 0.95);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff0dc, 1.5);
+    const sun = new THREE.DirectionalLight(0xfff4e6, 2.3);
     sun.position.set(-11, 20, -8);
     sun.castShadow = true;
     sun.shadow.mapSize.set(mob ? 1024 : 2048, mob ? 1024 : 2048);
@@ -320,6 +320,8 @@
     sc.near = 1;
     sc.far = 60;
     scene.add(sun);
+    const RMO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const K = window.TFM_CINE ? window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM: RMO, sun, exposure: 1.02, bloom: 0.26, puff: [0.85, 1, 1.2], env: [0xdfe8ff, 3.2, 0x7f9cff, 1.8, 0x39415a, 1.2, 0x15171f] }) : null;
     const R0 = opt.R0 || 6;
     /* الأرضية: بلاط حجري دائري + شعار الهدف بالوسط (مثل المرجع المعتمد) */
     const top = new THREE.Mesh(new THREE.CircleGeometry(R0 + 0.3, 96), new THREE.MeshStandardMaterial({ map: stoneTex(THREE), roughness: 0.92 }));
@@ -343,7 +345,7 @@
     }
     scene.add(cliff);
     /* سور حجري منخفض + أعشاب + مصابيح كهرمانية */
-    const wallM = new THREE.MeshStandardMaterial({ color: 0xb2a7a2, roughness: 0.9, flatShading: true });
+    const wallM = K ? K.world(K.stone("rock", 0xb2a7a2), 0.7) : new THREE.MeshStandardMaterial({ color: 0xb2a7a2, roughness: 0.9, flatShading: true });
     const grassM = new THREE.MeshStandardMaterial({ color: 0x5f9a45, roughness: 1, flatShading: true });
     const lampM = new THREE.MeshBasicMaterial({ color: 0xffb640 });
     const lampG = new THREE.MeshBasicMaterial({ color: 0xff9a2a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -441,13 +443,16 @@
       scene.add(g);
     });
     /* سحب لافندر تحت الساحة */
-    const clM = new THREE.MeshStandardMaterial({ color: 0xc9b8ee, roughness: 1 });
+    const clM = K ? K.stone("rock") : new THREE.MeshStandardMaterial({ color: 0xc9b8ee, roughness: 1 });
+    const clG = K ? K.orb(5, (x, y, z) => [0.72 + K.f3(x * 2 + 5, y * 2, z * 2, 4) * 0.62, 0]) : new THREE.SphereGeometry(1, 10, 8);
     const cr = rng(41);
     for (let i = 0; i < 40; i++) {
       const a = cr() * TAU,
         d = R0 + 3 + cr() * 22;
-      const c = new THREE.Mesh(new THREE.SphereGeometry(1.4 + cr() * 2.4, 10, 8), clM);
-      c.scale.y = 0.42;
+      const c = new THREE.Mesh(clG, clM);
+      c.scale.setScalar(1.4 + cr() * 2.4);
+      c.scale.y *= K ? 0.8 : 0.42;
+      c.rotation.y = a * 3;
       c.position.set(Math.cos(a) * d, -3.2 - cr() * 4, Math.sin(a) * d);
       scene.add(c);
     }
@@ -594,7 +599,8 @@
     function resize() {
       const w = canvas.clientWidth || 300,
         h = canvas.clientHeight || 300;
-      if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) renderer.setSize(w, h, false);
+      if (K) K.resize(w, h);
+      else if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     }
@@ -623,6 +629,7 @@
       if (!e || e.type !== d.col) {
         if (e) scene.remove(e.c.root);
         const c = window.TFM_CHAR.build(THREE, { col: d.col, ring: d.col, rr: 0.47, gun: 1 });
+        if (K) K.hero(c);
         scene.add(c.root);
         /* بدون أسماء فوق الرؤوس (الأسماء بلوحة اللاعبين). سهم صغير فوق شخصيتي أنا بس */
         const lab = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.2, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }));
@@ -696,7 +703,9 @@
         e.d = d;
       });
     }
+    let lastB = [];
     function setBeams(arr) {
+      if (arr.length) lastB = arr;
       /* arr: [{x,y,a,len,col,k}] k=0..1 التقدم، op=الشفافية */
       while (beams.length < arr.length) {
         const g = new THREE.Group();
@@ -723,8 +732,8 @@
         b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, 0, dz));
         b.core.scale.set(1, L, 1);
         b.glow.scale.set(1, L, 1);
-        b.glow.material.color.set(B.col);
-        b.core.material.color.set(B.col).lerp(WHITE, 0.35);
+        b.glow.material.color.set(B.col).multiplyScalar(K && K.post ? 1.6 : 1);
+        b.core.material.color.set(B.col).lerp(WHITE, 0.35).multiplyScalar(K && K.post ? 4 : 1);
         b.core.material.opacity = B.op;
         b.glow.material.opacity = 0.6 * B.op;
         if (b.spark.visible) {
@@ -862,9 +871,11 @@
       top.material.needsUpdate = true;
       const T = THEME[k];
       wallM.color.set(T[3]);
+      if (K) wallM.color.multiplyScalar(7);
       lampM.color.set(T[1]);
       lampG.color.set(T[2]);
       clM.color.set(T[4]);
+      if (K) clM.color.multiplyScalar(9);
       scene.fog.color.set(T[5]);
       gems.forEach((g) => (g.visible = false));
       covGlow.color.set(T[2]);
@@ -940,8 +951,31 @@
         /* الإطلاق: وميض وارتداد */
         c.flash.material.opacity = f > 0 && f < 1 ? 1 - f : 0;
         c.flash.scale.setScalar(1 + (f > 0 && f < 1 ? (1 - f) * 0.8 : 0));
-        /* الإقصاء: يطيح على ظهره ويختفي تدريجيًا */
+        /* الإقصاء: وميض وتجمّد، يرتخي ويطيح، ثم يذوب ضوء بلون الليزر اللي ضربه */
         const dk = d.dk || 0;
+        if (d.ds > 0 && K) {
+          if (!e.kd) {
+            let b = null,
+              bd = 1.1;
+            lastB.forEach((q) => {
+              const ux = Math.cos(q.a),
+                uz = Math.sin(q.a),
+                s = (d.x - q.x) * ux + (d.y - q.y) * uz,
+                o = Math.abs((d.x - q.x) * uz - (d.y - q.y) * ux);
+              if (s > 0.3 && o < bd && q.col !== d.col) (bd = o), (b = q);
+            });
+            e.kd = { dx: b ? Math.cos(b.a) : 0, dz: b ? Math.sin(b.a) : 0, col: b ? b.col : "#9fdcff" };
+            K.shake(0.35);
+          }
+          if (c.gun) c.gun.visible = d.ds < 0.5;
+          c.flash.material.opacity = 0;
+          e.lab.visible = false;
+          if (e.pwS) e.pwS.visible = false;
+          c.hips.rotation.y = 0;
+          K.die(c, { kind: "laser", k: d.ds, x: e.x, z: e.y, h: e.aim, cs: CS, dx: e.kd.dx, dz: e.kd.dz, col: e.kd.col }, dt);
+          return;
+        }
+        if (e.kd) (e.kd = null), K && K.reset(c);
         c.root.rotation.x = -dk * 1.45;
         c.root.position.y = dk > 0.6 ? -(dk - 0.6) * 0.4 : dk * 0.15;
         e.lab.visible = !!d.mk && dk < 0.3;
@@ -988,8 +1022,9 @@
       resize();
       animate(dt);
       placeCam();
-      renderer.render(scene, camera);
+      K ? K.frame(dt) : renderer.render(scene, camera);
     }
+    if (K) K.tune(scene, { basic: 1.6 });
     loop();
     const ray = new THREE.Raycaster(),
       plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
@@ -1015,8 +1050,12 @@
       },
       /* اتجاه «فوق» الشاشة بالعالم (عشان عصا الحركة تمشي مع الكاميرا) */
       camYaw: () => camYaw,
+      K,
+      quality: K ? K.quality : { lv: 0 },
+      scene,
       dispose() {
         cancelAnimationFrame(raf);
+        K && K.dispose();
         renderer.dispose();
       },
     };

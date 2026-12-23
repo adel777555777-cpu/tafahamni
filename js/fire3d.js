@@ -17,8 +17,8 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       LA = window.LaserArena3D;
     const mob = matchMedia("(pointer:coarse)").matches || Math.min(screen.width, screen.height) < 700;
     const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mob, powerPreference: "high-performance" });
-    let pr = Math.min(window.devicePixelRatio || 1, mob ? 1.6 : 2);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+    const pr = Math.min(window.devicePixelRatio || 1, mob ? 1.5 : 1.75);
     renderer.setPixelRatio(pr);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
@@ -28,8 +28,8 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     scene.background = new THREE.Color(0x140710);
     scene.fog = new THREE.Fog(0x2a0d10, 26, 60);
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 120);
-    scene.add(new THREE.HemisphereLight(0xfff0e2, 0x6a3020, 1.35));
-    const sun = new THREE.DirectionalLight(0xffe9cc, 1.9);
+    scene.add(new THREE.HemisphereLight(0xc6d2ff, 0x7a3418, 0.85));
+    const sun = new THREE.DirectionalLight(0xfff0dc, 2.9);
     sun.position.set(-7, 17, 7);
     sun.castShadow = true;
     sun.shadow.mapSize.set(mob ? 1024 : 2048, mob ? 1024 : 2048);
@@ -37,6 +37,10 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.03;
     scene.add(sun);
+    const rim = new THREE.DirectionalLight(0xff8a4a, 1.3);
+    rim.position.set(4, 6, -14);
+    scene.add(rim);
+    const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM, sun, exposure: 1.0 });
     const uT = { value: 0 },
       uHot = { value: 0.4 };
     const std = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75 }, o || {}));
@@ -48,9 +52,9 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       ((o && o.p) || scene).add(e);
       return e;
     };
-    const gold = std(0xe2a23a, { metalness: 0.55, roughness: 0.32, emissive: 0x5a2c00, emissiveIntensity: 0.5 }),
-      stone = std(0x43353b, { roughness: 0.9, flatShading: true }),
-      dark = std(0x2f2529, { roughness: 0.85 }),
+    const gold = std(0xc98f3c, { metalness: 0.92, roughness: 0.34, envMapIntensity: 1.5 }),
+      stone = K.world(K.stone("rock", 0xd8c8c6), 0.42),
+      dark = K.world(K.stone("wall", 0xa89a9e), 0.4),
       strip = new THREE.MeshBasicMaterial({ color: 0xffb21e, toneMapped: false });
     /* ---- الأرضية: بلاط حجري فاتح بخطوط حلقية ذهبية ---- */
     {
@@ -117,7 +121,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 8;
-      const f = new THREE.Mesh(new THREE.CircleGeometry(C.R, 96), new THREE.MeshStandardMaterial({ map: t, roughness: 0.82 }));
+      const f = new THREE.Mesh(new THREE.CircleGeometry(C.R, 96), (() => { const n = K.lib("rock").normalMap.clone(), q = K.lib("rock").roughnessMap.clone(); n.repeat.set(5, 5); q.repeat.set(5, 5); return new THREE.MeshStandardMaterial({ map: t, color: 0xb9aba0, normalMap: n, roughnessMap: q, roughness: 0.95, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 0.6 }); })());
       f.rotation.x = -Math.PI / 2;
       f.receiveShadow = true;
       scene.add(f);
@@ -126,7 +130,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     {
       const nB = 48,
         im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.75, 0.72), stone, nB),
-        cap = new THREE.InstancedMesh(new THREE.BoxGeometry(1.26, 0.2, 0.86), std(0x57444a, { flatShading: true, roughness: 0.85 }), nB),
+        cap = new THREE.InstancedMesh(new THREE.BoxGeometry(1.26, 0.2, 0.86), stone, nB),
         sk = new THREE.InstancedMesh(new THREE.BoxGeometry(1.24, 3.4, 0.6), dark, nB),
         gl = new THREE.InstancedMesh(new THREE.BoxGeometry(0.72, 0.09, 0.05), strip, nB);
       const o = new THREE.Object3D(),
@@ -235,14 +239,14 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
         new THREE.ShaderMaterial({
           uniforms: { t: uT },
           vertexShader: "varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-          fragmentShader: `uniform float t;varying vec2 v;${NOISE}void main(){vec2 p=v*.34;float a=fb(p+vec2(t*.05,-t*.03)),b=fb(p*1.9-vec2(t*.04)+a*2.);float k=smoothstep(.56,.78,b);vec3 c=mix(vec3(.055,.018,.024),vec3(.78,.17,.02),k);c+=vec3(.8,.4,.08)*smoothstep(.72,.9,b);float f=smoothstep(44.,13.,length(v));gl_FragColor=vec4(mix(vec3(.05,.014,.02),c,f),1.);}`,
+          fragmentShader: `uniform float t;varying vec2 v;${NOISE}void main(){vec2 p=v*.34;float a=fb(p+vec2(t*.05,-t*.03)),b=fb(p*1.9-vec2(t*.04)+a*2.);float k=smoothstep(.56,.78,b);float q=fb(p*7.);vec3 c=mix(mix(vec3(.12,.06,.065),vec3(.27,.17,.165),q),vec3(.86,.2,.02),k);c+=vec3(.8,.4,.08)*smoothstep(.72,.9,b);float f=smoothstep(44.,13.,length(v));gl_FragColor=vec4(mix(vec3(.05,.014,.02),c,f),1.);}`,
         }),
       );
       lv.rotation.x = -Math.PI / 2;
       lv.position.y = -3.3;
       scene.add(lv);
       const r = rng(21),
-        rk = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), std(0x3a2a30, { flatShading: true, roughness: 1 }), 46),
+        rk = new THREE.InstancedMesh(K.orb(5, (x, y, z) => [0.72 + K.f3(x * 2 + 5, y * 2, z * 2, 4) * 0.62, 0]), K.stone("rock", 0xffffff), 46),
         o = new THREE.Object3D();
       for (let i = 0; i < 46; i++) {
         const a = r() * TAU,
@@ -385,77 +389,11 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     arrG.add(arr);
     scene.add(arrG);
     /* ---- جسيمات: شرر الذراع + غبار الهبوط + انفجار الاحتراق ---- */
-    const dot = (() => {
-      const c = document.createElement("canvas");
-      c.width = c.height = 64;
-      const x = c.getContext("2d"),
-        g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-      g.addColorStop(0, "#fff");
-      g.addColorStop(0.4, "rgba(255,255,255,.5)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      x.fillStyle = g;
-      x.fillRect(0, 0, 64, 64);
-      return new THREE.CanvasTexture(c);
-    })();
-    function pool(n, size, bl) {
-      const g = new THREE.BufferGeometry(),
-        P = new Float32Array(n * 3).fill(-99),
-        K = new Float32Array(n * 3),
-        V = Array.from({ length: n }, () => null);
-      g.setAttribute("position", new THREE.BufferAttribute(P, 3));
-      g.setAttribute("color", new THREE.BufferAttribute(K, 3));
-      const m = new THREE.Points(g, new THREE.PointsMaterial({ map: dot, size, vertexColors: true, transparent: true, depthWrite: false, blending: bl ? THREE.AdditiveBlending : THREE.NormalBlending, opacity: bl ? 1 : 0.55 }));
-      m.frustumCulled = false;
-      m.renderOrder = 6;
-      scene.add(m);
-      let i = 0;
-      return {
-        put(x, y, z, vx, vy, vz, life, r, gg, b, gr) {
-          i = (i + 1) % n;
-          P.set([x, y, z], i * 3);
-          V[i] = { vx, vy, vz, life, l: life, c: [r, gg, b], gr };
-        },
-        step(dt) {
-          for (let q = 0; q < n; q++) {
-            const v = V[q];
-            if (!v) continue;
-            v.l -= dt;
-            if (v.l <= 0) {
-              V[q] = null;
-              P[q * 3 + 1] = -99;
-              continue;
-            }
-            v.vy -= v.gr * dt;
-            P[q * 3] += v.vx * dt;
-            P[q * 3 + 1] = Math.max(0.05, P[q * 3 + 1] + v.vy * dt);
-            P[q * 3 + 2] += v.vz * dt;
-            const k = bl ? v.l / v.life : 1;
-            K.set([v.c[0] * k, v.c[1] * k, v.c[2] * k], q * 3);
-          }
-          g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true;
-        },
-      };
-    }
-    const sparks = pool(mob ? 110 : 240, 0.2, 1),
-      dust = pool(mob ? 60 : 120, 0.5, 0);
+    const sparks = { put: (x, y, z, vx, vy, vz, l, r, g, b) => K.spark(x, y, z, vx, vy + 1.4, vz, l, r, g, b), step() {} },
+      dust = { put: (x, y, z, vx, vy, vz, l, r) => K.cloud(x, y + 0.04, z, vx * 0.75, vy * 0.45, vz * 0.75, 0.3, l * 1.6, { a: r < 0.4 ? 0.5 : 0.36, b: r < 0.4 ? 0.3 : 1 }), step() {} };
     const rnd = (a) => (Math.random() - 0.5) * 2 * a;
     /* موجة صدمة على الأرض */
-    const waves = Array.from({ length: 5 }, () => {
-      const m = new THREE.Mesh(new THREE.RingGeometry(0.84, 1, 40), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-      m.rotation.x = -Math.PI / 2;
-      m.position.y = 0.05;
-      m.userData.t = 9;
-      scene.add(m);
-      return m;
-    });
-    let wi = 0;
-    const wave = (x, z, col, k) => {
-      const w = waves[(wi = (wi + 1) % 5)];
-      w.position.x = x;
-      w.position.z = z;
-      w.material.color.set(col);
-      w.userData = { t: 0, k };
-    };
+    const wave = (x, z, col, k) => K.wave(x, z, col, k);
     /* ---- القوى ---- */
     const sign = (e, col) => {
       const c = document.createElement("canvas");
@@ -528,10 +466,12 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     const CS = 1.8,
       CH = window.TFM_CHAR;
     const ents = new Map();
+    K.tune(scene);
     function ent(p) {
       let e = ents.get(p.id);
       if (e) return e;
       const c = CH.build(THREE, { col: p.col, ring: p.col, rr: 0.4, boxing: 1 });
+      K.hero(c);
       c.root.scale.setScalar(CS);
       scene.add(c.root);
       /* مثلث بلون اللاعب فوق راسه (بدون أسماء) */
@@ -549,7 +489,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       };
       tri(1.38, 0xffffff, 0);
       tri(1, p.col, 0.01);
-      mk.scale.setScalar(p.me ? 1.25 : 0.85);
+      mk.scale.setScalar(p.me ? 0.92 : 0.6);
       /* تاج المتصدر */
       const cw = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.93), new THREE.MeshBasicMaterial({ map: crT, transparent: true, depthTest: false, toneMapped: false }));
       cw.position.set(0, 0.62, 0.02);
@@ -586,41 +526,15 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       if (!p.dead && e.dk) {
         /* جولة جديدة */
         e.dk = 0;
-        c.root.visible = e.mk.visible = true;
-        c.root.rotation.set(0, 0, 0);
-        c.root.scale.setScalar(CS);
-        Object.values(c.mats).forEach((m) => m._c && m.color.copy(m._c));
+        e.mk.visible = true;
+        K.reset(c);
         e.x = p.x;
         e.z = p.z;
       }
       if (p.dead) {
-        const k = p.k;
-        if (!e.dk) {
-          e.dk = 1;
-          e.kx = -Math.sin(p.a);
-          e.kz = Math.cos(p.a); /* يطير مع اتجاه الذراع */
-          if (k < 1.5) {
-            for (let i = 0; i < (mob ? 22 : 44); i++) sparks.put(p.x + rnd(0.3), 0.4 + Math.random() * 0.8, p.z + rnd(0.3), e.kx * 3 + rnd(3), 2 + Math.random() * 5, e.kz * 3 + rnd(3), 0.5 + Math.random() * 0.6, 1, 0.45 + Math.random() * 0.4, 0.1, 11);
-            for (let i = 0; i < 12; i++) dust.put(p.x + rnd(0.4), 0.3, p.z + rnd(0.4), rnd(1.2), 1 + Math.random() * 1.4, rnd(1.2), 0.9, 0.25, 0.2, 0.2, -0.4);
-            wave(p.x, p.z, 0xff7a1e, 2.4);
-            if (!RM) shake = p.me ? 0.5 : 0.25;
-          }
-          Object.values(c.mats).forEach((m) => {
-            if (!m.color) return;
-            m._c = m._c || m.color.clone();
-            m.color.multiplyScalar(0.28);
-          });
-        }
-        const u = Math.min(1, k / 0.75);
-        const x = p.x + e.kx * u * 2.1,
-          z = p.z + e.kz * u * 2.1;
-        c.root.position.set(x, Math.sin(u * Math.PI) * 1.5 + (u >= 1 ? 0.12 : 0), z);
-        c.root.rotation.set(-1.45 * u, Math.atan2(-e.kx, -e.kz), 0, "YXZ");
-        const f = Math.max(0, Math.min(1, (k - 1.5) / 0.6));
-        c.root.scale.setScalar(CS * (1 - f));
-        c.root.visible = f < 1;
-        e.mk.visible = e.bb.visible = e.sr.visible = false;
-        if (k > 0.7 && k < 1.6 && Math.random() < 0.3) dust.put(x + rnd(0.3), 0.3, z + rnd(0.3), rnd(0.2), 1, rnd(0.2), 0.8, 0.2, 0.17, 0.17, -0.3);
+        if (!e.dk) (e.dk = 1), (e.mk.visible = e.bb.visible = e.sr.visible = false);
+        /* يطير مع اتجاه الذراع */
+        K.die(c, { kind: "burn", k: p.k, x: p.x, z: p.z, h: e.h, cs: CS, dx: -Math.sin(p.a), dz: Math.cos(p.a), me: p.me }, dt);
         return;
       }
       const k = p.me ? 1 : 1 - Math.exp(-dt * 12);
@@ -654,7 +568,9 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       e.py = y;
       e.sv = (e.sv || 0) + (Math.max(-0.07, Math.min(0.13, vy * 0.016)) - (e.sv || 0)) * Math.min(1, dt * 14);
       /* الضربة: القفاز ينطلق ويرجع */
-      const pk = p.pn >= 0 && p.pn < 0.34 ? Math.sin(Math.min(1, p.pn / 0.34) * Math.PI) : 0;
+      e.at = air ? (e.at || 0) + dt : 0;
+      const ov = K.act(e, { air, ju: e.at / C.JT, pn: p.pn, ht: p.ht >= 0 && p.ht < 0.75 ? p.ht : -1, hs: 1 });
+      c.arms.forEach((a, i) => a.hand.scale.setScalar((p.gl ? 1.5 : 1.08) * (i === (e.sd ? 1 : 0) ? e.gl : 1)));
       /* المضروب: وميض، يميل لورا، ونجوم */
       const hit = p.ht >= 0 && p.ht < 0.9;
       if (p.ht >= 0 && p.ht < 0.3 && !e.hz) {
@@ -672,14 +588,14 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       e.cw.visible = !!p.cr;
       if (p.sp && e.sp > 1 && Math.random() < 0.7) sparks.put(e.x + rnd(0.25), 0.15 + Math.random() * 0.8, e.z + rnd(0.25), rnd(0.3), 0.3, rnd(0.3), 0.35, 1, 0.8, 0.1, 0);
       const w = p.win ? Math.abs(Math.sin(t * 6)) * 0.55 : 0;
-      c.root.position.set(e.x, y + w, e.z);
+      c.root.position.set(e.x + Math.sin(e.h) * e.lun, y + w, e.z + Math.cos(e.h) * e.lun);
       const tl = hit && p.ht < 0.5 ? Math.sin((p.ht / 0.5) * Math.PI) * 0.3 : 0;
       c.ring.visible = c.disc.visible = tl < 0.1;
       if (tl) e.h = Math.atan2(-p.hx, -p.hz); /* وجهه لليم اللي ضربه */
       c.root.rotation.set(-tl, p.win ? t * 3 : e.h, 0, "YXZ");
       c.root.scale.set(CS * (1 + (e.sq - e.sv) * 0.6), CS * (1 - e.sq + e.sv), CS * (1 + (e.sq - e.sv) * 0.6));
       /* الجري والقفز */
-      CH.drive(THREE, c, { v: e.sp / CS, air, vy: vy / CS, punch: pk, hit: hit ? Math.max(0, 1 - p.ht / 0.7) : 0, win: p.win, gl: p.gl || p.gu < 0.4 }, dt);
+      CH.drive(THREE, c, { v: e.sp / CS, air, vy: vy / CS, hit: hit ? 0.3 * Math.max(0, 1 - p.ht / 0.7) : 0, win: p.win, gl: p.gl || p.gu < 0.4, ov }, dt);
       c.ring.position.y = (0.02 - y) / CS + 0.014;
       c.disc.position.y = (0.02 - y) / CS + 0.01;
       e.mk.position.set(e.x, y + 2.62 + (p.me ? Math.sin(t * 5) * 0.07 : 0), e.z);
@@ -696,7 +612,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       if (w === W && h === H) return;
       W = w;
       H = h;
-      renderer.setSize(w, h, false);
+      K.resize(w, h);
       camera.aspect = w / h;
       const tall = camera.aspect < 1;
       const el = ((tall ? 56 : 38) * Math.PI) / 180;
@@ -721,7 +637,6 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       scene.fog.near = cd + 4;
       scene.fog.far = cd + 36;
     }
-    const Q = { t: 0, n: 0 };
     let ang = 0;
     function update(s) {
       const dt = s.dt,
@@ -734,7 +649,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       hub.rotation.y = -ang;
       const wb = warnK * (RM ? 0.3 : 1);
       hub.position.set(rnd(0.05) * wb, 0, rnd(0.05) * wb);
-      hotM.color.setRGB(1, 0.55 + warnK * 0.4, 0.1 + warnK * 0.6);
+      hotM.color.setRGB(1, 0.55 + warnK * 0.4, 0.1 + warnK * 0.6).multiplyScalar(K.post ? 2.2 : 1);
       topF.scale.setScalar(0.7 + uHot.value * 0.7 + warnK * 0.8);
       armsG.forEach((A, i) => {
         const q = s.arms[i];
@@ -769,36 +684,19 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       drawItems(s.items || [], t);
       sparks.step(dt);
       dust.step(dt);
-      waves.forEach((w) => {
-        const u = w.userData;
-        u.t += dt / 0.45;
-        w.visible = u.t < 1;
-        if (w.visible) w.scale.setScalar(0.4 + u.t * 1.5 * u.k), (w.material.opacity = (1 - u.t) * 0.7);
-      });
-      shake *= Math.exp(-dt * 6);
-      camera.position.set(cam0.x + rnd(shake * 0.4), cam0.y + rnd(shake * 0.4), cam0.z);
-      renderer.render(scene, camera);
-      /* الجهاز ما يلحق: نخفف الدقة ثم الظلال */
-      Q.t += dt;
-      Q.n++;
-      if (Q.t > 1.5) {
-        const fps = Q.n / Q.t;
-        Q.t = Q.n = 0;
-        if (fps < 40 && !document.hidden) {
-          if (pr > 0.75) renderer.setPixelRatio((pr = Math.max(0.75, pr * 0.82))), renderer.setSize(W, H, false), renderer.render(scene, camera);
-          else if (renderer.shadowMap.enabled && fps < 28) {
-            sun.castShadow = false;
-            renderer.shadowMap.enabled = false;
-          }
-        }
-      }
+      if (shake) K.shake(shake * 0.7), (shake = 0);
+      camera.position.copy(cam0);
+      K.frame(dt);
     }
     return {
       update,
       renderer,
       scene,
       camera,
+      K,
+      quality: K.quality,
       dispose() {
+        K.dispose();
         scene.traverse((o) => {
           o.geometry && o.geometry.dispose();
           [].concat(o.material || []).forEach((m) => (m.map && m.map.dispose(), m.dispose()));

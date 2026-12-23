@@ -626,6 +626,8 @@
     const ld = el.querySelector('[data-cp="load"]');
     try {
       if (!window.THREE) await loadScript(THREE_URLS[0]).catch(() => loadScript(THREE_URLS[1]));
+      if (!window.TFM_CHAR) await loadScript("js/char3d.js?v=" + (window.TFM_BUILD || "1"));
+      if (!window.TFM_CINE) await loadScript("js/cine3d.js?v=" + (window.TFM_BUILD || "1"));
       await loadScript("js/cpl3d.js?v=" + (window.TFM_BUILD || "1"));
       if (st.tok !== tok || !el.isConnected) return;
       const t = document.createElement("canvas");

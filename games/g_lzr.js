@@ -776,6 +776,7 @@
   async function load3d() {
     if (!window.THREE) await loadScript(THREE_URLS[0]).catch(() => loadScript(THREE_URLS[1]));
     await loadScript("js/char3d.js?v=" + (window.TFM_BUILD || "1"));
+    await loadScript("js/cine3d.js?v=" + (window.TFM_BUILD || "1"));
     await loadScript("js/lzr3d.js?v=" + (window.TFM_BUILD || "1"));
   }
   async function init3d(el, v) {
@@ -836,7 +837,7 @@
         if (appear <= 0) return;
         const dead = fire && gone.has(p.pid);
         const dk = dead ? Math.min(1, Math.max(0, (t - fireT - 200) / 700)) : 0;
-        list.push({ id: p.pid, col: col(p), nm: p.pid === api.me ? "أنت" : p.nm, x: p.x, y: p.y, a: p.a, locked: !fire, op: appear, dk, fire: fire ? Math.min(1, (t - fireT) / 350) : 0, win: W.includes(p.pid) && t > fireT + 1600, me: 0, mk: p.pid === api.me ? 1 : 0, pw: p.pw });
+        list.push({ id: p.pid, col: col(p), nm: p.pid === api.me ? "أنت" : p.nm, x: p.x, y: p.y, a: p.a, locked: !fire, op: appear, dk, ds: dead ? Math.max(0, (t - fireT - 200) / 1000) : 0, fire: fire ? Math.min(1, (t - fireT) / 350) : 0, win: W.includes(p.pid) && t > fireT + 1600, me: 0, mk: p.pid === api.me ? 1 : 0, pw: p.pw });
         const PS = [p, ...(p.ex || [])];
         if (!fire && appear >= 1) PS.forEach((P) => addAim(P, col(p), 1));
         if (fire && t < fireT + 1500) {

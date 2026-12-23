@@ -577,14 +577,39 @@
     RIG.legR.position.set(CW.lx, CW.hip, 0);
     const PORD = ["torso", "head", "armL", "armR", "legL", "legR"];
     /* P = {x,z,h, ph(طور الخطوة), w(قوة المشي 0..1), run, pk(0..1), lk(تلفّت), f(سقوط 0..1), t, sd} */
+    const FQ = new THREE.Quaternion(),
+      FV = new THREE.Vector3();
     function pose(i, P, sets) {
       const r = RIG;
-      const fall = P.f || 0;
+      /* السقوط: صدمة الطلقة، يطير عكس اتجاه القناص، يرتطم ويرتد شوي ثم يستقر */
+      const fs = P.fs || 0,
+        sm = (a, b) => {
+          const u = Math.max(0, Math.min(1, (fs - a) / (b - a)));
+          return u * u * (3 - 2 * u);
+        };
+      let fall = 0,
+        hitK = 0,
+        fly = 0;
       r.root.position.set(P.x, 0, P.z);
-      r.root.rotation.set(0, P.h, 0);
       r.root.rotation.order = "YXZ";
-      r.root.rotation.x = -1.45 * fall;
-      r.root.position.y = fall * 0.12;
+      r.root.rotation.set(0, P.h, 0);
+      if (fs > 0) {
+        const u = Math.min(1, fs / 0.46),
+          bn = fs > 0.46 && fs < 0.74 ? Math.sin(((fs - 0.46) / 0.28) * Math.PI) : 0;
+        fall = 0.16 * sm(0, 0.08) + 0.84 * u * u - bn * 0.1;
+        hitK = sm(0, 0.07) * (1 - sm(0.12, 0.4));
+        fly = sm(0.03, 0.25) * (1 - sm(0.4, 0.62));
+        const l = Math.hypot(P.x - 15.5, P.z - 15.5) || 1,
+          dx = (P.x - 15.5) / l,
+          dz = (P.z - 15.5) / l,
+          sl = 0.55 * (1 - Math.exp(-fs * 5));
+        r.root.position.set(P.x + dx * sl, fall * 0.12 + Math.sin(Math.PI * u) * 0.2 + bn * 0.09, P.z + dz * sl);
+        /* يلف وجهه ناحية الطلقة وهو يطيح، فيوصل الأرض على ظهره */
+        const w = Math.atan2(-dx, -dz);
+        r.root.rotation.y = P.h + Math.atan2(Math.sin(w - P.h), Math.cos(w - P.h)) * sm(0, 0.36);
+        FQ.setFromAxisAngle(FV.set(dz, 0, -dx), 1.47 * fall);
+        r.root.quaternion.premultiply(FQ);
+      }
       const w = P.w || 0,
         run = P.run || 0;
       const c = P.pk ? Math.sin(Math.min(1, P.pk) * Math.PI) * (P.bk ?? 1) : 0;
@@ -611,10 +636,23 @@
       /* الذراع تتأرجح عكس الرجل، والكوع ينثني أكثر وهي رايحة لقدام */
       [[r.armL, 1, 0, -1], [r.armR, -1, 1, 1]].forEach(([g, m, q, sd]) => {
         const v = S1 * m;
-        g.rotation.set(0.05 + v * (0.5 + 0.35 * run) - 1.0 * c - 1.2 * fall, 0, sd * (0.22 + idle * 0.02 + fall * 0.6), "ZXY");
+        g.rotation.set(0.05 + v * (0.5 + 0.35 * run) - 1.0 * c - 1.7 * fly - 0.15 * fall, 0, sd * (0.22 + idle * 0.02 + fall * 0.75 + fly * 0.35), "ZXY");
         BD[q] = 0.3 + (0.25 + 0.95 * run) * w + Math.max(0, -v) * 0.45 + c * 0.5 + Math.sin(p1 * Math.PI * 2 - 0.7) * m * 0.1 * w;
         TP[q] = v * -0.18;
       });
+      if (fs > 0) {
+        r.torso.rotation.x -= 0.4 * hitK;
+        r.head.rotation.x += 0.55 * hitK - 0.35 * fly;
+        r.head.rotation.y += 0.5 * sm(0.45, 0.8);
+        r.legL.rotation.x -= 0.75 * fly + 0.12 * fall;
+        r.legR.rotation.x -= 0.35 * fly;
+        r.legL.rotation.z -= 0.16 * fall;
+        r.legR.rotation.z += 0.12 * fall;
+        BD[2] -= 0.9 * fly + 0.35 * fall;
+        BD[3] -= 0.5 * fly;
+        BD[0] += 0.5 * fly;
+        BD[1] += 0.3 * fall;
+      }
       if (P.dn) {
         /* الرقصة: قفزة ولفة وذراعين فوق، والكل على نفس الإيقاع */
         const b = P.t * Math.PI * 4,
@@ -937,6 +975,50 @@
     const tpCam = { x: 0, y: 6, z: 10, init: 0 };
     /* المتخفّين البعيدين: تنعيم المواقع */
     const remote = new Map();
+    /* غبار الارتطام بالأرض + نجوم الإصابة */
+    const thuds = new Map(),
+      dust = [];
+    function thud(key, s, x, z, pl) {
+      let T = thuds.get(key);
+      if (!T) thuds.set(key, (T = { a: s > 0.4, b: s > 0.9 }));
+      if (!T.a) {
+        T.a = true;
+        const e = V3(x, 1.1, z);
+        sparks(e, true);
+      }
+      if (!T.b && s > 0.44) {
+        T.b = true;
+        const l = Math.hypot(x - 15.5, z - 15.5) || 1,
+          cx = x + ((x - 15.5) / l) * 1.2,
+          cz = z + ((z - 15.5) / l) * 1.2;
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2 + Math.random() * 0.4,
+            m = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: pl ? 0xe0c4b4 : 0xb8aec4, transparent: true, opacity: 0, depthWrite: false }));
+          m.position.set(cx + Math.cos(a) * 0.35, 0.18, cz + Math.sin(a) * 0.35);
+          m.userData = { t: 0, vx: Math.cos(a) * (1.2 + Math.random() * 0.8), vz: Math.sin(a) * (1.2 + Math.random() * 0.8), s: 0.5 + Math.random() * 0.4 };
+          scene.add(m);
+          dust.push(m);
+        }
+      }
+    }
+    function stepDust(dt) {
+      for (let i = dust.length - 1; i >= 0; i--) {
+        const m = dust[i],
+          u = m.userData;
+        u.t += dt;
+        const k = Math.exp(-dt * 3.2);
+        m.position.x += (u.vx *= k) * dt;
+        m.position.z += (u.vz *= k) * dt;
+        m.position.y += 0.25 * dt;
+        m.scale.setScalar(u.s * (1 + u.t * 2));
+        m.material.opacity = 0.4 * Math.min(1, u.t * 14) * Math.max(0, 1 - u.t / 0.95);
+        if (u.t > 0.95) {
+          scene.remove(m);
+          m.material.dispose();
+          dust.splice(i, 1);
+        }
+      }
+    }
     const t0p = performance.now();
 
     function resize() {
@@ -955,7 +1037,19 @@
       if (Q.t < 1.5) return;
       const f = Q.n / Q.t;
       Q.t = Q.n = 0;
-      if (f < 38 && Q.pr > 0.7) {
+      if (f < 38 && Q.pr > 0.7 && !document.hidden && ((gl, draw) => {
+          /* البطء من كرت الشاشة فعلاً؟ المتصفح أحيانًا يحد الإطارات بنفسه وقتها ما ننزل الجودة */
+          const b = new Uint8Array(4), rp = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b);
+          rp();
+          for (let k = 0; k < 3; k++) {
+            const a = performance.now();
+            draw(), rp();
+            const c = performance.now() - a;
+            if (c < 13) return false;
+            if (c > 40) return true;
+          }
+          return true;
+        })(renderer.getContext(), () => renderer.render(scene, camera))) {
         Q.pr = Math.max(0.7, Q.pr * 0.82);
         renderer.setPixelRatio(Q.pr);
         if (Q.pr < 1 && renderer.shadowMap.autoUpdate) {
@@ -989,13 +1083,14 @@
       for (let i = 0; i < crowd.length; i++) {
         const deadAt = dn[i];
         const s = crowd[i].at(deadAt ? Math.min(ts, SIM.warp((deadAt - v.t0) / 1000, v.fx)) : ts);
-        const f = deadAt ? Math.min(1, Math.max(0, (now - deadAt) / 500)) : 0;
+        const fs = deadAt ? Math.max(0.001, (now - deadAt) / 1000) : 0;
+        if (deadAt) thud("n" + i + deadAt, fs, s.x, s.y);
         /* الآلي ما ينحني قرب أي غرض: اللي ينحني عند الفلوس لاعب حقيقي */
         const nr = (v.items || []).some((q) => Math.hypot(q[2] - s.x, q[3] - s.y) < 2.6);
         let bk = bend.has(i) ? bend.get(i) : nr ? 0 : 1;
         bk += ((nr ? 0 : 1) - bk) * Math.min(1, dt * 8);
         bend.set(i, bk);
-        pose(idx++, { dn: deadAt ? 0 : dnc, bk: bk * (1 - dnc), x: s.x, z: s.y, h: s.h, ph: (s.d * Math.PI * 2) / 0.62, w: s.k === "walk" ? (s.e ?? 1) * (1 - dnc) : 0, pk: s.pk, lk: s.lk, f: f * f * (3 - 2 * f), t: tt, sd: i * 1.7 });
+        pose(idx++, { dn: deadAt ? 0 : dnc, bk: bk * (1 - dnc), x: s.x, z: s.y, h: s.h, ph: (s.d * Math.PI * 2) / 0.62, w: s.k === "walk" ? (s.e ?? 1) * (1 - dnc) : 0, pk: s.pk, lk: s.lk, fs, t: tt, sd: i * 1.7 });
         if (!deadAt) figs.push([s.x, s.y]);
         if (deadAt) ring("n" + i, s.x, s.y, 0x9a9aaa);
       }
@@ -1088,8 +1183,8 @@
           R.y = ny;
           P = { x: R.x, z: R.y, h: R.h, ph: R.ph, w: Math.min(1, R.sp / 1.1), run: R.sp > 2.2 ? 1 : 0, pk: pk && dd ? SIM.digPk((now - pk) / 1000, dd / 1000) : 0, lk: R.sp < 0.2 ? 0.4 : 0 };
         }
-        const f = dead ? Math.min(1, Math.max(0, (now - dead) / 500)) : 0;
-        P.f = f * f * (3 - 2 * f);
+        P.fs = dead ? Math.max(0.001, (now - dead) / 1000) : 0;
+        if (dead) thud("h" + sl + dead, P.fs, P.x, P.z, 1);
         P.dn = !dead && !P.pk ? dnc * Math.max(0, 1 - P.w * 3) : 0; /* الواقف يرقص لحاله، واللي يمشي أو ياخذ غرض ما يرقص */
         P.t = tt;
         P.sd = 50 + sl * 3.1;
@@ -1135,6 +1230,7 @@
         if (mode !== "snp" && now - s.at < 3000) shotFx(s); /* طلقة القناص نفسه انعرضت عنده لحظة الضغطة */
       });
       stepSparks(dt);
+      stepDust(dt);
       for (let i = fx.length - 1; i >= 0; i--) {
         const F = fx[i];
         F.t += dt;

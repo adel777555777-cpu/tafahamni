@@ -603,7 +603,19 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       if (Q.t > 1.5) {
         const fps = Q.n / Q.t;
         Q.t = Q.n = 0;
-        if (fps < 40 && !document.hidden) {
+        if (fps < 40 && !document.hidden && ((gl, draw) => {
+          /* البطء من كرت الشاشة فعلاً؟ المتصفح أحيانًا يحد الإطارات بنفسه وقتها ما ننزل الجودة */
+          const b = new Uint8Array(4), rp = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b);
+          rp();
+          for (let k = 0; k < 3; k++) {
+            const a = performance.now();
+            draw(), rp();
+            const c = performance.now() - a;
+            if (c < 13) return false;
+            if (c > 40) return true;
+          }
+          return true;
+        })(renderer.getContext(), () => renderer.render(scene, camera))) {
           if (pr > 0.75) renderer.setPixelRatio((pr = Math.max(0.75, pr * 0.82))), renderer.setSize(W, H, false), renderer.render(scene, camera);
           else if (renderer.shadowMap.enabled && fps < 28) {
             sun.castShadow = false;
