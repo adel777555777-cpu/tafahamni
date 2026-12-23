@@ -136,6 +136,10 @@
     fireDn: () => (tone(900, 0.36, { type: "triangle", vol: 0.32, to: 260 }), noise(0.38, { f: 2200, f2: 380, q: 0.8, vol: 0.28 })),
     jumpUp: () => (tone(300, 0.17, { type: "triangle", vol: 0.3, to: 720 }), noise(0.1, { f: 1500, f2: 3200, q: 0.7, vol: 0.14 })),
     land: () => (tone(150, 0.12, { type: "sine", vol: 0.42, to: 62, att: 0.002 }), noise(0.08, { f: 520, q: 0.6, vol: 0.25, ft: "lowpass" })),
+    swing: () => noise(0.16, { f: 700, f2: 2400, q: 0.9, vol: 0.28 }),
+    punch: () => (noise(0.07, { f: 1300, q: 0.6, vol: 0.8, att: 0.001 }), tone(190, 0.16, { type: "sine", vol: 0.7, to: 60, att: 0.002 })),
+    punchBig: () => (noise(0.12, { f: 900, q: 0.5, vol: 1, att: 0.001 }), tone(150, 0.4, { type: "sine", vol: 0.85, to: 38, att: 0.002 }), tone(300, 0.45, { type: "triangle", vol: 0.25, to: 1300, at: 0.05 })),
+    shieldUp: () => (tone(880, 0.35, { type: "triangle", vol: 0.3, to: 1760 }), tone(1320, 0.4, { type: "sine", vol: 0.2, at: 0.05 })),
     burn: () => (noise(0.75, { f: 2600, f2: 320, q: 0.5, vol: 0.75, att: 0.004 }), tone(520, 0.5, { type: "sawtooth", vol: 0.18, to: 80, lp: 1800 }), tone(88, 0.4, { type: "sine", vol: 0.5, to: 36 })),
     /* تحدي الكرات */
     clack: (s) => {

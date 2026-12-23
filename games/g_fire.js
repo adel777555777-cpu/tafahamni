@@ -15,9 +15,11 @@
   const C = {
     R: 9, RI: 3.2, RO: 8.3, /* الأرضية، وحدود الحركة (قرب العمود منطقة حامية) */
     PR: 0.3, BR: 0.17, BY: 0.52, BL: 8.6, /* نصف قطر اللاعب، والذراع، وارتفاعه، وطوله */
-    SPD: 3.1, JV: 8.6, G: 26.5, JT: (2 * 8.6) / 26.5, CDJ: 0.1, BUF: 100,
+    SPD: 3.1, JV: 8.6, G: 26.5, JT: (2 * 8.6) / 26.5, CDJ: 0.06, BUF: 170,
     W0: 55, WMAX: 140, WEND: 185, /* سرعة الدوران بالدرجات/ثانية */
     LIM: 90000, ARM2: 35000, CD: 3600, RRES: 6000, SAME: 60, LATE: 900,
+    HR: 1.75, HCD: 2200, HD: 2, HDG: 3.4, HT: 0.2, STUN: 330, SAFE: 1100, /* الضربة: المدى، التبريد، مسافة الدفع (والقفاز الكبير)، زمن الاندفاع، الدوخة، الحماية بعدها */
+    KOT: 3000, SPK: 1.45, SPT: 5000, IMM: 900, ITL: 9, ITR: 0.8, /* وقت احتساب التطييح، القوى */
   };
   /* ---------------- المحاكاة المشتركة (هوست وأجهزة) ---------------- */
   function rng(s) {
@@ -97,15 +99,35 @@
     const k = r > C.RO ? C.RO / r : r < C.RI ? C.RI / r : 1;
     return [x * k, z * k];
   };
+  /* القوى اللي تطلع بالساحة: مكانها ووقتها من الـseed، فكل الأجهزة تشوف نفس الشي بنفس اللحظة */
+  const IT = { sh: ["🛡️", "درع", "ينقذك من لمسة نار وحدة"], sp: ["⚡", "سرعة", "أسرع لمدة 5 ثواني"], gl: ["🥊", "القفاز الكبير", "ضربتك الجاية تطيّر"] };
+  const imemo = {};
+  function items(seed) {
+    if (imemo[seed]) return imemo[seed];
+    const q = rng(seed ^ 0x3c6ef372),
+      L = [];
+    let t = 4.5 + q() * 2,
+      pk = "";
+    while (t < 80) {
+      const ks = ["sh", "sp", "gl"].filter((k) => k !== pk),
+        k = (pk = ks[Math.floor(q() * ks.length)]),
+        a = q() * TAU,
+        d = 4.3 + q() * 3.2;
+      L.push({ i: L.length, t, k, x: Math.cos(a) * d, z: Math.sin(a) * d });
+      t += 5.5 + q() * 3.5;
+    }
+    return (imemo[seed] = L);
+  }
+  const itemsAt = (seed, ts, tk) => items(seed).filter((o) => ts >= o.t && ts < o.t + C.ITL && !(tk && tk[o.i]));
   const WIN_PTS = 100;
-  const SIM = { C, plan, fire, arms, jumpY, touch, clampR };
+  const SIM = { C, plan, fire, arms, jumpY, touch, clampR, IT, itemsAt };
 
   /* ---------------- الهوست ---------------- */
   const roster = (ctx) => N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
   const rint = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
   const team = () => N.MODE.md !== "ind";
   function newGame(G) {
-    Object.assign(G, { applied: [], ph: "ready", gid: N.rid(6), pl: [], S: {}, rd: 0, pts: {}, wn: {}, sv: {}, bn: {}, hist: [], res: null, final: null });
+    Object.assign(G, { applied: [], ph: "ready", gid: N.rid(6), pl: [], S: {}, rd: 0, pts: {}, wn: {}, sv: {}, bn: {}, ko: {}, ev: [], evi: 0, tk: {}, hist: [], res: null, final: null });
   }
   function startRound(G, ctx) {
     const now = ctx.now();
@@ -118,15 +140,25 @@
       off = (rint(3600) / 3600) * TAU;
     const ord = G.pl.map((p) => [p, rint(1e6)]).sort((a, b) => a[1] - b[1]);
     G.S = {};
+    G.tk = {};
+    G.ev = [];
+    /* المتصدر بالنقاط يلبس التاج: اللي يطيّحه ياخذ نقطتين */
+    const top = Math.max(0, ...Object.values(G.pts)),
+      ld = Object.keys(G.pts).filter((t) => G.pts[t] === top);
+    G.cr = top > 0 && ld.length === 1 ? +ld[0] : -1;
     ord.forEach(([p], i) => {
       const a = off + (i / n) * TAU,
         x = +(Math.cos(a) * 6.2).toFixed(2),
         z = +(Math.sin(a) * 6.2).toFixed(2);
-      G.S[p.pid] = { s: [[G.t0, x, z, 0, 0]], j: [], e: G.t0, dead: 0, n: 0, x, z };
+      G.S[p.pid] = { s: [[G.t0, x, z, 0, 0]], j: [], e: G.t0, dead: 0, n: 0, x, z, sh: 0, sp: 0, gl: 0, im: 0, hc: 0, kt: 0, kv: 0, hb: null };
     });
     /* النار تبدأ بنص المسافة بين لاعبين (تعطي الكل وقت عادل قبل أول قفزة) */
     G.a0 = off + TAU / n / 2 + 0.05;
   }
+  const event = (G, ctx, o) => {
+    G.ev.push(Object.assign({ i: ++G.evi, t: Math.round(ctx.now()) }, o));
+    if (G.ev.length > 6) G.ev.shift();
+  };
   function posAt(s, t) {
     let i = s.length - 1;
     while (i > 0 && s[i][0] > t) i--;
@@ -166,11 +198,29 @@
           S[q] = al > 0 ? c : null;
         });
         S.e = t;
+        if (hit && t < S.im) hit = false;
+        if (hit && S.sh) {
+          hit = false;
+          S.sh = 0;
+          S.im = t + C.IMM;
+          event(G, ctx, { k: "sv", a: p.pid });
+          ch = true;
+        }
         if (hit) {
           S.dead = Math.round(t);
           S.x = +x.toFixed(2);
           S.z = +z.toFixed(2);
           ctx.log(`🔥 ${p.nm} لمسته النار (بعد ${Math.round(ts)} ثانية)`, "act");
+          /* تطييح: احترق بعد ضربة قريبة */
+          const K = S.hb && t - S.hb.t < C.KOT && G.pl.find((q) => q.pid === S.hb.by);
+          if (K) {
+            const n = new Set(G.pl.map((q) => q.t)).size,
+              pt = n > 2 ? (p.t === G.cr ? 2 : 1) : 0;
+            G.ko[K.t] = (G.ko[K.t] || 0) + 1;
+            if (pt) G.pts[K.t] = (G.pts[K.t] || 0) + pt;
+            event(G, ctx, { k: "ko", a: K.pid, b: p.pid, p: pt });
+            ctx.log(`🥊 ${K.nm} طيّح ${p.nm} بالنار${pt ? ` (+${pt})` : ""}`, "act");
+          }
           ch = true;
           break;
         }
@@ -214,12 +264,44 @@
     /* حُسمت؟ ما أحد يقدر يلحق المتصدر */
     const L = seats.map((t) => G.pts[t] || 0).sort((a, b) => b - a),
       rest = G.rn - G.rd;
-    const more = rest > 0 && L[0] - L[1] <= rest * (n - 1);
+    const more = rest > 0 && L[0] - L[1] <= rest * (n > 2 ? 2 * n - 1 : 1);
     G.res = { win, rk: rk.map((o) => ({ t: o.t, r: o.r, p: o.p, s: o.v >= INF ? -1 : Math.round((o.v - G.t0) / 100) / 10 })), more: more ? 1 : 0, at: now };
     G.hist.push(win);
     G.ph = "rres";
     G.resAt = now + C.RRES;
     ctx.log(`🔥 حلقة النار · الجولة ${G.rd}: ${win.length === 1 ? "فاز " + N.teamName(win[0]) : "تعادل"}`, "sys");
+  }
+  /* الضربة: الهوست يتأكد من المدى والتبريد، ويبلّغ الكل باتجاه الدفع (والمضروب يطبقها على جهازه فورًا) */
+  function strike(G, who, d, ctx) {
+    const S = G.S[who.pid],
+      now = ctx.now();
+    if (G.ph !== "run" || !S || S.dead || !d || d.r !== G.rd || now < G.t0) return 0;
+    const me = G.pl.find((p) => p.pid === who.pid),
+      T = G.pl.find((p) => p.pid === d.to),
+      B = T && G.S[T.pid];
+    if (!T) {
+      if (now - (S.wh || 0) < 500) return 0;
+      S.wh = now;
+      event(G, ctx, { k: "w", a: who.pid });
+      return true;
+    }
+    if (now - S.hc < C.HCD - 250 || B.dead || T.t === me.t) return 0;
+    const p = S.s[S.s.length - 1],
+      q = B.s[B.s.length - 1];
+    let dx = q[1] - p[1],
+      dz = q[2] - p[2],
+      l = Math.hypot(dx, dz);
+    if (l > C.HR + 1) return 0;
+    if (l < 0.05) (dx = Math.cos(now)), (dz = Math.sin(now)), (l = 1);
+    S.hc = now;
+    if (B.hb && now - B.hb.t < C.SAFE) return event(G, ctx, { k: "w", a: who.pid }), true;
+    const D = S.gl ? C.HDG : C.HD;
+    B.hb = { by: who.pid, t: now };
+    B.kt = now + 1100;
+    B.kv = D / C.HT;
+    event(G, ctx, { k: "h", a: who.pid, b: T.pid, dx: +(dx / l).toFixed(3), dz: +(dz / l).toFixed(3), D, m: S.gl ? 1 : 0 });
+    S.gl = 0;
+    return true;
   }
   const num = (v) => (v = +v) === v && Math.abs(v) < 1e14;
 
@@ -228,7 +310,7 @@
     title: "حلقة النار",
     skin: "gx-fire",
     preload: () => load3d().catch(() => {}),
-    how: "ساحة دائرية بوسطها عمود يدور منه <b>ذراع نار</b>. تحرّك بحرية و<b>اقفز فوق النار</b> بالوقت الصح. النار تسرّع وتبطّي بدون نظام، والعمود <b>يومض قبل كل تغيير</b>. اللي تلمسه النار يطلع من الجولة و<b>آخر ناجي يفوز</b>. الكمبيوتر: WASD أو الأسهم للحركة والمسافة للقفز. الجوال: عصا يسار الشاشة وزر «اقفز» يمينها.",
+    how: "ساحة دائرية بوسطها عمود يدور منه <b>ذراع نار</b>. تحرّك بحرية و<b>اقفز فوق النار</b> بالوقت الصح. النار تسرّع وتبطّي بدون نظام، والعمود <b>يومض قبل كل تغيير</b>. اللي تلمسه النار يطلع من الجولة و<b>آخر ناجي يفوز</b>. الكمبيوتر: WASD أو الأسهم للحركة والمسافة للقفز. الضرب: F أو كليك الماوس، وتقدر <b>تضرب أي خصم قريب وتدفّه للنار</b>. الجوال: عصا يسار الشاشة، وزر «اقفز» و«اضرب» يمينها.",
     defaults: () => ({ arm: "g", rn: 3 }),
     setupHTML(o) {
       const S = (k, L, t, d) => `<div class="nx-opts"><b>${t}</b><div class="seg2">${L.map(([v, x]) => `<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String((o && o[k]) || d) === String(v)}">${x}</button>`).join("")}</div></div>`;
@@ -241,7 +323,7 @@
     /* مراكز الجائزة: مجموع النقاط، وعند التعادل اللي صمد وقت أطول */
     standing(G) {
       const o = {};
-      G.pl.forEach((p) => (o[p.t] = Math.round((G.pts[p.t] || 0) * 10000 + (G.sv[p.t] || 0))));
+      G.pl.forEach((p) => (o[p.t] = Math.round((G.pts[p.t] || 0) * 1e5 + Math.min(40, G.ko[p.t] || 0) * 1000 + Math.min(999, G.sv[p.t] || 0))));
       return o;
     },
     init(ctx, o) {
@@ -251,13 +333,13 @@
     },
     view(G, who, ctx) {
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
-      const v = { ph: G.ph, gid: G.gid, rd: G.rd, RN: G.rn, arm: G.arm, t0: G.t0 || 0, seed: G.seed || 0, a0: G.a0 || 0, team: team() ? 1 : 0 };
+      const v = { ph: G.ph, gid: G.gid, rd: G.rd, RN: G.rn, arm: G.arm, t0: G.t0 || 0, seed: G.seed || 0, a0: G.a0 || 0, team: team() ? 1 : 0, ev: G.ph === "run" ? G.ev : [], tk: G.tk || {}, cr: G.ph === "run" ? G.cr : -1 };
       v.ps = list.map((p) => {
         const S = G.S[p.pid],
-          o = { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid) ? 1 : 0, pts: G.pts[p.t] || 0 };
+          o = { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid) ? 1 : 0, pts: G.pts[p.t] || 0, ko: G.ko[p.t] || 0 };
         if (S) {
           const l = S.s[S.s.length - 1];
-          Object.assign(o, { s: l, j: S.j[S.j.length - 1] || 0, d: S.dead, n: S.n });
+          Object.assign(o, { s: l, j: S.j[S.j.length - 1] || 0, d: S.dead, n: S.n, sh: S.sh, sp: S.sp, gl: S.gl, im: S.im });
           if (S.dead) (o.x = S.x), (o.z = S.z);
         }
         return o;
@@ -272,6 +354,7 @@
       return v;
     },
     act(G, who, a, d, ctx) {
+      if (a === "hit") return strike(G, who, d, ctx);
       if (a !== "mv") return "";
       const S = G.S[who.pid];
       if (G.ph !== "run" || !S || S.dead || !d || d.r !== G.rd) return 0;
@@ -294,17 +377,28 @@
         let [t, x, z, vx, vz] = q.map(Number);
         if (t <= l[0] || t > now + 150 || t < G.t0) return;
         /* السرعة: ما يتعدى أقصى مسافة ممكنة من آخر مكان مقبول */
-        const mx = (C.SPD * 1.12 * (t - l[0])) / 1000 + 0.12,
+        const mx = ((C.SPD * 1.12 * (t < S.sp + 250 ? C.SPK : 1) + (t < S.kt ? S.kv : 0)) * (t - l[0])) / 1000 + 0.12,
           dd = Math.hypot(x - l[1], z - l[2]);
         if (dd > mx) (x = l[1] + ((x - l[1]) * mx) / dd), (z = l[2] + ((z - l[2]) * mx) / dd);
         [x, z] = clampR(x, z);
-        const cv = (w) => +Math.max(-C.SPD, Math.min(C.SPD, w || 0)).toFixed(2);
+        const cv = (w) => +Math.max(-12, Math.min(12, w || 0)).toFixed(2);
         S.s.push([Math.round(t), +x.toFixed(3), +z.toFixed(3), cv(vx), cv(vz)]);
       });
       while (S.s.length > 16) S.s.shift();
+      /* التقاط القوى: أول واحد يوصل */
+      const lp = S.s[S.s.length - 1];
+      let got = 0;
+      itemsAt(G.seed, (now - G.t0) / 1000, G.tk).forEach((o) => {
+        if (Math.hypot(o.x - lp[1], o.z - lp[2]) > C.ITR) return;
+        G.tk[o.i] = who.pid;
+        if (o.k === "sp") S.sp = Math.round(now + C.SPT);
+        else S[o.k] = 1;
+        event(G, ctx, { k: "it", a: who.pid, it: o.k });
+        got = 1;
+      });
       if (advance(G, ctx)) return true;
       /* القفزة تتوزع على طول، والحركة بحد أقصى 7 مرات بالثانية للكل */
-      if (!jumped && now - (G.mvT || 0) < 140) return 0;
+      if (!jumped && !got && now - (G.mvT || 0) < 140) return 0;
       G.mvT = now;
       return true;
     },
@@ -341,6 +435,8 @@
           S.j = S.j.map((t) => t + gap);
           S.e += gap;
           if (S.dead) S.dead += gap;
+          ["sp", "im", "hc", "kt"].forEach((k) => S[k] && (S[k] += gap));
+          if (S.hb) S.hb.t += gap;
         });
         return true;
       }
@@ -350,7 +446,7 @@
         else {
           G.ph = "final";
           const seats = [...new Set(G.pl.map((p) => p.t))];
-          G.final = seats.map((t) => ({ t, p: G.pts[t] || 0, w: G.wn[t] || 0, s: Math.round(G.sv[t] || 0), n: G.bn[t] || 0 })).sort((a, b) => b.p - a.p || b.s - a.s);
+          G.final = seats.map((t) => ({ t, p: G.pts[t] || 0, w: G.wn[t] || 0, s: Math.round(G.sv[t] || 0), n: G.bn[t] || 0, k: G.ko[t] || 0 })).sort((a, b) => b.p - a.p || b.k - a.k || b.s - a.s);
           /* الفائز (أو المتعادلين تمامًا) ياخذ نقاط الفوز، وباقي المراكز من standing */
           const D = this.standing(G),
             top = Math.max(...seats.map((t) => D[t]));
@@ -390,9 +486,12 @@
       if (v.ph === "run" && st.rk !== rk) {
         st.rk = rk;
         const me = v.ps.find((p) => p.pid === api.me);
-        st.loc = me && me.s && !me.d ? { x: me.s[1], z: me.s[2], vx: 0, vz: 0, h: Math.atan2(-me.s[1], -me.s[2]), j: 0, q: [], sent: 0, want: 0, burn: 0, cr: {} } : null;
+        st.loc = me && me.s && !me.d ? { x: me.s[1], z: me.s[2], vx: 0, vz: 0, h: Math.atan2(-me.s[1], -me.s[2]), j: 0, q: [], sent: 0, want: 0, burn: 0, cr: {}, kx: 0, kz: 0, st: 0, hc: 0, hw: 0, im: 0, pn: 0 } : null;
+        st.evk = 0;
+        st.fx = {};
         st.cdn = null;
       }
+      if (v.ph === "run") events(el);
       hud(el);
     },
   });
@@ -412,9 +511,9 @@
 <div class="fr-ros" data-fr="ros"></div>
 <div class="fr-sp" data-fr="sp"><small>سرعة النار</small><i><b></b></i></div>
 <div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div><div class="fr-burn" data-fr="burn"></div>
-<div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button>
+<div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button><button type="button" class="fr-hit" data-fr="hit" aria-label="اضرب"><span>🥊</span><b>اضرب</b><kbd>F</kbd></button>
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
-<p class="fr-help">الحركة: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> أو الأسهم · القفز: <kbd>مسافة</kbd></p></div>`;
+<p class="fr-help">الحركة: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> أو الأسهم · القفز: <kbd>مسافة</kbd> · الضرب: <kbd>F</kbd> أو كليك</p></div>`;
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');
@@ -436,7 +535,7 @@
     set("rd", `الجولة ${Math.min(v.RN, v.rd + (v.ph === "run" ? 1 : 0) || 1)} / ${v.RN}`);
     set(
       "ros",
-      v.ps.map((p) => `<div class="fr-pc${p.d ? " out" : ""}${p.pid === api.me ? " me" : ""}" style="--tc:${colOf(v, p)}"><img src="${avI(p.av)}" alt=""><span><b>${esc(p.nm)}</b><small>${p.d ? "🔥 احترق" : p.n ? `${p.n} قفزة` : "ناجي"}${v.team ? "" : ` · ${p.pts} نقطة`}</small></span></div>`).join(""),
+      v.ps.map((p) => `<div class="fr-pc${p.d ? " out" : ""}${p.pid === api.me ? " me" : ""}" style="--tc:${colOf(v, p)}"><img src="${avI(p.av)}" alt=""><span><b>${esc(p.nm)}</b><small>${p.d ? "🔥 احترق" : p.n ? `${p.n} قفزة` : "ناجي"}${v.team ? "" : ` · ${p.pts} نقطة`}</small></span>${p.d ? "" : `<em>${p.sh ? "🛡️" : ""}${p.gl ? "🥊" : ""}${p.sp > api.now() ? "⚡" : ""}</em>`}</div>`).join(""),
     );
     let m = "";
     if (v.ph === "ready") m = "استعدوا… النار بتشتغل بعد شوي";
@@ -464,7 +563,7 @@
       nm = (t) => esc(N.teamName(t));
     const av = (t) => avI((v.ps.find((p) => p.t === t) || {}).av);
     const w = F[0];
-    return `<div class="frx fr-final"><h2>حلقة <b>النار</b></h2><h3>👑 ${w ? nm(w.t) : ""} سيّد النار</h3><table><thead><tr><th>#</th><th>اللاعب</th><th>النقاط</th><th>جولات فاز فيها</th><th>مجموع الصمود</th><th>أكثر قفزات بجولة</th></tr></thead><tbody>${F.map((r, i) => `<tr class="${i ? "" : "win"}" style="--tc:${TC[r.t]}"><td>${i + 1}</td><td><img src="${av(r.t)}" alt=""> ${nm(r.t)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.s} ث</td><td>${r.n}</td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="frx fr-final"><h2>حلقة <b>النار</b></h2><h3>👑 ${w ? nm(w.t) : ""} سيّد النار</h3><table><thead><tr><th>#</th><th>اللاعب</th><th>النقاط</th><th>جولات فاز فيها</th><th>مجموع الصمود</th><th>طيّح خصوم</th><th>أكثر قفزات بجولة</th></tr></thead><tbody>${F.map((r, i) => `<tr class="${i ? "" : "win"}" style="--tc:${TC[r.t]}"><td>${i + 1}</td><td><img src="${av(r.t)}" alt=""> ${nm(r.t)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.s} ث</td><td>${r.k || 0}</td><td>${r.n}</td></tr>`).join("")}</tbody></table></div>`;
   }
 
   /* ---------------- التشغيل ---------------- */
@@ -519,6 +618,91 @@
     };
     requestAnimationFrame(step);
   }
+  const nmOf = (v, pid) => esc((v.ps.find((p) => p.pid === pid) || {}).nm || "");
+  /* أحداث الهوست: ضربة، قوة، درع، تطييح */
+  function events(el) {
+    const st = el._st,
+      v = st.v,
+      api = st.api,
+      L = st.loc,
+      now = api.now(),
+      me = api.me;
+    (v.ev || []).forEach((e) => {
+      if (e.i <= st.evk) return;
+      st.evk = e.i;
+      if (now - e.t > 1600) return;
+      const X = st.fx,
+        A = (X[e.a] = X[e.a] || {}),
+        B = e.b && (X[e.b] = X[e.b] || {});
+      if ((e.k === "h" || e.k === "w") && e.a !== me) A.pn = now;
+      if (e.k === "h") {
+        const pre = e.a === me && now - (B.ht || 0) < 1200; /* ضربتي عرضتها على جهازي فورًا */
+        if (!pre) B.ht = now;
+        B.hx = e.dx;
+        B.hz = e.dz;
+        B.hm = e.m;
+        A.gu = e.m ? now : 0;
+        if (!pre) sfx(api, e.m ? "punchBig" : "punch");
+        if (e.b === me && L && !L.burn) {
+          L.kx = (e.dx * e.D) / C.HT;
+          L.kz = (e.dz * e.D) / C.HT;
+          L.st = now + C.STUN;
+          pop(el, `🥊 ${nmOf(v, e.a)} ضربك!`, "bad");
+          try {
+            navigator.vibrate && navigator.vibrate(60);
+          } catch (_) {}
+        } else if (e.a === me) pop(el, e.m ? "💥 طيّرته!" : "🥊 ضربة!", "near");
+      } else if (e.k === "it") {
+        A.it = now;
+        if (e.a === me) pop(el, `${IT[e.it][0]} ${IT[e.it][1]}: ${IT[e.it][2]}`, "near"), sfx(api, "sparkle");
+      } else if (e.k === "sv") {
+        A.sv = now;
+        if (e.a === me) {
+          if (L) L.im = Math.max(L.im, now + 500);
+          if (!L || !L.shT) pop(el, "🛡️ الدرع أنقذك!", "near"), sfx(api, "shieldUp");
+        }
+      } else if (e.k === "ko") pop(el, `💥 ${nmOf(v, e.a)} طيّح ${nmOf(v, e.b)}!${e.p ? ` +${e.p}` : ""}`, e.b === me ? "bad" : "near"), e.a === me && sfx(api, "win");
+    });
+  }
+  /* أقرب خصم قدامي داخل المدى (لو ما فيه قدامي ناخذ الأقرب إذا ملاصق) */
+  function aim(st) {
+    const L = st.loc,
+      v = st.v,
+      me = v.ps.find((p) => p.pid === st.api.me);
+    let b = null,
+      bs = 9;
+    (st.P || []).forEach((o) => {
+      const p = v.ps.find((q) => q.pid === o.id);
+      if (!p || o.me || o.dead || p.t === me.t) return;
+      const dx = o.x - L.x,
+        dz = o.z - L.z,
+        d = Math.hypot(dx, dz);
+      if (d > C.HR) return;
+      const f = (dx * Math.sin(L.h) + dz * Math.cos(L.h)) / (d || 1),
+        sc = d + (1 - f) * 0.7;
+      if (sc < bs) (bs = sc), (b = { id: o.id, h: Math.atan2(dx, dz) });
+    });
+    return b;
+  }
+  function doHit(el) {
+    const st = el._st,
+      L = st.loc,
+      v = st.v,
+      now = st.api.now();
+    const me = v.ps.find((p) => p.pid === st.api.me);
+    if (v.ph !== "run" || !L || !me || me.d || L.burn || now < v.t0 || now < L.hc || now < L.st) return;
+    const T = aim(st);
+    L.pn = now;
+    L.hw = T ? C.HCD : 600;
+    L.hc = now + L.hw;
+    if (T) {
+      L.h = T.h;
+      const B = (st.fx[T.id] = st.fx[T.id] || {});
+      if (now - (B.ht || 0) > C.SAFE) (B.ht = now), (B.hx = Math.sin(T.h)), (B.hz = Math.cos(T.h)), (B.hm = me.gl), sfx(st.api, me.gl ? "punchBig" : "punch");
+      else sfx(st.api, "swing");
+    } else sfx(st.api, "swing");
+    st.api.send("hit", { r: v.rd, to: T ? T.id : 0 });
+  }
   function doJump(el) {
     const st = el._st;
     if (st.loc) st.loc.want = st.api.now();
@@ -570,28 +754,55 @@
         mz = st.joy[1] + (K.s ? 1 : 0) - (K.w ? 1 : 0);
       const m = Math.hypot(mx, mz);
       if (m > 1) (mx /= m), (mz /= m);
-      if (!can) mx = mz = 0;
+      if (!can || now < L.st) mx = mz = 0;
+      const SP = C.SPD * (now < (me.sp || 0) ? C.SPK : 1);
       const k = 1 - Math.exp(-dt * 16);
-      L.vx += (mx * C.SPD - L.vx) * k;
-      L.vz += (mz * C.SPD - L.vz) * k;
+      L.vx += (mx * SP - L.vx) * k;
+      L.vz += (mz * SP - L.vz) * k;
       const px = L.x,
         pz = L.z;
-      [L.x, L.z] = clampR(L.x + L.vx * dt, L.z + L.vz * dt);
+      /* اندفاع الضربة (يتلاشى)، والأجسام ما تتداخل */
+      const kd = Math.exp(-dt / C.HT);
+      let ax = L.vx * dt + L.kx * C.HT * (1 - kd),
+        az = L.vz * dt + L.kz * C.HT * (1 - kd);
+      L.kx *= kd;
+      L.kz *= kd;
+      if (can)
+        (st.P || []).forEach((o) => {
+          if (o.me || o.dead) return;
+          const ox = L.x - o.x,
+            oz = L.z - o.z,
+            d = Math.hypot(ox, oz);
+          if (d < 0.7 && d > 0.01) (ax += (ox / d) * (0.7 - d) * dt * 5), (az += (oz / d) * (0.7 - d) * dt * 5);
+        });
+      [L.x, L.z] = clampR(L.x + ax, L.z + az);
       const rvx = (L.x - px) / Math.max(dt, 1e-3),
         rvz = (L.z - pz) / Math.max(dt, 1e-3);
       if (can) {
         let jn = 0;
         const rdy = L.j + (C.JT + C.CDJ) * 1000;
-        if (L.want && now - L.want < C.BUF + 1 && now >= rdy) {
+        /* الضغطة قبل ما ينزل بشوي تنحفظ له، وما تضيع ضغطة لو الجهاز بطيء */
+        if (L.want && now >= rdy) {
+          if (rdy - L.want <= C.BUF) {
+            L.j = jn = Math.round(now);
+            sfx(api, "jumpUp");
+          }
           L.want = 0;
-          L.j = jn = Math.round(now);
-          sfx(api, "jumpUp");
-        } else if (L.want && now - L.want > C.BUF) L.want = 0;
+        }
         const y = jumpY(L.j, now);
         /* لمستني؟ نوقف على طول، والهوست يأكد */
         A.forEach(([o, len], i) => {
           const a = f.a + o;
-          if (touch(a, len, L.x, L.z, y, 0)) L.burn = Math.round(now);
+          if (touch(a, len, L.x, L.z, y, 0) && now > Math.max(L.im, me.im || 0)) {
+            if (me.sh && !L.shT) {
+              /* الدرع: ينقذني على طول والهوست يأكد */
+              L.shT = now;
+              L.im = now + C.IMM;
+              L.sb = Math.round(now);
+              pop(el, "🛡️ الدرع أنقذك!", "near");
+              sfx(api, "shieldUp");
+            } else L.burn = Math.round(now);
+          }
           const al = L.x * Math.cos(a) + L.z * Math.sin(a),
             c = L.x * Math.sin(a) - L.z * Math.cos(a);
           if (al > 0 && L.cr[i] != null && L.cr[i] * c < 0 && Math.abs(c) < 1 && !L.burn && len > 8) {
@@ -599,6 +810,7 @@
           }
           L.cr[i] = al > 0 ? c : null;
         });
+        if (L.shT && now - L.shT > 1500) L.shT = 0;
         if (st.near && now > st.near.t && st.near.y >= 0) {
           const g = st.near.y - (C.BY + C.BR);
           st.near.y = -1;
@@ -618,28 +830,42 @@
         L.air = y > 0 ? 1 : (L.air && sfx(api, "land"), 0);
         const pn = performance.now();
         const mvg = Math.hypot(rvx, rvz) > 0.05;
-        if (jn || L.burn || pn - L.sent > (mvg || L.mvg ? 100 : 180)) {
+        if (jn || L.burn || L.sb || pn - L.sent > (Math.hypot(L.kx, L.kz) > 0.5 ? 60 : mvg || L.mvg ? 100 : 180)) {
           L.sent = pn;
           L.mvg = mvg;
           L.q.push([Math.round(now), +L.x.toFixed(3), +L.z.toFixed(3), +rvx.toFixed(2), +rvz.toFixed(2)]);
           L.q = L.q.slice(-3);
-          api.send("mv", { r: v.rd, s: L.q, j: L.j || 0, b: L.burn || 0 });
+          api.send("mv", { r: v.rd, s: L.q, j: L.j || 0, b: L.burn || L.sb || 0 });
+          L.sb = 0;
         }
       } else if (L.burn && performance.now() - L.bt > 1600) L.burn = 0; /* الهوست ما أكد: كمّل */
-      if (Math.hypot(rvx, rvz) > 0.3) L.h = Math.atan2(rvx, rvz);
+      if (Math.hypot(L.vx, L.vz) > 0.3 && now - L.pn > 260) L.h = Math.atan2(rvx, rvz);
     }
-    if (!st.g3) return;
+    /* زر الضربة: دائرة التبريد، ويضوي لما يكون فيه أحد بالمدى */
+    const hb = el.querySelector('[data-fr="hit"]');
+    if (hb && L) {
+      const k = L.hw ? Math.max(0, Math.min(1, (L.hc - now) / L.hw)) : 0,
+        q = Math.round(k * 40);
+      if (hb._q !== q) (hb._q = q), hb.style.setProperty("--cd", q * 9 + "deg"), hb.classList.toggle("wait", q > 0);
+      const on = can && !q && !!aim(st);
+      if (hb._o !== on) (hb._o = on), hb.classList.toggle("near", on);
+      const g = me && me.gl ? 1 : 0;
+      if (hb._g !== g) (hb._g = g), hb.classList.toggle("big", !!g);
+    }
     /* الباقين: توقع لمكانهم الحين من آخر سرعة، وقفزتهم من وقتها الفعلي (تطابق النار) */
     const P = v.ps.map((p, i) => {
-      const o = { id: p.pid, av: p.av, col: colOf(v, p), me: p.pid === api.me ? 1 : 0, dead: p.d || 0 };
+      const F = (st.fx || {})[p.pid] || {};
+      const o = {
+        sh: p.sh && !(p.pid === api.me && L && L.shT) ? 1 : 0, gl: p.gl ? 1 : 0, sp: now < (p.sp || 0) ? 1 : 0, cr: v.cr === p.t && !p.d ? 1 : 0,
+        pn: (now - ((p.pid === api.me && L ? L.pn : F.pn) || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hx: F.hx, hz: F.hz, hm: F.hm, gu: (now - (F.gu || 0)) / 1000, sv: (now - (F.sv || 0)) / 1000, itk: (now - (F.it || 0)) / 1000, id: p.pid, av: p.av, col: colOf(v, p), me: p.pid === api.me ? 1 : 0, dead: p.d || 0 };
       if (p.d) return Object.assign(o, { x: p.x, z: p.z, y: 0, k: (now - p.d) / 1000, a: v.seed ? fire(v.seed, v.a0, (p.d - v.t0) / 1000).a : 0 });
       if (o.me && L) return Object.assign(o, { x: L.x, z: L.z, h: L.h, y: live || v.ph === "rres" ? jumpY(L.j, now) : 0, jt: L.j, burn: L.burn });
       if (p.s) {
-        const u = run ? Math.max(0, Math.min(0.25, (now - p.s[0]) / 1000)) : 0;
+        const u = run ? Math.max(0, Math.min(Math.hypot(p.s[3], p.s[4]) > 5 ? 0.1 : 0.25, (now - p.s[0]) / 1000)) : 0;
         [o.x, o.z] = clampR(p.s[1] + p.s[3] * u, p.s[2] + p.s[4] * u);
         o.y = jumpY(p.j, now);
         o.jt = p.j;
-        if (Math.hypot(p.s[3], p.s[4]) > 0.3) o.h = Math.atan2(p.s[3], p.s[4]);
+        if (Math.hypot(p.s[3], p.s[4]) > 0.3 && o.ht > 0.6) o.h = Math.atan2(p.s[3], p.s[4]);
       } else {
         const a = (i / v.ps.length) * TAU + 0.6;
         o.x = Math.cos(a) * 6.2;
@@ -648,7 +874,9 @@
       o.win = v.ph === "rres" && v.res && v.res.win.includes(p.t) ? 1 : 0;
       return o;
     });
-    st.g3.update({ now, dt, f, arms: A, P, warn: live ? f.warn : 0, hot: live ? 1 : 0 });
+    st.P = P;
+    if (!st.g3) return;
+    st.g3.update({ items: live ? itemsAt(v.seed, ts, v.tk).map((o) => ({ i: o.i, k: o.k, x: o.x, z: o.z, u: ts - o.t, l: C.ITL - (ts - o.t) })) : [], now, dt, f, arms: A, P, warn: live ? f.warn : 0, hot: live ? 1 : 0 });
   }
   function bind(el) {
     if (el._frB) return;
@@ -661,6 +889,9 @@
       if (e.code === "Space") {
         e.preventDefault();
         if (!e.repeat) doJump(el);
+      } else if (e.code === "KeyF" || e.code === "KeyJ" || e.code === "KeyE") {
+        e.preventDefault();
+        if (!e.repeat) doHit(el);
       } else if (KM[e.code]) {
         e.preventDefault();
         st.keys[KM[e.code]] = 1;
@@ -683,6 +914,11 @@
       if (e.target.closest('[data-fr="jump"]')) {
         e.preventDefault();
         doJump(el);
+        return;
+      }
+      if (e.target.closest('[data-fr="hit"]') || (e.pointerType === "mouse" && e.button === 0 && e.target.closest(".fr-stage") && !el.querySelector(".is-touch"))) {
+        e.preventDefault();
+        doHit(el);
         return;
       }
       if (jp || !e.target.closest('[data-fr="jz"],[data-fr="joy"]')) return;
