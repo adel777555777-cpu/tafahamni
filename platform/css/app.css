@@ -5413,3 +5413,4 @@ html,body,#app,main{overflow-x:clip!important}
 .rb[style*="--n:2"] .rb-l{flex:0 0 auto;height:min(46vh,340px)}.rb[style*="--n:2"] .rb-c{grid-template-columns:40px auto minmax(0,1fr) auto}.rb[style*="--n:2"] .rb-av img{width:50px;height:50px}.rb[style*="--n:2"] .rb-av img+img{margin-inline-start:-24px}.rb[style*="--n:2"] .rb-n>b{font-size:1.05rem}.rb[style*="--n:2"] .rb-m{font-size:1.5rem}.rb[style*="--n:2"] .rb-mv{font-size:.76rem}}
 @media (max-width:760px){.rb[style*="--n:2"] .rb-n>b{white-space:normal;line-height:1.2}}
 .tf-tpanel input.tf-tname{position:static;transform:none;box-shadow:none;padding:0 4px;border-radius:0;color:#fff;text-align:start}
+@media (max-width:760px){.rb-flash b{font-size:min(6.4vw,1.8rem);white-space:nowrap;padding-inline:0}}
