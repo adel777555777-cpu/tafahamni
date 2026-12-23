@@ -47,6 +47,7 @@ const T={
  lzr: {sizes:null,max:3,draw:false,eq:false},
  fire: {sizes:null,max:3,draw:false,eq:false},
  tile: {sizes:null,max:3,draw:false,eq:false},
+ mng: {sizes:null,max:3,draw:false,eq:false},
  run: {sizes:null,max:3,draw:false,eq:false},
  tbl: {sizes:[1,2],max:2,draw:true,eq:true},
  /* صائد المتخفّين: قناص واحد و3 متخفّين بالأكثر (حتى لاعبين من كل فريق) */
@@ -92,6 +93,7 @@ const IND={tob:{on:1,c:[2,3,4,5,6]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:
  lzr:{on:1,c:[2,3,4,5,6]},
  fire:{on:1,c:[2,3,4,5,6]},
  tile:{on:1,c:[2,3,4,5,6]},
+ mng:{on:1,c:[2,3,4]},
  tbl:{on:1,c:[2,3,4,5,6]},
  run:{on:1,c:[2,3,4]},
  hnt:{on:1,c:[2,3,4,5,6]},
