@@ -22,7 +22,7 @@
     draw: { n: "قرعة", h: "قرعة مواجهات: 1 ضد 1 ثم 1 ضد 1", ic: "🎲" },
   };
   const G = {
-    run: ["move", "p4"], tile: ["move", "p4"], fire: ["move", "p4"], cpl: ["move", "p4"], hnt: ["move", "p4"],
+    run: ["move", "p4"], mng: ["move", "p4"], tile: ["move", "p4"], fire: ["move", "p4"], cpl: ["move", "p4"], hnt: ["move", "p4"],
     lzr: ["aim", "p4"], tbl: ["aim", "p4"], stop: ["aim", "p4"],
     jsr: ["bluff", "p4"], bln: ["bluff", "p4"], mdq: ["bluff", "p4"],
     bra: ["fun", "p4"], meme: ["fun", "p4"],

@@ -37,6 +37,7 @@
     hnt: { t: "صائد المتخفّين 🎯", d: "اندمج وسط الحشد واجمع الكنوز… أو اصطاد المتخفّين من فوق السطح" },
     run: { t: "سباق النجاة 🏃", d: "اهرب من الصخرة الوحشية: اقفز، تفادَ، اضرب خصمك… وأول واصل يفوز" },
     tbl: { t: "طاولة التصادم 🎯", d: "ارمِ قرصك للأحمر وأبعد أقراص خصومك… والنقاط تنحسب آخر الجولة" },
+    mng: { t: "التجمّع 🚪", d: "كل غرفة لها لون وعدد… ادخلوها بالعدد بالضبط واقفلوا الباب" },
     tile: { t: "أرض الحمم 🔥", d: "المربعات الحمراء تطيح… اهرب وادفع خصمك، وآخر ناجي يفوز" },
     fire: { t: "حلقة النار 🔥", d: "اقفز فوق ذراع النار وادفّ خصومك فيه… وآخر واحد يصمد يفوز" },
     lzr: { t: "ساحة الليزر 🔫", d: "اختر مكانك وصوّب بالسر… والليزر ينطلق من الكل بنفس اللحظة" },
@@ -73,6 +74,7 @@
     hnt: { g: "اندمج مع الحشد… أو اصطادهم", s: ["🕵️ اجمع وتصرّف مثل البوتات", "🎯 القناص له 3 محاولات", "🔴 لا توقف 5 ثواني"], p: "اللاعب $1,000 · الكنز $700", k: { pc: [["WASD", "مشي"], ["Shift", "ركض"], ["E", "جمع"], ["كليك / Space", "إطلاق"]], mb: [["🕹️", "مشي"], ["✋", "جمع"], ["⌖", "إطلاق"]] } },
     run: { g: "اهرب من الصخرة ووصل أول", s: ["🔥 اقفز فوق الحفر والشوك", "📦 تفادَ الصناديق", "⚡ المنصة الصفراء تسرّعك"], p: "أول واصل يفوز", k: { pc: [["A D", "يمين ويسار"], ["Space", "قفز"], ["J / كليك", "ضرب"]], mb: [["🕹️", "يمين ويسار"], ["اقفز", "قفز"], ["🥊", "ضرب"]] } },
     tbl: { g: "وقّف أقراصك بالوسط", s: ["🎯 اضغط مطوّل واترك للرمي", "💥 أبعد أقراص خصمك", "⏳ النقاط تنحسب آخر الجولة"], p: "أحمر 100 · أخضر 50 · أبيض 25", k: { pc: [["الماوس", "تصويب"], ["كليك مطوّل / Space", "قوة"]], mb: [["👆", "تصويب"], ["➤ مطوّل", "قوة"]] } },
+    mng: { g: "ادخلوا غرفة بعددها واقفلوا الباب", s: ["🎨 كل غرفة فوقها شاشة بعددها", "🔒 ادخلوا بالعدد بالضبط واضغطوا الزر", "🖐️ ادفع أي أحد وخذ مكانه"], p: "أعلى نقاط بعد الجولات يفوز", k: { pc: [["WASD", "مشي"], ["E", "دفع"], ["Q", "الباب"]], mb: [["🕹️", "مشي"], ["🖐️", "دفع"], ["🔒", "الباب"]] } },
     tile: { g: "اهرب من المربعات الحمراء", s: ["🟥 الأحمر يطيح… والساحة تصغر", "🥊 ادفع خصمك للحفرة", "🎁 التقط القوى"], p: "آخر ناجي يفوز", k: { pc: [["WASD", "حركة"], ["Space", "قفز"], ["F / كليك", "دفع"]], mb: [["🕹️", "حركة"], ["اقفز", "قفز"], ["🥊", "دفع"]] } },
     fire: { g: "اقفز فوق النار واصمد", s: ["🥊 ادفع خصمك للنار", "⚡ العمود يومض = السرعة تتغير", "🎁 التقط القوى"], p: "آخر ناجي يفوز", k: { pc: [["WASD", "حركة"], ["Space", "قفز"], ["F / كليك", "ضرب"]], mb: [["🕹️", "حركة"], ["اقفز", "قفز"], ["🥊", "ضرب"]] } },
     lzr: { g: "آخر واحد ما ينصاب", s: ["🤫 اختر مكانك وصوّب بالسر", "🔫 الكل يطلق بنفس اللحظة", "🔮 الكرات تعطيك قوة"], p: "مابين = الفوز", k: { pc: [["WASD", "حركة"], ["الماوس", "تصويب"], ["كليك / Space", "إطلاق"]], mb: [["🕹️", "حركة"], ["🎯", "تصويب"], ["🔫", "إطلاق"]] } },
@@ -101,11 +103,12 @@
     hnt: "دقيقة ونصف لكل جولة، وعدد الجولات = عدد اللاعبين",
     run: "الجولة أقل من دقيقة، و3 جولات (1 أو 5 من الإعدادات)",
     tbl: "جولات بعدد اللاعبين، و18 ثانية لكل رمية",
+    mng: "حوالي 3 دقائق (5 جولات، ومن الإعدادات 3 أو 7)",
     tile: "الجولة دقيقة تقريبًا، و3 جولات (1 أو 5 من الإعدادات)",
     fire: "الجولة 90 ثانية بالكثير، و3 جولات (1 أو 5 من الإعدادات)",
     lzr: "10 ثواني تحضير لكل جولة، والساحة تتقلص كل جولة",
     bln: "45 ثانية للنفخ (30 أو 60 من الإعدادات)، واللي ما يضغط «انتهيت» تتثبت بالونته",
   };
-  const COVER = {"run": "img/g_run.webp", "tbl": "img/g_tbl.webp", "tile": "img/g_tile.webp", "fire": "img/g_fire.webp", "jsr": "img/g_jsr.webp", "cut": "img/g_cut.webp", "diff": "img/g_diff.webp", "cook": "img/g_cook.webp", "cpl": "img/g_cpl.webp", "shf": "img/g_shf.webp", "hnt": "img/g_hnt.webp", "lzr": "img/g_lzr.webp", "bln": "img/g_bln.webp", "stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
+  const COVER = {"run": "img/g_run.webp", "tbl": "img/g_tbl.webp", "tile": "img/g_tile.webp", "fire": "img/g_fire.webp", "jsr": "img/g_jsr.webp", "cut": "img/g_cut.webp", "diff": "img/g_diff.webp", "cook": "img/g_cook.webp", "mng": "img/g_mng.webp", "cpl": "img/g_cpl.webp", "shf": "img/g_shf.webp", "hnt": "img/g_hnt.webp", "lzr": "img/g_lzr.webp", "bln": "img/g_bln.webp", "stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
   window.TFH_GUIDE = { GAMES, GSHORT, GTIME, COVER };
 })();

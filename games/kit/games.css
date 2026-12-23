@@ -5443,3 +5443,23 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
  .ck-live.watch .ck-boards .ck-side{max-width:min(100%,34vh)}
 }
 @media (prefers-reduced-motion:reduce){.ck-side.miss,.ck-side.hit{animation:none}}
+
+/* ---------------- التجمّع (mng) ---------------- */
+.mg .fr-stage{background:#0b0a14}
+.mg .fr-burn{display:none}
+.mg-nx b{display:none;font-size:46px;line-height:1}.mg-nx.red b{display:block}
+.mg .fr-hit{background:radial-gradient(circle at 50% 30%,#ffb13a,#c2410c)}
+.mg .fr-hit.off{opacity:.4;filter:grayscale(.7)}
+.frx.ti.mg.is-touch.playing .fr-hit{left:auto;margin:0;right:16px;bottom:22px;width:108px;height:108px;font-size:22px}
+@media (max-width:700px){.mg-nx b{font-size:38px}.mg .fr-msg{top:auto;bottom:14px;transform:translateX(-50%)}}
+@media (max-height:720px){.frx.ti.mg.is-touch.playing .fr-hit{right:max(14px,env(safe-area-inset-right,0px));bottom:16px;width:96px;height:96px}}
+.mg-map{position:absolute;inset-inline:auto;right:8px;top:150px;width:128px;height:128px;pointer-events:none}
+.mg-map[hidden]{display:none}
+.mg-hurt{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 30px #ff2a2a}.mg-hurt.on{animation:frBurn .6s ease-out}
+.mg.is-touch .fr-jz{width:46%;height:55%}
+.mg .fr-stage{cursor:grab}
+.mg-door{position:absolute;right:16px;bottom:146px;min-width:130px;padding:12px 16px;border-radius:18px;border:4px solid var(--rc,#fff);background:linear-gradient(#ff4a3a,#b3121c);color:#fff;font:400 24px/1.2 Lalezar,Tajawal,sans-serif;box-shadow:0 5px 0 #000a;cursor:pointer;touch-action:none;z-index:3;-webkit-tap-highlight-color:transparent}
+.mg-door.on{background:linear-gradient(#2fd05a,#11803a)}.mg-door[hidden]{display:none}
+@media (max-width:700px){.mg .fr-ros,.ti.mg .fr-ros{top:80px;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:3px}.mg .fr-pc{padding:1px 5px 1px 2px;gap:4px;border-radius:10px}.mg .fr-pc img{width:20px;height:20px}.mg .fr-pc b{font-size:12px}.mg .fr-pc small{display:none}.mg .fr-pc em{font-size:11px}}
+@media (max-width:700px){.mg-map{top:122px;width:118px;height:118px}}
+@media (min-width:900px){.mg-map{right:auto;left:10px;top:70px;width:170px;height:170px}}
