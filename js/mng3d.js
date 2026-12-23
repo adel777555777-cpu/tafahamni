@@ -864,7 +864,7 @@
         label(d, q, i, t);
         /* نزول البوابة: سقطة سريعة ثم هزة وغبار */
         const [wx, wz] = SIM.toWorld(i, 0, R - 0.15);
-        if (q.open) (d.y += (2.62 - d.y) * Math.min(1, dt * 8)), (d.vy = 0);
+        if (q.open) (d.y += (2.08 - d.y) * Math.min(1, dt * 8)), (d.vy = 0);
         else if (d.y > 0) {
           d.vy = (d.vy || 0) + dt * 34;
           d.y -= d.vy * dt;
@@ -876,7 +876,7 @@
           }
         }
         d.gate.position.y = d.y;
-        d.gate.visible = d.y < 2.58;
+        d.gate.visible = !(d.mine && d.y > 1.9);
         /* نيون الباب: ملاحقة وقت الدوران، ونبض للغرفة المفتوحة، وأخضر/أحمر وقت النتيجة */
         const need = +q.num,
           full = q.cnt === need;
