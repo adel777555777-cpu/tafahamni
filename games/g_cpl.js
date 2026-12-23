@@ -830,7 +830,7 @@
     L.sz = L.z;
     L.sg = L.g;
     L.sf = L.f;
-    const M = { x: +L.x.toFixed(3), z: +L.z.toFixed(3), h: +L.h.toFixed(2), g: L.g ? 1 : 0, j: L.g ? 0 : 1, f: L.f ? 1 : 0, t: Math.round(now), vx: +L.vx.toFixed(2), vz: +L.vz.toFixed(2) };
+    const M = { x: +L.x.toFixed(3), z: +L.z.toFixed(3), h: +L.h.toFixed(2), g: L.g ? 1 : 0, j: L.g ? 0 : 1, f: L.f ? 1 : 0, t: Math.round(now), vx: L.f ? 0 : +L.vx.toFixed(2), vz: L.f ? 0 : +L.vz.toFixed(2) }; /* الطايح ثابت مكانه */
     /* المهم (سقوط، موقع نهاية المهلة) على الخط المضمون، والمشي على السريع */
     (imp || !st.api.fast ? st.api.send : st.api.fast)("mv", M);
   }

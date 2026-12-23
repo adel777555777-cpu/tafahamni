@@ -1146,21 +1146,8 @@
             R = { buf: [], x, y, h, d: 0, sp: 0 };
             remote.set(sl, R);
           }
-          /* مكانه الناعم: التأخير 320ms ثابت عشان يطابق حكم الطلقة عند الهوست */
-          const B = R.buf,
-            lb = B[B.length - 1];
-          if (!lb || lb.t !== ht) {
-            B.push({ t: ht, x, y });
-            if (B.length > 30) B.shift();
-          }
-          const rt = now - 320;
-          let q = B.length - 1;
-          while (q > 0 && B[q].t > rt) q--;
-          const a = B[q],
-            b = B[q + 1],
-            u = b ? Math.max(0, Math.min(1, (rt - a.t) / Math.max(1, b.t - a.t))) : 0;
-          let tx = b ? a.x + (b.x - a.x) * u : a.x,
-            ty = b ? a.y + (b.y - a.y) * u : a.y;
+          /* مكانه الناعم: 320ms تأخير (يطابق حكم الطلقة عند الهوست)، ويزيد لحاله لو الاتصال أبطأ */
+          let [tx, ty] = window.TFM_MV.at(R.mv || (R.mv = {}), 1, [ht, x, y, 0, 0], now, { min: 320, lin: 1 });
           if (dead) {
             tx = x;
             ty = y;

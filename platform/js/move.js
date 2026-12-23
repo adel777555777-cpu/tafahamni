@@ -9,7 +9,7 @@ window.TFM_MV = (function () {
     MAX = 620;
   function track(M, id, s, now) {
     let T = M[id];
-    if (!T) T = M[id] = { b: [], need: [], D: 130, tg: 130, at: 0, rt: 0 };
+    if (!T) T = M[id] = { b: [], need: [], D: 0, tg: 130, at: 0, rt: 0 };
     const l = T.b[T.b.length - 1];
     if (!l || s[0] > l[0]) {
       /* انتقال فوري (جولة جديدة): نبدأ من جديد */
@@ -21,6 +21,9 @@ window.TFM_MV = (function () {
         const q = T.need.slice().sort((a, b) => b - a);
         T.tg = Math.max(MIN, Math.min(MAX, (q[1] || q[0]) + 12));
       }
+      /* كان واقف (ما يرسل وهو واقف) ثم مشى: نثبّت إنه بقى مكانه لين قبل العيّنة بلحظة، عشان ما ينط أول خطوة */
+      const p = T.b[T.b.length - 1];
+      if (p && s[0] - p[0] >= 330) T.b.push([s[0] - Math.min(110, (s[0] - p[0]) / 2), p[1], p[2], 0, 0]);
       T.b.push(s.slice());
       if (T.b.length > 14) T.b.shift();
     } else if (l && s[0] < l[0] - 4000) (T.b = [s.slice()]), (T.rt = 0);
@@ -30,8 +33,9 @@ window.TFM_MV = (function () {
   function at(M, id, s, now, o) {
     const T = track(M, id, s, now),
       dt = Math.max(0, Math.min(100, now - (T.at || now)));
+    if (!T.at) T.D = Math.max((o && o.min) || 0, 130);
     T.at = now;
-    T.D += Math.max(-dt * 0.06, Math.min(dt * 0.22, T.tg - T.D));
+    T.D += Math.max(-dt * 0.06, Math.min(dt * 0.22, Math.max((o && o.min) || 0, T.tg) - T.D));
     const t = (T.rt = Math.max(T.rt, now - T.D)),
       B = T.b;
     let i = B.length - 1;
@@ -51,7 +55,7 @@ window.TFM_MV = (function () {
       u = (t - a[0]) / (b[0] - a[0]),
       ax = (b[1] - a[1]) / h,
       az = (b[2] - a[2]) / h;
-    if (h > 0.3) return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, ax, az, T.D];
+    if (h > 0.3 || (o && o.lin)) return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, ax, az, T.D];
     /* منحنى ناعم يمر على المكانين بنفس سرعتهم */
     const lm = 2.4 * Math.hypot(ax, az) + 0.4,
       cv = (x, z) => {
