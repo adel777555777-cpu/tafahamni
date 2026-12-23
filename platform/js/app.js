@@ -65,7 +65,7 @@
   const avSrc = (k) => (AVS.find((a) => a.k === k) || { src: "img/duck.webp" }).src;
 
   /* ---------------- games catalog ---------------- */
-  const ORDER = ["quiz", "pasha", "khl", "stop", "bln", "lzr", "hnt", "ltr", "trivia", "race", "memo", "clip", "meme", "words", "bet", "sync", "taste", "glass", "pen", "thief", "eng", "ball", "tob", "mdq", "bra"];
+  const ORDER = ["fire", "quiz", "pasha", "khl", "stop", "bln", "lzr", "hnt", "ltr", "trivia", "race", "memo", "clip", "meme", "words", "bet", "sync", "taste", "glass", "pen", "thief", "eng", "ball", "tob", "mdq", "bra"];
   const gids = () => ORDER.filter((id) => NET.games[id]).concat(Object.keys(NET.games).filter((id) => !ORDER.includes(id)));
   const gTitle = (id) => {
     const m = NET.games[id];

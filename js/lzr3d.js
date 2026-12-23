@@ -1335,5 +1335,5 @@
       },
     };
   }
-  window.LaserArena3D = { floorTex,  create, stoneTex, skyTex };
+  window.LaserArena3D = { floorTex, create, stoneTex, skyTex, buildChar, poseLeg, AV2T, RIG: { HIP, TOR, STANCE } };
 })();

@@ -131,6 +131,12 @@
       tone(75, 0.5, { type: "sine", vol: 0.5, to: 34, att: 0.004 });
       [[0.16, 0.42, 1300], [0.34, 0.27, 950], [0.58, 0.16, 700], [0.86, 0.09, 520]].forEach(([at, vol, f]) => noise(0.42, { f, f2: 240, q: 0.6, vol, at, att: 0.02 }));
     },
+    /* حلقة النار */
+    fireUp: () => (tone(420, 0.34, { type: "sawtooth", vol: 0.2, to: 1250, lp: 3200 }), noise(0.4, { f: 500, f2: 3400, q: 0.8, vol: 0.4 })),
+    fireDn: () => (tone(900, 0.36, { type: "triangle", vol: 0.32, to: 260 }), noise(0.38, { f: 2200, f2: 380, q: 0.8, vol: 0.28 })),
+    jumpUp: () => (tone(300, 0.17, { type: "triangle", vol: 0.3, to: 720 }), noise(0.1, { f: 1500, f2: 3200, q: 0.7, vol: 0.14 })),
+    land: () => (tone(150, 0.12, { type: "sine", vol: 0.42, to: 62, att: 0.002 }), noise(0.08, { f: 520, q: 0.6, vol: 0.25, ft: "lowpass" })),
+    burn: () => (noise(0.75, { f: 2600, f2: 320, q: 0.5, vol: 0.75, att: 0.004 }), tone(520, 0.5, { type: "sawtooth", vol: 0.18, to: 80, lp: 1800 }), tone(88, 0.4, { type: "sine", vol: 0.5, to: 36 })),
     /* تحدي الكرات */
     clack: (s) => {
       const v = Math.min(1, 0.25 + (s || 3) / 9);
@@ -365,7 +371,55 @@
     };
   })();
 
+  /* صوت مستمر لحلقة النار: همهمة العمود + أزيز النار، يعلى ويحتدّ مع السرعة */
+  function fireHum() {
+    const c = ctx();
+    if (!c) return null;
+    const g = c.createGain(),
+      s = c.createBufferSource(),
+      f = c.createBiquadFilter(),
+      sg = c.createGain(),
+      o = c.createOscillator(),
+      lp = c.createBiquadFilter(),
+      og = c.createGain();
+    g.gain.value = 0.0001;
+    g.gain.setTargetAtTime(1, c.currentTime, 0.3);
+    s.buffer = noiseBuf();
+    s.loop = true;
+    f.type = "bandpass";
+    f.Q.value = 0.7;
+    f.frequency.value = 500;
+    sg.gain.value = 0.06;
+    o.type = "sawtooth";
+    o.frequency.value = 46;
+    lp.type = "lowpass";
+    lp.frequency.value = 170;
+    og.gain.value = 0.16;
+    s.connect(f), f.connect(sg), sg.connect(g);
+    o.connect(lp), lp.connect(og), og.connect(g);
+    g.connect(FXG);
+    s.start();
+    o.start();
+    let dead = 0;
+    return {
+      set(k) {
+        if (dead) return;
+        const t = c.currentTime;
+        f.frequency.setTargetAtTime(380 + k * 1700, t, 0.1);
+        sg.gain.setTargetAtTime(0.05 + k * 0.15, t, 0.1);
+        o.frequency.setTargetAtTime(42 + k * 46, t, 0.12);
+      },
+      stop() {
+        if (dead) return;
+        dead = 1;
+        g.gain.setTargetAtTime(0.0001, c.currentTime, 0.12);
+        s.stop(c.currentTime + 0.7);
+        o.stop(c.currentTime + 0.7);
+      },
+    };
+  }
   window.TFH_SOUND = {
+    fireHum,
     sfx,
     play: (k) => {
       try {
