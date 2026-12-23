@@ -9,6 +9,7 @@
    ===================================================================== */
 (function () {
   "use strict";
+  const { setTimeout, setInterval, clearTimeout, clearInterval } = window.TFM_BG || window;
   /* ---- events for the UI ---- */
   const EVL = {};
   function emit(t, d) {
@@ -623,6 +624,7 @@
         .sort((a, b) => a.ord - b.ord)
         .map((p) => ({ pid: p.pid, nm: p.name, sd: p.side, on: pOnline(p.pid), mn: !!p.manual, av: p.av || "", rd: !!p.rdy && !sv.game })),
       sc: sv.score.slice(),
+      lv: liveOf(sv),
       paused: !!sv.paused,
       pz: sv.pz || 0,
       pzAt: sv.paused ? sv.pzAt || 0 : 0,
@@ -633,6 +635,25 @@
       cp: cpPub(),
       cfg: sv.cfg || null,
     };
+  }
+  /* نتيجة كل لاعب داخل اللعبة الحالية بس: [رقم للترتيب، النص المعروض] */
+  function liveOf(sv) {
+    const g = sv.game,
+      m = g && NET.games[g.id];
+    if (!m) return null;
+    let L = null;
+    try {
+      L = m.live ? m.live(g) : null;
+    } catch (e) {
+      console.error(e);
+    }
+    const R = window.TFH_RATES,
+      dol = g.id === "hnt" || (R && R.DOL && R.DOL.has(g.id));
+    return SD().map((t) => {
+      if (L && L[t]) return L[t];
+      const v = Math.round((sv.score[t] || 0) * 10) / 10;
+      return [v, dol ? (v < 0 ? "-" : "") + "$" + Math.abs(v).toLocaleString("en") : String(v)];
+    });
   }
   function gameView(who) {
     const m = curMod(),

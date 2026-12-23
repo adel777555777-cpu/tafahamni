@@ -132,7 +132,7 @@ window.TFHRelay = (function () {
         n = Math.ceil(j.length / 4000);
       for (let k = 0; k < n; k++) put(env(dst, { tfc: { i, k, n, d: j.slice(k * 4000, (k + 1) * 4000) } }));
     };
-    hb = setInterval(() => {
+    hb = (window.TFM_BG || window).setInterval(() => {
       if (open && ws && ws.readyState === 1) raw(JSON.stringify({ type: "HEARTBEAT" }));
     }, 5000);
     const link = {
@@ -142,7 +142,7 @@ window.TFHRelay = (function () {
       toPeers: (obj, ids) => ids.forEach((id) => send(id, obj)),
       close: () => {
         dead = true;
-        clearInterval(hb);
+        (window.TFM_BG || window).clearInterval(hb);
         try {
           ws.close();
         } catch (e) {}
@@ -290,7 +290,7 @@ window.TFHRelay = (function () {
     let fq = 0;
     const fire = () => {
       if (fq) return;
-      fq = setTimeout(() => {
+      fq = (window.TFM_BG || window).setTimeout(() => {
         fq = 0;
         const cur = snap(),
           pi = new Set(last.map((p) => p.peer)),
@@ -340,7 +340,7 @@ window.TFHRelay = (function () {
     let pt = 0;
     const peersSoon = () => {
       if (pt) return;
-      pt = setTimeout(() => {
+      pt = (window.TFM_BG || window).setTimeout(() => {
         pt = 0;
         sendPeers();
       }, 60);
@@ -421,7 +421,7 @@ window.TFHRelay = (function () {
     if (asHub) {
       await Promise.race([mqP, new Promise((r) => setTimeout(r, 2500))]);
       setOk(true);
-      tick = setInterval(() => {
+      tick = (window.TFM_BG || window).setInterval(() => {
         const now = Date.now();
         let ch = false;
         peers.forEach((v, k) => {
@@ -435,7 +435,7 @@ window.TFHRelay = (function () {
       }, 5000);
     } else {
       toHub({ t: "pr", p: pres });
-      tick = setInterval(() => {
+      tick = (window.TFM_BG || window).setInterval(() => {
         if (dead) return;
         if (ok) links.forEach((l) => l.toHub({ t: "hb" }));
         else {
@@ -527,7 +527,7 @@ window.TFHRelay = (function () {
       },
       leave: async () => {
         dead = true;
-        clearInterval(tick);
+        (window.TFM_BG || window).clearInterval(tick);
         bye();
         links.forEach((l) => l.close());
       },

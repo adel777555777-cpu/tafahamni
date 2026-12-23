@@ -123,7 +123,8 @@
   function bar(C) {
     const root = $("#tfMain>.tf-screen");
     let b = $("#hyBar");
-    const on = C.me && C.cp.on && root && C.cp.st !== "lobby";
+    /* شريط الإيموجي انحذف بطلب صاحب الموقع: يبقى توقع الفائز قبل اللعبة بس */
+    const on = C.me && C.cp.on && root && (C.cp.st === "next" || C.cp.st === "intro");
     if (!on) return b && b.remove();
     if (!b || b.parentNode !== root) {
       b && b.remove();
@@ -164,12 +165,6 @@
       const o = seats.filter((t) => seats.length < 3 || t !== me);
       h += `<div class="hy-pr"><b>🔮 توقّع مين يفوز؟ <small>صح = ${money(HR.M.pred)}</small></b><div>${o.map((t) => `<button type="button" data-hy="p:${t}" aria-pressed="${C.me.pr === t}" style="--hc:${TF.TC[t]}">${esc(C.room.teams[t])}${C.me.pr === t ? " ✓" : ""}</button>`).join("")}</div></div>`;
     }
-    h += `<div class="hy-row">${HR.EMO.map((e, i) => `<button type="button" data-hy="e:${i}" aria-label="تفاعل ${e}">${e}</button>`).join("")}<i></i>${HR.THROW.map((e, i) => `<button type="button" class="t${S.tray === i + 1 ? " on" : ""}" data-hy="t:${i}" aria-label="ارمِ ${e}">${e}</button>`).join("")}</div>`;
-    if (S.tray)
-      h += `<div class="hy-tg"><b>ارمِ ${HR.THROW[S.tray - 1]} على:</b>${seats
-        .filter((t) => t !== me)
-        .map((t) => `<button type="button" data-hy="h:${S.tray - 1}:${t}" style="--hc:${TF.TC[t]}">${esc(C.room.teams[t])}</button>`)
-        .join("")}</div>`;
     if (b._h !== h) {
       b._h = h;
       b.innerHTML = h;
@@ -500,7 +495,6 @@
         ["⭐", "صياد الذهبيات", top(st.gold), (v) => `خطف ${v}`],
         ["🔮", "العرّاف", top(st.pred), (v) => `${v} توقعات صح`],
         ["🎖️", "صاحب الإنجازات", top(st.ach), (v) => `${v} إنجازات`],
-        ["😂", "روح الجلسة", top(st.emo, 3), (v) => `${v} تفاعل`],
       ].filter((o) => o[2]);
       return O.length ? `<div class="hy-tt"><h3>🏅 ألقاب الجلسة</h3><div>${O.map((o, i) => `<article style="--hc:${TF.TC[o[2][0]]};--i:${i}"><i>${o[0]}</i><b>${o[1]}</b><strong>${esc(room.teams[o[2][0]])}</strong><small>${o[3](o[2][1])}</small></article>`).join("")}</div></div>` : "";
     },

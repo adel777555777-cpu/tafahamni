@@ -87,12 +87,110 @@
     ]);
     const boxing = merge(THREE, [[sph(0.1, 18, 14), mt(0, -0.085, 0, 0.95, 1.18, 1)], [sph(0.045, 12, 10), mt(0, -0.06, 0.088)]]);
     const bcuff = merge(THREE, [[new THREE.CylinderGeometry(0.062, 0.07, 0.07, 18), mt(0, 0.012, 0)]]);
-    const limb = (r, l) => {
-      const q = cap(r, l, 5, 12);
-      q.translate(0, -l / 2, 0);
-      return q;
+    return (geo = { body, eye, glint, glove, shoeC, shoeW, boxing, bcuff, mt, merge });
+  }
+  /* ---------- الأطراف المرنة: أنبوب واحد ينحني بنعومة عند المفصل (مو قطعتين صلبة) ---------- */
+  const RINGS = 13, SEG = 12;
+  const jn = (u) => ((u = Math.max(0, Math.min(1, (u - 0.14) / 0.72))), u * u * (3 - 2 * u)); /* توزيع الانحناء حول المفصل */
+  /* جدول: كم يقصر الطرف (وتر/طول) مع كل زاوية انحناء */
+  const CH = (() => {
+    const T = [];
+    for (let i = 0; i <= 60; i++) {
+      const th = (i / 60) * 2.7;
+      let y = 0, z = 0;
+      for (let k = 0; k < 40; k++) {
+        const a = th * jn((k + 0.5) / 40);
+        y += Math.cos(a) / 40;
+        z += Math.sin(a) / 40;
+      }
+      T.push(Math.hypot(y, z));
+    }
+    return T;
+  })();
+  function bendFor(c) {
+    if (c >= 1) return 0;
+    let i = 0;
+    while (i < 59 && CH[i + 1] > c) i++;
+    return ((i + Math.max(0, Math.min(1, (CH[i] - c) / (CH[i] - CH[i + 1] || 1)))) / 60) * 2.7;
+  }
+  function tube(THREE, r0, r1) {
+    const g = new THREE.BufferGeometry(), n = (RINGS + 4) * (SEG + 1), idx = [];
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    for (let i = 0; i < RINGS + 3; i++)
+      for (let k = 0; k < SEG; k++) {
+        const a = i * (SEG + 1) + k, b = a + SEG + 1;
+        idx.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    g.setIndex(idx);
+    g.userData = { r0, r1, b: 9, l: 0 };
+    return g;
+  }
+  /* يرسم الأنبوب نازل لتحت بطول len وانحناء b (موجب = لقدام) ويرجع مكان وزاوية طرفه */
+  const END = { y: 0, z: 0 };
+  function setTube(g, len, b) {
+    const U = g.userData, P = g.attributes.position.array, N = g.attributes.normal.array;
+    const same = Math.abs(U.b - b) < 0.002 && Math.abs(U.l - len) < 0.0005;
+    let y = 0, z = 0, o = 0;
+    const ring = (y, z, a, rr, ny) => {
+      const ca = Math.cos(a), sa = Math.sin(a), cn = Math.sqrt(1 - ny * ny);
+      for (let k = 0; k <= SEG; k++) {
+        const q = (k / SEG) * TAU, x = Math.cos(q), w = Math.sin(q);
+        P[o] = x * rr;
+        P[o + 1] = y + w * rr * sa;
+        P[o + 2] = z + w * rr * ca;
+        N[o] = x * cn;
+        N[o + 1] = w * cn * sa - ny * ca;
+        N[o + 2] = w * cn * ca + ny * sa;
+        o += 3;
+      }
     };
-    return (geo = { body, eye, glint, glove, shoeC, shoeW, boxing, bcuff, up: limb(0.034, UP), lo: limb(0.0325, LO), th: limb(0.037, LEG), sh: limb(0.034, LEG), mt, merge });
+    if (!same) {
+      ring(U.r0, 0, 0, 0.001, -1);
+      ring(U.r0 * 0.7, 0, 0, U.r0 * 0.72, -0.7);
+    }
+    for (let i = 0; i < RINGS; i++) {
+      const u = i / (RINGS - 1), a = b * jn(u);
+      if (!same) ring(y, z, a, U.r0 + (U.r1 - U.r0) * u, 0);
+      if (i < RINGS - 1)
+        for (let k = 0; k < 3; k++) {
+          const h = b * jn((i + (k + 0.5) / 3) / (RINGS - 1)), d = len / (RINGS - 1) / 3;
+          y -= Math.cos(h) * d;
+          z += Math.sin(h) * d;
+        }
+    }
+    if (!same) {
+      const c = Math.cos(b), q = Math.sin(b);
+      ring(y - c * U.r1 * 0.7, z + q * U.r1 * 0.7, b, U.r1 * 0.72, 0.7);
+      ring(y - c * U.r1, z + q * U.r1, b, 0.001, 1);
+      g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
+      U.b = b;
+      U.l = len;
+    }
+    END.y = y;
+    END.z = z;
+    return END;
+  }
+  /* الجسم نفسه ينحني شوي (قصور ذاتي): ax قدام/ورا، az يمين/يسار */
+  function flex(c, ax, az) {
+    const g = c.body.geometry, B = c.b0;
+    if (Math.abs(g.userData.x - ax) < 0.003 && Math.abs(g.userData.z - az) < 0.003) return;
+    g.userData.x = ax;
+    g.userData.z = az;
+    const P = g.attributes.position.array, N = g.attributes.normal.array, p = B.p, n = B.n;
+    for (let i = 0; i < P.length; i += 3) {
+      const u = (p[i + 1] - 0.335) / 0.865, q = u * u, a = ax * q, b = az * q;
+      P[i] = p[i] - b * 0.42 * u;
+      P[i + 1] = p[i + 1] - (a * p[i + 2] - b * p[i]) - (a * a + b * b) * 0.12;
+      P[i + 2] = p[i + 2] + a * 0.42 * u;
+      N[i] = n[i] - b * n[i + 1];
+      N[i + 1] = n[i + 1] - a * n[i + 2] + b * n[i];
+      N[i + 2] = n[i + 2] + a * n[i + 1];
+    }
+    g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
+    const q = 0.427;
+    c.fx.position.set(-az * q * 0.27, 0.9 + 0, ax * q * 0.27);
+    c.fx.rotation.set(ax * q, 0, az * q);
   }
   function build(THREE, o) {
     o = o || {};
@@ -121,31 +219,33 @@
     const hips = G(rig, 0, HIP, 0);
     const legs = [-1, 1].map((s) => {
       const hip = G(hips, 0.092 * s, 0, 0);
-      mesh(S.th, M.body, hip);
-      const knee = G(hip, 0, -LEG, 0);
-      mesh(S.sh, M.body, knee);
-      const foot = G(knee, 0, -LEG, 0);
+      const tb = tube(THREE, 0.039, 0.033);
+      mesh(tb, M.body, hip).frustumCulled = false;
+      const foot = G(hip, 0, -LEG * 2, 0);
+      foot.rotation.order = "XYZ";
       foot.rotation.y = 0.16 * s;
       mesh(S.shoeC, M.body, foot);
       mesh(S.shoeW, M.white, foot);
-      return { hip, knee, foot, s };
+      return { hip, tb, foot, s, a: [0, 0, 0], v: [0, 0, 0] };
     });
     /* الجذع يلف ويميل من الحوض */
     const torso = G(rig, 0, HIP, 0), up = G(torso, 0, -HIP, 0);
-    const bodyM = mesh(S.body, M.body, up);
-    const face = G(up, 0, 0, 0);
+    const bg = S.body.clone();
+    bg.userData = { x: 0, z: 0 };
+    const bodyM = mesh(bg, M.body, up);
+    bodyM.frustumCulled = false;
+    const fx = G(up, 0, 0.9, 0), face = G(fx, 0, -0.9, 0);
     mesh(S.eye, M.black, face);
     mesh(S.glint, M.glint, face);
     const arms = [-1, 1].map((s) => {
       const sh = G(up, SHX * s, SHY, 0);
-      mesh(S.up, M.body, sh);
-      const el = G(sh, 0, -UP, 0);
-      mesh(S.lo, M.body, el);
-      const hand = G(el, 0, -LO - 0.012, 0);
+      const tb = tube(THREE, 0.036, 0.031);
+      mesh(tb, M.body, sh).frustumCulled = false;
+      const hand = G(sh, 0, -UP - LO, 0);
       const gl = mesh(S.glove, M.white, hand);
-      return { sh, el, hand, gl, s, x: 0.05, z: 0.3 * s, e: -0.25, k: 1 };
+      return { sh, tb, hand, gl, s, x: 0.05, z: 0.3 * s, e: -0.25, k: 1, vx: 0, vz: 0, ve: 0 };
     });
-    const c = { root, rig, hips, torso, up, face, body: bodyM, legs, arms, mats: M, a: { ph: 0, am: 0, run: 0, air: 0, sq: 0, blink: 2 + Math.random() * 3, id: Math.random() * 9 }, size: 1.2 };
+    const c = { root, rig, hips, torso, up, face, fx, body: bodyM, b0: { p: S.body.attributes.position.array, n: S.body.attributes.normal.array }, legs, arms, mats: M, a: { ph: 0, am: 0, run: 0, air: 0, sq: 0, blink: 2 + Math.random() * 3, id: Math.random() * 9 }, size: 1.2 };
     /* القفاز الأحمر الكبير (قوة) */
     if (o.boxing) {
       const r = (M.box = new THREE.MeshStandardMaterial({ color: 0xe8222c, roughness: 0.3, emissive: 0x4a0206 }));
@@ -205,16 +305,22 @@
       y = lift * Math.sin(Math.PI * u);
       toe = Math.sin(TAU * u) * 0.5 * Math.min(1, lift * 12);
     }
-    const dn = Math.max(0.03, h - ANK - y), D = Math.min(LEG * 2 - 0.001, Math.hypot(z, dn));
-    const th = Math.atan2(z, dn) + Math.acos(Math.min(1, D / (2 * LEG)));
-    const kn = Math.PI - Math.acos(Math.max(-1, Math.min(1, 1 - (D * D) / (2 * LEG * LEG))));
+    const dn = Math.max(0.03, h - ANK - y), D = Math.hypot(z, dn);
+    const kn = Math.max(0.1, bendFor(D / (2 * LEG))), th = Math.atan2(z, dn) + kn / 2;
     return [-th, kn, th - kn + toe];
+  }
+  /* نابض مخمّد: يوصل للهدف مع تجاوز بسيط (هذي الليونة) */
+  function spring(p, v, k, to, K, C, dt) {
+    for (let n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; n--; ) {
+      v[k] += (K * (to - p[k]) - C * v[k]) * h;
+      p[k] += v[k] * h;
+    }
   }
   let V = null;
   /* s: {v سرعة بوحدة الشخصية/ث، back، turn، air، vy، punch 0..1، hit 0..1، win، aim، carry، yaw (لف الجذع عن الساقين)، look} */
   function drive(THREE, c, s, dt) {
     const a = c.a;
-    V = V || { d: new THREE.Vector3(), n: new THREE.Vector3(0, -1, 0), q: new THREE.Quaternion() };
+    V = V || { d: new THREE.Vector3(), n: new THREE.Vector3(0, -1, 0), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), e: new THREE.Euler(), x: new THREE.Vector3(1, 0, 0) };
     a.t = (a.t || 0) + dt;
     const t = a.t + a.id, K = (r) => 1 - Math.exp(-dt * r);
     const v = s.v || 0;
@@ -235,22 +341,39 @@
     c.hips.position.y = h;
     c.legs.forEach((L, i) => {
       let r;
-      if (s.air) r = i ? [-0.95, 1.45, 0.05] : [-0.25, 1.05, 0.35];
+      /* بالهوا: ركبة مضمومة وركبة ممدودة وقت الطلوع، وتتمدد للأرض وقت النزول */
+      if (s.air) r = s.vy > 0 ? (i ? [-1.05, 1.5, 0.35] : [0.3, 0.95, 0.5]) : i ? [-0.75, 1.0, -0.1] : [-0.2, 0.55, 0.15];
       else r = leg(L, h, ph + i * 0.5, st, stride * am, lift * am);
-      const k = s.air || (a.lb = (a.lb || 0) * Math.exp(-dt * 6)) > 0.05 ? K(20) : 1;
+      const soft = s.air || (a.lb = (a.lb || 0) * Math.exp(-dt * 7)) > 0.06;
       if (s.air) a.lb = 1;
-      L.hip.rotation.x += (r[0] - L.hip.rotation.x) * k;
-      L.knee.rotation.x += (r[1] - L.knee.rotation.x) * k;
-      L.foot.rotation.x += (r[2] - L.foot.rotation.x) * k;
+      for (let k = 0; k < 3; k++) soft ? spring(L.a, L.v, k, r[k], 420, 26, dt) : ((L.a[k] = r[k]), (L.v[k] = 0));
+      const kn = Math.max(0, L.a[1]);
+      L.hip.rotation.x = L.a[0];
+      const E = setTube(L.tb, LEG * 2, -kn);
+      L.foot.position.set(0, E.y, E.z);
+      L.foot.rotation.x = kn + L.a[2];
     });
     /* الجذع */
     const T = c.torso, pk = s.punch || 0, ht = s.hit || 0;
     T.position.y = h;
     const lean = s.air ? (s.vy > 0 ? 0.14 : -0.04) : (0.05 + 0.13 * a.run) * am * (s.back ? -1 : 1);
-    a.lx = (a.lx || 0) + (lean + pk * 0.22 - ht * 0.3 - a.lx || 0) * K(14);
-    if (a.lx !== a.lx) a.lx = 0;
+    a.B = a.B || { p: [0, 0, 0, 1], v: [0, 0, 0, 0], yaw: null, w: 0, sp: 0 };
+    const Q = a.B;
+    /* الميلان داخل اللفة، والجسم يتأخر عن الانطلاق والوقوف */
+    c.root.getWorldQuaternion(V.q);
+    const yw = Math.atan2(2 * (V.q.w * V.q.y + V.q.x * V.q.z), 1 - 2 * (V.q.y * V.q.y + V.q.x * V.q.x)) + (s.yaw || 0);
+    let dy = Q.yaw == null ? 0 : ((yw - Q.yaw + Math.PI * 3) % TAU) - Math.PI;
+    Q.yaw = yw;
+    Q.w += (Math.max(-7, Math.min(7, dy / Math.max(dt, 1e-3))) - Q.w) * K(10);
+    const acc = Math.max(-9, Math.min(9, (v - Q.sp) / Math.max(dt, 1e-3)));
+    Q.sp = v;
+    Q.ac = (Q.ac || 0) + (acc - (Q.ac || 0)) * K(12);
+    spring(Q.p, Q.v, 0, lean + pk * 0.2 - ht * 0.42, 190, 17, dt);
+    spring(Q.p, Q.v, 1, -Q.ac * 0.035 + (s.air ? (s.vy || 0) * -0.05 : 0) - pk * 0.14 - ht * 0.3 + a.sq * 0.12, 120, 9, dt);
+    spring(Q.p, Q.v, 2, Q.w * -0.045 * Math.min(1, v), 120, 10, dt);
     const sway = Math.sin(ph * TAU) * am;
-    T.rotation.set(a.lx, (s.yaw || 0) + sway * -0.1 * (s.aim ? 0 : 1) + pk * 0.55, sway * 0.045 + Math.sin(t * 1.15) * 0.02 * (1 - am) + (cel ? Math.sin(t * 9) * 0.1 : 0));
+    T.rotation.set(Q.p[0], (s.yaw || 0) + (s.aim ? 0 : sway * -0.17) + pk * 0.6, sway * 0.035 + Q.p[2] * 0.7 + Math.sin(t * 0.9) * 0.018 * (1 - am) + (cel ? Math.sin(t * 7) * 0.07 : 0));
+    flex(c, Math.max(-0.5, Math.min(0.5, Q.p[1])), Math.max(-0.4, Math.min(0.4, Q.p[2] - sway * 0.05)));
     const sy = 1 + br * 0.012 - a.sq * 0.05 + (s.air ? Math.max(-0.04, Math.min(0.055, (s.vy || 0) * 0.014)) : 0);
     T.scale.set(2 - sy > 1 ? 1 + (1 - sy) * 0.5 : 1 - (sy - 1) * 0.5, sy, 1 + (1 - sy) * 0.5);
     /* النظرة والرمش */
@@ -258,7 +381,7 @@
     if (a.blink < -0.13) a.blink = 1.8 + Math.random() * 3.4;
     const bl = a.blink < 0 ? 0.12 : ht > 0.1 ? 0.45 : 1;
     c.face.scale.y += (bl - c.face.scale.y) * K(40);
-    c.face.position.y = 0.9 * (1 - c.face.scale.y);
+    c.face.position.y = -0.9 * c.face.scale.y;
     const lk = s.look == null ? Math.sin(t * 0.7) * Math.sin(t * 0.31) * 0.5 * (1 - am) * (s.aim ? 0 : 1) : s.look;
     c.face.rotation.y += (lk - c.face.rotation.y) * K(7);
     /* الذراعين */
@@ -266,30 +389,41 @@
       const w = Math.sin(ph * TAU + (i ? Math.PI : 0) + Math.PI);
       if (s.aim && c.gun && !cel) {
         /* اليدين على المسدس: الذراع تتجه لنقطة المسك */
-        V.d.set(GUN[0] + A.s * 0.052 - A.s * SHX, GUN[1] - 0.05 - SHY, c.gun.position.z - 0.03 + (i ? -0.03 : 0.06));
-        const l = V.d.length();
-        A.sh.quaternion.setFromUnitVectors(V.n, V.d.divideScalar(l));
-        A.sh.scale.y = Math.max(0.8, l / (UP + LO + 0.06));
-        A.el.rotation.x = 0;
-        A.x = A.sh.rotation.x;
+        /* اليدين على المسدس: الذراع تنثني بنعومة لنقطة المسك */
+        V.d.set(GUN[0] + A.s * 0.05 - A.s * SHX, GUN[1] - 0.045 - SHY, c.gun.position.z - 0.035 + (i ? -0.03 : 0.07));
+        const l = V.d.length() - 0.055, len = Math.max(UP + LO, l * 1.06), b = Math.min(1.5, bendFor(l / len));
+        V.d.normalize();
+        V.q.setFromUnitVectors(V.n, V.d);
+        V.e.set(-b / 2, 0, 0);
+        A.sh.quaternion.copy(V.q).multiply(V.q2.setFromAxisAngle(V.x, b / 2)).multiply(V.q3.identity());
+        const E = setTube(A.tb, len, b);
+        A.hand.position.set(0, E.y, E.z);
+        A.hand.rotation.set(-b, 0, 0);
+        A.hand.scale.setScalar(1);
         return;
       }
-      let x = 0.04 + w * (0.55 + 0.45 * a.run) * am, z = 0.3 + br * 0.03, e = -0.28 - (0.35 + 0.85 * a.run) * am, k = 1, r = 16;
-      if (s.air) (x = i ? -0.5 : -0.2), (z = s.vy > 0 ? 1.25 : 2.0 + Math.sin(t * 22) * 0.14), (e = -0.35), (r = 20);
-      if (ht > 0.02) (x = -0.5), (z = 1.7), (e = -0.3);
-      if (cel) (x = Math.sin(t * 9 + i) * 0.2), (z = 2.65 + Math.sin(t * 9 + i * 2) * 0.2), (e = -0.15);
+      let x = 0.06 + w * (0.5 + 0.55 * a.run) * am, z = 0.24 + br * 0.025 - 0.08 * a.run * am, e = -0.32 - (0.4 + 0.95 * a.run) * am - Math.max(0, -w) * 0.35 * am, k = 1, S1 = 210, D1 = 17;
+      if (s.air) (x = s.vy > 0 ? (i ? -2.0 : -1.5) : i ? -0.9 : -0.65), (z = s.vy > 0 ? 0.42 : 0.95), (e = s.vy > 0 ? -0.75 : -0.45), (S1 = 260);
+      if (a.sq > 0.25 && !s.air) (x = 0.35), (z = 0.55), (e = -0.7);
+      if (ht > 0.02) (x = i ? -1.0 : -0.6), (z = 1.0), (e = -0.8);
+      if (cel) (x = -2.6 + Math.sin(t * 7 + i * 1.4) * 0.28), (z = 0.35), (e = -0.55 - Math.sin(t * 7 + i) * 0.3);
       if (s.carry) (x = -1.15), (z = 0.05), (e = -0.35);
-      if (pk > 0 && i) (x = -1.45), (z = -0.12), (e = -0.02 - (1 - pk) * 1.2), (k = 1 + pk * 0.75), (r = 60);
-      else if (pk > 0) (x = 0.35), (e = -1.3);
-      else if (s.gl && i) (x = -0.75), (e = -1.25), (z = 0.35);
-      A.x += (x - A.x) * K(r);
-      A.z += (z * A.s - A.z) * K(r);
-      A.e += (e - A.e) * K(r);
-      A.k += (k - A.k) * K(r);
+      if (pk > 0 && i) (x = -1.5), (z = -0.1), (e = -0.05 - (1 - pk) * 1.5), (k = 1 + pk * 0.55), (S1 = 1400), (D1 = 60);
+      else if (pk > 0) (x = 0.45), (e = -1.7);
+      else if (s.gl && i) (x = -0.8), (e = -1.5), (z = 0.3);
+      A.p = A.p || [A.x, A.z, A.e];
+      A.v = A.v || [0, 0, 0];
+      spring(A.p, A.v, 0, x, S1, D1, dt);
+      spring(A.p, A.v, 1, z * A.s, S1 * 0.8, D1, dt);
+      /* الساعد يتأخر عن العضد (متابعة الحركة) */
+      spring(A.p, A.v, 2, e - Math.max(-1, Math.min(1, A.v[0] * 0.03)), S1 * 0.7, D1 * 0.75, dt);
+      [A.x, A.z, A.e] = A.p;
+      A.k += (k - A.k) * K(45);
+      const E = setTube(A.tb, (UP + LO) * A.k, Math.max(-0.2, Math.min(2.4, -A.e)));
+      A.hand.position.set(0, E.y, E.z);
+      A.hand.rotation.x = Math.min(0.2, A.e) - Math.max(-0.5, Math.min(0.5, A.v[2] * 0.035));
       A.sh.rotation.set(A.x, 0, A.z, "ZXY");
-      A.sh.scale.y = A.k;
-      A.el.rotation.x = A.e;
-      A.hand.scale.set(1 + (A.k - 1) * 0.5, 1 / A.k + (A.k - 1) * 0.5, 1 + (A.k - 1) * 0.5);
+      A.hand.scale.setScalar(1 + (A.k - 1) * 0.6);
     });
     if (c.boxing) {
       c.boxing.visible = !!s.gl;
@@ -299,31 +433,56 @@
   /* نسخة الحشد (InstancedMesh): نفس الأجزاء بألوان رؤوس، بمقاس K، على هيكل ستة أجزاء */
   function crowd(THREE, col, K) {
     const S = shapes(THREE), mt = S.mt;
+    /* tip: القفاز/الحذاء جزء صلب بطرف الأنبوب المرن */
     const paint = (L) => {
-      const pos = [], nor = [], cl = [], c = new THREE.Color();
-      L.forEach(([g, hex, m]) => {
+      const pos = [], nor = [], cl = [], tp = [], c = new THREE.Color();
+      L.forEach(([g, hex, m, tip]) => {
         const q = g.index ? g.toNonIndexed() : g.clone();
         if (m) q.applyMatrix4(m);
-        pos.push(...q.attributes.position.array);
-        nor.push(...q.attributes.normal.array);
+        const P = q.attributes.position.array, Q = q.attributes.normal.array;
         c.setHex(hex);
-        for (let i = 0; i < q.attributes.position.count; i++) cl.push(c.r, c.g, c.b);
+        for (let i = 0; i < P.length; i++) pos.push(P[i]), nor.push(Q[i]);
+        for (let i = 0; i < P.length / 3; i++) cl.push(c.r, c.g, c.b), tp.push(tip || 0);
       });
       const G = new THREE.BufferGeometry();
       G.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
       G.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
       G.setAttribute("color", new THREE.Float32BufferAttribute(cl, 3));
+      G.setAttribute("aTip", new THREE.Float32BufferAttribute(tp, 1));
       return G;
     };
-    const W = 0xf6f0ea, B = 0x060608, at = (y) => mt(0, -y * K, 0, K, K, K), AN = HIP - 2 * LEG;
-    const hd = 0.9;
+    const W = 0xf6f0ea, B = 0x060608, at = (y) => mt(0, -y * K, 0, K, K, K), hd = 0.9;
+    const hose = (r, l) => {
+      const g = new THREE.CapsuleGeometry(r, l, 4, 10, 1), b = new THREE.CylinderGeometry(r, r, l, 12, 9, true);
+      return [[b, col, mt(0, -l / 2, 0)], [new THREE.SphereGeometry(r, 12, 6, 0, TAU, 0, Math.PI / 2), col, null]];
+    };
+    const AL = (UP + LO) * K, LL = LEG * 2 * K;
     return {
-      hip: HIP * K, shy: (SHY - HIP) * K, shx: SHX * K, lx: 0.092 * K, hy: (hd - HIP) * K,
+      hip: HIP * K, shy: (SHY - HIP) * K, shx: SHX * K, lx: 0.092 * K, hy: (hd - HIP) * K, AL, LL, K,
       torso: paint([[S.body, col, at(HIP)]]),
       head: paint([[S.eye, B, at(hd)], [S.glint, 0xffffff, at(hd)]]),
-      arm: (s) => paint([[S.up, col, mt(0, 0, 0, K, K, K)], [S.lo, col, mt(0, -UP * K, 0, K, K, K, -0.22)], [S.glove, W, mt(0, (-UP - LO - 0.008) * K, 0.03 * K, K, K, K, -0.22)]]),
-      leg: (s) => paint([[S.th, col, mt(0, 0, 0, K, K, K)], [S.sh, col, mt(0, -LEG * K, 0, K, K, K)], [S.shoeC, col, mt(0, (-HIP + ANK) * K, 0, K, K, K, 0, 0.16 * s)], [S.shoeW, W, mt(0, (-HIP + ANK) * K, 0, K, K, K, 0, 0.16 * s)]]),
+      arm: () => paint([...hose(0.034 * K, AL), [S.glove, W, mt(0, 0, 0, K, K, K), 1]]),
+      leg: (s) => paint([...hose(0.036 * K, LL), [S.shoeC, col, mt(0, 0, 0, K, K, K, 0, 0.16 * s), 1], [S.shoeW, W, mt(0, 0, 0, K, K, K, 0, 0.16 * s), 1]]),
+      /* خطوة الحشد: نفس حساب الخطوة، والقدم ثابتة على الأرض */
+      step: (h, p, stride, lift) => leg(null, h / K, p, 0.56, stride / K, lift / K),
     };
   }
-  window.TFM_CHAR = { build, drive, crowd, tone, PAL, HIP, GUN, size: 1.2 };
+  /* انحناء الأطراف داخل كرت الشاشة (للحشد): iB = [الانحناء، ميلان الطرف] لكل نسخة */
+  function soft(mat, L) {
+    const m = mat.clone();
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uL = { value: L };
+      const fn = `attribute vec2 iB;attribute float aTip;uniform float uL;
+vec2 rx(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(p.x*c-p.y*s,p.x*s+p.y*c);}
+void hose(inout vec3 p,inout vec3 n){float k=abs(iB.x)<.001?.001:iB.x;if(aTip>.5){p.yz=rx(rx(p.yz,iB.y),-k);n.yz=rx(rx(n.yz,iB.y),-k);p.y-=sin(k)*uL/k;p.z+=(1.-cos(k))*uL/k;}
+else{float u=clamp(-p.y/uL,0.,1.),a=k*u,e=p.y+u*uL;vec2 o=rx(vec2(e,p.z),-a);p.y=o.x-sin(a)*uL/k;p.z=o.y+(1.-cos(a))*uL/k;n.yz=rx(n.yz,-a);}}
+`;
+      sh.vertexShader = fn + sh.vertexShader;
+      if (mat.isMeshStandardMaterial) sh.vertexShader = sh.vertexShader.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvec3 hp=position;hose(hp,objectNormal);").replace("#include <begin_vertex>", "vec3 transformed=hp;");
+      else sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "vec3 transformed=position;vec3 hn=vec3(0.,1.,0.);hose(transformed,hn);");
+    };
+    m.customProgramCacheKey = () => "hose";
+    return m;
+  }
+  window.TFM_CHAR = { build, drive, crowd, soft, tone, PAL, HIP, GUN, size: 1.2 };
 })();

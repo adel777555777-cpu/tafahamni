@@ -305,10 +305,10 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene();
-    scene.background = skyTex(THREE);
+    scene.background = new THREE.Color(0x14161d); /* خلفية سادة: الليزر هو اللون الوحيد */
     scene.fog = new THREE.Fog(0x3a2468, 52, 130);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
-    const hemi = new THREE.HemisphereLight(0xeee6ff, 0x4a3a6a, 1.0);
+    const hemi = new THREE.HemisphereLight(0xf2f4ff, 0x3a3e4a, 1.15);
     scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff0dc, 1.5);
     sun.position.set(-11, 20, -8);
@@ -491,13 +491,13 @@
       } else nextB.visible = false;
     }
     /* الحواجز: جدران حجرية بشريط مضيء، وصناديق خشب. تطلع من الأرض وتنزل مع تبديل الماب */
-    const covM = new THREE.MeshStandardMaterial({ color: 0x565f82, roughness: 0.45, metalness: 0.35, flatShading: true });
-    const covEdge = new THREE.MeshStandardMaterial({ color: 0x8d8898, roughness: 0.8 });
+    const covM = new THREE.MeshStandardMaterial({ color: 0x6b7282, roughness: 0.7, metalness: 0.05, flatShading: true });
+    const covEdge = new THREE.MeshStandardMaterial({ color: 0x8b92a3, roughness: 0.8 });
     const covGlow = new THREE.MeshBasicMaterial({ color: 0xffa83a });
     const crateM = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.9 });
     const crateD = new THREE.MeshStandardMaterial({ color: 0x5e3a20, roughness: 0.9 });
     const CH = 1.9;
-    const mirM = new THREE.MeshStandardMaterial({ color: 0xbfeaff, metalness: 0.55, roughness: 0.12, emissive: 0x3aa0e0, emissiveIntensity: 0.45 });
+    const mirM = new THREE.MeshStandardMaterial({ color: 0xe9eef8, metalness: 0.7, roughness: 0.1, emissive: 0x8d97ab, emissiveIntensity: 0.35 });
     const mirE = new THREE.MeshBasicMaterial({ color: 0xff7fe6 });
     let covKey = "",
       covGs = [],
@@ -700,8 +700,8 @@
       /* arr: [{x,y,a,len,col,k}] k=0..1 التقدم، op=الشفافية */
       while (beams.length < arr.length) {
         const g = new THREE.Group();
-        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, toneMapped: false }));
-        const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }));
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, toneMapped: false }));
+        const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }));
         g.add(core);
         g.add(glow);
         scene.add(g);
@@ -783,12 +783,40 @@
       });
     }
     /* كل ماب له طابعه: السادة أزرق، المتاريس برتقالي، المرايا وردي */
-    const THEME = [null, [0xffffff, 0x8ff6ff, 0x2fd8ff], [0xffe0bd, 0xffd28a, 0xff9a2a], [0xd0c4ff, 0xffb3f2, 0xff4fd8]];
-    THEME[1].push(0x5a6aa8, 0x8fa8ff, 0x1c2a6a);
-    THEME[2].push(0xa07a5c, 0xe8b48a, 0x5a2c22);
-    THEME[3].push(0x8a68b8, 0xe0a8f4, 0x4a1c66);
+    /* ماب بلون واحد لكل المابات (رمادي داكن سادة) */
+    const PL = [0xe8ecf8, 0xffffff, 0x9aa3b8, 0x3b4150, 0x1d212b, 0x14161d];
+    const THEME = [null, PL, PL, PL];
     const floors = [];
-    /* بلورات تطفو حول الساحة وغبار ضوئي يطلع */
+    let plainT = null;
+    function plain() {
+      if (plainT) return plainT;
+      const c = document.createElement("canvas");
+      c.width = c.height = 1024;
+      const x = c.getContext("2d");
+      x.fillStyle = "#2a2f3b";
+      x.fillRect(0, 0, 1024, 1024);
+      /* بلاط بالكاد يبان، نفس اللون */
+      x.strokeStyle = "rgba(255,255,255,.035)";
+      x.lineWidth = 3;
+      for (let i = 0; i <= 16; i++) {
+        x.beginPath();
+        x.moveTo(i * 64, 0);
+        x.lineTo(i * 64, 1024);
+        x.moveTo(0, i * 64);
+        x.lineTo(1024, i * 64);
+        x.stroke();
+      }
+      const g = x.createRadialGradient(512, 512, 120, 512, 512, 520);
+      g.addColorStop(0, "rgba(255,255,255,.05)");
+      g.addColorStop(1, "rgba(0,0,0,.22)");
+      x.fillStyle = g;
+      x.fillRect(0, 0, 1024, 1024);
+      plainT = new THREE.CanvasTexture(c);
+      plainT.colorSpace = THREE.SRGBColorSpace;
+      plainT.anisotropy = 8;
+      return plainT;
+    }
+
     const gems = [];
     for (let i = 0; i < 9; i++) {
       const g = new THREE.Mesh(new THREE.OctahedronGeometry(0.55 + (i % 3) * 0.22, 0), new THREE.MeshStandardMaterial({ color: 0x8ff6ff, emissive: 0x2fd8ff, emissiveIntensity: 0.9, roughness: 0.2, flatShading: true }));
@@ -824,13 +852,13 @@
     function setTheme(k) {
       if (k === themeK || !THEME[k]) return;
       themeK = k;
-      if (!floors[k]) floors[k] = floorTex(THREE, k);
+      if (!floors[k]) floors[k] = plain();
       top.material.map = floors[k];
       top.material.color.set(0xffffff);
       top.material.emissive.set(0xffffff);
       top.material.emissiveMap = floors[k]; /* الخطوط تنوّر من نفسها */
-      top.material.emissiveIntensity = 0.42;
-      top.material.roughness = 0.45;
+      top.material.emissiveIntensity = 0.12;
+      top.material.roughness = 0.75;
       top.material.needsUpdate = true;
       const T = THEME[k];
       wallM.color.set(T[3]);
@@ -838,7 +866,7 @@
       lampG.color.set(T[2]);
       clM.color.set(T[4]);
       scene.fog.color.set(T[5]);
-      gems.forEach((g) => (g.material.color.set(T[1]), g.material.emissive.set(T[2])));
+      gems.forEach((g) => (g.visible = false));
       covGlow.color.set(T[2]);
       bound.material.color.set(THEME[k][1]);
       boundG.material.color.set(THEME[k][2]);

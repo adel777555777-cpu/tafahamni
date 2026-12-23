@@ -526,8 +526,22 @@
     const GEO = { torso: CW.torso, head: CW.head, armL: CW.arm(-1), armR: CW.arm(1), legL: CW.leg(-1), legR: CW.leg(1) };
     const CAPN = 48;
     const charMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, emissive: 0x2c1f06 });
+    /* الأطراف: مادة مرنة + انحناء خاص لكل شخصية */
+    const depM = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    const softs = new Map();
+    function limb(im, k, n) {
+      const L = k.startsWith("arm") ? CW.AL : k.startsWith("leg") ? CW.LL : 0;
+      if (!L) return im;
+      const key = im.material.uuid + L;
+      if (!softs.has(key)) softs.set(key, [window.TFM_CHAR.soft(im.material, L), window.TFM_CHAR.soft(depM, L)]);
+      [im.material, im.customDepthMaterial] = softs.get(key);
+      im.geometry = im.geometry.clone();
+      im.userData.b = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage);
+      im.geometry.setAttribute("iB", im.userData.b);
+      return im;
+    }
     const parts = ["torso", "head", "armL", "armR", "legL", "legR"].map((k) => {
-      const im = new THREE.InstancedMesh(GEO[k], charMat, CAPN);
+      const im = limb(new THREE.InstancedMesh(GEO[k], charMat, CAPN), k, CAPN);
       im.castShadow = true;
       im.receiveShadow = true;
       im.count = 0;
@@ -541,7 +555,7 @@
     const redG = new THREE.MeshBasicMaterial({ color: 0xff2030, transparent: true, opacity: 0.6, depthFunc: THREE.GreaterDepth, depthWrite: false });
     const mkRed = (m) =>
       ["torso", "head", "armL", "armR", "legL", "legR"].map((k) => {
-        const im = new THREE.InstancedMesh(GEO[k], m, 4);
+        const im = limb(new THREE.InstancedMesh(GEO[k], m, 4), k, 4);
         im.count = 0;
         im.frustumCulled = false;
         im.castShadow = m === redM;
@@ -550,6 +564,7 @@
       });
     const reds = mkRed(redM),
       redX = mkRed(redG);
+    const pings = new Map();
     const bend = new Map(); /* نعومة إيقاف انحناء الآلي قرب الأغراض */
     /* هيكل وهمي لحساب مصفوفات كل جزء */
     const RIG = { root: new THREE.Object3D(), torso: new THREE.Object3D(), head: new THREE.Object3D(), armL: new THREE.Object3D(), armR: new THREE.Object3D(), legL: new THREE.Object3D(), legR: new THREE.Object3D() };
@@ -572,19 +587,34 @@
       r.root.position.y = fall * 0.12;
       const w = P.w || 0,
         run = P.run || 0;
-      const A = (0.55 + 0.3 * run) * w;
-      const sw = Math.sin(P.ph || 0) * A;
       const c = P.pk ? Math.sin(Math.min(1, P.pk) * Math.PI) * (P.bk ?? 1) : 0;
-      const bob = Math.abs(Math.cos(P.ph || 0)) * 0.045 * w - c * 0.14;
-      r.torso.position.set(0, CW.hip + bob, 0);
-      r.torso.rotation.set(0.07 * w + 0.16 * run * w + 0.75 * c, 0, Math.sin(P.ph || 0) * 0.04 * w);
-      const br = 1 + Math.sin(P.t * 2.1 + P.sd) * 0.012 * (1 - w);
-      r.torso.scale.set(1, br, 1);
-      r.head.rotation.set(-0.05 * w + 0.35 * c, Math.sin(P.t * 1.25 + P.sd) * 0.75 * (P.lk || 0), 0);
-      r.legL.rotation.set(sw - 0.35 * c, 0, 0);
-      r.legR.rotation.set(-sw + 0.25 * c, 0, 0);
-      r.armL.rotation.set(-sw * 0.85 - 1.1 * c - (fall ? 1.2 * fall : 0), 0, -0.3 - fall * 0.6);
-      r.armR.rotation.set(sw * 0.85 - 1.1 * c - (fall ? 1.2 * fall : 0), 0, 0.3 + fall * 0.6);
+      const p1 = (P.ph || 0) / (Math.PI * 2),
+        S1 = Math.sin(P.ph || 0) * w;
+      const idle = Math.sin(P.t * 1.9 + P.sd) * (1 - w);
+      const bob = (Math.cos(p1 * Math.PI * 4) * 0.018 - 0.014) * w - c * 0.1 - 0.008 + idle * 0.004;
+      const hh = CW.hip + bob;
+      r.torso.position.set(0, hh, 0);
+      r.torso.rotation.set(0.05 * w + 0.13 * run * w + 0.8 * c, S1 * -0.13, S1 * 0.04 + idle * 0.012);
+      r.torso.scale.set(1 - idle * 0.006, 1 + idle * 0.011, 1 - idle * 0.006);
+      r.head.rotation.set(0, Math.sin(P.t * 1.25 + P.sd) * 0.75 * (P.lk || 0), 0);
+      const BD = [0, 0, 0, 0],
+        TP = [0, 0, 0, 0];
+      const st = (0.3 + 0.14 * run) * w,
+        lf = (0.075 + 0.07 * run) * w;
+      [[r.legL, 0, 2], [r.legR, 0.5, 3]].forEach(([g, o, q]) => {
+        const a = CW.step(hh, p1 + o, st, lf);
+        g.position.y = hh;
+        g.rotation.set(a[0], 0, 0);
+        BD[q] = -a[1];
+        TP[q] = a[2];
+      });
+      /* الذراع تتأرجح عكس الرجل، والكوع ينثني أكثر وهي رايحة لقدام */
+      [[r.armL, 1, 0, -1], [r.armR, -1, 1, 1]].forEach(([g, m, q, sd]) => {
+        const v = S1 * m;
+        g.rotation.set(0.05 + v * (0.5 + 0.35 * run) - 1.0 * c - 1.2 * fall, 0, sd * (0.22 + idle * 0.02 + fall * 0.6), "ZXY");
+        BD[q] = 0.3 + (0.25 + 0.95 * run) * w + Math.max(0, -v) * 0.45 + c * 0.5 + Math.sin(p1 * Math.PI * 2 - 0.7) * m * 0.1 * w;
+        TP[q] = v * -0.18;
+      });
       if (P.dn) {
         /* الرقصة: قفزة ولفة وذراعين فوق، والكل على نفس الإيقاع */
         const b = P.t * Math.PI * 4,
@@ -593,13 +623,20 @@
         r.root.position.y += Math.abs(Math.sin(b / 2)) * 0.2 * q;
         r.root.rotation.y += Math.sin(b / 4) * 0.7 * q;
         r.torso.rotation.z += al * 0.2 * q;
-        r.armL.rotation.set((-2.5 + al * 0.6) * q, 0, -0.35 * q);
+        r.armL.rotation.set((-2.4 + al * 0.5) * q, 0, -0.35 * q);
+        BD[0] = 0.6 + al * 0.4;
+        BD[1] = 0.6 - al * 0.4;
         r.armR.rotation.set((-2.5 - al * 0.6) * q, 0, 0.35 * q);
-        r.legL.rotation.x = al * 0.45 * q;
-        r.legR.rotation.x = -al * 0.45 * q;
+        r.legL.rotation.x -= Math.max(0, al) * 0.7 * q;
+        r.legR.rotation.x -= Math.max(0, -al) * 0.7 * q;
+        BD[2] -= Math.max(0, al) * 0.9 * q;
+        BD[3] -= Math.max(0, -al) * 0.9 * q;
       }
       r.root.updateMatrixWorld(true);
-      for (const S of sets || [parts]) for (let k = 0; k < 6; k++) S[k].setMatrixAt(i, r[PORD[k]].matrixWorld);
+      for (const S of sets || [parts]) for (let k = 0; k < 6; k++) {
+          S[k].setMatrixAt(i, r[PORD[k]].matrixWorld);
+          if (k > 1) S[k].userData.b.setXY(i, BD[k - 2], TP[k - 2]);
+        }
     }
 
     /* ---------------- الأغراض ---------------- */
@@ -958,11 +995,43 @@
         let bk = bend.has(i) ? bend.get(i) : nr ? 0 : 1;
         bk += ((nr ? 0 : 1) - bk) * Math.min(1, dt * 8);
         bend.set(i, bk);
-        pose(idx++, { dn: deadAt ? 0 : dnc, bk: bk * (1 - dnc), x: s.x, z: s.y, h: s.h, ph: (s.d * Math.PI) / 0.6, w: s.k === "walk" ? (s.e ?? 1) * (1 - dnc) : 0, pk: s.pk, lk: s.lk, f: f * f * (3 - 2 * f), t: tt, sd: i * 1.7 });
+        pose(idx++, { dn: deadAt ? 0 : dnc, bk: bk * (1 - dnc), x: s.x, z: s.y, h: s.h, ph: (s.d * Math.PI * 2) / 0.62, w: s.k === "walk" ? (s.e ?? 1) * (1 - dnc) : 0, pk: s.pk, lk: s.lk, f: f * f * (3 - 2 * f), t: tt, sd: i * 1.7 });
         if (!deadAt) figs.push([s.x, s.y]);
         if (deadAt) ring("n" + i, s.x, s.y, 0x9a9aaa);
       }
       /* المتخفّين */
+      /* دوائر الصفير والكشّاف */
+      const pk0 = new Set();
+      (v.png || []).forEach((q) => {
+        const u = (now - q.t) / 4500;
+        if (u < 0 || u > 1) return;
+        pk0.add(q.i);
+        let g = pings.get(q.i);
+        if (!g) {
+          const col = q.k === "s" ? 0xff3b4e : 0x5ee8ff;
+          g = new THREE.Group();
+          const m = (ge, op) => {
+            const e = new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, depthTest: false, toneMapped: false }));
+            e.rotation.x = -Math.PI / 2;
+            e.userData.op = op;
+            e.renderOrder = 3;
+            g.add(e);
+            return e;
+          };
+          m(new THREE.CircleGeometry(q.r, 56), 0.16);
+          m(new THREE.RingGeometry(q.r - 0.12, q.r, 64), 0.95);
+          g.userData.w = m(new THREE.RingGeometry(q.r - 0.3, q.r, 64), 0.5);
+          g.position.set(q.x, 0.05, q.y);
+          scene.add(g);
+          pings.set(q.i, g);
+        }
+        const f = Math.min(1, u * 14, (1 - u) * 6);
+        g.children.forEach((e) => (e.material.opacity = e.userData.op * f));
+        g.userData.w.scale.setScalar((u * 4) % 1);
+      });
+      pings.forEach((g, i) => {
+        if (!pk0.has(i)) scene.remove(g), pings.delete(i);
+      });
       let nRed = 0;
       (v.hid || []).forEach((H) => {
         const [sl, x, y, h, run, pk, dead, ht, dd, red] = H;
@@ -973,7 +1042,8 @@
             L.x = x;
             L.y = y;
           }
-          L.ph = (L.d * Math.PI) / 0.6;
+          L.ph = (L.ph || 0) + (Math.max(0, L.d - (L.pd || 0)) * Math.PI * 2) / (L.run ? 1.15 : 0.62);
+          L.pd = L.d;
           P = { x: L.x, z: L.y, h: L.h, ph: L.ph, w: Math.min(1, L.sp / 1.2), run: L.run && L.sp > 2 ? 1 : 0, pk: L.dig ? SIM.digPk((now - L.dig.t0) / 1000, L.dig.d / 1000) : 0, lk: L.sp < 0.2 ? 0.4 : 0 };
         } else {
           let R = remote.get(sl);
@@ -1009,13 +1079,14 @@
             ny = R.y + (ty - R.y) * k;
           const md = Math.hypot(nx - R.x, ny - R.y);
           R.d += md;
+          R.ph = (R.ph || 0) + (md * Math.PI * 2) / (R.sp > 2.2 ? 1.15 : 0.62);
           const sp = md / Math.max(dt, 1e-3);
           R.sp += (sp - R.sp) * Math.min(1, dt * 6);
           if (md > 0.004) R.h = SIM.lerpA(R.h, Math.atan2(nx - R.x, ny - R.y), Math.min(1, dt * 8));
           else R.h = SIM.lerpA(R.h, h, Math.min(1, dt * 3));
           R.x = nx;
           R.y = ny;
-          P = { x: R.x, z: R.y, h: R.h, ph: (R.d * Math.PI) / 0.6, w: Math.min(1, R.sp / 1.1), run: R.sp > 2.2 ? 1 : 0, pk: pk && dd ? SIM.digPk((now - pk) / 1000, dd / 1000) : 0, lk: R.sp < 0.2 ? 0.4 : 0 };
+          P = { x: R.x, z: R.y, h: R.h, ph: R.ph, w: Math.min(1, R.sp / 1.1), run: R.sp > 2.2 ? 1 : 0, pk: pk && dd ? SIM.digPk((now - pk) / 1000, dd / 1000) : 0, lk: R.sp < 0.2 ? 0.4 : 0 };
         }
         const f = dead ? Math.min(1, Math.max(0, (now - dead) / 500)) : 0;
         P.f = f * f * (3 - 2 * f);
@@ -1030,10 +1101,12 @@
       [...reds, ...redX].forEach((p) => {
         p.count = nRed;
         p.instanceMatrix.needsUpdate = true;
+        if (p.userData.b) p.userData.b.needsUpdate = true;
       });
       parts.forEach((p) => {
         p.count = idx;
         p.instanceMatrix.needsUpdate = true;
+        if (p.userData.b) p.userData.b.needsUpdate = true;
       });
       /* الأغراض */
       const live = new Set();

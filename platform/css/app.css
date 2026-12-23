@@ -5212,3 +5212,81 @@ html[data-scr="choose"] .tf-main {
 @media (prefers-reduced-motion:reduce){.tf-screen.hy-play:before{animation:none}}
 .tf-screen.hy-play{overflow-x:clip}
 .tf-screen.hy-play:has(canvas):before{animation:none}
+
+/* ===================== p63: كلام أقل، وكل قائمة بصفحة وحدة ===================== */
+/* لوحة ترتيب اللعبة الحالية */
+.tf-live{gap:8px}.tf-live .tf-sc{position:relative;padding-inline-start:10px;transition:box-shadow .2s}
+.tf-live .tf-lrk{font-style:normal;font-weight:900;font-size:14px;min-width:22px;height:22px;display:inline-grid;place-items:center;border-radius:50%;background:#ffffff1f;color:#fff}
+.tf-live .tf-1st{box-shadow:0 0 0 2px var(--tf-gold),0 0 20px #ffc94a55}.tf-live .tf-1st .tf-lrk{background:var(--tf-gold);color:#241500}
+.tf-live .tf-1st .tf-v{color:#ffe38a}
+/* الشرح */
+.tf-introscene .tf-scene-in{width:min(1180px,96vw);max-width:none}
+.tf-g2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:center;text-align:start}
+.tf-g2-cv{aspect-ratio:16/10;border-radius:24px;border:3px solid var(--tf-gold);background:#0a0a18 center/cover;box-shadow:0 18px 60px #000a,0 0 40px #ffc94a26;animation:g2in .5s cubic-bezier(.2,1.3,.4,1)}
+@keyframes g2in{from{transform:scale(.92) translateY(14px);opacity:0}}
+.tf-g2-b{display:grid;gap:clamp(8px,1.6vh,16px);justify-items:start}
+.tf-g2-k{font-weight:800;color:#c9cbe6;font-size:15px}
+.tf-g2-b h1{margin:0;font:400 clamp(34px,4.6vw,62px)/1.1 var(--tf-disp);color:#ffd95e;text-shadow:0 4px 0 #6a3a00}
+.tf-g2-g{margin:0;font-weight:800;font-size:clamp(18px,1.9vw,25px);color:#fff}
+.tf-g3{list-style:none;margin:0;padding:0;display:grid;gap:8px;width:100%}
+.tf-g3 li{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:16px;background:linear-gradient(90deg,#ffffff05,#ffffff14);font-weight:700;font-size:clamp(16px,1.5vw,20px)}
+.tf-g3 i{font-style:normal;font-size:1.35em;line-height:1;width:1.5em;text-align:center}
+.tf-gkeys{display:flex;flex-wrap:wrap;gap:8px 16px;font-weight:700;color:#d9dbf2;font-size:15px}
+.tf-gkeys span{display:inline-flex;align-items:center;gap:7px}.tf-gkeys kbd{direction:ltr;padding:3px 10px;border-radius:9px;background:#23264a;border:1px solid #6a70b8;border-bottom-width:4px;color:#fff;font:800 14px/1.5 Tajawal,sans-serif}
+.tf-g2-p{margin:0;font-weight:800;color:#ffe08a;font-size:16px}
+.tf-g2-z{display:flex;flex-wrap:wrap;gap:8px}.tf-g2-z span{padding:5px 14px;border-radius:99px;background:#1c1a10;border:2px solid #b8893a;font-weight:900}.tf-g2-z em{font-style:normal;color:#5df0a0}.tf-g2-z .tf-pz1{border-color:#ffd95e;font-size:1.12em}
+.tf-g2-w{display:flex;flex-wrap:wrap;gap:8px}.tf-g-p{display:inline-flex;align-items:center;gap:7px;padding:3px 12px 3px 5px;border-radius:99px;border:2px solid var(--tc);background:#0b0d1e;opacity:.7;font-size:15px}.tf-g-p img{width:30px;height:30px;border-radius:50%}.tf-g-p i{font-style:normal;color:#aab}.tf-g-p.tf-r{opacity:1;box-shadow:0 0 14px color-mix(in srgb,var(--tc) 55%,transparent)}.tf-g-p.tf-r i{color:#5df0a0;font-weight:900}
+.tf-g2-a{width:100%}.tf-g2-a .tf-btn{width:100%;margin-bottom:10px}
+/* نافذة الشرح */
+.tf-hm{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center;text-align:start}.tf-hm>div:last-child{display:grid;gap:12px}
+.tf-hm-m{display:flex;flex-wrap:wrap;gap:8px;font-weight:700;font-size:14px}.tf-hm-m span{padding:3px 12px;border-radius:99px;border:1.5px solid #b8893a}.tf-hm-m .tf-off{opacity:.35;text-decoration:line-through}
+.tf-tile .tf-kind,.tf-tile .tf-tval{display:none!important}
+.tf-gcard .tf-bd{padding:8px 6px}
+/* النهائي: عمودين */
+.tf-fcols{display:grid;gap:14px}
+@media (min-width:900px){
+ html:not(.th-on) .tf-main{padding-top:8px;padding-bottom:8px}
+ .tf-ggrid{grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:clamp(8px,1.4vh,14px)!important}
+ .tf-ggrid .tf-gcard{border-radius:14px}.tf-ggrid .tf-gcard .tf-cv{aspect-ratio:16/11!important;height:auto!important}
+ .tf-ggrid .tf-t{font-size:clamp(13px,1.15vw,17px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;text-align:center}
+ .tf-main>.tf-screen>.tf-title{margin:4px 0 12px}
+ .tf-frame:has(#gg){padding:12px 18px}
+ .tf-frame:has(#gg) .tf-roomhead,.tf-frame:has(#acts) .tf-roomhead{margin-bottom:10px}
+ .tf-frame:has(#gg) .tf-codebadge{padding:3px 14px}.tf-frame:has(#gg) .tf-meta{display:flex;flex-direction:row;gap:8px}
+ .tf-frame:has(#gg) .tf-roomtitle{padding:5px 22px;font-size:20px}
+ .tf-frame:has(#gg) .tf-seat{min-height:62px!important;flex-direction:row!important;gap:12px;padding:6px 14px;justify-content:center;display:flex;align-items:center}
+ .tf-frame:has(#gg) .tf-seat img{width:46px;height:46px}.tf-frame:has(#gg) .tf-seat.tf-empty span{font-size:22px!important}
+ .tf-frame:has(#gg) .tf-lobbyrow{margin:10px 0 8px!important}
+ .tf-tiles{grid-template-columns:repeat(auto-fit,minmax(clamp(96px,8.4vw,150px),1fr))!important;gap:9px!important}
+ .tf-tile{border-radius:13px}.tf-tile .tf-cv{aspect-ratio:16/10!important;height:auto!important}.tf-tile .tf-t{padding:5px 4px!important;min-height:0!important;font-size:clamp(12.5px,1vw,16px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block!important;text-align:center}
+ .tf-frame:has(#gg) .tf-hint{margin:8px 0 6px}.tf-frame:has(#gg) .tf-bottom{margin-top:6px}
+ #pf{padding:14px 22px}#pf .tf-title{font-size:30px;margin:0}#pf .tf-sub{margin:2px 0 8px}#pf .tf-avs{gap:8px}#pf .tf-av{aspect-ratio:auto!important;height:clamp(96px,17.5vh,150px)}#pf .tf-ribbon{margin:10px 0 8px}#pf .tf-err{margin:4px 0}#pf .tf-err:empty{display:none}
+ .tf-final{padding:0}.tf-final .tf-flogo{height:52px;width:auto;margin:0}.tf-final .tf-ftitle{font-size:clamp(28px,3.4vw,46px);margin:2px 0 6px}
+ .tf-fcols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center}
+ .tf-fside{max-height:62vh;overflow:auto}.tf-final .tf-hist2{margin:8px 0 0;width:100%;max-width:none}
+ .tf-pods{zoom:.82}
+}
+@media (max-width:899px){
+ .tf-g2{grid-template-columns:1fr;gap:10px}.tf-g2-cv{width:min(100%,300px);margin:0 auto;border-radius:18px;aspect-ratio:16/9}
+ .tf-g2-b{gap:8px;justify-items:stretch;text-align:center}.tf-g2-b h1{font-size:32px}.tf-g2-g{font-size:18px}.tf-g3{text-align:start;gap:6px}.tf-g3 li{padding:6px 12px;font-size:16px}
+ .tf-gkeys,.tf-g2-z,.tf-g2-w{justify-content:center}.tf-g-p b{display:none}.tf-g-p{padding:3px 8px 3px 4px}.tf-g2-a .tf-btn{position:static!important}
+ .tf-hm{grid-template-columns:1fr;gap:12px}
+ .tf-ggrid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}.tf-ggrid .tf-t{font-size:13px!important;text-align:center;display:block}
+ .tf-tiles{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important}.tf-tile .tf-t{font-size:12px!important;min-height:0!important;padding:4px 2px!important}
+ .tf-frame:has(#gg) .tf-seat{min-height:64px!important;padding:6px}.tf-frame:has(#gg) .tf-seat img{width:44px;height:44px}
+ .tf-frame:has(#gg) .tf-lobbyrow{margin:10px 0 8px!important}
+ .tf-pods{zoom:.62}.tf-final .tf-flogo{height:44px;width:auto}
+}
+.hy-bar{margin:0 auto 6px!important;max-width:none}.hy-pr{padding:6px 14px!important}
+@media (min-width:900px){
+ .tf-ggrid{grid-template-columns:repeat(7,minmax(0,1fr))!important;width:min(100%,calc((100dvh - 150px)*1.42));margin:0 auto}
+ .tf-introscene{min-height:0!important;padding-top:0!important;padding-bottom:0!important}.tf-introscene .tf-scene-in{padding-top:0;padding-bottom:0}
+ .tf-g2-b{gap:clamp(6px,1.25vh,15px)}.tf-g3 li{padding:clamp(4px,.9vh,9px) 14px}.tf-g2-a .tf-btn{min-height:58px}
+ .tf-final .tf-hostbar{margin:6px 0 0}.tf-final .tf-kicker{display:none}.tf-pods{zoom:.72}.tf-fside{max-height:calc(100dvh - 330px);zoom:.92}.tf-scene:has(.tf-final){min-height:0!important;padding-top:0!important;padding-bottom:0!important}
+}
+@media (max-width:899px){
+ .hy-pr{display:flex!important;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.hy-pr small{display:none}.hy-pr>b{font-size:14px}.hy-pr button{padding:4px 12px!important;min-height:36px!important}
+ .tf-g2-cv{width:min(100%,250px)}.tf-g2-b h1{font-size:28px}.tf-introscene .tf-scene-in{padding-top:0}.tf-g2-k{display:none}
+}
+.tf-ggrid .tf-gcard{padding:0!important;overflow:hidden}.tf-ggrid .tf-gcard .tf-cv{width:100%!important;margin:0!important;border-radius:0!important;border:0!important;aspect-ratio:16/10!important}
+@media (min-width:900px){.tf-fside>:not(.tf-hist2){zoom:.74}.tf-final .tf-hostbar p{display:none}.tf-final .tf-ftitle .tf-laurel{height:64px}.tf-fside{max-height:calc(100dvh - 270px)}}

@@ -34,7 +34,7 @@
   const PREP = 10000,
     CD = 3000;
   const SHRINK = [1, 0.85, 0.72, 0.6, 0.48, 0.37, 0.28];
-  const MAPS = ["", "ساحة النيون", "الحصن المتحرك", "متاهة المرايا"];
+  const MAPS = ["", "المفتوح", "الجدران", "المرايا"];
   const PW = {
     tri: { i: "🔱", t: "ليزر ثلاثي", c: "#ffd23f" },
     back: { i: "↔️", t: "ليزر من الجهتين", c: "#ff7ad9" },
@@ -439,11 +439,12 @@
       G.pl.forEach((p) => (o[p.t] = (G.wn[p.t] || 0) * 1000 + ((G.lv || {})[p.t] || 0)));
       return o;
     },
+    live: (G) => (G.pl || []).reduce((o, p) => ((o[p.t] = [(G.wn || {})[p.t] || 0, "🏅 " + ((G.wn || {})[p.t] || 0)]), o), {}),
     preload: () => load3d().catch(() => {}),
-    how: "كل لاعب عنده <b>10 ثواني</b> يختار فيها <b>مكانه</b> و<b>زاوية مسدسه</b> (360°) بالسر، ويضغط <b>«تثبيت»</b>. ما أحد يشوف مكان الثاني. بعدين ينكشف الكل و<b>ينطلق الليزر من الجميع بنفس اللحظة</b>: الشعاع مستقيم ويمشي لين نهاية الماب و<b>يخترق كل اللي في طريقه</b>، و<b>الحواجز توقفه</b>. الساحة <b>تتقلص كل جولة</b> و<b>آخر ناجي يفوز بالماب</b>، وبعدها يرجع الكل لماب جديد: <b>ساحة النيون</b> بدون حواجز ← <b>الحصن المتحرك</b> جدرانه تتغير كل جولة ← <b>متاهة المرايا</b> تعكس الليزر. اللي يفوز بمابين يحسمها. وبكل جولة تطلع <b>كرات قوة</b> على الأرض، امشِ عليها: 🔱 ليزر ثلاثي، ↔️ ليزر من الجهتين، 🪃 ليزر يرتد من الحافة. في الفرق ما تصيب زميلك.",
+    how: "",
     defaults: () => ({}),
     setupHTML() {
-      return `<div class="nx-opts"><b>القوانين</b><span>10 ثواني للتحضير · الشعاع يخترق كل اللي في طريقه والحواجز توقفه · ${team() ? "ما تصيب زميلك · " : ""}طاح الكل = تنعاد الجولة</span></div>`;
+      return `<div class="nx-opts"><b>القوانين</b><span>10 ثواني تحضير · الشعاع يخترق الكل</span></div>`;
     },
     check(ctx) {
       const R = roster(ctx);
@@ -589,7 +590,7 @@
     return `<div class="lz">
 <header class="lz-hd"><h2 class="lz-title"><span aria-hidden="true">🔫</span> ساحة الليزر</h2><div class="lz-chip" data-lz="rd"></div><div class="lz-chip lz-time" data-lz="time"></div></header>
 <div class="lz-main"><aside class="lz-side lz-sr" data-lz="r0"></aside><div class="lz-stage"><canvas class="lz-cv lz-3d" aria-label="ساحة الليزر"></canvas><div class="lz-load" data-lz="load" role="status"><i></i><b>جاري تجهيز الساحة…</b></div><div class="lz-ban" data-lz="ban" aria-live="polite"></div></div><aside class="lz-side lz-sl" data-lz="r1"></aside></div>
-<div class="lz-ctl" data-lz="ctl"><div class="lz-pad lz-move" data-lz="move" aria-label="عصا الحركة"><i></i><span>تحرّك</span></div><button type="button" class="lz-lock" data-lz="lock">🔒 تثبيت الموقع والتصويب</button><div class="lz-pad lz-aim" data-lz="aim" aria-label="منطقة التصويب"><i></i><span>صوّب</span></div></div>
+<div class="lz-ctl" data-lz="ctl"><div class="lz-pad lz-move" data-lz="move" aria-label="عصا الحركة"><i></i><span>تحرّك</span></div><button type="button" class="lz-lock" data-lz="lock">🔫 أطلق</button><div class="lz-pad lz-aim" data-lz="aim" aria-label="منطقة التصويب"><i></i><span>صوّب</span></div></div>
 <p class="lz-help" data-lz="help"></p>
 </div>`;
   }
@@ -622,7 +623,7 @@
     el.querySelector('[data-lz="ctl"]').hidden = !playing;
     el.querySelector(".lz").classList.toggle("lz-playing", !!playing);
     const help = el.querySelector('[data-lz="help"]');
-    const ht = playing ? "الجوال: العصا اليسار للحركة واليمين للتصويب (أو المس الساحة) · الكمبيوتر: WASD أو الأسهم للحركة، والماوس للتصويب، والمسافة للتثبيت" : "";
+    const ht = playing ? matchMedia("(pointer:coarse)").matches ? "" : "WASD حركة · الماوس تصويب · كليك أو Space إطلاق" : "";
     if (help.textContent !== ht) help.textContent = ht;
   }
   /* ---------------- الرسم ---------------- */
@@ -665,9 +666,9 @@
     else if (v.ph === "prep") {
       if (!me || !me.in) bt = "👀 اللاعبين يتحضّرون بالسر…";
       else if (!me.al) bt = "💥 طحت · تابع الباقين";
-      else if (st.loc && st.loc.lk) bt = `🔒 تم تثبيت قرارك · ثبّت ${v.ps.filter((p) => p.lk).length} من ${v.ps.filter((p) => p.al).length}`;
-      else if (now < v.t0) bt = v.rd === 1 ? ["", "🎯 الماب 1: ساحة النيون · بدون حواجز", "🏰 الماب 2: الحصن المتحرك · الجدران توقف الليزر", "🪞 الماب 3: متاهة المرايا · الليزر يرتد منها"][v.mp] : "استعد…";
-      else bt = st.loc && st.loc.pw ? `${PW[st.loc.pw].i} معاك ${PW[st.loc.pw].t}` : "تحرّك وصوّب… والتقط كرة قوة من الأرض!";
+      else if (st.loc && st.loc.lk) bt = `🔒 جاهز · ${v.ps.filter((p) => p.lk).length}/${v.ps.filter((p) => p.al).length}`;
+      else if (now < v.t0) bt = v.rd === 1 ? ["", "🎯 الماب 1 · مفتوح", "🧱 الماب 2 · جدران", "🪞 الماب 3 · مرايا"][v.mp] : "استعد…";
+      else bt = st.loc && st.loc.pw ? `${PW[st.loc.pw].i} معاك ${PW[st.loc.pw].t}` : "تحرّك وصوّب!";
     } else if (v.snap) {
       bt = showText(v, now, st, api);
     }
@@ -918,7 +919,11 @@
       cv.addEventListener("pointermove", (e) => {
         if (e.pointerType === "mouse" || e.buttons) aimAt(e);
       });
-      cv.addEventListener("pointerdown", aimAt);
+      cv.addEventListener("pointerdown", (e) => {
+        aimAt(e);
+        /* الكمبيوتر: كليك يسار = إطلاق (مثل ألعاب الأسلحة) */
+        if (e.pointerType === "mouse" && e.button === 0 && st.v && st.api.now() >= st.v.t0) e.preventDefault(), lockNow();
+      });
     });
     const lockNow = () => {
       const v = st.v;
