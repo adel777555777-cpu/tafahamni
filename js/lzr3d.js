@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   const TAU = Math.PI * 2;
-  const CS = 1.5; /* حجم عرض الشخصيات (منطقة الإصابة ثابتة بالمنطق) */
+  const CS = 2.05; /* حجم عرض الشخصيات (منطقة الإصابة ثابتة بالمنطق) */
   function rng(s) {
     return () => {
       s |= 0;
@@ -291,334 +291,8 @@
     return t;
   }
 
-  /* ---------------- الشخصيات ---------------- */
-  const TYPES = {
-    pickle: { body: 0x7cc63a, cloth: 0x2a2d35, shoe: 0xf2efe6, sole: 0x7a4b2a, gun: 0x3ee6ff },
-    tomato: { body: 0xe8322c, cloth: 0x1f1f26, shoe: 0xffffff, sole: 0xe03a3a, gun: 0xff4d8a },
-    eggplant: { body: 0x7b3fc4, cloth: 0x5a2c98, shoe: 0xffffff, sole: 0x7b3fc4, gun: 0xff5be8 },
-    potato: { body: 0xe9b43c, cloth: 0x8a5a2a, shoe: 0xf2efe6, sole: 0x7a4b2a, gun: 0xffd23a },
-    blueberry: { body: 0x2f53d8, cloth: 0x2a3a7a, shoe: 0xffffff, sole: 0x3a6ad8, gun: 0x4fd8ff },
-    donut: { body: 0xf47bb4, cloth: 0xd84a8a, shoe: 0xffffff, sole: 0xe04a9a, gun: 0xff7be0 },
-  };
-  const AV2T = { pickle: "pickle", tomato: "tomato", eggplant: "eggplant", potato: "potato", donut: "donut", olive: "blueberry", fish: "blueberry", crab: "tomato" };
-  function mat(THREE, color, o) {
-    return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55, metalness: 0.05 }, o || {}));
-  }
-  /* الساقين: طول كل جزء، ارتفاع الحوض، وارتفاع الكاحل عن الأرض */
-  const LEG = 0.31,
-    HIP = 0.67,
-    ANK = 0.09,
-    TOR = HIP - 0.2; /* الجسم نازل على الحوض عشان ما يصير فراغ بينه وبين الرجول */
-  const GH = (TOR + 0.55) * CS; /* ارتفاع المسدس والليزر */
-  /* خطوة فعلية: القدم ثابتة على الأرض وقت الارتكاز، وترتفع وقت النقلة، والركبة تنثني حسب مكان القدم */
-  const STANCE = 0.5;
-  function poseLeg(L, p, stride, lift) {
-    p -= Math.floor(p);
-    let z,
-      y = 0,
-      toe = 0;
-    if (p < STANCE) z = stride * (0.5 - p / STANCE);
-    else {
-      const u = (p - STANCE) / (1 - STANCE),
-        e = u * u * (3 - 2 * u);
-      z = stride * (e - 0.5);
-      y = lift * Math.sin(Math.PI * u);
-      toe = Math.sin(Math.PI * 2 * u) * 0.45 * Math.min(1, lift * 7);
-    }
-    const dn = L.h - ANK - y;
-    const D = Math.min(LEG * 2 - 0.002, Math.hypot(z, dn));
-    const th = Math.atan2(z, dn) + Math.acos(Math.min(1, D / (2 * LEG)));
-    const kn = Math.PI - Math.acos(Math.max(-1, Math.min(1, 1 - (D * D) / (2 * LEG * LEG))));
-    L.hip.rotation.x = -th;
-    L.knee.rotation.x = kn;
-    L.foot.rotation.x = th - kn + toe;
-  }
-  function buildChar(THREE, type, ringCol) {
-    const P = TYPES[type] || TYPES.blueberry;
-    const M = { body: mat(THREE, P.body, { roughness: 0.45 }), cloth: mat(THREE, P.cloth), shoe: mat(THREE, P.shoe), sole: mat(THREE, P.sole), white: mat(THREE, 0xffffff, { roughness: 0.3 }), black: mat(THREE, 0x15151c, { roughness: 0.3 }), dark: mat(THREE, 0x2b2f45, { metalness: 0.4, roughness: 0.4 }), glow: new THREE.MeshBasicMaterial({ color: P.gun }), green: mat(THREE, 0x3f9a2c), skin: mat(THREE, P.body, { roughness: 0.45 }) };
-    const root = new THREE.Group();
-    /* ---- الساقين (تتحرك فعليًا مع المشي) ---- */
-    const hips = new THREE.Group();
-    hips.position.y = HIP;
-    root.add(hips);
-    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 12), M.cloth);
-    pelvis.scale.set(1.05, 0.62, 0.9);
-    pelvis.position.y = 0.04;
-    hips.add(pelvis);
-    const legs = [];
-    [-1, 1].forEach((s) => {
-      const hip = new THREE.Group();
-      hip.position.set(0.17 * s, 0, 0);
-      hips.add(hip);
-      const up = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, LEG - 0.05, 4, 10), M.cloth);
-      up.position.y = -LEG / 2;
-      hip.add(up);
-      const knee = new THREE.Group();
-      knee.position.y = -LEG;
-      hip.add(knee);
-      const lo = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, LEG - 0.05, 4, 10), M.skin);
-      lo.position.y = -LEG / 2;
-      knee.add(lo);
-      const foot = new THREE.Group();
-      foot.position.y = -LEG;
-      knee.add(foot);
-      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 10), M.shoe);
-      shoe.scale.set(1, 0.7, 1.6);
-      shoe.position.set(0, -0.005, 0.06);
-      foot.add(shoe);
-      const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.115, 0.035, 14), M.sole);
-      sole.scale.set(1, 1, 1.6);
-      sole.position.set(0, -0.07, 0.06);
-      foot.add(sole);
-      legs.push({ hip, knee, foot, s });
-    });
-    /* ---- الجذع (يلف مع التصويب) ---- */
-    const torso = new THREE.Group();
-    torso.position.y = TOR;
-    root.add(torso);
-    const bodyG = new THREE.Group();
-    torso.add(bodyG);
-    let bodyR = 0.42,
-      faceY = 0.62,
-      faceZ = 0.4;
-    if (type === "pickle") {
-      const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.62, 8, 16), M.body);
-      b.position.y = 0.62;
-      bodyG.add(b);
-      const r = rng(3);
-      for (let i = 0; i < 26; i++) {
-        const a = r() * TAU,
-          y = 0.25 + r() * 0.85;
-        const bump = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), mat(THREE, 0x6aa82e));
-        bump.position.set(Math.cos(a) * 0.33, y, Math.sin(a) * 0.33);
-        bodyG.add(bump);
-      }
-      const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.36, 0.34, 18, 1, true), M.cloth);
-      jacket.position.y = 0.3;
-      bodyG.add(jacket);
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.16, 8), M.green);
-      stem.position.y = 1.18;
-      stem.rotation.z = 0.3;
-      bodyG.add(stem);
-      /* نظارة شمسية */
-      const gl = new THREE.Group();
-      [-1, 1].forEach((s) => {
-        const l = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.04), M.black);
-        l.position.set(0.11 * s, 0, 0);
-        gl.add(l);
-      });
-      const br = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.03), M.black);
-      gl.add(br);
-      gl.position.set(0, 0.8, 0.33);
-      bodyG.add(gl);
-      bodyR = 0.34;
-      faceY = 0.8;
-      faceZ = 0.33;
-    } else if (type === "tomato") {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 18), M.body);
-      b.scale.set(1.05, 0.92, 1);
-      b.position.y = 0.6;
-      bodyG.add(b);
-      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.42, 0.22, 18, 1, true), M.cloth);
-      sh.position.y = 0.3;
-      bodyG.add(sh);
-      for (let i = 0; i < 5; i++) {
-        const lf = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.26, 6), M.green);
-        const a = (i / 5) * TAU;
-        lf.position.set(Math.cos(a) * 0.1, 1.02, Math.sin(a) * 0.1);
-        lf.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2);
-        bodyG.add(lf);
-      }
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.14, 6), M.green);
-      st.position.y = 1.1;
-      bodyG.add(st);
-      bodyR = 0.46;
-      faceY = 0.64;
-      faceZ = 0.44;
-    } else if (type === "eggplant") {
-      const pts = [];
-      for (let i = 0; i <= 16; i++) {
-        const t = i / 16;
-        const r = 0.05 + Math.sin(t * Math.PI) * (0.25 + 0.17 * (1 - t));
-        pts.push(new THREE.Vector2(r, t * 1.0));
-      }
-      const b = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), M.body);
-      b.position.y = 0.16;
-      bodyG.add(b);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8, 0, TAU, 0, Math.PI / 2), M.green);
-      cap.position.y = 1.08;
-      cap.scale.set(1.3, 0.6, 1.3);
-      bodyG.add(cap);
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.2, 8), M.green);
-      st.position.set(0.03, 1.22, 0);
-      st.rotation.z = -0.4;
-      bodyG.add(st);
-      const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.36, 0.3, 18, 1, true), M.cloth);
-      hood.position.y = 0.32;
-      bodyG.add(hood);
-      bodyR = 0.37;
-      faceY = 0.74;
-      faceZ = 0.33;
-    } else if (type === "potato") {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.44, 22, 16), M.body);
-      b.scale.set(1, 1.18, 0.92);
-      b.position.y = 0.66;
-      bodyG.add(b);
-      const r = rng(9);
-      for (let i = 0; i < 10; i++) {
-        const sp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), mat(THREE, 0xb07f2a));
-        const a = r() * TAU,
-          y = 0.35 + r() * 0.65;
-        sp.position.set(Math.cos(a) * 0.42, y, Math.sin(a) * 0.38);
-        bodyG.add(sp);
-      }
-      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.41, 0.2, 18, 1, true), M.cloth);
-      sh.position.y = 0.3;
-      bodyG.add(sh);
-      bodyR = 0.42;
-      faceY = 0.74;
-      faceZ = 0.4;
-    } else if (type === "blueberry") {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 18), M.body);
-      b.position.y = 0.62;
-      bodyG.add(b);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.4, 18, 10, 0, TAU, 0, Math.PI / 2), mat(THREE, 0xe8dcc0));
-      cap.position.y = 0.88;
-      cap.rotation.x = -0.15;
-      bodyG.add(cap);
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.03, 16), mat(THREE, 0x2a3a7a));
-      brim.position.set(0, 0.9, -0.36);
-      brim.rotation.x = 0.2;
-      bodyG.add(brim);
-      const hp = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.035, 8, 24, Math.PI), M.dark);
-      hp.position.y = 0.66;
-      hp.rotation.y = Math.PI / 2;
-      bodyG.add(hp);
-      [-1, 1].forEach((s) => {
-        const e = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.07, 14), M.dark);
-        e.rotation.z = Math.PI / 2;
-        e.position.set(0.46 * s, 0.66, 0);
-        bodyG.add(e);
-      });
-      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.2, 18, 1, true), M.cloth);
-      sh.position.y = 0.3;
-      bodyG.add(sh);
-      bodyR = 0.45;
-      faceY = 0.6;
-      faceZ = 0.43;
-    } else {
-      /* دونات: حلقة واقفة بوجه من الأمام */
-      const b = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.2, 16, 32), M.body);
-      b.position.y = 0.68;
-      bodyG.add(b);
-      const icing = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.205, 16, 32, TAU), mat(THREE, 0xff9ccc, { roughness: 0.35 }));
-      icing.position.set(0, 0.68, 0.02);
-      icing.scale.set(1, 1, 0.55);
-      bodyG.add(icing);
-      const r = rng(5);
-      const cols = [0xffffff, 0xffe066, 0x66d9ff, 0x9cff6b, 0xff6b6b];
-      for (let i = 0; i < 40; i++) {
-        const a = r() * TAU,
-          rr = 0.33 + (r() - 0.5) * 0.3;
-        const sp = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.04, 2, 4), mat(THREE, cols[i % 5]));
-        sp.position.set(Math.cos(a) * rr, 0.68 + Math.sin(a) * rr, 0.15);
-        sp.rotation.z = r() * TAU;
-        bodyG.add(sp);
-      }
-      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.24, 14), M.cloth);
-      sh.position.y = 0.32;
-      bodyG.add(sh);
-      bodyR = 0.5;
-      faceY = 0.6;
-      faceZ = 0.22;
-    }
-    /* ---- الوجه (عيون وحواجب وفم ثلاثية الأبعاد) ---- */
-    const face = new THREE.Group();
-    face.position.set(0, faceY, faceZ);
-    bodyG.add(face);
-    if (type !== "pickle") {
-      [-1, 1].forEach((s) => {
-        const e = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), M.white);
-        e.scale.set(1, 1.15, 0.6);
-        e.position.set(0.11 * s, 0.03, 0);
-        face.add(e);
-        const p = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), M.black);
-        p.position.set(0.11 * s, 0.02, 0.045);
-        face.add(p);
-        const br = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.02), M.black);
-        br.position.set(0.11 * s, 0.14, 0.03);
-        br.rotation.z = (type === "tomato" || type === "potato" ? -0.45 : type === "eggplant" ? -0.25 : 0.2) * s;
-        face.add(br);
-      });
-    }
-    const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.018, 6, 14, Math.PI), type === "tomato" || type === "potato" ? M.black : M.white);
-    mouth.rotation.z = type === "tomato" || type === "potato" ? 0 : Math.PI;
-    mouth.position.set(0, type === "pickle" ? -0.14 : -0.12, 0.03);
-    face.add(mouth);
-    /* ---- الذراعين والمسدس (ماسك بيدينه من قدام) ---- */
-    const armY = 0.55;
-    const arms = [];
-    [-1, 1].forEach((s) => {
-      const sh = new THREE.Group();
-      sh.position.set((bodyR + 0.02) * s, armY, 0.05);
-      torso.add(sh);
-      const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.22, 4, 8), type === "pickle" ? M.cloth : M.skin);
-      a.rotation.x = Math.PI / 2;
-      a.rotation.y = -0.5 * s;
-      a.position.set(-0.07 * s, 0, 0.15);
-      sh.add(a);
-      const h = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), M.skin);
-      h.position.set(-0.17 * s, 0, 0.3);
-      sh.add(h);
-      arms.push(sh);
-    });
-    const gun = new THREE.Group();
-    gun.position.set(0, armY, 0.42);
-    torso.add(gun);
-    const gb = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.3), M.dark);
-    gun.add(gb);
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.08), M.dark);
-    grip.position.set(0, -0.1, -0.06);
-    grip.rotation.x = 0.3;
-    gun.add(grip);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.22, 10), M.dark);
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.z = 0.24;
-    gun.add(barrel);
-    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 10), M.glow);
-    tip.rotation.x = Math.PI / 2;
-    tip.position.z = 0.36;
-    gun.add(tip);
-    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.015, 6, 14), M.glow);
-    coil.position.z = 0.08;
-    gun.add(coil);
-    const muzzle = new THREE.Object3D();
-    muzzle.position.z = 0.4;
-    gun.add(muzzle);
-    const flash = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: 0 }));
-    flash.position.z = 0.42;
-    gun.add(flash);
-    /* ---- الحلقة الأرضية بلون اللاعب ---- */
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.05, 8, 40), new THREE.MeshBasicMaterial({ color: ringCol }));
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.02;
-    root.add(ring);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: 0.18 }));
-    disc.rotation.x = -Math.PI / 2;
-    disc.position.y = 0.015;
-    root.add(disc);
-    /* مؤشر اتجاه محلي (للاعب نفسه فقط قبل التثبيت) */
-    /* نقطة ضوء عند فوهة المسدس */
-    const aimDot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: ringCol, toneMapped: false }));
-    aimDot.position.z = 0.42;
-    gun.add(aimDot);
-    root.traverse((o) => {
-      if (o.isMesh && o !== ring && o !== disc && o !== flash && o !== aimDot) {
-        o.castShadow = true;
-      }
-    });
-    return { root, hips, torso, legs, arms, gun, muzzle, flash, ring, disc, mats: M, type, gunCol: P.gun };
-  }
+  /* ---------------- الشخصيات: الشخصية الموحدة من char3d.js ---------------- */
+  const GH = 0.612 * CS; /* ارتفاع المسدس والليزر */
 
   /* ---------------- المشهد ---------------- */
   async function create(THREE, canvas, opt) {
@@ -946,17 +620,17 @@
     };
     function getEnt(d) {
       let e = ents.get(d.id);
-      if (!e || e.type !== d.type) {
+      if (!e || e.type !== d.col) {
         if (e) scene.remove(e.c.root);
-        const c = buildChar(THREE, d.type, d.col);
+        const c = window.TFM_CHAR.build(THREE, { col: d.col, ring: d.col, rr: 0.47, gun: 1 });
         scene.add(c.root);
         /* بدون أسماء فوق الرؤوس (الأسماء بلوحة اللاعبين). سهم صغير فوق شخصيتي أنا بس */
         const lab = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.2, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }));
         lab.rotation.x = Math.PI;
-        lab.position.y = 1.9;
+        lab.position.y = 1.42;
         lab.visible = false;
         c.root.add(lab);
-        e = { c, type: d.type, x: d.x, y: d.y, legYaw: yawOf(d.a), aim: yawOf(d.a), phase: 0, spd: 0, lab, dead: 0, seen: 1 };
+        e = { c, type: d.col, x: d.x, y: d.y, legYaw: yawOf(d.a), aim: yawOf(d.a), phase: 0, spd: 0, lab, dead: 0, seen: 1 };
         ents.set(d.id, e);
       }
       return e;
@@ -1226,38 +900,24 @@
           if (e.turn) e.legYaw = lerpAng(e.legYaw, e.aim, Math.min(1, dt * 5));
         }
         c.hips.rotation.y = e.legYaw;
-        c.torso.rotation.y = e.aim;
-        /* دورة المشي: سرعة الخطوة محسوبة من سرعة الحركة عشان القدم ما تتزحلق */
-        const vl = e.spd / CS;
-        const walk = Math.min(1, vl / 0.5);
-        const stride = 0.2 + 0.26 * Math.min(1, vl / 1.6);
-        e.phase += (dt * STANCE * Math.max(vl, e.turn ? 0.5 : 0) * (e.back ? -1 : 1)) / stride;
-        const amt = Math.max(walk, e.turn ? 0.35 : 0);
-        const bob = (Math.cos(e.phase * Math.PI * 4) * 0.018 - 0.02) * amt;
-        c.hips.position.y = HIP + bob;
-        c.legs.forEach((L, i) => {
-          L.h = HIP + bob;
-          poseLeg(L, e.phase + i * 0.5, stride * amt, 0.13 * amt);
-        });
-        const breathe = Math.sin(t * 2.2 + e.x) * 0.015;
-        c.torso.position.y = TOR + bob;
-        c.torso.scale.y = 1 + breathe;
-        c.torso.rotation.z = Math.sin(e.phase * Math.PI * 2) * 0.05 * walk;
+        /* الإطلاق: ارتداد المسدس */
+        const f = d.fire || 0;
+        c.gun.position.z = window.TFM_CHAR.GUN[2] - (f > 0 && f < 0.3 ? (0.3 - f) * 0.35 : 0);
+        c.gun.visible = !d.win;
+        window.TFM_CHAR.drive(THREE, c, { v: e.spd / CS, back: e.back, turn: e.turn, yaw: e.aim, aim: 1, win: d.win ? 1 : 0, hit: d.dk ? 1 : 0 }, dt);
         /* التثبيت: الحلقة تتوهج */
         const lk = d.locked ? 0.5 + 0.5 * Math.sin(t * 6) : 0;
         c.ring.scale.setScalar(1 + lk * 0.08);
         c.disc.material.opacity = 0.18 + lk * 0.25;
         /* الإطلاق: وميض وارتداد */
-        const f = d.fire || 0;
         c.flash.material.opacity = f > 0 && f < 1 ? 1 - f : 0;
         c.flash.scale.setScalar(1 + (f > 0 && f < 1 ? (1 - f) * 0.8 : 0));
-        c.gun.position.z = 0.42 - (f > 0 && f < 0.3 ? (0.3 - f) * 0.4 : 0);
         /* الإقصاء: يطيح على ظهره ويختفي تدريجيًا */
         const dk = d.dk || 0;
         c.root.rotation.x = -dk * 1.45;
         c.root.position.y = dk > 0.6 ? -(dk - 0.6) * 0.4 : dk * 0.15;
         e.lab.visible = !!d.mk && dk < 0.3;
-        e.lab.position.y = 1.9 + Math.sin(t * 4) * 0.05;
+        e.lab.position.y = 1.42 + Math.sin(t * 4) * 0.05;
         /* علامة القوة فوق الراس، */
         if (d.pw && e.pwk !== d.pw) {
           e.pwk = d.pw;
@@ -1272,21 +932,20 @@
         }
         if (e.pwS) {
           e.pwS.visible = !!d.pw && dk < 0.3;
-          e.pwS.position.y = d.mk ? 2.45 : 2.05;
+          e.pwS.position.y = d.mk ? 1.9 : 1.55;
         }
         c.ring.visible = c.disc.visible = dk < 0.5;
         if (dk > 0 && !e.hitFx) {
           e.hitFx = 1;
           shakeT = 0.6;
           Object.values(c.mats).forEach((m) => m.emissive && m.emissive.set(0xffffff));
-          setTimeout(() => Object.values(c.mats).forEach((m) => m.emissive && m.emissive.set(0x000000)), 140);
+          setTimeout(() => Object.values(c.mats).forEach((m) => m.emissive && m.emissive.copy(m.userData.em)), 140);
         }
         if (!dk) e.hitFx = 0;
         /* الفوز: قفزة احتفال */
         if (d.win) {
           c.root.position.y = Math.abs(Math.sin(t * 5)) * 0.35;
-          c.arms.forEach((a, i) => (a.rotation.x = -1.2 + Math.sin(t * 5 + i) * 0.3));
-        } else c.arms.forEach((a) => (a.rotation.x = 0));
+        }
         const op = d.op == null ? 1 : d.op;
         c.root.visible = op > 0.02;
         c.root.scale.setScalar(CS * (0.6 + 0.4 * op));
@@ -1328,12 +987,11 @@
       },
       /* اتجاه «فوق» الشاشة بالعالم (عشان عصا الحركة تمشي مع الكاميرا) */
       camYaw: () => camYaw,
-      typeOf: (av) => AV2T[av] || "blueberry",
       dispose() {
         cancelAnimationFrame(raf);
         renderer.dispose();
       },
     };
   }
-  window.LaserArena3D = { floorTex, create, stoneTex, skyTex, buildChar, poseLeg, AV2T, RIG: { HIP, TOR, STANCE } };
+  window.LaserArena3D = { floorTex, create, stoneTex, skyTex };
 })();

@@ -1107,6 +1107,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
     const ld = el.querySelector('[data-hn="load"]');
     try {
       if (!window.THREE) await loadScript(THREE_URLS[0]).catch(() => loadScript(THREE_URLS[1]));
+      await loadScript("js/char3d.js?v=" + (window.TFM_BUILD || "1"));
       await loadScript("js/hnt3d.js?v=" + (window.TFM_BUILD || "1"));
       if (st.tok !== tok || !el.isConnected) return;
       const t = document.createElement("canvas");

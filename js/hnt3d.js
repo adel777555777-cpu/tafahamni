@@ -521,77 +521,13 @@
     });
 
     /* ---------------- الشخصيات (مجسم واحد للكل) ---------------- */
-    function merged(parts) {
-      const pos = [],
-        nor = [],
-        col = [];
-      const c = new THREE.Color();
-      parts.forEach(([geo, hex, mtx]) => {
-        let g = geo.index ? geo.toNonIndexed() : geo.clone();
-        if (mtx) g.applyMatrix4(mtx);
-        const P = g.attributes.position.array,
-          Nn = g.attributes.normal.array;
-        c.setHex(hex);
-        for (let i = 0; i < P.length; i++) {
-          pos.push(P[i]);
-          nor.push(Nn[i]);
-        }
-        for (let i = 0; i < P.length / 3; i++) col.push(c.r, c.g, c.b);
-      });
-      const out = new THREE.BufferGeometry();
-      out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      out.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
-      out.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-      return out;
-    }
-    const mt = (x, y, z, sx, sy, sz, rx, ry, rz) => {
-      const m = new THREE.Matrix4();
-      m.compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), V3(sx || 1, sy || 1, sz || 1));
-      return m;
-    };
-    const HOOD = 0x2d2c3a,
-      HOOD2 = 0x24232f,
-      PANT = 0x1c1b24,
-      SKIN = 0xf0bf98,
-      CAP = 0xf2efe8,
-      SHOE = 0xf4f4f4,
-      SOLE = 0x3a3a44,
-      EYE = 0x1a1420;
-    const capTop = new THREE.SphereGeometry(0.3, 18, 10, 0, TAU, 0, Math.PI / 2);
-    const GEO = {
-      torso: merged([
-        [new THREE.CapsuleGeometry(0.3, 0.2, 6, 16), HOOD, mt(0, 0.33, 0, 1, 1, 0.9)],
-        [new THREE.SphereGeometry(0.21, 12, 8), HOOD, mt(0, 0.58, -0.16, 1.35, 0.75, 0.9)],
-        [new THREE.BoxGeometry(0.36, 0.13, 0.06), HOOD2, mt(0, 0.2, 0.26)],
-        [new THREE.CylinderGeometry(0.008, 0.008, 0.16, 4), CAP, mt(-0.06, 0.58, 0.26)],
-        [new THREE.CylinderGeometry(0.008, 0.008, 0.16, 4), CAP, mt(0.06, 0.58, 0.26)],
-        [new THREE.CylinderGeometry(0.28, 0.27, 0.16, 16), PANT, mt(0, 0.04, 0)],
-      ]),
-      head: merged([
-        [new THREE.SphereGeometry(0.28, 20, 14), SKIN, mt(0, 0.22, 0)],
-        [new THREE.SphereGeometry(0.07, 8, 6), SKIN, mt(-0.27, 0.2, 0)],
-        [new THREE.SphereGeometry(0.07, 8, 6), SKIN, mt(0.27, 0.2, 0)],
-        [new THREE.SphereGeometry(0.035, 8, 6), EYE, mt(-0.09, 0.24, 0.25)],
-        [new THREE.SphereGeometry(0.035, 8, 6), EYE, mt(0.09, 0.24, 0.25)],
-        [new THREE.SphereGeometry(0.045, 8, 6), 0xe0a07a, mt(0, 0.17, 0.28)],
-        [capTop, CAP, mt(0, 0.25, 0, 1.02, 0.95, 1.02)],
-        [new THREE.BoxGeometry(0.36, 0.035, 0.26), CAP, mt(0, 0.27, 0.3, 1, 1, 1, 0.12)],
-        [new THREE.CylinderGeometry(0.3, 0.3, 0.05, 18), CAP, mt(0, 0.26, 0, 1.02, 1, 1.02)],
-      ]),
-      arm: merged([
-        [new THREE.CapsuleGeometry(0.085, 0.24, 4, 10), HOOD, mt(0, -0.19, 0)],
-        [new THREE.SphereGeometry(0.085, 10, 8), SKIN, mt(0, -0.4, 0)],
-      ]),
-      leg: merged([
-        [new THREE.CapsuleGeometry(0.1, 0.22, 4, 10), PANT, mt(0, -0.2, 0)],
-        [new THREE.SphereGeometry(0.12, 12, 8), SHOE, mt(0, -0.44, 0.05, 1, 0.6, 1.5)],
-        [new THREE.BoxGeometry(0.2, 0.04, 0.34), SOLE, mt(0, -0.49, 0.05)],
-      ]),
-    };
+    /* الشخصية الموحدة (char3d.js): الكل نفس اللون ونفس الحركة بالضبط عشان ما ينكشف اللاعب من شكله */
+    const CW = window.TFM_CHAR.crowd(THREE, 0xffcf33, 1.38);
+    const GEO = { torso: CW.torso, head: CW.head, armL: CW.arm(-1), armR: CW.arm(1), legL: CW.leg(-1), legR: CW.leg(1) };
     const CAPN = 48;
-    const charMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+    const charMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, emissive: 0x2c1f06 });
     const parts = ["torso", "head", "armL", "armR", "legL", "legR"].map((k) => {
-      const im = new THREE.InstancedMesh(GEO[k.replace(/[LR]$/, "")], charMat, CAPN);
+      const im = new THREE.InstancedMesh(GEO[k], charMat, CAPN);
       im.castShadow = true;
       im.receiveShadow = true;
       im.count = 0;
@@ -604,7 +540,7 @@
     const redM = new THREE.MeshStandardMaterial({ color: 0xff1a26, emissive: 0xff0814, emissiveIntensity: 0.75, roughness: 0.6 });
     const redG = new THREE.MeshBasicMaterial({ color: 0xff2030, transparent: true, opacity: 0.6, depthFunc: THREE.GreaterDepth, depthWrite: false });
     const mkRed = (m) =>
-      ["torso", "head", "arm", "arm", "leg", "leg"].map((k) => {
+      ["torso", "head", "armL", "armR", "legL", "legR"].map((k) => {
         const im = new THREE.InstancedMesh(GEO[k], m, 4);
         im.count = 0;
         im.frustumCulled = false;
@@ -619,11 +555,11 @@
     const RIG = { root: new THREE.Object3D(), torso: new THREE.Object3D(), head: new THREE.Object3D(), armL: new THREE.Object3D(), armR: new THREE.Object3D(), legL: new THREE.Object3D(), legR: new THREE.Object3D() };
     RIG.root.add(RIG.torso, RIG.legL, RIG.legR);
     RIG.torso.add(RIG.head, RIG.armL, RIG.armR);
-    RIG.head.position.set(0, 0.62, 0);
-    RIG.armL.position.set(-0.33, 0.47, 0);
-    RIG.armR.position.set(0.33, 0.47, 0);
-    RIG.legL.position.set(-0.13, 0.5, 0);
-    RIG.legR.position.set(0.13, 0.5, 0);
+    RIG.head.position.set(0, CW.hy, 0);
+    RIG.armL.position.set(-CW.shx, CW.shy, 0);
+    RIG.armR.position.set(CW.shx, CW.shy, 0);
+    RIG.legL.position.set(-CW.lx, CW.hip, 0);
+    RIG.legR.position.set(CW.lx, CW.hip, 0);
     const PORD = ["torso", "head", "armL", "armR", "legL", "legR"];
     /* P = {x,z,h, ph(طور الخطوة), w(قوة المشي 0..1), run, pk(0..1), lk(تلفّت), f(سقوط 0..1), t, sd} */
     function pose(i, P, sets) {
@@ -640,15 +576,15 @@
       const sw = Math.sin(P.ph || 0) * A;
       const c = P.pk ? Math.sin(Math.min(1, P.pk) * Math.PI) * (P.bk ?? 1) : 0;
       const bob = Math.abs(Math.cos(P.ph || 0)) * 0.045 * w - c * 0.14;
-      r.torso.position.set(0, 0.5 + bob, 0);
+      r.torso.position.set(0, CW.hip + bob, 0);
       r.torso.rotation.set(0.07 * w + 0.16 * run * w + 0.75 * c, 0, Math.sin(P.ph || 0) * 0.04 * w);
       const br = 1 + Math.sin(P.t * 2.1 + P.sd) * 0.012 * (1 - w);
       r.torso.scale.set(1, br, 1);
       r.head.rotation.set(-0.05 * w + 0.35 * c, Math.sin(P.t * 1.25 + P.sd) * 0.75 * (P.lk || 0), 0);
       r.legL.rotation.set(sw - 0.35 * c, 0, 0);
       r.legR.rotation.set(-sw + 0.25 * c, 0, 0);
-      r.armL.rotation.set(-sw * 0.85 - 1.1 * c - (fall ? 1.2 * fall : 0), 0, -0.1 - fall * 0.6);
-      r.armR.rotation.set(sw * 0.85 - 1.1 * c - (fall ? 1.2 * fall : 0), 0, 0.1 + fall * 0.6);
+      r.armL.rotation.set(-sw * 0.85 - 1.1 * c - (fall ? 1.2 * fall : 0), 0, -0.3 - fall * 0.6);
+      r.armR.rotation.set(sw * 0.85 - 1.1 * c - (fall ? 1.2 * fall : 0), 0, 0.3 + fall * 0.6);
       if (P.dn) {
         /* الرقصة: قفزة ولفة وذراعين فوق، والكل على نفس الإيقاع */
         const b = P.t * Math.PI * 4,

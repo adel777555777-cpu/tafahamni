@@ -525,14 +525,13 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       });
     }
     /* ---- الشخصيات ---- */
-    const CS = 1.32,
-      { HIP, TOR, STANCE } = LA.RIG;
+    const CS = 1.8,
+      CH = window.TFM_CHAR;
     const ents = new Map();
     function ent(p) {
       let e = ents.get(p.id);
       if (e) return e;
-      const c = LA.buildChar(THREE, LA.AV2T[p.av] || "blueberry", p.col);
-      c.gun.visible = false;
+      const c = CH.build(THREE, { col: p.col, ring: p.col, rr: 0.4, boxing: 1 });
       c.root.scale.setScalar(CS);
       scene.add(c.root);
       /* مثلث بلون اللاعب فوق راسه (بدون أسماء) */
@@ -556,37 +555,24 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       cw.position.set(0, 0.62, 0.02);
       cw.renderOrder = 9;
       mk.add(cw);
-      /* القفاز: يطلع مع الضربة، ويبقى كبير لو معه القفاز الكبير */
-      const gv = new THREE.Group();
-      const gm = std(p.gl ? 0xff2a2a : 0xe0262e, { roughness: 0.35, emissive: 0x4a0000 });
-      const g1 = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 14), gm);
-      g1.scale.set(1, 0.92, 1.2);
-      const g2 = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), gm);
-      g2.position.set(0.17, 0.05, -0.02);
-      const g3 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.13, 16), std(0xffffff));
-      g3.rotation.x = Math.PI / 2;
-      g3.position.z = -0.25;
-      gv.add(g1, g2, g3);
-      gv.traverse((o) => (o.castShadow = true));
-      c.root.add(gv);
       /* فقاعة الدرع */
-      const bb = new THREE.Mesh(new THREE.SphereGeometry(0.82, 24, 18), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.NormalBlending, uniforms: { t: uT, k: { value: 1 } }, vertexShader: "varying vec3 nn;void main(){nn=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform float t,k;varying vec3 nn;void main(){float f=pow(1.-abs(nn.z),1.6);gl_FragColor=vec4(mix(vec3(.1,.5,1.),vec3(.75,.95,1.),f),(f*.85+.12+.05*sin(t*6.))*k);}" }));
-      bb.position.y = 0.72;
+      const bb = new THREE.Mesh(new THREE.SphereGeometry(0.72, 24, 18), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.NormalBlending, uniforms: { t: uT, k: { value: 1 } }, vertexShader: "varying vec3 nn;void main(){nn=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform float t,k;varying vec3 nn;void main(){float f=pow(1.-abs(nn.z),1.6);gl_FragColor=vec4(mix(vec3(.1,.5,1.),vec3(.75,.95,1.),f),(f*.85+.12+.05*sin(t*6.))*k);}" }));
+      bb.position.y = 0.6;
       bb.renderOrder = 7;
       c.root.add(bb);
       /* نجوم الدوخة */
       const sr = new THREE.Group();
       for (let i = 0; i < 4; i++) {
         const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: starT, depthTest: false, toneMapped: false }));
-        q.scale.setScalar(0.3);
-        q.position.set(Math.cos((i * TAU) / 4) * 0.5, 0, Math.sin((i * TAU) / 4) * 0.5);
+        q.scale.setScalar(0.24);
+        q.position.set(Math.cos((i * TAU) / 4) * 0.36, 0, Math.sin((i * TAU) / 4) * 0.36);
         q.renderOrder = 9;
         sr.add(q);
       }
-      sr.position.y = 1.5;
+      sr.position.y = 1.28;
       c.root.add(sr);
       scene.add(mk);
-      e = { c, mk, cw, gv, bb, sr, x: p.x, z: p.z, h: Math.atan2(-p.x, -p.z), ph: 0, sp: 0, y: 0, vy: 0, sq: 0, dk: 0 };
+      e = { c, mk, cw, bb, sr, x: p.x, z: p.z, h: Math.atan2(-p.x, -p.z), ph: 0, sp: 0, y: 0, vy: 0, sq: 0, dk: 0 };
       ents.set(p.id, e);
       return e;
     }
@@ -633,7 +619,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
         const f = Math.max(0, Math.min(1, (k - 1.5) / 0.6));
         c.root.scale.setScalar(CS * (1 - f));
         c.root.visible = f < 1;
-        e.mk.visible = e.gv.visible = e.bb.visible = e.sr.visible = false;
+        e.mk.visible = e.bb.visible = e.sr.visible = false;
         if (k > 0.7 && k < 1.6 && Math.random() < 0.3) dust.put(x + rnd(0.3), 0.3, z + rnd(0.3), rnd(0.2), 1, rnd(0.2), 0.8, 0.2, 0.17, 0.17, -0.3);
         return;
       }
@@ -668,11 +654,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       e.py = y;
       e.sv = (e.sv || 0) + (Math.max(-0.07, Math.min(0.13, vy * 0.016)) - (e.sv || 0)) * Math.min(1, dt * 14);
       /* الضربة: القفاز ينطلق ويرجع */
-      const pk = p.pn >= 0 && p.pn < 0.34 ? Math.sin(Math.min(1, p.pn / 0.34) * Math.PI) : 0,
-        big = p.gl || p.gu < 0.4;
-      e.gv.visible = pk > 0 || !!p.gl;
-      e.gv.position.set(0.16 * (1 - pk), 0.78, 0.42 + pk * 0.75);
-      e.gv.scale.setScalar(big ? 1.9 : 1.25);
+      const pk = p.pn >= 0 && p.pn < 0.34 ? Math.sin(Math.min(1, p.pn / 0.34) * Math.PI) : 0;
       /* المضروب: وميض، يميل لورا، ونجوم */
       const hit = p.ht >= 0 && p.ht < 0.9;
       if (p.ht >= 0 && p.ht < 0.3 && !e.hz) {
@@ -691,36 +673,16 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       if (p.sp && e.sp > 1 && Math.random() < 0.7) sparks.put(e.x + rnd(0.25), 0.15 + Math.random() * 0.8, e.z + rnd(0.25), rnd(0.3), 0.3, rnd(0.3), 0.35, 1, 0.8, 0.1, 0);
       const w = p.win ? Math.abs(Math.sin(t * 6)) * 0.55 : 0;
       c.root.position.set(e.x, y + w, e.z);
-      const tl = hit && p.ht < 0.5 ? Math.sin((p.ht / 0.5) * Math.PI) * 0.55 : 0;
+      const tl = hit && p.ht < 0.5 ? Math.sin((p.ht / 0.5) * Math.PI) * 0.3 : 0;
       c.ring.visible = c.disc.visible = tl < 0.1;
       if (tl) e.h = Math.atan2(-p.hx, -p.hz); /* وجهه لليم اللي ضربه */
       c.root.rotation.set(-tl, p.win ? t * 3 : e.h, 0, "YXZ");
       c.root.scale.set(CS * (1 + (e.sq - e.sv) * 0.6), CS * (1 - e.sq + e.sv), CS * (1 + (e.sq - e.sv) * 0.6));
       /* الجري والقفز */
-      const vl = e.sp / CS,
-        am = air ? 0 : Math.min(1, vl / 0.6),
-        stride = 0.22 + 0.34 * Math.min(1, vl / 2.4);
-      e.ph += (dt * STANCE * vl) / stride;
-      const bob = (Math.cos(e.ph * Math.PI * 4) * 0.03 - 0.03) * am;
-      c.hips.position.y = HIP + bob;
-      c.legs.forEach((g, i) => {
-        if (air) {
-          g.hip.rotation.x = i ? -1.15 : -0.75;
-          g.knee.rotation.x = i ? 1.75 : 1.35;
-          g.foot.rotation.x = 0.2;
-        } else {
-          g.h = HIP + bob;
-          LA.poseLeg(g, e.ph + i * 0.5, stride * am, 0.17 * am);
-        }
-      });
-      c.torso.position.y = TOR + bob + Math.sin(t * 2.4 + e.x) * 0.012;
-      c.torso.rotation.x = air ? 0.1 : 0.16 * am;
-      c.torso.rotation.z = Math.sin(e.ph * TAU) * 0.06 * am;
-      c.arms.forEach((a, i) => (a.rotation.x = air || p.win ? -1.5 : 0.5 + Math.sin(e.ph * TAU + i * Math.PI) * 0.8 * am));
-      if (pk) c.arms.forEach((a) => (a.rotation.x = -1.5 * pk));
-      c.ring.position.y = (0.02 - y) / CS + 0.02;
-      c.disc.position.y = (0.02 - y) / CS + 0.015;
-      e.mk.position.set(e.x, y + 2.28 + (p.me ? Math.sin(t * 5) * 0.07 : 0), e.z);
+      CH.drive(THREE, c, { v: e.sp / CS, air, vy: vy / CS, punch: pk, hit: hit ? Math.max(0, 1 - p.ht / 0.7) : 0, win: p.win, gl: p.gl || p.gu < 0.4 }, dt);
+      c.ring.position.y = (0.02 - y) / CS + 0.014;
+      c.disc.position.y = (0.02 - y) / CS + 0.01;
+      e.mk.position.set(e.x, y + 2.62 + (p.me ? Math.sin(t * 5) * 0.07 : 0), e.z);
       e.mk.quaternion.copy(camera.quaternion);
     }
     /* ---- الكاميرا: الساحة كاملة دايمًا، والجوال العمودي من زاوية أعلى ---- */

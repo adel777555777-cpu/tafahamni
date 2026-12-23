@@ -774,6 +774,7 @@
   }
   async function load3d() {
     if (!window.THREE) await loadScript(THREE_URLS[0]).catch(() => loadScript(THREE_URLS[1]));
+    await loadScript("js/char3d.js?v=" + (window.TFM_BUILD || "1"));
     await loadScript("js/lzr3d.js?v=" + (window.TFM_BUILD || "1"));
   }
   async function init3d(el, v) {
@@ -806,30 +807,11 @@
       setTimeout(() => el.isConnected && init3d(el, v), 3000);
     }
   }
-  /* كل لاعب ياخذ شخصيته حسب صورته، ولو تكررت ياخذ أول شخصية فاضية (نفس الترتيب بكل الأجهزة) */
-  const ORDER3 = ["pickle", "tomato", "eggplant", "potato", "blueberry", "donut"];
-  function types3(st, ps) {
-    const key = ps.map((p) => p.pid + p.av).join("|");
-    if (st.t3k === key) return st.t3;
-    const used = new Set(),
-      out = {};
-    ps.forEach((p) => {
-      let t = st.g3.typeOf(String(p.av || "").replace(/[^a-z]/g, ""));
-      if (used.has(t)) t = ORDER3.find((x) => !used.has(x)) || t;
-      used.add(t);
-      out[p.pid] = t;
-    });
-    st.t3k = key;
-    st.t3 = out;
-    return out;
-  }
-  /* لون اللاعب: بالفرق لون الفريق، وبالفردي لون شخصيته (طماطم أحمر، خيارة أخضر…) */
-  const CH_COL = { pickle: "#35d45a", tomato: "#ff3b3b", eggplant: "#a855f7", potato: "#ffc21f", blueberry: "#3b8bff", donut: "#ff6fb5" };
-  const colOf = (st, v, p) => (!v.team && st.g3 && CH_COL[types3(st, v.ps)[p.pid]]) || TC[p.t] || "#2fd3ff";
+  /* لون الشخصية = لون اللاعب بالفردي، ولون الفريق بالفرق */
+  const colOf = (st, v, p) => TC[p.t] || "#2fd3ff";
   function draw3d(st, v, api, now, R) {
     const g = st.g3;
     const me = v.me;
-    const ty = types3(st, v.ps);
     const col = (p) => colOf(st, v, p);
     const sn = v.snap;
     const showing = sn && v.ph !== "prep" && v.ph !== "ready";
@@ -841,7 +823,7 @@
       aims = [];
     const addAim = (P, c, op) => P.segs.forEach(([x, y, a, l], n) => aims.push({ x, y, a, len: l, st: n ? 0 : 0.75, col: c, op }));
     if (!showing) {
-      if (v.ph === "prep" && me && me.al && st.loc) list.push({ id: api.me, type: ty[api.me], col: col({ pid: api.me, t: me.t }), nm: "أنت", x: st.loc.x, y: st.loc.y, a: st.loc.a, locked: st.loc.lk, me: 1, mk: 1, pw: st.loc.pw }), shotPaths(st.loc.x, st.loc.y, st.loc.a, R, v.cov, st.loc.pw).forEach((P) => addAim(P, col({ pid: api.me, t: me.t }), 1));
+      if (v.ph === "prep" && me && me.al && st.loc) list.push({ id: api.me, col: col({ pid: api.me, t: me.t }), nm: "أنت", x: st.loc.x, y: st.loc.y, a: st.loc.a, locked: st.loc.lk, me: 1, mk: 1, pw: st.loc.pw }), shotPaths(st.loc.x, st.loc.y, st.loc.a, R, v.cov, st.loc.pw).forEach((P) => addAim(P, col({ pid: api.me, t: me.t }), 1));
     } else {
       const t = now - v.showAt;
       const fireT = T_FIRE - T_REV;
@@ -853,7 +835,7 @@
         if (appear <= 0) return;
         const dead = fire && gone.has(p.pid);
         const dk = dead ? Math.min(1, Math.max(0, (t - fireT - 200) / 700)) : 0;
-        list.push({ id: p.pid, type: ty[p.pid] || "blueberry", col: col(p), nm: p.pid === api.me ? "أنت" : p.nm, x: p.x, y: p.y, a: p.a, locked: !fire, op: appear, dk, fire: fire ? Math.min(1, (t - fireT) / 350) : 0, win: W.includes(p.pid) && t > fireT + 1600, me: 0, mk: p.pid === api.me ? 1 : 0, pw: p.pw });
+        list.push({ id: p.pid, col: col(p), nm: p.pid === api.me ? "أنت" : p.nm, x: p.x, y: p.y, a: p.a, locked: !fire, op: appear, dk, fire: fire ? Math.min(1, (t - fireT) / 350) : 0, win: W.includes(p.pid) && t > fireT + 1600, me: 0, mk: p.pid === api.me ? 1 : 0, pw: p.pw });
         const PS = [p, ...(p.ex || [])];
         if (!fire && appear >= 1) PS.forEach((P) => addAim(P, col(p), 1));
         if (fire && t < fireT + 1500) {
