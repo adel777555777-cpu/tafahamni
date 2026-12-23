@@ -146,6 +146,10 @@
     punchBig: () => (noise(0.12, { f: 900, q: 0.5, vol: 1, att: 0.001 }), tone(150, 0.4, { type: "sine", vol: 0.85, to: 38, att: 0.002 }), tone(300, 0.45, { type: "triangle", vol: 0.25, to: 1300, at: 0.05 })),
     shieldUp: () => (tone(880, 0.35, { type: "triangle", vol: 0.3, to: 1760 }), tone(1320, 0.4, { type: "sine", vol: 0.2, at: 0.05 })),
     burn: () => (noise(0.75, { f: 2600, f2: 320, q: 0.5, vol: 0.75, att: 0.004 }), tone(520, 0.5, { type: "sawtooth", vol: 0.18, to: 80, lp: 1800 }), tone(88, 0.4, { type: "sine", vol: 0.5, to: 36 })),
+    /* سباق النجاة */
+    thud: () => (noise(0.09, { f: 700, q: 0.6, vol: 0.8, ft: "lowpass", att: 0.001 }), tone(170, 0.2, { type: "sine", vol: 0.6, to: 58, att: 0.002 })),
+    rockRoar: () => (tone(70, 1.1, { type: "sawtooth", vol: 0.3, to: 44, lp: 420, att: 0.12 }), noise(1.1, { f: 260, f2: 120, q: 0.8, vol: 0.6, ft: "lowpass", att: 0.1 })),
+    rockHit: () => (noise(0.12, { f: 900, q: 0.5, vol: 1, att: 0.001 }), noise(0.7, { f: 420, f2: 70, q: 0.6, vol: 0.9, ft: "lowpass", at: 0.03 }), tone(110, 0.6, { type: "sine", vol: 0.8, to: 32, att: 0.002 })),
     /* شحن سهم القوة */
     chg: (p) => tone(190 + p * 560, 0.09, { type: "triangle", vol: 0.1 + p * 0.09, to: 210 + p * 600 }),
     /* طاولة التصادم */

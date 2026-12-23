@@ -32,7 +32,7 @@
       g: [
         ["quiz", "duel"], ["pasha", "duel"], ["khl", "duel"], ["ltr", "duel"], ["trivia", "duel"],
         ["race", "duel"], ["memo", "duel"], ["clip", "duel"], ["meme", "duel"], ["glass", "duel"],
-        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"], ["bln", "duel"], ["lzr", "duel"], ["hnt", "duel"], ["fire", "duel"], ["tile", "duel"], ["tbl", "duel"],
+        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"], ["bln", "duel"], ["lzr", "duel"], ["hnt", "duel"], ["fire", "duel"], ["tile", "duel"], ["tbl", "duel"], ["run", "duel"],
       ],
       how: {},
     },
@@ -47,7 +47,7 @@
       g: [
         ["quiz", "solo"], ["pasha", "solo"], ["khl", "solo"], ["ltr", "solo"], ["trivia", "solo"],
         ["race", "draw"], ["memo", "solo"], ["clip", "solo"], ["meme", "solo"], ["glass", "solo"],
-        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"],
+        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["run", "solo"],
       ],
       how: {
         race: "قرعة مواجهات: كل لاعب يواجه الاثنين الباقين (مواجهتين لكل واحد).",
@@ -67,7 +67,7 @@
         ["race", "rot"], ["memo", "coop"], ["clip", "coop"], ["meme", "coop"], ["glass", "team"],
         ["pen", "turn"], ["thief", "coop"], ["eng", "coop"], ["ball", "team"], ["tob", "vote"], ["bra", "coop"],
         /* ألعاب مصممة أصلًا لـ2 ضد 2 */
-        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"], ["bln", "team"], ["lzr", "team"], ["hnt", "team"], ["fire", "team"], ["tile", "team"], ["tbl", "team"],
+        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"], ["bln", "team"], ["lzr", "team"], ["hnt", "team"], ["fire", "team"], ["tile", "team"], ["tbl", "team"], ["run", "team"],
       ],
       how: {
         quiz: "أعضاء الفريق يتعاونون في الإجابة، والنتيجة للفريق.",
@@ -93,6 +93,7 @@
         stop: "الأربعة يوقفون مؤقتاتهم، وفريق صاحب أقل فرق ياخذ الفوز.",
         bln: "الأربعة ينفخون بالوناتهم، وفريق صاحب أكبر بالونة سليمة ياخذ الفوز.",
         hnt: "كل لاعب من الأربعة ياخذ دور القناص مرة، والباقين متخفّين، وكل غرض يجمعه لاعب يروح لرصيد فريقه.",
+        run: "كل لاعب يركض لحاله، ونقاط مراكز الزميلين تنجمع لفريقهم.",
         tbl: "كل لاعب يرمي أقراصه بدوره، ونقاط الزميلين تنجمع لفريقهم.",
         tile: "الأربعة بنفس الساحة، والفريق باقي ما دام واحد منه ما طاح. آخر فريق يصمد يفوز بالجولة.",
         fire: "الأربعة بنفس الساحة، والفريق باقي ما دام واحد منه ما لمسته النار. آخر فريق يصمد يفوز بالجولة.",
