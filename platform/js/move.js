@@ -6,7 +6,7 @@
    ===================================================================== */
 window.TFM_MV = (function () {
   const MIN = 55,
-    MAX = 620;
+    MAX = 900;
   function track(M, id, s, now) {
     let T = M[id];
     if (!T) T = M[id] = { b: [], need: [], D: 0, tg: 130, at: 0, rt: 0 };

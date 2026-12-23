@@ -402,6 +402,8 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
           C.ph = (L.d * Math.PI) / 0.75;
         } else {
           /* الآخرين: تنعيم من آخر المواقع (عرض متأخر 150ms) */
+          /* الهوست رجّعه للمنصة: يظهر مكانه الجديد على طول بدون ما ينسحب */
+          if (C.rs !== (p.rs || 0)) (C.rs = p.rs || 0), (C.mv = {}), (C.x = p.x), (C.z = p.z);
           const m = window.TFM_MV.at((C.mv = C.mv || {}), 1, [p.ts, p.x, p.z, p.vx || 0, p.vz || 0], now, { ex: 0.2 }),
             k = 1 - Math.exp(-dt * 30),
             far = Math.hypot(m[0] - C.x, m[1] - C.z) > 5,
