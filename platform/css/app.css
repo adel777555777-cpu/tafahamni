@@ -5292,3 +5292,7 @@ html[data-scr="choose"] .tf-main {
 @media (min-width:900px){.tf-fside>:not(.tf-hist2){zoom:.74}.tf-final .tf-hostbar p{display:none}.tf-final .tf-ftitle .tf-laurel{height:64px}.tf-fside{max-height:calc(100dvh - 270px)}}
 /* الجوال: ترتيب اللاعبين دايمًا بسطر واحد (حتى مع أرقام كبيرة) عشان الساحة ما تتحرك */
 @media (max-width:700px){.tf-live{gap:5px;flex-wrap:nowrap}.tf-live .tf-sc{flex:1 1 0;min-width:0;justify-content:center;gap:3px;padding-inline:4px}.tf-live .tf-sc img{width:26px;height:26px}.tf-live .tf-lrk{min-width:17px;width:17px;height:17px;font-size:11px;flex:none}.tf-live .tf-v{font-size:15px}}
+
+/* صوت الموسيقى بالإعدادات */
+.tf-mvol{display:flex;align-items:center;gap:14px;margin-top:10px;font-weight:700}
+.tf-mvol input{flex:1;accent-color:#f5bd3c;height:28px}

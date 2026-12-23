@@ -251,7 +251,7 @@
             ? `<button class="tf-icon tf-selfsw" type="button" data-nav="selfon" aria-label="العب معهم">🎮<span>العب معهم</span></button>`
             : ""
         : "";
-    setHTML(TOP(), `${nav}<div class="tf-top-mid">${mid}</div><div class="tf-top-end">${sw}${myCardOn() ? `<button class="tf-icon tf-mycard" type="button" data-mycard aria-label="كرتي السري" title="كرتي السري">🎴<span>كرتي السري</span></button>` : ""}${role ? `<button class="tf-icon" type="button" data-nav="leave" aria-label="${role === "host" ? "إغلاق الغرفة" : "الخروج من الغرفة"}" title="${role === "host" ? "إغلاق الغرفة" : "الخروج"}">⏻</button>` : ""}<button class="tf-icon" type="button" data-nav="fx" aria-label="الصوت" aria-pressed="${SND() && SND().fxOn() ? "true" : "false"}" title="الصوت">🔊</button></div>`);
+    setHTML(TOP(), `${nav}<div class="tf-top-mid">${mid}</div><div class="tf-top-end">${sw}${myCardOn() ? `<button class="tf-icon tf-mycard" type="button" data-mycard aria-label="كرتي السري" title="كرتي السري">🎴<span>كرتي السري</span></button>` : ""}${role ? `<button class="tf-icon" type="button" data-nav="leave" aria-label="${role === "host" ? "إغلاق الغرفة" : "الخروج من الغرفة"}" title="${role === "host" ? "إغلاق الغرفة" : "الخروج"}">⏻</button>` : ""}<button class="tf-icon" type="button" data-nav="fx" aria-label="الصوت" aria-pressed="${SND() && SND().fxOn() ? "true" : "false"}" title="المؤثرات">🔊</button><button class="tf-icon" type="button" data-nav="mus" aria-label="الموسيقى" aria-pressed="${SND() && SND().musOn() ? "true" : "false"}" title="الموسيقى">🎵</button></div>`);
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("#tfTop [data-nav]");
@@ -272,6 +272,7 @@
       S.setFx(!S.fxOn());
       drawTop();
     }
+    if (a === "mus") settingsApp();
     if (a === "leave") leaveAsk();
     if (a === "selfsw") {
       TF.uiAs(TF.uiMode === "player" ? "host" : "player");
@@ -284,9 +285,11 @@
   });
   function settingsApp() {
     const S = SND();
-    const m = modal(`<div class="tf-mhead"><h3>⚙ الإعدادات</h3><button class="tf-icon" data-close aria-label="إغلاق">✕</button></div>
+    const m = modal(`<div class="tf-mhead"><h3>🎵 الصوت والموسيقى</h3><button class="tf-icon" data-close aria-label="إغلاق">✕</button></div>
 <button class="tf-switch" data-s="fx" aria-pressed="${S && S.fxOn()}"><span>🔊 المؤثرات الصوتية</span><i></i></button>
-<p class="tf-muted" style="margin:14px 0 0;font-size:14px">الأرقام دائمًا بالإنجليزي، واللعب يشتغل على الجوال والكمبيوتر.</p>`);
+<button class="tf-switch" data-s="mus" aria-pressed="${S && S.musOn()}"><span>🎵 موسيقى الألعاب</span><i></i></button>
+<label class="tf-mvol"><span>صوت الموسيقى</span><input type="range" min="0" max="100" step="5" value="${S ? S.vol() : 60}" data-mvol aria-label="صوت الموسيقى"></label>`);
+    m.addEventListener("input", (e) => e.target.matches("[data-mvol]") && S && S.setVol(e.target.value));
     m.addEventListener("click", (e) => {
       const b = e.target.closest("[data-s]");
       if (!b || !S) return;
@@ -355,7 +358,6 @@
       const s = pick(k);
       if (s) s.mount(U.root, k);
       window.scrollTo({ top: 0 });
-      music();
       stageTheme();
     }
     const s = pick(k);
@@ -373,11 +375,6 @@
     if (scr === "games") history.replaceState(null, "", "#games");
     else if (!TF.role) history.replaceState(null, "", location.pathname + location.search);
     render();
-  }
-  function music() {
-    const S = SND();
-    if (!S) return;
-    S.music("");
   }
   /* the games' skins expect these marks on <html> while a game is on screen */
   function stageTheme(gid, who) {

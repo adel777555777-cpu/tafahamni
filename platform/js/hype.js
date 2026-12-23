@@ -366,11 +366,27 @@
     }
     return null;
   }
+  /* نبلغ الموسيقى وش قاعد يصير: أي لعبة، أي مرحلة، وكم باقي */
+  function score(C, v, left) {
+    const S0 = window.TFH_SOUND;
+    if (!S0 || !S0.scene) return;
+    if (!C) return S0.scene(null);
+    const cp = C.cp,
+      gid = cp.st === "play" ? C.room.gid : cp.st === "intro" ? (cp.list || [])[cp.i] : cp.st === "final" ? "champ" : "";
+    if (!gid) return S0.scene(null);
+    let last = 0;
+    try {
+      const R = v && RND[gid] && RND[gid](v);
+      last = R && R[1] > 1 && R[0] === R[1];
+    } catch (e) {}
+    S0.scene({ id: gid, ph: v ? String(v.ph || "play") : "", left, last, paused: C.room.paused, now: C.now });
+  }
   let lastNow = 0;
   function tick() {
     const C = (S.C = ctxOf());
     const dan = L && $(".hy-dan", L);
     if (!C || !C.cp.on) {
+      score(null);
       $("#hyBar") && $("#hyBar").remove();
       if (L) L.classList.remove("gold"), dan.classList.remove("on");
       S.prev = null;
@@ -441,6 +457,7 @@
       }
       S.prev = v;
     } else S.prev = null;
+    score(C, v, left);
     const hot = left > 0 && left <= 5;
     $(".hy-dan", L).classList.toggle("on", hot);
     if (hot && S.beat !== Math.ceil(left)) {

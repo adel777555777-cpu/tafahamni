@@ -1,8 +1,10 @@
 /* =====================================================================
-   تفهمني — الصوت (جديد بالكامل)
-   كل الأصوات مولّدة بالمتصفح (WebAudio) بدون ملفات:
-   - مؤثرات قصيرة ناعمة لكل إجراء (نفس الأسماء اللي تستدعيها الألعاب: click, win, tick…)
-   - موسيقى خلفية هادئة للقوائم وغرفة الانتظار فقط، تختفي أثناء الألعاب
+   تفهمني — الصوت والموسيقى
+   - لكل لعبة لحن خاص مؤلف لها، معزوف بآلات حقيقية (snd/*.mp3) بطبقتين متزامنتين:
+     طبقة هادئة دائمًا، وطبقة حماس تدخل وتطلع حسب اللي يصير باللعبة.
+   - المؤثرات الموسيقية معزوفة بنفس آلة لحن اللعبة وعلى نفس مقامه (snd/fx.mp3)،
+     والمؤثرات الواقعية (ضرب، نار، طلقة…) مولّدة هنا.
+   - القوائم والواجهة بدون موسيقى خلفية.
    - زرّين مستقلين: المؤثرات والموسيقى (يتذكرهم المتصفح)
    ===================================================================== */
 (function () {
@@ -22,7 +24,7 @@
       } catch (e) {}
     },
   };
-  const ST = { fx: LS.get("tfm-fx", true), mus: LS.get("tfm-mus", true) };
+  const ST = { fx: LS.get("tfm-fx", true), mus: LS.get("tfm-mus2", true), vol: LS.get("tfm-mvol", 60) };
   let AC = null,
     OUT = null,
     FXG = null,
@@ -54,6 +56,8 @@
     /* الآيفون يسميها interrupted بعد مكالمة أو قفل الشاشة */
     if (c && c.state !== "running") c.resume().catch(() => {});
     prep();
+    Smp.load();
+    Music.sync();
   };
   ["pointerdown", "keydown", "touchstart"].forEach((e) => addEventListener(e, unlock, { passive: true }));
 
@@ -116,11 +120,70 @@
     s.stop(t + d + 0.05);
   }
   const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  const arp = (notes, step, o) => notes.forEach((m, i) => tone(N(m), (o && o.d) || 0.22, Object.assign({ type: "triangle", vol: 0.22 }, o, { at: i * step })));
+
+  /* ---------- عينات الآلات: ملف واحد فيه كل الآلات ---------- */
+  const TRK = {"run":{"l":51.2,"k":5,"b":150,"m":1},"champ":{"l":49.65517,"k":2,"b":116,"m":0},"tile":{"l":60.95238,"k":3,"b":126,"m":1},"fire":{"l":64.0,"k":-5,"b":120,"m":1},"lzr":{"l":65.08474,"k":3,"b":118,"m":1},"hnt":{"l":61.2766,"k":-5,"b":94,"m":1},"ball":{"l":66.20689,"k":4,"b":116,"m":0},"tbl":{"l":68.57143,"k":-2,"b":112,"m":0},"pen":{"l":62.95082,"k":2,"b":122,"m":0},"race":{"l":56.47059,"k":7,"b":136,"m":0},"stop":{"l":67.9646,"k":1,"b":113,"m":0},"bln":{"l":75.29413,"k":-3,"b":102,"m":0},"quiz":{"l":72.45283,"k":5,"b":106,"m":0},"trivia":{"l":65.08474,"k":0,"b":118,"m":0},"pasha":{"l":58.77551,"k":2,"b":98,"m":0},"khl":{"l":69.81819,"k":-4,"b":110,"m":1},"ltr":{"l":73.84615,"k":-2,"b":104,"m":0},"words":{"l":58.77551,"k":5,"b":98,"m":0},"memo":{"l":66.97673,"k":2,"b":86,"m":0},"clip":{"l":41.53846,"k":-3,"b":104,"m":1},"bet":{"l":71.11111,"k":-2,"b":108,"m":1},"thief":{"l":58.77551,"k":5,"b":98,"m":1},"meme":{"l":67.36841,"k":5,"b":114,"m":0},"sync":{"l":76.8,"k":3,"b":100,"m":0},"taste":{"l":61.2766,"k":-3,"b":94,"m":0},"eng":{"l":71.11111,"k":0,"b":108,"m":0},"mdq":{"l":75.29413,"k":-2,"b":102,"m":1},"glass":{"l":64.0,"k":-4,"b":90,"m":1},"tob":{"l":68.57143,"k":-3,"b":84,"m":1},"bra":{"l":45.0,"k":-4,"b":96,"m":0}};
+  const SPR = {"mar":[[0.17,0.9,60],[1.12,0.9,72],[2.07,0.9,84]],"vib":[[3.02,1.5,60],[4.57,1.5,72],[6.12,1.5,84]],"cel":[[7.67,1.3,72],[9.02,1.3,84]],"harp":[[10.37,1.5,60],[11.92,1.5,72],[13.47,1.5,84]],"piz":[[15.02,0.7,48],[15.77,0.7,60],[16.52,0.7,72]],"kal":[[17.2699,1.1,60],[18.4199,1.1,72],[19.5699,1.1,84]],"nyl":[[20.7199,1.2,60],[21.9699,1.2,72]],"glo":[[23.2199,1.5,84],[24.7699,1.5,96]],"mbx":[[26.3199,1.3,72],[27.6699,1.3,84]],"pno":[[29.0199,1.3,60],[30.3699,1.3,72],[31.7199,1.3,84]],"xyl":[[33.0699,0.6,72],[33.7199,0.6,84]],"ep":[[34.3699,1.4,60],[35.8199,1.4,72]],"mut":[[37.2699,0.7,60],[38.0199,0.7,72]],"cla":[[38.7698,0.7,60],[39.5198,0.7,72]],"flu":[[40.2698,0.7,72],[41.0198,0.7,84]],"str":[[41.7698,1.1,48],[42.9198,1.1,60],[44.0698,1.1,72]],"dul":[[45.2198,1.1,60],[46.3698,1.1,72]],"stl":[[47.5198,1.1,60],[48.6698,1.1,72]],"brs":[[49.8198,1.0,48],[50.8698,1.0,60],[51.9198,1.0,72]],"hrn":[[52.9698,1.2,48],[54.2198,1.2,60]],"tim":[[55.4698,1.4,36],[56.9197,1.4,48]],"bel":[[58.3697,1.8,60],[60.2197,1.8,72]],"cho":[[62.0697,1.4,60],[63.5197,1.4,72]],"wbh":[[64.9697,0.35]],"wbl":[[65.3696,0.35]],"clv":[[65.7696,0.3]],"snp":[[66.1196,0.4]],"tri":[[66.5696,1.2]],"tam":[[67.8196,0.45]],"shk":[[68.3196,0.3]],"bon":[[68.6696,0.4]],"con":[[69.1196,0.5]],"rim":[[69.6696,0.35]],"crs":[[70.0696,1.8]],"cym":[[71.9196,1.2]],"kck":[[73.1696,0.5]],"tom":[[73.7196,0.7]]};
+  const VQ = "?v=" + (window.TFM_BUILD || "1");
+  const grab = (u) =>
+    fetch(u + VQ)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(u))))
+      .then((b) => new Promise((ok, no) => {
+        const p = AC.decodeAudioData(b, ok, no);
+        if (p && p.catch) p.catch(no);
+      }));
+  /* آلة كل لعبة: المؤثرات الموسيقية تطلع بنفس روح لحنها */
+  const SIG = { run: "hrn", tile: "mar", fire: "kal", lzr: "ep", hnt: "vib", ball: "stl", tbl: "vib", pen: "brs", race: "xyl", stop: "glo", bln: "cla", quiz: "ep", trivia: "mut", pasha: "dul", khl: "harp", ltr: "kal", words: "nyl", memo: "ep", clip: "cel", bet: "vib", thief: "piz", meme: "pno", sync: "flu", taste: "nyl", eng: "mar", mdq: "dul", glass: "cel", tob: "pno", bra: "harp" };
+  const Smp = {
+    b: null, off: 0, st: 0, key: 0, sig: "mar",
+    load() {
+      if (this.st || !ctx()) return;
+      this.st = 1;
+      grab("snd/fx.mp3").then((b) => {
+        /* علامة بداية الملف: تعوّض فرق فك الضغط بين المتصفحات */
+        const d = b.getChannelData(0);
+        let i = 0;
+        while (i < d.length / 50 && Math.abs(d[i]) < 0.2) i++;
+        this.off = i / b.sampleRate - 0.05;
+        this.b = b;
+      }).catch(() => setTimeout(() => (this.st = 0), 8000));
+    },
+    hit(e, at, vol, rate, dur) {
+      const c = AC,
+        t = c.currentTime + (at || 0),
+        s = c.createBufferSource(),
+        g = c.createGain();
+      s.buffer = this.b;
+      s.playbackRate.value = rate || 1;
+      g.gain.setValueAtTime(vol, t);
+      const len = Math.min(e[1], (dur || 9) * (rate || 1));
+      if (dur && len < e[1]) g.gain.setTargetAtTime(0.0001, t + len / (rate || 1) - 0.05, 0.05);
+      s.connect(g);
+      g.connect(FXG);
+      s.start(t, Math.max(0, e[0] + this.off), len + 0.12);
+    },
+  };
+  /* نوتة بآلة: m من سلم دو (72 = دو) وتنتقل لمقام لحن اللعبة الحالي */
+  function note(ins, m, at, vol, dur) {
+    if (!ctx() || !ST.fx) return;
+    if (!Smp.b) return void (Smp.load(), at || soft());
+    let k = Smp.key;
+    m += k > 6 ? k - 12 : k;
+    const L = SPR[ins === "*" ? Smp.sig : ins] || SPR.mar;
+    let e = L[0];
+    for (const x of L) if (Math.abs(x[2] - m) < Math.abs(e[2] - m)) e = x;
+    Smp.hit(e, at, vol == null ? 0.4 : vol, Math.pow(2, (m - e[2]) / 12), dur);
+  }
+  const perc = (k, at, vol, rate) => ctx() && ST.fx && (Smp.b ? Smp.hit(SPR[k][0], at, vol == null ? 0.4 : vol, rate) : Smp.load());
+  const run = (ins, L, step, vol, dur) => L.forEach((m, i) => note(ins, m, i * step, vol, dur));
+  const chd = (ins, L, at, vol, dur) => L.forEach((m) => note(ins, m, at, vol, dur));
+  const mn = () => (Music.minor() ? 1 : 0);
+  /* قبل ما يوصل ملف الآلات: نقرة ناعمة جدًا */
+  const soft = () => tone(620, 0.06, { type: "sine", vol: 0.12, to: 520 });
 
   /* ---------- the palette ---------- */
   const FX = {
-    laser: () => (tone(1500, 0.32, { type: "sawtooth", vol: 0.13, to: 160, lp: 3800 }), tone(760, 0.26, { type: "sine", vol: 0.16, to: 110 })),
+    laser: () => (tone(980, 0.3, { type: "triangle", vol: 0.26, to: 150, lp: 2600 }), noise(0.22, { f: 2600, f2: 600, q: 1.2, vol: 0.2 }), note("vib", 84, 0, 0.14)),
     /* قناصة: فرقعة حادة، دفعة ثقيلة، صدى يبعد بين المباني، ثم الترباس */
     sniper: () => {
       noise(0.05, { f: 3200, q: 0.3, vol: 1.2, ft: "highpass", att: 0.0006 });
@@ -132,26 +195,26 @@
       [[0.16, 0.42, 1300], [0.34, 0.27, 950], [0.58, 0.16, 700], [0.86, 0.09, 520]].forEach(([at, vol, f]) => noise(0.42, { f, f2: 240, q: 0.6, vol, at, att: 0.02 }));
     },
     /* حلقة النار */
-    fireUp: () => (tone(420, 0.34, { type: "sawtooth", vol: 0.2, to: 1250, lp: 3200 }), noise(0.4, { f: 500, f2: 3400, q: 0.8, vol: 0.4 })),
+    fireUp: () => (tone(300, 0.34, { type: "sine", vol: 0.22, to: 700 }), noise(0.4, { f: 500, f2: 3400, q: 0.8, vol: 0.4 })),
     fireDn: () => (tone(900, 0.36, { type: "triangle", vol: 0.32, to: 260 }), noise(0.38, { f: 2200, f2: 380, q: 0.8, vol: 0.28 })),
     jumpUp: () => (tone(300, 0.17, { type: "triangle", vol: 0.3, to: 720 }), noise(0.1, { f: 1500, f2: 3200, q: 0.7, vol: 0.14 })),
     land: () => (tone(150, 0.12, { type: "sine", vol: 0.42, to: 62, att: 0.002 }), noise(0.08, { f: 520, q: 0.6, vol: 0.25, ft: "lowpass" })),
     whistle: () => (tone(1500, 0.16, { type: "sine", vol: 0.3, to: 2300 }), tone(1700, 0.42, { type: "sine", vol: 0.32, to: 1250, at: 0.19 })),
-    radar: () => [0, 0.34, 0.68].forEach((at) => tone(1180, 0.3, { type: "sine", vol: 0.26, to: 1140, at })),
+    radar: () => [0, 0.34, 0.68].forEach((at) => note("vib", 84, at, 0.24)),
     pump: (k) => (noise(0.17, { f: 420 + (k || 0) * 60, f2: 1500, q: 0.6, vol: 0.3, att: 0.02 }), tone(150 + (k || 0) * 14, 0.2, { type: "sine", vol: 0.32, to: 260 + (k || 0) * 22 })),
     creak: () => (tone(520, 0.14, { type: "sawtooth", vol: 0.05, to: 760, lp: 1800 }), tone(610, 0.12, { type: "sawtooth", vol: 0.05, to: 480, lp: 1700, at: 0.1 })),
     popBal: () => (noise(0.09, { f: 2600, q: 0.3, vol: 1.2, ft: "highpass", att: 0.0006 }), noise(0.28, { f: 900, f2: 180, q: 0.5, vol: 0.9, ft: "lowpass", att: 0.001 }), tone(260, 0.16, { type: "triangle", vol: 0.5, to: 60, att: 0.001 })),
     swing: () => noise(0.16, { f: 700, f2: 2400, q: 0.9, vol: 0.28 }),
     punch: () => (noise(0.07, { f: 1300, q: 0.6, vol: 0.8, att: 0.001 }), tone(190, 0.16, { type: "sine", vol: 0.7, to: 60, att: 0.002 })),
     punchBig: () => (noise(0.12, { f: 900, q: 0.5, vol: 1, att: 0.001 }), tone(150, 0.4, { type: "sine", vol: 0.85, to: 38, att: 0.002 }), tone(300, 0.45, { type: "triangle", vol: 0.25, to: 1300, at: 0.05 })),
-    shieldUp: () => (tone(880, 0.35, { type: "triangle", vol: 0.3, to: 1760 }), tone(1320, 0.4, { type: "sine", vol: 0.2, at: 0.05 })),
+    shieldUp: () => run("harp", [72, 76, 79, 84], 0.05, 0.3),
     burn: () => (noise(0.75, { f: 2600, f2: 320, q: 0.5, vol: 0.75, att: 0.004 }), tone(520, 0.5, { type: "sawtooth", vol: 0.18, to: 80, lp: 1800 }), tone(88, 0.4, { type: "sine", vol: 0.5, to: 36 })),
     /* سباق النجاة */
     thud: () => (noise(0.09, { f: 700, q: 0.6, vol: 0.8, ft: "lowpass", att: 0.001 }), tone(170, 0.2, { type: "sine", vol: 0.6, to: 58, att: 0.002 })),
     rockRoar: () => (tone(70, 1.1, { type: "sawtooth", vol: 0.3, to: 44, lp: 420, att: 0.12 }), noise(1.1, { f: 260, f2: 120, q: 0.8, vol: 0.6, ft: "lowpass", att: 0.1 })),
     rockHit: () => (noise(0.12, { f: 900, q: 0.5, vol: 1, att: 0.001 }), noise(0.7, { f: 420, f2: 70, q: 0.6, vol: 0.9, ft: "lowpass", at: 0.03 }), tone(110, 0.6, { type: "sine", vol: 0.8, to: 32, att: 0.002 })),
     /* شحن سهم القوة */
-    chg: (p) => tone(190 + p * 560, 0.09, { type: "triangle", vol: 0.1 + p * 0.09, to: 210 + p * 600 }),
+    chg: (p) => note("mar", 60 + Math.round(p * 12), 0, 0.12 + p * 0.12, 0.25),
     /* طاولة التصادم */
     puckGo: (p) => (noise(0.7 + (p || 0.4) * 0.8, { f: 900 + (p || 0.4) * 1400, f2: 300, q: 0.7, vol: 0.12 + (p || 0.4) * 0.2, att: 0.02 }), tone(170, 0.12, { type: "sine", vol: 0.4, to: 80, att: 0.002 })),
     railHit: (s) => {
@@ -160,7 +223,7 @@
       tone(560, 0.12, { type: "triangle", vol: 0.4 * v, to: 300, att: 0.001 });
     },
     /* المربعات المتساقطة */
-    tileWarn: () => (tone(330, 0.2, { type: "square", vol: 0.13, lp: 1600 }), tone(247, 0.3, { type: "square", vol: 0.13, lp: 1400, at: 0.17 })),
+    tileWarn: () => (note("piz", 63, 0, 0.42), note("piz", 60, 0.16, 0.42), perc("wbl", 0, 0.25)),
     tileFall: () => (noise(0.09, { f: 1700, q: 0.7, vol: 0.65, att: 0.001 }), noise(0.5, { f: 520, f2: 90, q: 0.6, vol: 0.75, ft: "lowpass", at: 0.03 }), tone(120, 0.45, { type: "sine", vol: 0.5, to: 38, at: 0.02 })),
     fallOut: () => (tone(820, 0.75, { type: "triangle", vol: 0.34, to: 110 }), noise(0.6, { f: 1500, f2: 260, q: 0.6, vol: 0.6, at: 0.68 }), tone(80, 0.4, { type: "sine", vol: 0.45, to: 34, at: 0.68 })),
     /* تحدي الكرات */
@@ -170,15 +233,15 @@
       tone(980, 0.09, { type: "triangle", vol: 0.5 * v, to: 420, att: 0.001 });
       if (v > 0.7) tone(120, 0.3, { type: "sine", vol: 0.8 * v, to: 45, att: 0.002 });
     },
-    bumper: () => (tone(240, 0.26, { type: "square", vol: 0.16, to: 760, lp: 2600 }), tone(480, 0.2, { type: "triangle", vol: 0.35, to: 1150, at: 0.02 })),
-    boost: () => (tone(260, 0.42, { type: "sawtooth", vol: 0.14, to: 1500, lp: 3000 }), noise(0.4, { f: 700, f2: 4200, q: 0.8, vol: 0.4 })),
+    bumper: () => (note("stl", 72, 0, 0.32), note("stl", 79, 0.06, 0.3)),
+    boost: () => (noise(0.45, { f: 700, f2: 4200, q: 0.8, vol: 0.4 }), run("harp", [67, 72, 76, 79, 84], 0.045, 0.26)),
     drop: () => (tone(700, 0.7, { type: "triangle", vol: 0.4, to: 70 }), noise(0.5, { f: 420, f2: 90, q: 0.6, vol: 0.8, ft: "lowpass", at: 0.55 })),
     beat: () => (tone(70, 0.16, { type: "sine", vol: 0.75, to: 45, att: 0.004 }), tone(62, 0.18, { type: "sine", vol: 0.55, to: 40, at: 0.17, att: 0.004 }), tone(880, 0.05, { type: "sine", vol: 0.08 })),
     /* ترباس السلاح: سحب ثم رجوع */
     bolt: () => [[0, 3200, 0.3], [0.09, 2100, 0.34], [0.3, 2700, 0.3], [0.38, 3700, 0.4]].forEach(([at, f, vol]) => noise(0.04, { f, q: 2.5, vol, at })),
     /* ضغط الزناد والسلاح لسا يتلقّم */
     dry: () => (noise(0.025, { f: 3600, q: 3, vol: 0.4 }), noise(0.02, { f: 1800, q: 3, vol: 0.3, at: 0.05 })),
-    hitmark: () => (tone(1900, 0.05, { type: "square", vol: 0.16 }), tone(1300, 0.09, { type: "square", vol: 0.16, at: 0.055 })),
+    hitmark: () => (perc("wbh", 0, 0.45), note("glo", 91, 0.03, 0.14)),
     /* نفس الطلقة يسمعها اللي على الأرض: أبعد وأثقل */
     sniperFar: () => {
       noise(0.06, { f: 1900, q: 0.5, vol: 0.5, att: 0.001 });
@@ -190,61 +253,65 @@
     party: () => {
       for (let i = 0; i < 12; i++) {
         const at = i * 0.5;
-        tone(120, 0.16, { type: "sine", vol: 0.4, to: 45, at });
-        noise(0.05, { f: 6500, q: 1, vol: 0.12, at: at + 0.25, ft: "highpass" });
-        tone(N([57, 57, 60, 62, 57, 57, 64, 62][i % 8]), 0.2, { type: "square", vol: 0.07, lp: 1600, at: at + 0.25 });
-        tone(N([69, 72, 76, 72][i % 4]), 0.14, { type: "triangle", vol: 0.1, at });
+        perc("kck", at, 0.4);
+        perc("tam", at + 0.25, 0.2);
+        note("mar", [69, 72, 76, 72, 74, 77, 76, 72][i % 8], at, 0.3);
+        note("piz", [57, 57, 60, 62][i % 4], at + 0.25, 0.3);
       }
     },
-    tap: () => tone(1250, 0.05, { type: "sine", vol: 0.16, to: 900 }),
-    click: () => tone(1100, 0.05, { type: "sine", vol: 0.15, to: 820 }),
-    pick: () => tone(880, 0.07, { type: "triangle", vol: 0.18, to: 1320 }),
-    key: () => tone(1500, 0.03, { type: "square", vol: 0.05, lp: 3000 }),
-    open: () => noise(0.22, { f: 500, f2: 2600, q: 0.7, vol: 0.12, ft: "bandpass" }),
-    close: () => noise(0.2, { f: 2400, f2: 500, q: 0.7, vol: 0.1 }),
+    tap: () => perc("rim", 0, 0.2, 1.25),
+    click: () => perc("wbh", 0, 0.2, 1.1),
+    pick: () => (note("*", 79, 0, 0.3), perc("wbh", 0, 0.12)),
+    key: () => perc("rim", 0, 0.14, 1.5),
+    open: () => (noise(0.18, { f: 500, f2: 2200, q: 0.7, vol: 0.07 }), note("harp", 76, 0, 0.18), note("harp", 83, 0.05, 0.16)),
+    close: () => (noise(0.16, { f: 2000, f2: 500, q: 0.7, vol: 0.06 }), note("harp", 79, 0, 0.15), note("harp", 72, 0.05, 0.15)),
     hide: () => noise(0.25, { f: 1800, f2: 400, q: 0.6, vol: 0.08 }),
-    ok: () => arp([76, 83], 0.07, { d: 0.25, vol: 0.2 }),
-    success: () => arp([72, 76, 79, 84], 0.06, { d: 0.3, vol: 0.18 }),
-    no: () => tone(220, 0.22, { type: "square", vol: 0.1, to: 160, lp: 900 }),
-    deny: () => (tone(200, 0.1, { type: "square", vol: 0.1, lp: 800 }), tone(180, 0.14, { type: "square", vol: 0.1, lp: 800, at: 0.11 })),
-    lockIn: () => (tone(660, 0.06, { type: "triangle", vol: 0.2 }), tone(990, 0.16, { type: "triangle", vol: 0.18, at: 0.06 })),
-    lock: () => noise(0.06, { f: 3000, q: 2, vol: 0.2 }),
-    tick: () => tone(1800, 0.03, { type: "sine", vol: 0.1 }),
-    tock: () => tone(1200, 0.03, { type: "sine", vol: 0.08 }),
-    start: () => arp([67, 74, 79], 0.08, { d: 0.25, vol: 0.2 }),
-    go: () => (tone(N(79), 0.35, { type: "sawtooth", vol: 0.12, lp: 3000 }), tone(N(86), 0.4, { type: "triangle", vol: 0.15, at: 0.02 })),
-    count: () => tone(N(72), 0.14, { type: "triangle", vol: 0.2 }),
-    pop: () => tone(520, 0.09, { type: "sine", vol: 0.22, to: 1200 }),
-    coin: () => (tone(N(88), 0.08, { type: "square", vol: 0.07, lp: 5000 }), tone(N(95), 0.25, { type: "square", vol: 0.07, lp: 5000, at: 0.07 })),
-    cash: () => [0, 0.08, 0.16, 0.24].forEach((a, i) => tone(N(88 + (i % 2) * 7), 0.12, { type: "square", vol: 0.05, lp: 5000, at: a })),
-    win: () => (arp([72, 76, 79, 84, 88], 0.08, { d: 0.35, vol: 0.2 }), tone(N(84), 0.6, { type: "sine", vol: 0.12, at: 0.4 })),
-    lose: () => arp([67, 63, 60], 0.14, { d: 0.3, vol: 0.16, type: "triangle" }),
-    sparkle: () => arp([96, 100, 103, 108], 0.04, { d: 0.18, vol: 0.08, type: "sine" }),
+    ok: () => (note("*", 76, 0, 0.38), note("*", 84, 0.09, 0.42), note("glo", 96, 0.09, 0.08)),
+    success: () => (run("*", [72, 76, 79, 84], 0.075, 0.36), chd("harp", [76, 79, 88], 0.3, 0.2), note("glo", 96, 0.3, 0.1)),
+    no: () => (note("cla", 63, 0, 0.3, 0.2), note("cla", 60, 0.16, 0.32, 0.35), note("piz", 48, 0.16, 0.4)),
+    deny: () => (note("piz", 58, 0, 0.4), note("piz", 54, 0.1, 0.4)),
+    lockIn: () => (perc("snp", 0, 0.2), note("*", 72, 0.02, 0.32), note("*", 79, 0.1, 0.36)),
+    lock: () => perc("clv", 0, 0.22),
+    tick: () => perc("wbh", 0, 0.24),
+    tock: () => perc("wbl", 0, 0.22),
+    start: () => (run("*", [67, 72, 76], 0.09, 0.34), note("tim", 48, 0.18, 0.4)),
+    go: () => (chd("brs", [60, 64, 67], 0, 0.22, 0.55), note("glo", 96, 0, 0.16), note("tim", 48, 0, 0.5), perc("cym", 0, 0.14)),
+    count: () => (note("mar", 72, 0, 0.42), note("tim", 48, 0, 0.22)),
+    pop: () => (perc("bon", 0, 0.22, 1.5), note("*", 84, 0, 0.2)),
+    coin: () => (note("glo", 88, 0, 0.17), note("glo", 95, 0.07, 0.2), perc("tri", 0.07, 0.1)),
+    cash: () => (run("glo", [84, 88, 91, 96], 0.07, 0.15), perc("tam", 0, 0.18), perc("tri", 0.21, 0.12)),
+    win: () => (run("*", [67, 72, 76, 79], 0.1, 0.38), chd("brs", [60, 64, 67], 0.4, 0.2, 0.9), chd("harp", [72, 76, 84], 0.4, 0.26), note("tim", 48, 0.4, 0.45), perc("cym", 0.4, 0.14)),
+    lose: () => (note("cla", 67, 0, 0.32, 0.25), note("cla", 63, 0.2, 0.32, 0.25), note("cla", 60, 0.4, 0.34, 0.6), chd("str", [48, 55, 63], 0.4, 0.2, 0.9)),
+    sparkle: () => run("cel", [84, 88, 91, 96], 0.05, 0.24),
     card: () => noise(0.06, { f: 4200, q: 1.5, vol: 0.18 }),
     shuffle: () => [0, 0.05, 0.1, 0.15, 0.2, 0.25].forEach((a) => noise(0.05, { f: 3800, q: 1.5, vol: 0.12, at: a })),
     roll: () => [0, 0.06, 0.12, 0.18, 0.24, 0.3, 0.36].forEach((a, i) => noise(0.05, { f: 250 + i * 30, q: 2, vol: 0.18, at: a, ft: "lowpass" })),
     drum: () => {
       for (let i = 0; i < 18; i++) noise(0.05, { f: 300, q: 1, vol: 0.06 + i * 0.008, at: i * 0.055, ft: "lowpass" });
     },
-    wheel: () => [0, 0.07, 0.15, 0.24, 0.35, 0.48].forEach((a) => tone(2200, 0.02, { type: "square", vol: 0.05, at: a, lp: 4000 })),
-    suspense: () => (tone(N(45), 1.4, { type: "sawtooth", vol: 0.06, lp: 500, att: 0.5 }), tone(N(52), 1.4, { type: "sawtooth", vol: 0.04, lp: 500, att: 0.5 })),
+    wheel: () => [0, 0.07, 0.15, 0.24, 0.35, 0.48].forEach((a, i) => perc(i % 2 ? "wbl" : "wbh", a, 0.24)),
+    suspense: () => (chd("str", mn() ? [48, 54, 60] : [47, 53, 59], 0, 0.28, 1.1), note("tim", 41, 0, 0.42), note("tim", 41, 0.22, 0.26), note("piz", 72, 0.5, 0.2)),
     boom: () => (noise(0.6, { f: 160, q: 0.8, vol: 0.5, ft: "lowpass" }), tone(70, 0.5, { type: "sine", vol: 0.4, to: 35 })),
     bump: () => tone(120, 0.12, { type: "sine", vol: 0.3, to: 60 }),
     hit: () => (tone(150, 0.1, { type: "sine", vol: 0.3, to: 70 }), noise(0.05, { f: 1200, vol: 0.1 })),
-    glass: () => [0, 0.03, 0.07, 0.12].forEach((a, i) => tone(2600 + i * 500, 0.18, { type: "sine", vol: 0.06, at: a })),
+    glass: () => [96, 101, 93, 98].forEach((m, i) => note("cel", m, i * 0.04, 0.2)),
     heart: () => (tone(90, 0.1, { type: "sine", vol: 0.35, to: 60 }), tone(90, 0.12, { type: "sine", vol: 0.28, to: 55, at: 0.16 })),
-    blkUp: () => tone(600, 0.06, { type: "triangle", vol: 0.15, to: 900 }),
-    blkDn: () => tone(700, 0.06, { type: "triangle", vol: 0.15, to: 450 }),
-    trust: () => arp([60, 64, 67, 72], 0.05, { d: 0.5, vol: 0.12, type: "sine" }),
-    betray: () => (tone(N(49), 0.5, { type: "sawtooth", vol: 0.1, lp: 1200 }), tone(N(52), 0.5, { type: "sawtooth", vol: 0.1, lp: 1200 })),
-    dagash: () => (noise(0.12, { f: 900, vol: 0.25 }), tone(N(45), 0.3, { type: "square", vol: 0.1, lp: 900 })),
-    join: () => arp([79, 84], 0.07, { d: 0.18, vol: 0.14 }),
-    ready: () => arp([84, 91], 0.06, { d: 0.2, vol: 0.14 }),
+    blkUp: () => note("*", 79, 0, 0.28),
+    blkDn: () => note("*", 72, 0, 0.28),
+    trust: () => (run("harp", [60, 64, 67, 72, 76], 0.07, 0.32), chd("cho", [60, 64, 67], 0.1, 0.16, 1.2)),
+    betray: () => (chd("brs", [48, 54, 60], 0, 0.3, 0.7), note("tim", 41, 0, 0.6), note("bel", 60, 0.05, 0.25)),
+    dagash: () => (note("tim", 41, 0, 0.6), chd("brs", [48, 55], 0, 0.28, 0.4), perc("tam", 0, 0.25)),
+    join: () => (note("mar", 72, 0, 0.34), note("mar", 79, 0.09, 0.36)),
+    ready: () => (note("vib", 76, 0, 0.32), note("vib", 83, 0.09, 0.32)),
     whoosh: () => noise(0.45, { f: 300, f2: 3000, q: 0.5, vol: 0.12 }),
-    reveal: () => (noise(0.5, { f: 600, f2: 5000, q: 0.5, vol: 0.1 }), arp([79, 84, 91], 0.06, { d: 0.4, vol: 0.12, at: 0.2 })),
+    reveal: () => (perc("cym", 0, 0.12), run("harp", [67, 72, 76, 79, 84], 0.05, 0.3), note("glo", 96, 0.26, 0.14)),
     fanfare: () => {
-      arp([67, 72, 76, 79], 0.12, { d: 0.3, vol: 0.18, type: "sawtooth", lp: 2600 });
-      [72, 76, 79, 84].forEach((m) => tone(N(m), 1.2, { type: "triangle", vol: 0.1, at: 0.55, att: 0.05 }));
+      [[67, 0], [67, 0.14], [72, 0.28], [76, 0.56]].forEach(([m, at]) => (note("brs", m, at, 0.3, 0.3), note("mut", m, at, 0.18, 0.25)));
+      chd("brs", [60, 64, 67], 0.84, 0.24, 1.1);
+      note("brs", 79, 0.84, 0.3, 1.1);
+      chd("harp", [72, 76, 79, 84], 0.84, 0.24);
+      note("tim", 48, 0, 0.4), note("tim", 48, 0.28, 0.4), note("tim", 48, 0.84, 0.6);
+      perc("crs", 0.84, 0.22);
     },
   };
   /* أي اسم تطلبه لعبة وما عندنا له صوت خاص = نقرة خفيفة بدل الصمت أو الخطأ */
@@ -304,96 +371,155 @@
     },
   });
 
-  /* ---------- music: calm generative loop (lobby / menus / results) ---------- */
+  /* ---------- موسيقى الألعاب: طبقتين متزامنتين تتفاعل مع اللعب ---------- */
   const Music = (function () {
-    let want = "",
-      on = "",
-      timer = 0,
-      step = 0;
-    /* تتابع هادئ: Cmaj7 → Am7 → Fmaj7 → G6 */
-    const PROG = [
-      [48, 55, 64, 71],
-      [45, 52, 60, 67],
-      [41, 48, 57, 64],
-      [43, 50, 59, 64],
-    ];
-    const LEAD = [76, 79, 83, 79, 76, 72, 74, 76, 72, 76, 79, 76, 74, 71, 72, 74];
-    function voice(f, at, d, type, vol, lp) {
-      const c = AC;
-      const t = at;
-      const o = c.createOscillator(),
-        g = c.createGain(),
-        fl = c.createBiquadFilter();
-      o.type = type;
-      o.frequency.value = f;
-      fl.type = "lowpass";
-      fl.frequency.value = lp;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.4, d / 3));
-      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(fl);
-      fl.connect(g);
-      g.connect(MUSG);
-      o.start(t);
-      o.stop(t + d + 0.1);
+    /* مراحل هادئة (شرح، نتيجة، انتظار…): الطبقة الأولى بس */
+    const CALM = /^(ready|intro|lobby|rev|rv|res|rres|vres|over|final|fin|end|rend|reveal|rdone|mdone|done3|review|show|board|rank|setup|few|enter|deal|role|next|halt|m|rw)$/;
+    /* مقدار الحماس وقت اللعب (الافتراضي 0.6) */
+    const HOT = { run: 0.75, fire: 0.7, tile: 0.7, lzr: 0.7, hnt: 0.55, race: 0.75, pen: 0.7, ball: 0.6, tbl: 0.55, memo: 0.35, clip: 0.3, taste: 0.35, sync: 0.4, words: 0.45, glass: 0.65, tob: 0.6, bra: 0.4, meme: 0.4, ltr: 0.5 };
+    const PRE = 0.15,
+      BUF = new Map();
+    let cur = null, want = "", lvl = 0, hurry = 0, paused = 0, heatV = 0, heatT = 0, duck = 0, delta = 0, bus = null, lpf = null, tm = 0;
+    function chain() {
+      if (bus) return;
+      bus = AC.createGain();
+      lpf = AC.createBiquadFilter();
+      lpf.type = "lowpass";
+      lpf.frequency.value = 18000;
+      bus.connect(lpf);
+      lpf.connect(MUSG);
     }
-    const BEAT = 0.42;
-    function bar() {
-      if (!AC || !on) return;
-      const t0 = AC.currentTime + 0.05;
-      const ch = PROG[Math.floor(step / 4) % PROG.length];
-      if (step % 4 === 0) ch.forEach((m, i) => voice(N(m), t0, BEAT * 4.2, i ? "triangle" : "sine", i ? 0.05 : 0.08, 900));
-      for (let k = 0; k < 2; k++) {
-        const m = LEAD[(step * 2 + k) % LEAD.length];
-        if ((step * 2 + k) % 3 !== 2) voice(N(m), t0 + k * (BEAT / 2), BEAT * 0.9, "sine", 0.035, 2400);
+    function get(id) {
+      let p = BUF.get(id);
+      if (p) return p;
+      while (BUF.size > 1) {
+        /* ما نحتفظ إلا بلحنين عشان ذاكرة الجوال */
+        const k = [...BUF.keys()].find((x) => !cur || x !== cur.id);
+        if (k == null) break;
+        BUF.delete(k);
       }
-      if (step % 2 === 0) {
-        /* نبضة خفيفة */
-        const s = AC.createBufferSource();
-        s.buffer = noiseBuf();
-        const f = AC.createBiquadFilter();
-        f.type = "highpass";
-        f.frequency.value = 7000;
-        const g = AC.createGain();
-        g.gain.setValueAtTime(0.0001, t0);
-        g.gain.exponentialRampToValueAtTime(0.02, t0 + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.06);
-        s.connect(f);
-        f.connect(g);
-        g.connect(MUSG);
-        s.start(t0);
-        s.stop(t0 + 0.1);
-      }
-      step++;
+      p = Promise.all([grab("snd/" + id + "_a.mp3"), grab("snd/" + id + "_b.mp3")]);
+      BUF.set(id, p);
+      p.catch(() => BUF.delete(id));
+      return p;
     }
-    function apply() {
-      const c = ctx();
-      if (!c) return;
+    const ramp = (g, v, k) => (g.gain.cancelScheduledValues(AC.currentTime), g.gain.setTargetAtTime(v, AC.currentTime, k));
+    function halt(c, k) {
+      ramp(c.g, 0, k || 0.35);
+      c.s.forEach((x) => x.stop(AC.currentTime + (k || 0.35) * 5));
+    }
+    function begin(id, B) {
+      chain();
+      const T = TRK[id],
+        g = AC.createGain(),
+        gb = AC.createGain(),
+        t = AC.currentTime + 0.06;
+      g.gain.value = 0;
+      gb.gain.value = 0;
+      gb.connect(g);
+      g.connect(bus);
+      /* كل الأجهزة بالغرفة على نفس الموضع من اللحن */
+      const at = PRE + ((((Date.now() + delta) / 1000 + 0.06) % T.l) + T.l) % T.l;
+      const s = B.map((b, i) => {
+        const x = AC.createBufferSource();
+        x.buffer = b;
+        x.loop = true;
+        x.loopStart = PRE;
+        x.loopEnd = PRE + T.l;
+        x.connect(i ? gb : g);
+        x.start(t, at);
+        return x;
+      });
+      cur = { id, g, gb, s, rate: 1 };
+      ramp(g, 1, 0.45);
+      mix();
+    }
+    const heat = () => (performance.now() - heatT < 600 ? heatV : 0);
+    function mix() {
+      if (!cur || !AC) return;
+      const on = lvl >= 0,
+        h = on && lvl > 0 ? Math.min(1, Math.max(lvl, hurry ? 1 : 0, lvl + heat() * 0.45)) : 0;
+      ramp(cur.gb, h, h > 0.05 ? 0.5 : 0.9);
+      /* آخر الثواني: اللحن يسرع شوي */
+      const r = hurry ? 1.06 : 1;
+      if (r !== cur.rate) {
+        cur.rate = r;
+        cur.s.forEach((x) => x.playbackRate.setTargetAtTime(r, AC.currentTime, 0.12));
+      }
+      ramp(bus, (on ? 1 : 0) * (duck ? 0 : 1) * (paused ? 0.45 : 1), 0.25);
+      lpf.frequency.setTargetAtTime(paused ? 500 : 18000, AC.currentTime, 0.2);
+    }
+    function sync() {
+      if (!AC || AC.state !== "running") return;
       const play = ST.mus && want && !document.hidden;
-      const target = play ? 0.5 : 0;
-      try {
-        MUSG.gain.cancelScheduledValues(c.currentTime);
-        MUSG.gain.setTargetAtTime(target, c.currentTime, 0.6);
-      } catch (e) {}
-      if (play && !on) {
-        on = want;
-        clearInterval(timer);
-        timer = setInterval(bar, BEAT * 1000);
-      } else if (!play && on) {
-        const was = timer;
-        on = "";
-        setTimeout(() => {
-          if (!on) clearInterval(was);
-        }, 2500);
+      const phone = matchMedia("(pointer:coarse)").matches;
+      ramp(MUSG, play ? (ST.vol / 100) * (phone ? 0.75 : 0.95) : 0, 0.3);
+      if (!play) {
+        if (cur && !tm) {
+          const c = cur;
+          tm = setTimeout(() => {
+            tm = 0;
+            if (!(ST.mus && want && !document.hidden) && cur === c) halt(c, 0.1), (cur = null);
+          }, 1500);
+        }
+        return;
       }
+      clearTimeout(tm);
+      tm = 0;
+      Smp.key = TRK[want].k;
+      Smp.sig = SIG[want] || "mar";
+      if (cur && cur.id === want) return mix();
+      if (cur) halt(cur), (cur = null);
+      const id = want;
+      if (sync.w === id) return;
+      sync.w = id;
+      get(id).then(
+        (B) => {
+          sync.w = "";
+          if (want === id && !cur && ST.mus && !document.hidden) begin(id, B);
+          else sync();
+        },
+        () => setTimeout(() => (sync.w === id && (sync.w = ""), sync()), 6000),
+      );
     }
-    document.addEventListener("visibilitychange", apply);
+    document.addEventListener("visibilitychange", sync);
+    /* فيديو شغال بصوته (ميمها والمقاطع): الموسيقى تسكت له */
+    setInterval(() => {
+      if (!cur) return;
+      const d = [...document.querySelectorAll("video")].some((v) => !v.paused && !v.muted && v.volume > 0 && !v.ended) ? 1 : 0;
+      if (d !== duck) (duck = d), mix();
+      else if (heat() || cur.ht) (cur.ht = heat() > 0), mix();
+    }, 400);
     return {
-      set(mode) {
-        want = mode || "";
-        apply();
+      minor: () => (want && TRK[want] ? TRK[want].m : 0),
+      sync,
+      /* o: {id, ph, left, last, paused, now} */
+      scene(o) {
+        const id = o && TRK[o.id] ? o.id : "";
+        let l = 0;
+        if (id && o.ph && !CALM.test(o.ph)) l = HOT[id] || 0.6;
+        if (id === "lzr" && o.ph === "show") l = 0.9;
+        if (id === "run" && o.ph === "rres") l = 0;
+        /* «وقفها صح»: سكوت تام وقت العد عشان الإيقاع ما يساعد على حساب الوقت */
+        if (id === "stop" && o.ph === "run") l = -1;
+        if (l > 0 && o.last) l = Math.min(1, l + 0.2);
+        const h = l > 0 && o.left > 0 && o.left <= 6 ? 1 : 0,
+          p = o && o.paused ? 1 : 0;
+        if (o && o.now) delta = o.now - Date.now();
+        if (id === want && l === lvl && h === hurry && p === paused && (cur || !id)) return;
+        want = id;
+        lvl = l;
+        hurry = h;
+        paused = p;
+        if (!id) Smp.key = 0;
+        sync();
       },
-      sync: apply,
+      heat(k) {
+        heatV = k;
+        heatT = performance.now();
+      },
+      /* للفحص */
+      dbg: () => ({ want, lvl, hurry, paused, duck, on: cur && cur.id, b: cur && +cur.gb.gain.value.toFixed(2), m: MUSG && +MUSG.gain.value.toFixed(2), st: AC && AC.state, fx: !!Smp.b, off: Smp.off }),
     };
   })();
 
@@ -430,6 +556,7 @@
     return {
       set(k) {
         if (dead) return;
+        Music.heat(k);
         const t = c.currentTime;
         f.frequency.setTargetAtTime(380 + k * 1700, t, 0.1);
         sg.gain.setTargetAtTime(0.05 + k * 0.15, t, 0.1);
@@ -462,11 +589,17 @@
     },
     setMus(v) {
       ST.mus = !!v;
-      LS.set("tfm-mus", ST.mus);
+      LS.set("tfm-mus2", ST.mus);
       Music.sync();
     },
-    /* الموسيقى ملغية بالكامل بطلب صاحب الموقع: يبقى بس صوت المؤثرات */
-    music: () => {},
+    vol: () => ST.vol,
+    setVol(v) {
+      ST.vol = Math.max(0, Math.min(100, Math.round(+v || 0)));
+      LS.set("tfm-mvol", ST.vol);
+      Music.sync();
+    },
+    scene: Music.scene,
+    mdbg: Music.dbg,
   };
   /* مشهد ركلات الجزاء له سياق صوت خاص فيه ويتبع زر المؤثرات */
   window.TFH_AUDIO = { track() {} };
