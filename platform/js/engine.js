@@ -3030,13 +3030,28 @@
     hostAt: 0,
     lastToast: "",
   };
+  /* ساعة الهوست عند اللاعب: أفضل قياس بآخر نص دقيقة، وأي تعديل يصير بالتدريج
+     (كانت تنط مع كل تذبذب بالنت، فتقفز معها أماكن اللاعبين) */
   function clock(hostNow) {
-    const d = hostNow - Date.now();
-    C.offs.push(d);
-    if (C.offs.length > 24) C.offs.shift();
-    C.off = Math.max(...C.offs);
+    const t = Date.now(),
+      d = hostNow - t,
+      k = Math.floor(t / 1000),
+      L = C.offs,
+      l = L[L.length - 1];
+    if (l && l[0] === k) l[1] = Math.max(l[1], d);
+    else L.push([k, d]);
+    while (L.length && k - L[0][0] > 30) L.shift();
+    C.offG = Math.max(...L.map((x) => x[1]));
+    if (C.off == null || Math.abs(C.offG - C.off) > 700) (C.off = C.offG), (C.offT = t);
   }
-  const hnow = () => Date.now() + (C.off || 0);
+  const hnow = () => {
+    const t = Date.now();
+    if (C.off == null) return t;
+    const e = Math.max(0, Math.min(1000, t - (C.offT || t)));
+    C.offT = t;
+    C.off += Math.max(-e * 0.05, Math.min(e * 0.05, C.offG - C.off));
+    return t + C.off;
+  };
   async function clientInit(code, g) {
     if (C.code !== code) {
       C.code = code;
