@@ -1281,6 +1281,22 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
       sun.castShadow = !!v;
       renderer.shadowMap.enabled = !!v;
     }
+    /* البطء من كرت الشاشة فعلاً؟ (المتصفح أحيانًا يحد السرعة بنفسه، وقتها ما ننزل الجودة) */
+    const px = new Uint8Array(4);
+    function heavy() {
+      const gl = renderer.getContext();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      /* نعيد القياس لو طلع بطيء: مرة سريعة وحدة تكفي إنه قادر */
+      for (let k = 0; k < 3; k++) {
+        const a = performance.now();
+        draw(0);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        const c = performance.now() - a;
+        if (c < 13) return false;
+        if (c > 40) return true;
+      }
+      return true;
+    }
     let lrk = 0,
       warm = 0;
     function update(s) {
@@ -1405,7 +1421,7 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
         Q.at = nw;
         Q.n = 1;
         if (fps >= 50 || document.hidden) Q.ok = 0;
-        else if (Q.lv < LV.length - 1 && ++Q.ok > (fps < 38 ? 0 : 1)) {
+        else if (Q.lv < LV.length - 1 && ++Q.ok > (fps < 38 ? 0 : 1) && heavy()) {
           Q.ok = 0;
           for (let k = fps < 8 ? 9 : fps < 16 ? 4 : fps < 26 ? 2 : 1; k-- && Q.lv < LV.length - 1; ) LV[++Q.lv]();
           draw(s.near || 0);
