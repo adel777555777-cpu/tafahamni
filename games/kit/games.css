@@ -5246,7 +5246,7 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
  .js-chip{min-width:58px;padding:2px 7px}.js-chip b{font-size:.95rem}
  .js-cards{gap:6px}.js-card{padding:6px 4px}
  .jp-r{grid-template-columns:1fr 1fr;gap:9px}.jp-b{min-height:74px}.jp-b svg{width:min(104px,60%)}.jp-b>b{font-size:1.7rem}
- .js-trk{height:28px;margin:4px 24px 0 12px}.js-trk s{top:11px;height:7px}.js-trk u{width:25px;height:25px;margin-left:-12px}.gx-jsr .js-stage{height:46vh}
+ .js-trk{height:28px;margin:4px 24px 0 12px}.js-trk s{top:11px;height:7px}.js-trk u{width:25px;height:25px;margin-left:-12px}.gx-jsr .js-stage{height:44vh}
  .js-msg{font-size:.8rem}
 }
 @media (prefers-reduced-motion:reduce){.js-chip.warn b{animation:none}.js-card{transition:none}}
