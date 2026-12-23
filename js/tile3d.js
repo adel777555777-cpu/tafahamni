@@ -531,9 +531,12 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
     /* ---- الكاميرا: الساحة كاملة دايمًا، والجوال العمودي من زاوية أعلى ---- */
     let W = 0,
       H = 0,
-      TC = 0;
-    const cam0 = new THREE.Vector3(),
-      look = new THREE.Vector3();
+      TC = 0,
+      camD = [30, 30, 30, 30],
+      camE = 0.8,
+      lkZ = [0, 0, 0, 0],
+      zm = 0;
+    const look = new THREE.Vector3();
     function resize() {
       const w = canvas.clientWidth || 300,
         h = canvas.clientHeight || 200;
@@ -546,22 +549,27 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
       camera.aspect = w / h;
       const tall = camera.aspect < 1;
       const el = ((tall ? 60 : 47) * Math.PI) / 180;
-      look.set(0, 0, tall ? 1.3 : 0.35);
+      lkZ = tall ? [1.3, 1, 0.1, -0.1] : [0.35, 0.3, 0.2, 0.2];
       /* أصغر مسافة تدخل فيها كل حدود الساحة بالشاشة */
-      const pts = [],
-        xl = tc && !tall && camera.aspect < 1.75 ? 0.7 : 0.99; /* الآيباد: مكان للأزرار على الجنبين */
-      const e = C.H + (tall ? 0.3 : 0.62);
-      [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1]].forEach(([a, b]) => pts.push(new THREE.Vector3(a * e, b < 0 ? 1.5 : 0.2, b * e)));
-      const q = new THREE.Vector3();
-      for (let d = 14; d < 70; d += 0.4) {
-        camera.position.set(0, Math.sin(el) * d, look.z + Math.cos(el) * d);
-        camera.lookAt(look);
-        camera.updateMatrixWorld();
-        camera.updateProjectionMatrix();
-        if (pts.every((p) => (q.copy(p).project(camera), Math.abs(q.x) < xl && q.y < (tall ? 0.95 : 0.84) && q.y > (tall ? -0.98 : -0.99)))) break;
-      }
-      cam0.copy(camera.position);
-      const cd = cam0.length();
+      const xl = tc && !tall && camera.aspect < 1.75 ? 0.7 : 0.99, /* الآيباد: مكان للأزرار على الجنبين */
+        q = new THREE.Vector3();
+      /* مسافة الكاميرا لكل مرحلة من مراحل تصغير الساحة */
+      camD = [0, 1, 2, 2.35].map((l, li) => {
+        look.set(0, 0, lkZ[li]);
+        const e = C.H - l * C.P + (l ? 0.5 : tall ? 0.3 : 0.62),
+          pts = [];
+        [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1]].forEach(([a, b]) => pts.push(new THREE.Vector3(a * e, b < 0 ? 1.7 : 0.2, b * e)));
+        for (let d = 8; d < 70; d += 0.3) {
+          camera.position.set(0, Math.sin(el) * d, look.z + Math.cos(el) * d);
+          camera.lookAt(look);
+          camera.updateMatrixWorld();
+          camera.updateProjectionMatrix();
+          if (pts.every((p) => (q.copy(p).project(camera), Math.abs(q.x) < xl && q.y < (tall ? 0.95 : 0.84) && q.y > (tall ? -0.98 : -0.99)))) return d;
+        }
+        return 70;
+      });
+      camE = el;
+      const cd = camD[0];
       scene.fog.near = cd + 4;
       scene.fog.far = cd + 36;
     }
@@ -649,7 +657,17 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
         if (w.visible) w.scale.setScalar(0.4 + u.t * 1.5 * u.k), (w.material.opacity = (1 - u.t) * 0.7);
       });
       shake *= Math.exp(-dt * 6);
-      camera.position.set(cam0.x + rnd(shake * 0.4), cam0.y + rnd(shake * 0.4), cam0.z);
+let zt = 0;
+      if (s.plan) s.plan.W.forEach((w) => w.r && (zt += Math.max(0, Math.min(1, (s.ts - w.f - 0.5) / 1.4))));
+      zm = zt < zm - 0.5 ? zt : zm + (zt - zm) * Math.min(1, dt * 5);
+      const z0 = Math.min(2, Math.floor(zm)),
+        lz = lkZ[z0] + (lkZ[z0 + 1] - lkZ[z0]) * Math.min(1, zm - z0),
+        zd = camD[z0] + (camD[z0 + 1] - camD[z0]) * Math.min(1, zm - z0);
+      look.set(0, 0, lz);
+      camera.position.set(0, Math.sin(camE) * zd, lz + Math.cos(camE) * zd);
+      camera.lookAt(look);
+      camera.position.x += rnd(shake * 0.4);
+      camera.position.y += rnd(shake * 0.4);
       renderer.render(scene, camera);
       /* الجهاز ما يلحق: نخفف الدقة ثم الظلال */
       Q.t += dt;

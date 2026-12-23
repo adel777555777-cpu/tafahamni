@@ -16,7 +16,7 @@
     N: 8, T: 1.6, P: 1.65, H: 6.6, /* الشبكة: العدد، مقاس البلاطة، المسافة بين المراكز، نصف الضلع */
     PR: 0.23, M: 0.14, MH: 0.36, COY: 110, HCOY: 280, /* هامش الوقوف على الحافة (اللاعب والحكم) ومهلة الحافة */
     SPD: 4.2, AC: 24, DC: 30, AIR: 0.65, JV: 6.2, G: 18, JT: (2 * 6.2) / 18, CDJ: 0.1, BUF: 160,
-    SAFE0: 3, WARN: [2.2, 1.9, 1.6, 1.35], GAP: [4.5, 4.1, 3.7, 3.2], FR: [0.1, 0.14, 0.18, 0.23], LAST: 5, /* مراحل الصعوبة، ومدة آخر بلاطة */
+    SAFE0: 3, WARN: [2.2, 1.9, 1.6, 1.35], GAP: [4.5, 4.1, 3.7, 3.2], FR: [0.1, 0.12, 0.12], SEQ: [2, 3, 3], RW: [2.8, 2.5, 2.2], LAST: 5, /* مراحل الصعوبة، ومدة آخر بلاطة */
     CD: 3600, RRES: 6000, SAME: 60, LATE: 900,
     HR: 1.4, HCD: 2200, HD: 1.5, HDG: 2.7, HT: 0.2, STUN: 330, SAFE: 1100, /* الدفعة: المدى، التبريد، المسافة (والقفاز الكبير)، الاندفاع، الدوخة، الحماية بعدها */
     KOT: 3000, SPK: 1.35, SPT: 5000, ITL: 7, ITR: 0.75,
@@ -67,46 +67,75 @@
       wa = Array(n2).fill(1e9),
       fa = Array(n2).fill(1e9);
     const pick = (S) => [...S][Math.floor(r() * S.size)];
+    /* حلقة البلاطة: 0 = الطرف … 3 = الوسط */
+    const ring = (i) => Math.min(i % C.N, C.N - 1 - (i % C.N), (i / C.N) | 0, C.N - 1 - ((i / C.N) | 0));
+    let lv = 0;
+    /* بعد أي سقوط: كل مرحلة جاية (الساحة الأصغر) لازم تبقى قطعة متصلة وفيها مكان */
+    const good = (out, D) => {
+      if (!fair(up, out, D)) return false;
+      for (let q = lv + 1; q < 4; q++) {
+        const box = new Set([...up].filter((i) => ring(i) >= q)),
+          o = new Set([...out].filter((i) => box.has(i)));
+        if (box.size - o.size < (q === 3 ? 3 : 4) || !fair(box, o, 99)) return false;
+      }
+      return true;
+    };
     let t = C.SAFE0;
-    for (let i = 0; up.size; i++) {
-      const s = i < 2 ? 0 : i < 5 ? 1 : i < 8 ? 2 : 3,
-        w = C.WARN[s] * k,
-        D = Math.max(1, Math.floor(((w - 0.5) * C.SPD) / C.P)),
-        n = Math.max(1, Math.round(up.size * C.FR[s]));
-      let out = null;
-      if (up.size === 1) {
-        t += (C.LAST - C.GAP[3]) * k;
-        out = new Set(up);
-      }
-      for (let a = 0; a < 70 && !out; a++) {
-        /* بقع متلاصقة من 2 إلى 6 بلاطات */
-        const o = new Set();
-        while (o.size < n) {
-          let c = pick(up);
-          for (let m = 2 + Math.floor(r() * 5); m > 0 && o.size < n; m--) {
-            o.add(c);
-            const x = NB(c).filter((j) => up.has(j) && !o.has(j));
-            if (!x.length) break;
-            c = x[Math.floor(r() * x.length)];
-          }
-        }
-        if (fair(up, o, D)) out = o;
-      }
-      if (!out) {
-        /* وحدة وحدة: دايمًا فيه بلاطة ما تقطع الباقي */
-        out = new Set();
-        for (let m = 0; m < 200 && out.size < n; m++) {
-          const c = pick(up);
-          if (out.has(c)) continue;
-          out.add(c);
-          if (!fair(up, out, D)) out.delete(c);
-        }
-      }
+    const put = (out, w, gap, rg) => {
       const f = +(t + w).toFixed(3);
       out.forEach((j) => ((wa[j] = t), (fa[j] = f), up.delete(j)));
-      W.push({ w: t, f, L: [...out], left: up.size });
-      t = +(t + C.GAP[s] * k).toFixed(3);
+      W.push({ w: t, f, L: [...out], left: up.size, r: rg });
+      t = +(t + gap).toFixed(3);
+    };
+    /* المراحل: موجات عشوائية، ثم الطرف كامل يطيح والساحة تصغر، وهكذا */
+    C.SEQ.forEach((cnt, s) => {
+      for (let i = 0; i < cnt; i++) {
+        const w = C.WARN[s] * k,
+          D = Math.max(1, Math.floor(((w - 0.5) * C.SPD) / C.P)),
+          n = Math.max(1, Math.round(up.size * C.FR[s]));
+        let out = null;
+        for (let a = 0; a < 60 && !out; a++) {
+          /* بقع متلاصقة من 2 إلى 6 بلاطات */
+          const o = new Set();
+          while (o.size < n) {
+            let c = pick(up);
+            for (let m = 2 + Math.floor(r() * 5); m > 0 && o.size < n; m--) {
+              o.add(c);
+              const x = NB(c).filter((j) => up.has(j) && !o.has(j));
+              if (!x.length) break;
+              c = x[Math.floor(r() * x.length)];
+            }
+          }
+          if (good(o, D)) out = o;
+        }
+        if (!out) {
+          /* وحدة وحدة */
+          out = new Set();
+          for (let m = 0; m < 160 && out.size < n; m++) {
+            const c = pick(up);
+            if (out.has(c)) continue;
+            out.add(c);
+            if (!good(out, D)) out.delete(c);
+          }
+        }
+        if (out.size) put(out, w, C.GAP[s] * k, 0);
+      }
+      /* الطرف كامل: مهلته تطول لو الطريق للداخل أبعد */
+      const out = new Set([...up].filter((i) => ring(i) === lv));
+      let D = 1;
+      while (D < 20 && !fair(up, out, D)) D++;
+      const w = Math.max(C.RW[s] * k, (D * C.P) / C.SPD + 0.6);
+      put(out, w, w + 2 * k, 1);
+      lv++;
+    });
+    /* الوسط: مربع مربع */
+    while (up.size > 1) {
+      let c = pick(up);
+      while (!fair(up, new Set([c]), 1)) c = pick(up);
+      put([c], C.WARN[3] * k, C.GAP[3] * k, 0);
     }
+    t += (C.LAST - C.GAP[3]) * k;
+    put([...up], C.WARN[3] * k, 0, 0);
     return (memo[seed] = { W, wa, fa, end: W[W.length - 1].f });
   }
   /* البلاطة اللي تحت القدم بوقت t (وفيه هامش للحافة)، أو -1 */
@@ -755,7 +784,7 @@
       lf = W ? W.f - ts : 0;
     nx.hidden = !(live && W);
     if (live && W) {
-      const a = red ? "المربعات تسقط خلال" : W.left ? "استعد…" : "آخر مربع!",
+      const a = red ? (W.r ? "الساحة تصغر خلال" : "المربعات تسقط خلال") : W.left ? "استعد…" : "آخر مربع!",
         b = red ? Math.max(0, lf).toFixed(1) : "";
       if (nx.children[0].textContent !== a) nx.children[0].textContent = a;
       if (nx.children[1].textContent !== b) nx.children[1].textContent = b;
@@ -778,6 +807,7 @@
         st.wp = 0;
       }
       if (p && p !== st.wp) (st.wp = p), sfx(api, p === 1 ? "tileWarn" : "tick");
+      if (red && W.r && st.sw !== st.rk + W.f) (st.sw = st.rk + W.f), pop(el, "⚠️ الساحة تصغر… ادخل للوسط!", "bad"), sfx(api, "suspense");
       if (W && !W.left && red && st.fin !== st.rk) (st.fin = st.rk), pop(el, "⚡ آخر مربع بيطيح!", "bad");
     }
     /* حركتي المحلية */
