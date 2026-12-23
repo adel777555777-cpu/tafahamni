@@ -188,6 +188,7 @@
     lzr: (v) => v.ph === "prep" && v.until,
     bln: (v) => v.ph === "run" && v.until,
     hnt: (v) => v.ph === "run" && v.until,
+    glass: (v) => (v.ph === "plant" || (v.ph === "walk" && !v.fall)) && v.until,
     shf: (v) => ["mem", "reb"].includes(v.ph) && v.until,
   };
   /* رقم الجولة وعددها (لنداء «الأخيرة») */

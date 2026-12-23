@@ -5123,3 +5123,28 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
  .cp-hint{font-size:.8rem;padding:5px 12px}
 }
 @media (prefers-reduced-motion:reduce){.cp-ann,.cp-ann.warn,.cp-chip.warn b,.cp-card{animation:none}}
+
+/* ===== زراعة الألغام 3D ===== */
+.gl{--fg:#9fe9ff}
+.gl .fr-stage{background:radial-gradient(80% 70% at 50% 40%,#143247,#060a16);border-color:#4f93ad}
+.gl.plant .fr-stage{cursor:default}
+.gl-pg{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#07121ecc;border:1px solid #5fb6d466;direction:ltr}
+.gl-pg[hidden],.gl-who[hidden],.gl-foot[hidden]{display:none}
+.gl-pg i{width:16px;height:16px;border-radius:5px;background:#ffffff1f;border:1px solid #9fdcf066}
+.gl-pg i.ok{background:#2fe081;border-color:#b6ffd8;box-shadow:0 0 10px #2fe08199}
+.gl-pg i.nx{background:#e9fbff;border-color:#fff}
+.gl-pg em{font-style:normal;font-size:18px}
+.gl-who{position:absolute;top:66px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 16px;border-radius:999px;background:#07121ecc;border:1px solid #5fb6d455;white-space:nowrap;z-index:3;pointer-events:none}
+.gl-who img{width:30px;height:30px;object-fit:contain}
+.gl-who b{font-size:19px;color:var(--tc,#fff);font-weight:800}
+.gl-who small{font-size:14px;opacity:.85}
+.gl-foot{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:10px 18px;border-radius:18px;background:#07121ee6;border:1px solid #5fb6d477;z-index:4;white-space:nowrap;font-size:18px}
+.gl-mn{display:inline-flex;gap:6px;font-size:24px}
+.gl-mn i{font-style:normal;filter:grayscale(1);opacity:.35}
+.gl-mn i.on{filter:none;opacity:1}
+.gl-ok{font:inherit;font-weight:800;color:#06281a;background:#3fe690;border:0;border-radius:12px;padding:11px 20px;cursor:pointer;min-height:44px}
+.gl .fr-chip{white-space:nowrap}
+.gl .fr-tm.hot{color:#ff8a7a}
+.gl .fr-msg{top:auto;bottom:22px}
+@media (max-width:600px){.gl .fr-chip{min-width:0;padding:5px 9px;font-size:14px}.gl-pg{gap:3px;padding:7px 9px}.gl-pg i{width:12px;height:12px}.gl-foot{gap:10px;font-size:15px;padding:9px 12px;bottom:12px}.gl-mn{font-size:20px}.gl-who b{font-size:16px}}
+@media (max-height:500px){.gl-who{top:54px;padding:4px 12px}.gl-foot{bottom:8px}}

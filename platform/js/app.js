@@ -2040,7 +2040,7 @@ ${q("tf-cdkq1")}
   };
   /* كل شي بصفحة وحدة: لو المحتوى أطول من الشاشة نصغّره شوي بدل النزول.
      ألعاب الرسم واللمس المباشر على اللوحة مستثناة (عشان ما تختلف نقطة اللمس) */
-  const NOFIT = new Set(["bra", "eng", "pen", "ball", "run", "tbl", "tile", "fire", "lzr", "hnt", "bln", "stop"]);
+  const NOFIT = new Set(["glass", "bra", "eng", "pen", "ball", "run", "tbl", "tile", "fire", "lzr", "hnt", "bln", "stop"]);
   function fitOne(e, lo) {
     const r = e.getBoundingClientRect(),
       z = e._z || 1,
