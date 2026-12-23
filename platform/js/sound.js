@@ -40,7 +40,7 @@
       OUT.ratio.value = 4;
       OUT.connect(AC.destination);
       FXG = AC.createGain();
-      FXG.gain.value = ST.fx ? 0.55 : 0;
+      FXG.gain.value = ST.fx ? 0.7 : 0;
       FXG.connect(OUT);
       MUSG = AC.createGain();
       MUSG.gain.value = 0;
@@ -61,6 +61,9 @@
   };
   ["pointerdown", "keydown", "touchstart"].forEach((e) => addEventListener(e, unlock, { passive: true }));
 
+  /* توازن المؤثرات: كل صوت مقاس ومضبوط على مستوى نوعه (زر، تنبيه، فوز، ضربة) عشان ما يطلع واحد أعلى من غيره */
+  let TRIM = 1;
+  const TR = {tap: 0.81, click: 1.26, key: 1.29, open: 0.58, close: 0.58, hide: 2.75, lock: 0.79, tick: 0.99, tock: 0.95, blkUp: 0.21, blkDn: 0.2, card: 2.75, pick: 0.19, wheel: 0.57, dry: 2.32, bolt: 1.5, ok: 0.25, lockIn: 0.26, count: 0.26, join: 0.26, ready: 0.3, coin: 1.0, cash: 1.23, sparkle: 0.31, pop: 0.61, chg: 0.55, shuffle: 3.5, roll: 3.5, whoosh: 3.5, radar: 0.29, creak: 3.5, pump: 0.48, drum: 3.5, glass: 0.43, hitmark: 1.05, beat: 0.34, heart: 0.69, jumpUp: 0.76, land: 0.47, puckGo: 0.47, railHit: 2.26, swing: 3.5, suspense: 0.24, party: 0.25, deny: 0.36, start: 0.22, success: 0.31, no: 0.44, win: 0.31, lose: 0.39, reveal: 0.67, trust: 0.3, go: 0.56, shieldUp: 0.78, boost: 0.79, bumper: 0.68, tileWarn: 0.72, whistle: 0.56, laser: 0.73, thud: 0.38, bump: 0.95, hit: 0.98, clack: 2.66, fireUp: 0.77, fireDn: 0.69, fanfare: 0.6, betray: 0.69, dagash: 0.75, punch: 0.58, punchBig: 0.29, tileFall: 0.45, fallOut: 0.68, drop: 0.7, burn: 0.46, rockRoar: 0.97, rockHit: 0.25, boom: 0.89, popBal: 0.45};
   /* ---------- building blocks ---------- */
   function tone(f, d, o) {
     const c = ctx();
@@ -72,7 +75,7 @@
     osc.type = o.type || "sine";
     osc.frequency.setValueAtTime(f, t);
     if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + d);
-    const v = o.vol == null ? 0.35 : o.vol;
+    const v = (o.vol == null ? 0.35 : o.vol) * TRIM;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(v, t + (o.att || 0.008));
     g.gain.exponentialRampToValueAtTime(0.0001, t + d);
@@ -111,7 +114,7 @@
     f.Q.value = o.q || 1;
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(o.vol || 0.3, t + (o.att || 0.005));
+    g.gain.exponentialRampToValueAtTime((o.vol || 0.3) * TRIM, t + (o.att || 0.005));
     g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     s.connect(f);
     f.connect(g);
@@ -155,7 +158,7 @@
         g = c.createGain();
       s.buffer = this.b;
       s.playbackRate.value = rate || 1;
-      g.gain.setValueAtTime(vol, t);
+      g.gain.setValueAtTime(vol * TRIM, t);
       const len = Math.min(e[1], (dur || 9) * (rate || 1));
       if (dur && len < e[1]) g.gain.setTargetAtTime(0.0001, t + len / (rate || 1) - 0.05, 0.05);
       s.connect(g);
@@ -316,7 +319,7 @@
   };
   /* أي اسم تطلبه لعبة وما عندنا له صوت خاص = نقرة خفيفة بدل الصمت أو الخطأ */
   /* الطلقة تتجهز كملف صوت وحد مرة وحدة: تنطلق بنفس لحظة الضغطة، وبصوت عالي (بدون ما يكتمها ضاغط الصوت) */
-  const PRE = { sniper: [1.4, 1, null], sniperFar: [1.3, 0.75, null] };
+  const PRE = { sniper: [1.4, 0.42, null], sniperFar: [1.3, 0.28, null] };
   function prep() {
     const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!AC || !Off || PRE.on) return;
@@ -367,7 +370,15 @@
     get(o, k) {
       if (typeof k !== "string") return undefined;
       if (PRE[k] && k !== "on") return () => playPre(k);
-      return o[k] || (() => FX.tap());
+      const f = o[k] ? k : "tap";
+      return (...a) => {
+        TRIM = TR[f] || 1;
+        try {
+          return o[f](...a);
+        } finally {
+          TRIM = 1;
+        }
+      };
     },
   });
 
@@ -453,7 +464,7 @@
       if (!AC || AC.state !== "running") return;
       const play = ST.mus && want && !document.hidden;
       const phone = matchMedia("(pointer:coarse)").matches;
-      ramp(MUSG, play ? (ST.vol / 100) * (phone ? 0.75 : 0.95) : 0, 0.3);
+      ramp(MUSG, play ? (ST.vol / 100) * (phone ? 0.36 : 0.45) : 0, 0.3);
       if (!play) {
         if (cur && !tm) {
           const c = cur;
@@ -535,7 +546,7 @@
       lp = c.createBiquadFilter(),
       og = c.createGain();
     g.gain.value = 0.0001;
-    g.gain.setTargetAtTime(1, c.currentTime, 0.3);
+    g.gain.setTargetAtTime(0.5, c.currentTime, 0.3);
     s.buffer = noiseBuf();
     s.loop = true;
     f.type = "bandpass";
@@ -585,7 +596,7 @@
     setFx(v) {
       ST.fx = !!v;
       LS.set("tfm-fx", ST.fx);
-      if (FXG) FXG.gain.value = ST.fx ? 0.55 : 0;
+      if (FXG) FXG.gain.value = ST.fx ? 0.7 : 0;
     },
     setMus(v) {
       ST.mus = !!v;
