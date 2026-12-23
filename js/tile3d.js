@@ -394,7 +394,7 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
           if (p.h != null) e.h = p.h;
           e.mk.visible = e.sr.visible = false;
         }
-        K.die(c, { kind: "lava", k: p.f, x: p.x, z: p.z, y0: 0, h: e.h, cs: CS, surf: LVY, me: p.me }, dt);
+        K.die(c, { kind: "lava", k: p.f, x: p.x, z: p.z, y0: 0, h: e.h, cs: CS, surf: LVY, me: p.me, pop: 4.1 }, dt);
         return;
       }
       e.mk.visible = true;

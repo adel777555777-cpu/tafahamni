@@ -516,7 +516,8 @@ vRoughnessMapUv=wU;
       root.visible = true;
       if (d.kind === "lava" || d.kind === "water") {
         const lava = d.kind === "lava", hang = d.hang == null ? 0.16 : d.hang, g = 17,
-          Y0 = d.y0 || 0, f = Math.max(0, k - hang), y = Y0 - 0.5 * g * f * f, tS = hang + Math.sqrt((2 * Math.max(0.05, Y0 - d.surf)) / g), q = k - tS;
+          Y0 = d.y0 || 0, f = Math.max(0, k - hang), y = Y0 - 0.5 * g * f * f, tS = hang + Math.sqrt((2 * Math.max(0.05, Y0 - d.surf)) / g);
+        let q = k - tS;
         if (q < 0) {
           /* لحظة تعلّق بالهوا، ثم طيحة مع تلويح ولفّة */
           root.position.set(d.x + (d.dx || 0) * k, y, d.z + (d.dz || 0) * k);
@@ -530,6 +531,30 @@ vRoughnessMapUv=wU;
           S.rz = S.r * f * 1.7;
           if (q < 0.6) splash(d.x + (d.dx || 0) * tS, d.surf, d.z + (d.dz || 0) * tS, d.kind, 1);
         }
+        /* الحمم تلسعه: ينط فوق مستوى الأرض محروق ويتشقلب، ثم يرجع يغرق */
+        if (d.pop) {
+          const pg = 15, v0 = Math.sqrt(2 * pg * d.pop), PT = 0.1 + (2 * v0) / pg, qp = Math.max(0, q - 0.1);
+          if (q < PT) {
+            const x = d.x + (d.dx || 0) * tS, z = d.z + (d.dz || 0) * tS, up = v0 * qp - 0.5 * pg * qp * qp, uu = qp / (PT - 0.1), sp = uu * uu * (3 - 2 * uu);
+            root.position.set(x, d.surf - 0.35 * cs + up, z);
+            root.rotation.set((S.rx || 0) * (1 - sp) + sp * TAU, S.h + sp * 1.2, (S.rz || 0) * (1 - Math.min(1, uu * 3)), "YXZ");
+            CH.drive(THREE, c, { v: 0, air: 1, vy: v0 - pg * qp, ov: FLAIL(t * 30, 0.35) }, dt);
+            u.b.value = sm(0.05, 0.5, q);
+            u.w.value = Math.max(0, 1 - q * 6) * 0.8;
+            u.c.value.set(0xff7a1e);
+            if (Math.random() < dt * (mob ? 30 : 55)) {
+              cloud(x + rnd(0.2), root.position.y + 0.5, z + rnd(0.2), rnd(0.3), 0.3, rnd(0.3), 0.5, 1, { a: 0.55, b: 0.3, h: 1.5 * (1 - uu * 0.7) });
+              spark(x + rnd(0.2), root.position.y + 0.4, z + rnd(0.2), rnd(1), rnd(1), rnd(1), 0.5, 1, 0.5, 0.1);
+            }
+            return true;
+          }
+          if (S.sp === 1) {
+            S.sp = 1.5;
+            if (q < PT + 0.5) splash(d.x + (d.dx || 0) * tS, d.surf, d.z + (d.dz || 0) * tS, d.kind, 0.7);
+          }
+          q -= PT;
+          S.rx = S.rz = 0;
+        }
         /* يغطس، يطلع نصه يستنجد، ثم يغرق ببطء */
         const sinkT = lava ? 2.0 : 1.7,
           bob = -1.15 * Math.exp(-q * 5) * Math.cos(q * 7) - 0.62,
@@ -539,7 +564,7 @@ vRoughnessMapUv=wU;
         root.position.set(d.x + (d.dx || 0) * tS, yy, d.z + (d.dz || 0) * tS);
         root.rotation.set((S.rx || 0) * (1 - e) + Math.sin(q * 6) * 0.1, S.h + Math.sin(q * 3) * 0.3, (S.rz || 0) * (1 - e) + Math.sin(q * 5 + 1) * 0.13, "YXZ");
         CH.drive(THREE, c, { v: 0, air: 1, vy: 0, ov: { A: [[-2.9 + Math.sin(q * 11) * 0.35, 0.45, -0.3, 1.15], [-2.7 - Math.sin(q * 11) * 0.45, 0.5, -0.35, 1.15]], L: [[-0.3, 0.4, 0.2], [0.2, 0.4, 0.2]], T: [-0.1, 0, Math.sin(q * 8) * 0.12], K: 360, C: 22 } }, dt);
-        if (lava) u.b.value = sm(0.1, 1.2, q);
+        if (lava) u.b.value = d.pop ? 1 : sm(0.1, 1.2, q);
         const x = root.position.x, z = root.position.z;
         if (q < sinkT && Math.random() < dt * (mob ? 14 : 26)) {
           if (lava) {
@@ -551,7 +576,7 @@ vRoughnessMapUv=wU;
           }
         }
         if (q > sinkT) {
-          if (S.sp === 1) {
+          if (S.sp < 2) {
             S.sp = 2;
             if (q < sinkT + 0.5) splash(x, d.surf, z, d.kind, 0.35);
           }

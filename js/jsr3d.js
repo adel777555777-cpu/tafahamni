@@ -380,17 +380,20 @@
         ch.arrow.visible = p.pid === c.me && !fall && !gone;
         ch.arrow.position.y = 1.36 + Math.sin(tt * 4) * 0.05;
         if (gone) {
-          ch.root.visible = false;
+          /* بدأت الجولة اللي بعدها وهو لسا يغرق: نكمّل مشهد سقوطه لين يخلص */
+          const D = Ln.df;
+          if (!D || !K.die(ch.c, { kind: "lava", k: (now - D.t) / 1000, x: D.x, z: D.z, y0: 0, h: D.h, cs: CS, surf: LVY, hang: 0.22, pop: 2.6 }, dt)) (ch.root.visible = false), (Ln.df = null);
           return;
         }
         if (fall) {
           /* يحاول يتوازن، يطيح بالحمم، يستنجد ويغرق */
           Ln.fell = 1;
+          Ln.df = { t: now - fall * 1000, x: pos.x, z: pos.z, h: face };
           if (ch.ring) ch.ring.visible = ch.disc.visible = false;
-          K.die(ch.c, { kind: "lava", k: fall, x: pos.x, z: pos.z, y0: 0, h: face, cs: CS, surf: LVY, me: p.pid === c.me, hang: 0.22 }, dt);
+          K.die(ch.c, { kind: "lava", k: fall, x: pos.x, z: pos.z, y0: 0, h: face, cs: CS, surf: LVY, me: p.pid === c.me, hang: 0.22, pop: 2.6 }, dt);
           return;
         }
-        if (Ln.fell) (Ln.fell = 0), K.reset(ch.c);
+        if (Ln.fell) (Ln.fell = 0), (Ln.df = null), K.reset(ch.c);
         const won = v.ph === "final" && v.res && v.res.win.includes(p.pid) && (!v.NX || now > v.NX) ? 1 : 0;
         const air = y > 0.03 && !won,
           sp = Math.hypot(pos.x - (ch.ox == null ? pos.x : ch.ox), pos.z - (ch.oz == null ? pos.z : ch.oz)) / Math.max(dt, 1e-3);
@@ -429,7 +432,9 @@
       /* الكاميرا: تتبع الصخرة الحالية للناجين، وتطلع كل المسارات */
       let focusK = maxAt;
       if (rev && !v.af && now < v.NX) {
-        const u = Math.max(0, Math.min(1, (now - v.Z) / T_RES));
+        /* لو فيه أحد طايح: الكاميرا تنتظر سقوطه قبل ما تتقدم */
+        const lag = pl.some((p) => p.out === v.rdr) ? 1100 : 0,
+          u = Math.max(0, Math.min(1, (now - v.Z - lag) / (T_RES - lag)));
         focusK = maxAt - 1 + u;
       }
       const w = canvas.clientWidth || 300,
