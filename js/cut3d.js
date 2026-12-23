@@ -1,0 +1,512 @@
+/* القطع المثالي — المشهد ثلاثي الأبعاد (Three.js r158)
+   • طاولة حجر سوداء بحواف ذهبية متوهجة، رايات وفوانيس، وستيك مشوي مبني من نفس المضلع اللي ينحسب.
+   • أنت بالجهة القريبة والخصوم قبالك، وكل واحد بيده سكين طويل.
+   • خطك أنت بس يبان وقت الاختيار. بالكشف: خطوط الكل، نزلة السكين، انفصال النصفين، والخط المثالي.
+   • الحسم كله من منطق اللعبة؛ الرسم بس يعرض. */
+(function () {
+  "use strict";
+  const TAU = Math.PI * 2;
+  const TH = 0.42; /* سماكة الستيك */
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  function rng(s) {
+    return () => ((s = (s * 16807) % 2147483647), s / 2147483647);
+  }
+  function create(THREE, canvas, opt) {
+    const L = opt.logic;
+    const mob = matchMedia("(pointer:coarse)").matches || Math.min(screen.width, screen.height) < 700;
+    const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mob ? 1.6 : 1.75));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0c0807);
+    scene.fog = new THREE.Fog(0x0c0807, 16, 34);
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 80);
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+    scene.add(new THREE.HemisphereLight(0xd8dcff, 0x3a1c0c, 0.85));
+    const key = new THREE.DirectionalLight(0xfff0de, 2.6);
+    key.position.set(-4, 9, 4);
+    key.castShadow = true;
+    key.shadow.mapSize.set(mob ? 1024 : 2048, mob ? 1024 : 2048);
+    key.shadow.bias = -0.0005;
+    key.shadow.normalBias = 0.03;
+    Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 });
+    scene.add(key);
+    const warm = new THREE.PointLight(0xff8a30, mob ? 8 : 12, 14, 1.6);
+    warm.position.set(0, 2.4, -3.6);
+    scene.add(warm);
+
+    const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM, sun: key, exposure: 1.0 });
+    const ctex = (w, h, fn) => {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      fn(c.getContext("2d"), w, h);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return t;
+    };
+    const glow = (hex, k) => new THREE.MeshBasicMaterial({ color: K.glowC(hex, k || 1.4), toneMapped: false });
+    const mesh = (g, m, x, y, z, sh) => {
+      const e = new THREE.Mesh(g, m);
+      e.position.set(x || 0, y || 0, z || 0);
+      if (sh) e.castShadow = e.receiveShadow = true;
+      scene.add(e);
+      return e;
+    };
+
+    /* ---------------- الأرضية والطاولة ---------------- */
+    const floor = mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x120d0b, roughness: 0.75, metalness: 0.2 }), 0, -1.1, 0);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    const oct = (w, d, c, h, bev) => {
+      const s = new THREE.Shape();
+      const P = [[-w + c, -d], [w - c, -d], [w, -d + c], [w, d - c], [w - c, d], [-w + c, d], [-w, d - c], [-w, -d + c]];
+      P.forEach((p, i) => (i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])));
+      const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: bev > 0, bevelSize: bev, bevelThickness: bev, bevelSegments: 2 });
+      g.rotateX(Math.PI / 2); /* السطح العلوي عند y=0 والعمق لتحت */
+      g.translate(0, -bev, 0);
+      return { g, P };
+    };
+    const slabTex = ctex(512, 384, (x, w, h) => {
+      x.fillStyle = "#171412";
+      x.fillRect(0, 0, w, h);
+      const r = rng(5);
+      for (let i = 0; i < 5000; i++) {
+        const c = 18 + r() * 40;
+        x.fillStyle = `rgba(${c + 8},${c},${c - 4},.45)`;
+        x.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3);
+      }
+    });
+    slabTex.wrapS = slabTex.wrapT = THREE.RepeatWrapping;
+    slabTex.repeat.set(0.16, 0.2);
+    slabTex.offset.set(0.5, 0.5);
+    const T = oct(3.55, 2.6, 0.45, 0.42, 0.06);
+    mesh(T.g, new THREE.MeshStandardMaterial({ map: slabTex, roughness: 0.55, metalness: 0.25 }), 0, 0, 0, true);
+    const edge = (y, k) => {
+      const pts = T.P.map((p) => V3(p[0] * k, y, p[1] * k));
+      const path = new THREE.CurvePath();
+      pts.forEach((p, i) => path.add(new THREE.LineCurve3(p, pts[(i + 1) % pts.length])));
+      mesh(new THREE.TubeGeometry(path, 240, 0.028, 6, true), glow(0xffa030, 1.6));
+    };
+    edge(-0.02, 1.012);
+    edge(-0.52, 1.012);
+
+    /* رايات وفوانيس بالخلف */
+    const banTex = ctex(96, 240, (x, w, h) => {
+      x.fillStyle = "#4a0f10";
+      x.beginPath();
+      x.moveTo(0, 0);
+      x.lineTo(w, 0);
+      x.lineTo(w, h - 36);
+      x.lineTo(w / 2, h);
+      x.lineTo(0, h - 36);
+      x.fill();
+      x.strokeStyle = "#e0a23c";
+      x.lineWidth = 7;
+      x.stroke();
+      x.fillStyle = "#ffc24a";
+      x.beginPath();
+      [[20, 130], [26, 92], [38, 112], [48, 82], [58, 112], [70, 92], [76, 130]].forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p)));
+      x.fill();
+    });
+    [-1, 1].forEach((s) => {
+      mesh(new THREE.PlaneGeometry(0.9, 2.3), new THREE.MeshBasicMaterial({ map: banTex, transparent: true }), s * 3.7, 0.9, -4.6);
+      const col = new THREE.MeshStandardMaterial({ color: 0x2a1c14, roughness: 0.4, metalness: 0.7 });
+      mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.35, 16), col, s * 4.5, -0.9, -2.6, true);
+      mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.7, 12), glow(0xff8418, 1.3), s * 4.5, -0.38, -2.6);
+      mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 16), col, s * 4.5, 0.02, -2.6);
+    });
+    /* إكليل الجبل والملح */
+    const herb = new THREE.MeshStandardMaterial({ color: 0x55713a, roughness: 0.8 });
+    const rr = rng(12);
+    [[-2.9, -1.5, 0.7], [2.9, -1.45, -0.7], [-2.85, 1.35, -0.5]].forEach(([x, z, a]) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0.05, z);
+      g.rotation.y = a;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.9, 5), herb);
+      stem.rotation.z = Math.PI / 2;
+      g.add(stem);
+      for (let i = 0; i < 22; i++) {
+        const n = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.16, 2, 5), herb);
+        const t = -0.42 + (i / 22) * 0.84,
+          sd = i % 2 ? 1 : -1;
+        n.position.set(t + 0.05, rr() * 0.03, sd * 0.07);
+        n.rotation.set(Math.PI / 2, 0, -sd * (0.7 + rr() * 0.3), "ZXY");
+        g.add(n);
+      }
+      scene.add(g);
+    });
+    const salt = new THREE.MeshStandardMaterial({ color: 0xf2ece4, roughness: 0.3 });
+    for (let i = 0; i < 46; i++) mesh(new THREE.OctahedronGeometry(0.015 + rr() * 0.03), salt, 2.85 + (rr() - 0.5) * 0.7, 0.02, 1.4 + (rr() - 0.5) * 0.5).rotation.set(rr() * 3, rr() * 3, 0);
+
+    /* ---------------- الستيك ---------------- */
+    const grillTex = ctex(512, 512, (x, w, h) => {
+      const g = x.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * 0.62);
+      g.addColorStop(0, "#b5452a");
+      g.addColorStop(0.7, "#9a3320");
+      g.addColorStop(1, "#6e2014");
+      x.fillStyle = g;
+      x.fillRect(0, 0, w, h);
+      const r = rng(31);
+      for (let i = 0; i < 2600; i++) {
+        const k = r();
+        x.fillStyle = k < 0.45 ? "rgba(70,16,8,.35)" : k < 0.85 ? "rgba(225,110,70,.28)" : "rgba(255,205,170,.22)";
+        x.beginPath();
+        x.ellipse(r() * w, r() * h, 2 + r() * 9, 1 + r() * 4, r() * 3, 0, TAU);
+        x.fill();
+      }
+      /* خطوط الشواية بشكل متقاطع */
+      x.lineCap = "round";
+      [0.72, -0.72].forEach((a) => {
+        x.save();
+        x.translate(w / 2, h / 2);
+        x.rotate(a);
+        for (let i = -7; i <= 7; i++) {
+          x.strokeStyle = "rgba(34,8,4,.82)";
+          x.lineWidth = 11;
+          x.beginPath();
+          x.moveTo(-w, i * 58 + 8);
+          x.lineTo(w, i * 58 + 8);
+          x.stroke();
+          x.strokeStyle = "rgba(255,150,90,.28)";
+          x.lineWidth = 3;
+          x.beginPath();
+          x.moveTo(-w, i * 58 + 17);
+          x.lineTo(w, i * 58 + 17);
+          x.stroke();
+        }
+        x.restore();
+      });
+    });
+    const sideTex = ctex(256, 64, (x, w, h) => {
+      const g = x.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "#5a180c");
+      g.addColorStop(0.5, "#a2442a");
+      g.addColorStop(1, "#4a130a");
+      x.fillStyle = g;
+      x.fillRect(0, 0, w, h);
+      const r = rng(77);
+      for (let i = 0; i < 500; i++) {
+        x.fillStyle = r() < 0.5 ? "rgba(40,8,4,.4)" : "rgba(240,160,120,.25)";
+        x.fillRect(r() * w, r() * h, 2 + r() * 5, 2 + r() * 4);
+      }
+    });
+    sideTex.wrapS = sideTex.wrapT = THREE.RepeatWrapping;
+    /* إحداثيات الخامة = إحداثيات الطاولة */
+    grillTex.repeat.set(0.23, 0.23);
+    grillTex.offset.set(0.5, 0.5);
+    sideTex.repeat.set(0.7, 1 / TH);
+    const topM = new THREE.MeshPhysicalMaterial({ map: grillTex, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.35 }),
+      sideM = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.5 }),
+      cutM = new THREE.MeshStandardMaterial({ color: 0xd4685a, roughness: 0.55, emissive: 0x3a0c08 });
+    function steakMesh(P) {
+      const s = new THREE.Shape();
+      P.forEach((p, i) => (i ? s.lineTo(p[0], -p[1]) : s.moveTo(p[0], -p[1])));
+      const g = new THREE.ExtrudeGeometry(s, { depth: TH - 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.045, bevelOffset: -0.045, bevelSegments: 3, curveSegments: 1 });
+      g.rotateX(-Math.PI / 2);
+      g.translate(0, 0.06, 0);
+      /* الأغطية: العلوي خامة شواء، والجوانب خامة اللحم */
+      const m = new THREE.Mesh(g, [topM, sideM]);
+      m.castShadow = m.receiveShadow = true;
+      return m;
+    }
+    const steak = new THREE.Group();
+    scene.add(steak);
+    let shapeKey = "",
+      halves = null;
+    function clearSteak() {
+      for (let i = steak.children.length - 1; i >= 0; i--) {
+        const c = steak.children[i];
+        steak.remove(c);
+        c.geometry.dispose();
+      }
+      halves = null;
+    }
+    function buildWhole(P) {
+      clearSteak();
+      steak.add(steakMesh(P));
+    }
+    /* وجه القطع: شرائح على طول الخط داخل الستيك */
+    function faces(P, x) {
+      const zs = [];
+      P.forEach((p, i) => {
+        const q = P[(i + 1) % P.length];
+        if (p[0] <= x !== q[0] <= x) zs.push(p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0]));
+      });
+      zs.sort((a, b) => a - b);
+      const out = [];
+      for (let i = 0; i + 1 < zs.length; i += 2) out.push([zs[i] + 0.03, zs[i + 1] - 0.03]);
+      return out;
+    }
+    function buildSplit(P, x) {
+      clearSteak();
+      const f = faces(P, x);
+      halves = [1, -1].map((side) => {
+        const g = steakMesh(L.half(P, x, side));
+        steak.add(g);
+        const ff = f.map(([a, b]) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.01, b - a), TH - 0.08), cutM);
+          m.rotation.y = (side * Math.PI) / 2;
+          m.position.set(x + side * 0.004, TH / 2, (a + b) / 2);
+          steak.add(m);
+          return m;
+        });
+        return { side: -side, g, ff, x: ff.map((m) => m.position.x) };
+      });
+    }
+
+    /* ---------------- خطوط القطع ---------------- */
+    function mkLine(col, k) {
+      const g = new THREE.Group(),
+        m = glow(col, k || 1.5);
+      m.transparent = true;
+      for (let z = -1.68; z < 1.7; z += 0.24) {
+        const d = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.02, 0.15), m);
+        d.position.z = z;
+        g.add(d);
+      }
+      [-1, 1].forEach((s) => {
+        const a = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 4), m);
+        a.rotation.x = (s * Math.PI) / 2;
+        a.position.z = s * 1.82;
+        g.add(a);
+      });
+      g.position.y = TH + 0.09;
+      g.visible = false;
+      g.userData.m = m;
+      scene.add(g);
+      return g;
+    }
+    const myLine = mkLine(0xffd23a),
+      bestLine = mkLine(0xffe27a, 2.1);
+    const lines = new Map();
+
+    /* ---------------- السكاكين ---------------- */
+    const steel = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, metalness: 0.95, roughness: 0.18, envMapIntensity: 1.8 }),
+      grip = new THREE.MeshStandardMaterial({ color: 0x3a2212, roughness: 0.6 }),
+      brass = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 0.9, roughness: 0.3 });
+    function mkBlade(len) {
+      /* نصل طويل على محور X */
+      const s = new THREE.Shape();
+      s.moveTo(0, -0.085);
+      s.lineTo(len * 0.8, -0.085);
+      s.quadraticCurveTo(len * 0.96, -0.06, len, 0.075);
+      s.lineTo(0, 0.075);
+      const g = new THREE.Group();
+      const b = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.016, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 }), steel);
+      b.position.z = -0.008;
+      const h = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.34, 4, 8), grip);
+      h.rotation.z = Math.PI / 2;
+      h.position.x = -0.24;
+      const gd = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.075), brass);
+      g.add(b, h, gd);
+      b.castShadow = true;
+      return g;
+    }
+    const chop = mkBlade(3.0);
+    chop.visible = false;
+    scene.add(chop);
+
+    /* ---------------- الشخصيات ---------------- */
+    const chars = new Map();
+    function mkChar(col) {
+      const c = window.TFM_CHAR.build(THREE, { col, ring: col, rr: 0.36 });
+      K.hero(c);
+      const knife = mkBlade(1.05);
+      knife.position.set(-0.36, 0.55, 0.33);
+      c.up.add(knife);
+      const base = mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.14, 24), new THREE.MeshStandardMaterial({ color: 0x241a14, metalness: 0.6, roughness: 0.4 }), 0, 0.07, 0, true);
+      scene.add(c.root);
+      return { c, col, knife, base, x: 0, ox: 0 };
+    }
+    function dropChar(C) {
+      scene.remove(C.c.root);
+      scene.remove(C.base);
+    }
+
+    K.tune(scene, { basic: 1.4 });
+
+    let done = "",
+      popped = "",
+      steam = 0;
+    const t0 = performance.now();
+    function update(v, c) {
+      const now = c.now,
+        dt = c.dt,
+        tt = (performance.now() - t0) / 1000;
+      const rev = (v.ph === "rev" || v.ph === "final") && v.rows && v.R;
+      const me = c.me;
+      /* مين واقف على الطاولة: لاعبين الجولة (أنت بالجهة القريبة) */
+      let act = v.pl.filter((p) => p.pl);
+      if (!act.length) act = v.pl.slice(0, 2);
+      const near = act.find((p) => p.pid === me) || act[act.length - 1];
+      const far = act.filter((p) => p !== near);
+      const seats = new Map([[near.pid, { p: near, z: 2.08, home: 0, face: Math.PI }]]);
+      far.forEach((p, i) => seats.set(p.pid, { p, z: -2.08, home: (i - (far.length - 1) / 2) * 1.3, face: 0 }));
+      chars.forEach((C, id) => {
+        if (!seats.has(id) || C.col !== c.colOf(seats.get(id).p.t)) {
+          dropChar(C);
+          chars.delete(id);
+        }
+      });
+
+      /* الستيك */
+      const sk = v.poly ? v.gid + ":" + v.rd + ":" + v.poly[0][0] : "";
+      /* القطعة تنقطع على خطك أنت، أو على خط الأدق لو تتفرج */
+      let row = null;
+      if (rev) row = v.rows.find((r) => r.pid === me && r.x != null) || [...v.rows].filter((r) => r.x != null).sort((a, b) => a.err - b.err)[0];
+      const split = rev && row && now >= v.D + 260;
+      const want = sk + (split ? ":s" + row.x.toFixed(4) : "");
+      if (want !== shapeKey) {
+        shapeKey = want;
+        if (!v.poly) clearSteak();
+        else if (split) buildSplit(v.poly, row.x);
+        else buildWhole(v.poly);
+      }
+      /* دخول القطعة */
+      if (v.ph === "sel") {
+        const u = cl((now - (v.S - 1200)) / 500, 0, 1);
+        steak.position.y = RM ? 0 : Math.pow(1 - u, 2) * 1.6;
+      } else steak.position.y = 0;
+      if (halves) {
+        const u = cl((now - v.D - 260) / 420, 0, 1),
+          gap = 0.17 * (1 - Math.pow(1 - u, 3));
+        halves.forEach((h) => {
+          h.g.position.x = h.side * gap;
+          h.ff.forEach((m, i) => (m.position.x = h.x[i] + h.side * gap));
+        });
+      }
+
+      /* خطي أنا وقت الاختيار */
+      const mineU = v.ph === "sel" ? c.u : null;
+      myLine.visible = v.ph === "sel" && mineU != null;
+      if (myLine.visible) {
+        myLine.position.x = mineU * L.TRACK;
+        myLine.userData.m.opacity = 0.75 + 0.25 * Math.sin(tt * 7);
+      }
+      /* خطوط الكشف */
+      const seen = new Set();
+      if (rev && now >= v.R) {
+        v.rows.forEach((r, i) => {
+          if (r.x == null) return;
+          seen.add(r.pid);
+          let l = lines.get(r.pid);
+          const col = c.colOf(r.t);
+          if (!l || l.userData.col !== col) {
+            if (l) scene.remove(l);
+            l = mkLine(col, 1.35);
+            l.userData.col = col;
+            lines.set(r.pid, l);
+          }
+          const u = cl((now - v.R) / 450, 0, 1);
+          l.visible = true;
+          l.position.set(r.x, TH + 0.09 + i * 0.012 + (1 - u) * 0.6, 0);
+          l.userData.m.opacity = u * (now >= v.Z && r !== row ? 0.85 : 1);
+        });
+      }
+      lines.forEach((l, id) => {
+        if (!seen.has(id)) l.visible = false;
+      });
+      bestLine.visible = !!rev && now >= v.Z + 500;
+      if (bestLine.visible) {
+        bestLine.position.set(v.best, TH + 0.16, 0);
+        bestLine.userData.m.opacity = 0.7 + 0.3 * Math.sin(tt * 8);
+      }
+      /* نزلة السكين */
+      if (rev && row && now >= v.D - 350 && now < v.Z + 350) {
+        const u = cl((now - (v.D - 350)) / 350, 0, 1),
+          d = cl((now - v.D) / 260, 0, 1),
+          up = cl((now - v.Z) / 350, 0, 1);
+        chop.visible = true;
+        chop.position.set(row.x, 0.075 + (1 - d * d) * (1.2 + 0.4 * u) + up * 1.6, 1.5);
+        chop.rotation.set(0, Math.PI / 2, 0);
+      } else chop.visible = false;
+      const pk = rev && row ? v.R + ":" + row.pid : "";
+      if (rev && row && now >= v.D + 260 && popped !== pk) {
+        popped = pk;
+        if (now < v.D + 900) {
+          if (!RM) K.shake(0.16);
+          const good = row.err < 1;
+          faces(v.poly, row.x).forEach(([a, b]) => {
+            for (let i = 0; i < 26; i++) {
+              const z = a + Math.random() * (b - a);
+              K.spark(row.x, TH, z, K.rnd(2), 1.5 + Math.random() * (good ? 3.5 : 1.8), K.rnd(0.8), 0.4 + Math.random() * 0.5, 1, good ? 0.75 : 0.45, good ? 0.15 : 0.1);
+            }
+            for (let i = 0; i < 5; i++) K.cloud(row.x + K.rnd(0.2), TH + 0.1, a + Math.random() * (b - a), K.rnd(0.3), 0.5, K.rnd(0.3), 0.3, 1.1, { a: 0.3 });
+          });
+        }
+      }
+      /* بخار خفيف */
+      steam += dt;
+      if (v.poly && steam > (mob ? 0.55 : 0.3)) {
+        steam = 0;
+        const p = v.poly[(Math.random() * v.poly.length) | 0];
+        K.cloud(p[0] * 0.6, TH + 0.05, p[1] * 0.6, K.rnd(0.08), 0.32, K.rnd(0.08), 0.26, 1.8, { a: 0.13 });
+      }
+
+      /* الشخصيات */
+      seats.forEach((S, id) => {
+        let C = chars.get(id);
+        if (!C) {
+          C = mkChar(c.colOf(S.p.t));
+          C.x = C.ox = S.home;
+          chars.set(id, C);
+        }
+        const r = rev ? v.rows.find((q) => q.pid === id) : null;
+        let tx = S.home;
+        if (id === me && mineU != null) tx = mineU * L.TRACK;
+        else if (r && r.x != null && now >= v.R) tx = r.x + (S.z < 0 ? (S.home / 1.3) * 0.35 : 0);
+        else if (v.ph === "sel" && S.p.pl && !S.p.ch) tx = S.home + Math.sin(tt * 1.3 + S.home * 3 + S.z) * 0.22; /* تذبذب شكلي ما يكشف شي */
+        C.x += (tx - C.x) * Math.min(1, dt * 9);
+        const sp = Math.abs(C.x - C.ox) / Math.max(dt, 1e-3);
+        C.ox = C.x;
+        const won = rev && now >= v.Z + 500 && r && r.win ? 1 : 0;
+        const lost = rev && now >= v.Z + 500 && r && !r.win;
+        const jump = won ? Math.abs(Math.sin(tt * 6)) * 0.25 : 0;
+        C.c.root.position.set(C.x, 0.14 + jump, S.z);
+        C.c.root.rotation.set(lost ? 0.16 : 0, S.face, 0, "YXZ");
+        C.c.root.scale.setScalar(0.95);
+        C.base.position.set(C.x, 0.07, S.z);
+        const raise = rev && now < v.D + 260 && now >= v.R + 300;
+        C.knife.position.y = raise ? 0.95 : 0.55;
+        C.knife.visible = !won;
+        window.TFM_CHAR.drive(THREE, C.c, { v: Math.min(1.2, sp * 0.6), carry: !won && !raise, win: won, ov: raise ? { A: [[-2.5, 0.1, -0.5], [-2.5, 0.1, -0.5]] } : null }, dt);
+      });
+
+      /* الكاميرا: شبه علوية، تضم الطاولة والشخصيتين */
+      const w = canvas.clientWidth || 300,
+        h = canvas.clientHeight || 300;
+      K.resize(w, h);
+      camera.aspect = w / h;
+      const vf = (camera.fov * Math.PI) / 180,
+        hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+      const tall = camera.aspect < 1.1;
+      const el = ((tall ? 62 : 54) * Math.PI) / 180;
+      const dist = Math.max((tall ? 2.55 : 3.0) / Math.tan(hf / 2) + (tall ? 0.5 : 1.2), (tall ? 3.0 : 2.62) / Math.tan(vf / 2));
+      camera.position.set(0, Math.sin(el) * dist, Math.cos(el) * dist + 0.15);
+      camera.lookAt(0, 0.1, 0.12);
+      camera.updateProjectionMatrix();
+      scene.fog.near = dist + 4;
+      scene.fog.far = dist + 20;
+      K.frame(dt);
+    }
+    return {
+      update,
+      renderer,
+      scene,
+      camera,
+      K,
+      dispose() {
+        clearSteak();
+        K.dispose();
+        renderer.dispose();
+      },
+    };
+  }
+  window.CUT3D = { create };
+})();
