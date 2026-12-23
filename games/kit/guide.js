@@ -29,6 +29,7 @@
     stop: { t: "وقفها صح! ⏱️", d: "وقّف المؤقت المخفي على الوقت المطلوب بالضبط" },
     bln: { t: "بالونة الحظ 🎈", d: "انفخ بالونتك ووقّف قبل لا تنفجر: الأكبر يفوز" },
     hnt: { t: "صائد المتخفّين 🎯", d: "اندمج وسط الحشد واجمع الكنوز… أو اصطاد المتخفّين من فوق السطح" },
+    tile: { t: "المربعات المتساقطة 🟥", d: "المربعات الحمراء تطيح… اهرب وادفع خصمك، وآخر ناجي يفوز" },
     fire: { t: "حلقة النار 🔥", d: "اقفز فوق ذراع النار وادفّ خصومك فيه… وآخر واحد يصمد يفوز" },
     lzr: { t: "ساحة الليزر 🔫", d: "اختر مكانك وصوّب بالسر… والليزر ينطلق من الكل بنفس اللحظة" },
   };
@@ -56,6 +57,7 @@
     mdq: { g: "زايد أو داقش", s: ["🃏 5 أوراق لكل لاعب", "📈 مزايدة وحدة"], p: "الأقوى ياخذ الطاولة" },
     ball: { g: "طيّح كرات الخصم", s: ["🎯 صوّب وحدد القوة", "🔒 ثبّت بالسر", "⚠️ الساحة تتقلص"], p: "طيّح كرتين تفوز", k: { pc: [["الماوس", "تصويب"], ["كليك", "تثبيت"]], mb: [["👆", "اسحب للتصويب"]] } },
     hnt: { g: "اندمج مع الحشد… أو اصطادهم", s: ["🕵️ اجمع وتصرّف مثل البوتات", "🎯 القناص له 3 محاولات", "🔴 لا توقف 5 ثواني"], p: "اللاعب $1,000 · الكنز $700", k: { pc: [["WASD", "مشي"], ["Shift", "ركض"], ["E", "جمع"], ["كليك / Space", "إطلاق"]], mb: [["🕹️", "مشي"], ["✋", "جمع"], ["⌖", "إطلاق"]] } },
+    tile: { g: "اهرب من المربعات الحمراء", s: ["🟥 الأحمر يطيح وما يرجع", "🥊 ادفع خصمك للحفرة", "🎁 التقط القوى"], p: "آخر ناجي يفوز", k: { pc: [["WASD", "حركة"], ["Space", "قفز"], ["F / كليك", "دفع"]], mb: [["🕹️", "حركة"], ["اقفز", "قفز"], ["🥊", "دفع"]] } },
     fire: { g: "اقفز فوق النار واصمد", s: ["🥊 ادفع خصمك للنار", "⚡ العمود يومض = السرعة تتغير", "🎁 التقط القوى"], p: "آخر ناجي يفوز", k: { pc: [["WASD", "حركة"], ["Space", "قفز"], ["F / كليك", "ضرب"]], mb: [["🕹️", "حركة"], ["اقفز", "قفز"], ["🥊", "ضرب"]] } },
     lzr: { g: "آخر واحد ما ينصاب", s: ["🤫 اختر مكانك وصوّب بالسر", "🔫 الكل يطلق بنفس اللحظة", "🔮 الكرات تعطيك قوة"], p: "مابين = الفوز", k: { pc: [["WASD", "حركة"], ["الماوس", "تصويب"], ["كليك / Space", "إطلاق"]], mb: [["🕹️", "حركة"], ["🎯", "تصويب"], ["🔫", "إطلاق"]] } },
     bln: { g: "أكبر بالونة تفوز", s: ["🎈 كل البالونات نفس التحمل", "✅ أول 16 نفخة أمان", "💥 بعدها كل نفخة مخاطرة"], p: "اثبت قبل ما تنفجر", k: { pc: [["Space", "نفخ"], ["Enter", "تثبيت"]], mb: [["👆", "انفخ"]] } },
@@ -75,10 +77,11 @@
     pasha: "وقت محدد لكل سؤال، والأسرع ياخذ نقاط أكثر",
     stop: "الوقت المطلوب + مهلة 10 ثواني للي ما وقف",
     hnt: "دقيقة ونصف لكل جولة، وعدد الجولات = عدد اللاعبين",
+    tile: "الجولة دقيقة تقريبًا، و3 جولات (1 أو 5 من الإعدادات)",
     fire: "الجولة 90 ثانية بالكثير، و3 جولات (1 أو 5 من الإعدادات)",
     lzr: "10 ثواني تحضير لكل جولة، والساحة تتقلص كل جولة",
     bln: "45 ثانية للنفخ (30 أو 60 من الإعدادات)، واللي ما يضغط «انتهيت» تتثبت بالونته",
   };
-  const COVER = {"fire": "img/g_fire.webp", "hnt": "img/g_hnt.webp", "lzr": "img/g_lzr.webp", "bln": "img/g_bln.webp", "stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
+  const COVER = {"tile": "img/g_tile.webp", "fire": "img/g_fire.webp", "hnt": "img/g_hnt.webp", "lzr": "img/g_lzr.webp", "bln": "img/g_bln.webp", "stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
   window.TFH_GUIDE = { GAMES, GSHORT, GTIME, COVER };
 })();

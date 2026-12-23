@@ -146,6 +146,10 @@
     punchBig: () => (noise(0.12, { f: 900, q: 0.5, vol: 1, att: 0.001 }), tone(150, 0.4, { type: "sine", vol: 0.85, to: 38, att: 0.002 }), tone(300, 0.45, { type: "triangle", vol: 0.25, to: 1300, at: 0.05 })),
     shieldUp: () => (tone(880, 0.35, { type: "triangle", vol: 0.3, to: 1760 }), tone(1320, 0.4, { type: "sine", vol: 0.2, at: 0.05 })),
     burn: () => (noise(0.75, { f: 2600, f2: 320, q: 0.5, vol: 0.75, att: 0.004 }), tone(520, 0.5, { type: "sawtooth", vol: 0.18, to: 80, lp: 1800 }), tone(88, 0.4, { type: "sine", vol: 0.5, to: 36 })),
+    /* المربعات المتساقطة */
+    tileWarn: () => (tone(330, 0.2, { type: "square", vol: 0.13, lp: 1600 }), tone(247, 0.3, { type: "square", vol: 0.13, lp: 1400, at: 0.17 })),
+    tileFall: () => (noise(0.09, { f: 1700, q: 0.7, vol: 0.65, att: 0.001 }), noise(0.5, { f: 520, f2: 90, q: 0.6, vol: 0.75, ft: "lowpass", at: 0.03 }), tone(120, 0.45, { type: "sine", vol: 0.5, to: 38, at: 0.02 })),
+    fallOut: () => (tone(820, 0.75, { type: "triangle", vol: 0.34, to: 110 }), noise(0.6, { f: 1500, f2: 260, q: 0.6, vol: 0.6, at: 0.68 }), tone(80, 0.4, { type: "sine", vol: 0.45, to: 34, at: 0.68 })),
     /* تحدي الكرات */
     clack: (s) => {
       const v = Math.min(1, 0.25 + (s || 3) / 9);

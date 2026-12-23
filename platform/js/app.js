@@ -65,7 +65,7 @@
   const avSrc = (k) => (AVS.find((a) => a.k === k) || { src: "img/duck.webp" }).src;
 
   /* ---------------- games catalog ---------------- */
-  const ORDER = ["fire", "quiz", "pasha", "khl", "stop", "bln", "lzr", "hnt", "ltr", "trivia", "race", "memo", "clip", "meme", "words", "bet", "sync", "taste", "glass", "pen", "thief", "eng", "ball", "tob", "mdq", "bra"];
+  const ORDER = ["tile", "fire", "quiz", "pasha", "khl", "stop", "bln", "lzr", "hnt", "ltr", "trivia", "race", "memo", "clip", "meme", "words", "bet", "sync", "taste", "glass", "pen", "thief", "eng", "ball", "tob", "mdq", "bra"];
   const gids = () => ORDER.filter((id) => NET.games[id]).concat(Object.keys(NET.games).filter((id) => !ORDER.includes(id)));
   const gTitle = (id) => {
     const m = NET.games[id];
@@ -2043,7 +2043,7 @@ ${q("tf-cdkq1")}
   };
   /* كل شي بصفحة وحدة: لو المحتوى أطول من الشاشة نصغّره شوي بدل النزول.
      ألعاب الرسم واللمس المباشر على اللوحة مستثناة (عشان ما تختلف نقطة اللمس) */
-  const NOFIT = new Set(["bra", "eng", "pen", "ball", "fire", "lzr", "hnt", "bln", "stop"]);
+  const NOFIT = new Set(["bra", "eng", "pen", "ball", "tile", "fire", "lzr", "hnt", "bln", "stop"]);
   function fitOne(e, lo) {
     const r = e.getBoundingClientRect(),
       z = e._z || 1,
