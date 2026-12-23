@@ -1,17 +1,12 @@
 /* =====================================================================
-   جسر الحمم 🌋 — اختر النمط الصحيح واصنع طريق النجاة
-   كل لاعب واقف على صخرة فوق بحيرة حمم، وقدامه جسر 3×3. كل جولة تظهر 3 أنماط،
-   واحد بس منها يوصّل «المدخل» (تحت) بـ«المخرج» (فوق) بمربعات متلاصقة أفقيًا أو عموديًا
-   (القطري ما يحسب). اختر الصحيح قبل ما يخلص الوقت: الصح يبني لك الطريق وتعبر،
-   والغلط (أو بدون اختيار) يطيح فيك بالحمم. آخر ناجي يفوز. المهلة تقصر كل جولة (6 → 3 ثواني).
+   جسر الحمم 🌋 — ابنِ طريقك فوق الحمم
+   الماب بالعرض: البداية يسار والنهاية يمين. لكل لاعب طريقه الخاص (3 مسارات × 15 خطوة).
+   كل دور تنزل 4 قطع طريق مختلفة (طولي، عرضي وطولي…) وكل قطعة تقدّم خطوة أو خطوتين أو 3.
+   الكل يختار بالسر: اللي اختار قطعة لحاله تنزل أرضيتها قدامه ويمشي عليها،
+   واللي تشاركوا نفس القطعة تروح عليهم ويوقفون مكانهم. أول واصل يفوز.
 
-   العدالة (جهاز الهوست هو المرجع):
-   • نفس الأنماط لكل اللاعبين بنفس الجولة (ترتيب البطاقات يختلف لكل لاعب عشان ما ينقل من شاشة غيره).
-   • كل جولة تنفحص آليًا: نمط واحد بالضبط صحيح، وعدد المربعات الصفراء متقارب عشان ما يبان من شكله.
-   • الحل الصحيح ما ينرسل لأي جهاز قبل القفل الجماعي، واختيارات الآخرين ما تنكشف قبله.
-   • الاختيار يتغير لين القفل، ويقبل الهوست آخر اختيار وصل قبل نهاية الوقت + سماح معلن صغير (350ms).
-   • إذا غلط الكل بنفس الجولة: ما ينقصى أحد وتنعاد. بعد 12 جولة لو باقي أكثر من واحد: جولات فاصلة
-     بأقل مهلة، وبعد 3 فاصلة بدون حسم = تعادل وتنقسم الجائزة.
+   العدالة (جهاز الهوست هو المرجع): نفس القطع للكل، وما ينكشف وش اختار أحد لين القفل الجماعي.
+   القطعة اللي بتطلعك برا مساراتك تنقلب للجهة الثانية، فكل الخيارات تنفع للكل دايمًا.
    ===================================================================== */
 (function () {
   "use strict";
@@ -19,213 +14,90 @@
   if (!N) return;
   const { esc, TC } = N;
 
-  const PRIZE = 300;
-  const T_INTRO = 3000,
-    T_PREV = 2000,
-    SEL0 = 6000,
-    SELMIN = 3000,
-    SELSTEP = 400,
-    T_LOCK = 500,
-    GRACE = 350,
-    T_REV = 1200,
-    T_BLD = 1000,
-    T_RES = 2000,
-    MAXR = 12,
-    RRES = 6000;
-
-  /* ---------------- الأنماط ---------------- */
-  const idx = (r, c) => r * 3 + c;
-  function hasPath(p, cin, cout) {
-    /* p: مصفوفة 9 (1 = آمن). المدخل = الصف السفلي (2) عمود cin، المخرج = الصف العلوي (0) عمود cout */
-    const s = idx(2, cin),
-      e = idx(0, cout);
-    if (!p[s] || !p[e]) return false;
-    const seen = new Set([s]),
-      q = [s];
-    while (q.length) {
-      const k = q.shift();
-      if (k === e) return true;
-      const r = (k / 3) | 0,
-        c = k % 3;
-      [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(([rr, cc]) => {
-        if (rr < 0 || rr > 2 || cc < 0 || cc > 2) return;
-        const j = idx(rr, cc);
-        if (p[j] && !seen.has(j)) {
-          seen.add(j);
-          q.push(j);
-        }
-      });
+  const PRIZE = 300,
+    LEN = 15;
+  /* مهل الدور: الاختيار، ثم الكشف ونزول الأرضية والمشي */
+  const TM = { INTRO: 4200, SEL0: 11000, SEL: 8000, EARLY: 900, GRACE: 300, VER: 1000, DROP: 1500, STAG: 130, FALL: 430, WALK: 2250, CELL: 270, END: 4300 },
+    MAXR = 40;
+  /* القطع: [عمود, انحراف عن مسارك] بالترتيب اللي تمشي عليه، وآخر رقم كم خطوة تقدّمك */
+  const SH = [
+    [[1, 0], [2, 0], [3, 0]],
+    [[1, 0], [2, 0], [2, 1], [3, 1]],
+    [[1, 0], [1, 1], [2, 1], [3, 1]],
+    [[1, 0], [2, 0], [3, 0], [3, 1]],
+    [[1, 0], [2, 0]],
+    [[1, 0], [1, 1], [2, 1]],
+    [[1, 0], [2, 0], [2, 1]],
+    [[1, 0], [1, 1], [2, 1], [2, 0]],
+    [[1, 0]],
+    [[1, 0], [1, 1]],
+  ];
+  const adv = (i) => Math.max(...SH[i].map((q) => q[0]));
+  /* مكان القطعة على طريق اللاعب */
+  function place(c, r, o) {
+    let d = o[1];
+    if (SH[o[0]].some((q) => r + q[1] * d < 0 || r + q[1] * d > 2)) d = -d;
+    return SH[o[0]].map((q) => [c + q[0], r + q[1] * d]).filter((q) => q[0] <= LEN);
+  }
+  const rint = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+  function options() {
+    const M = [[3, 3, 2, 1], [3, 2, 2, 1], [3, 3, 2, 2]][rint(3)],
+      used = [];
+    const L = M.map((a) => {
+      const P = SH.map((_, i) => i).filter((i) => adv(i) === a && !used.includes(i)),
+        i = P[rint(P.length)];
+      used.push(i);
+      return [i, rint(2) ? 1 : -1];
+    });
+    for (let i = 3; i > 0; i--) {
+      const j = rint(i + 1);
+      [L[i], L[j]] = [L[j], L[i]];
     }
-    return false;
+    return L;
   }
-  function pathCells(p, cin, cout) {
-    /* أقصر طريق (للحركة) */
-    const s = idx(2, cin),
-      e = idx(0, cout);
-    const prev = { [s]: -1 },
-      q = [s];
-    while (q.length) {
-      const k = q.shift();
-      if (k === e) break;
-      const r = (k / 3) | 0,
-        c = k % 3;
-      [[r - 1, c], [r, c - 1], [r, c + 1], [r + 1, c]].forEach(([rr, cc]) => {
-        if (rr < 0 || rr > 2 || cc < 0 || cc > 2) return;
-        const j = idx(rr, cc);
-        if (p[j] && prev[j] == null) {
-          prev[j] = k;
-          q.push(j);
-        }
-      });
-    }
-    if (prev[e] == null) return null;
-    const out = [];
-    for (let k = e; k !== -1; k = prev[k]) out.unshift(k);
-    return out;
+  function judge(picks) {
+    const c = [0, 0, 0, 0],
+      ok = {};
+    Object.values(picks).forEach((i) => i >= 0 && c[i]++);
+    Object.keys(picks).forEach((p) => (ok[p] = picks[p] >= 0 && c[picks[p]] === 1 ? 1 : 0));
+    return ok;
   }
-  function rnd(R, n) {
-    return Math.floor(R() * n);
-  }
-  function genRound(R) {
-    for (let tries = 0; tries < 400; tries++) {
-      const cin = rnd(R, 3),
-        cout = rnd(R, 3);
-      /* طريق عشوائي بدون تكرار من المدخل للمخرج */
-      let path = null;
-      for (let t = 0; t < 60 && !path; t++) {
-        const P = [idx(2, cin)];
-        const used = new Set(P);
-        while (P[P.length - 1] !== idx(0, cout) && P.length < 9) {
-          const k = P[P.length - 1],
-            r = (k / 3) | 0,
-            c = k % 3;
-          const nb = [[r - 1, c], [r, c - 1], [r, c + 1], [r + 1, c]].filter(([rr, cc]) => rr >= 0 && rr <= 2 && cc >= 0 && cc <= 2 && !used.has(idx(rr, cc)));
-          if (!nb.length) break;
-          /* نميل للصعود عشان الطرق ما تطول زيادة */
-          const up = nb.filter(([rr]) => rr < r);
-          const pick = R() < 0.55 && up.length ? up[rnd(R, up.length)] : nb[rnd(R, nb.length)];
-          const j = idx(pick[0], pick[1]);
-          used.add(j);
-          P.push(j);
-        }
-        if (P[P.length - 1] === idx(0, cout)) path = P;
-      }
-      if (!path) continue;
-      const good = Array(9).fill(0);
-      path.forEach((k) => (good[k] = 1));
-      /* مربعات زيادة (طرق مسدودة) عشان ما يبان الصح من شكله */
-      const extra = rnd(R, 3);
-      for (let i = 0; i < extra; i++) {
-        const k = rnd(R, 9);
-        good[k] = 1;
-      }
-      const n = good.reduce((a, b) => a + b, 0);
-      if (n < 4 || n > 7) continue;
-      /* نمطين غلط قريبين منه (مربع وحد ينشال من الطريق، وأحيانًا ينضاف مربع قطري) */
-      const bads = [];
-      for (let t = 0; t < 80 && bads.length < 2; t++) {
-        const b = good.slice();
-        const pk = path[1 + rnd(R, Math.max(1, path.length - 2))] ?? path[rnd(R, path.length)];
-        b[pk] = 0;
-        if (R() < 0.7) {
-          const empties = b.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0 && i !== pk);
-          if (empties.length) b[empties[rnd(R, empties.length)]] = 1;
-        }
-        const nb = b.reduce((a, x) => a + x, 0);
-        if (Math.abs(nb - n) > 1) continue;
-        if (hasPath(b, cin, cout)) continue;
-        const key = b.join("");
-        if (key === good.join("") || bads.some((x) => x.join("") === key)) continue;
-        bads.push(b);
-      }
-      if (bads.length < 2) continue;
-      /* تحقق نهائي: واحد صحيح بالضبط */
-      const cards = [good, bads[0], bads[1]];
-      if (cards.filter((c) => hasPath(c, cin, cout)).length !== 1) continue;
-      /* ترتيب عشوائي للبطاقات (ids ثابتة) */
-      const order = [0, 1, 2];
-      for (let i = 2; i > 0; i--) {
-        const j = rnd(R, i + 1);
-        [order[i], order[j]] = [order[j], order[i]];
-      }
-      const C = order.map((o) => cards[o].join(""));
-      return { cin, cout, cards: C, ok: order.indexOf(0) };
-    }
-    /* احتياط (ما يوصل له عمليًا) */
-    return { cin: 1, cout: 1, cards: ["010010010", "010000010", "001010010"], ok: 0 };
-  }
-  function rng(s) {
-    return () => {
-      s |= 0;
-      s = (s + 0x6d2b79f5) | 0;
-      let t = Math.imul(s ^ (s >>> 15), 1 | s);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const hash = (s) => {
-    let h = 2166136261;
-    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-    return h >>> 0;
-  };
-  window.JSR_LOGIC = { hasPath, pathCells, genRound };
+  window.JSR_LOGIC = { SH, adv, place, options, judge, TM, LEN };
 
   const M$ = (p) => {
     const T = window.TFH_MONEY;
-    const r = T ? T.rate("jsr") : 1;
-    const v = Math.round((+p || 0) * r);
+    const v = Math.round((+p || 0) * (T ? T.rate("jsr") : 1));
     return T ? T.fmt(v) : "$" + v;
   };
   const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp");
   const colOf = (t) => TC[t] || "#ffd25a";
-  const rint = (k) => {
-    try {
-      const a = new Uint32Array(1);
-      crypto.getRandomValues(a);
-      return a[0] % k;
-    } catch (e) {
-      return Math.floor(Math.random() * k);
-    }
-  };
   const team = () => N.MODE && N.MODE.md !== "ind";
-  function roster(ctx) {
-    return N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
-  }
+  const roster = (ctx) => N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
   function newGame(G) {
-    G.ph = "ready";
-    G.gid = N.rid(6);
-    G.applied = [];
-    G.res = null;
+    Object.assign(G, { ph: "ready", gid: N.rid(6), applied: [], res: null, pl: null, S: {}, pick: {}, rd: 0, R: 0 });
   }
-  function startRound(G, now) {
+  function startTurn(G, now) {
     G.rd++;
-    const R = rng(G.seed + G.rd * 7919 + (G.redo || 0) * 104729);
-    G.q = genRound(R);
-    G.W = Math.max(SELMIN, SEL0 - SELSTEP * (G.rd - 1));
-    G.P = now; /* معاينة */
-    G.S = G.P + T_PREV; /* بداية الاختيار */
-    G.E = G.S + G.W; /* نهاية الاختيار */
-    G.L = G.E + T_LOCK;
+    G.T = now;
+    G.E = now + (G.rd === 1 ? TM.SEL0 : TM.SEL);
     G.R = 0;
     G.pick = {};
+    G.opt = options();
     G.ph = "sel";
   }
   function finish(G, ctx, W, why) {
     G.ph = "final";
     const sides = [...new Set(W.map((p) => p.t))];
-    if (team() && sides.length === 1) {
-      if (ctx.add(sides[0], PRIZE, "جسر الحمم: فوز", `jsr:${G.gid}:t`)) G.applied.push([sides[0], PRIZE]);
-    } else
-      W.forEach((p) => {
-        const amt = Math.round(PRIZE / W.length);
-        if (ctx.add(p.t, amt, "جسر الحمم: فوز", `jsr:${G.gid}:${p.pid}`)) G.applied.push([p.t, amt]);
-      });
+    const L = team() ? sides : W.map((p) => p.t);
+    L.forEach((t, i) => {
+      const amt = Math.round(PRIZE / L.length);
+      if (ctx.add(t, amt, "جسر الحمم: فوز", `jsr:${G.gid}:${team() ? t : W[i].pid}`)) G.applied.push([t, amt]);
+    });
     G.res = {
       why,
       win: W.map((p) => p.pid),
-      rows: G.pl
-        .map((p) => ({ pid: p.pid, t: p.t, nm: p.nm, av: p.av, out: G.out[p.pid] || 0, win: W.some((w) => w.pid === p.pid) ? 1 : 0 }))
-        .sort((a, b) => b.win - a.win || (b.out || 99) - (a.out || 99)),
+      amt: Math.round(PRIZE / Math.max(1, L.length)),
+      rows: G.pl.map((p) => ({ pid: p.pid, t: p.t, nm: p.nm, av: p.av, at: G.S[p.pid].c, win: W.some((w) => w.pid === p.pid) ? 1 : 0 })).sort((a, b) => b.win - a.win || b.at - a.at),
     };
     ctx.log(`🌋 جسر الحمم: ${why}`, "sys");
   }
@@ -234,13 +106,28 @@
     id: "jsr",
     title: "جسر الحمم",
     skin: "gx-jsr",
-    how: "كل جولة تظهر <b>3 أنماط 3×3</b>. واحد بس منها يوصّل <b>المدخل ▲ (تحت)</b> بـ<b>المخرج ▲ (فوق)</b> بمربعات صفراء <b>متلاصقة جنب أو فوق بعض</b> (القطري ما يوصّل). اختر الصحيح قبل ما يخلص الوقت: الصح يبني طريقك وتعبر، والغلط أو بدون اختيار = تطيح بالحمم. المهلة تقصر كل جولة. <b>آخر ناجي يفوز</b> بـ$300. إذا غلط الكل بنفس الجولة تنعاد بدون إقصاء.",
+    preload: () => load3d().catch(() => {}),
+    how: "كل دور تنزل <b>4 قطع طريق</b>. اختر قطعة بالسر: لو <b>ما أحد اختارها غيرك</b> تنزل قدامك وتمشي عليها، ولو اختارها أحد معك <b>تروح عليكم</b>. أول واصل للنهاية يفوز.",
     defaults: () => ({}),
-    setupHTML() {
-      return "";
-    },
+    setupHTML: () => "",
     check(ctx) {
-      return roster(ctx).length < 2 ? "تحتاج لاعبين اثنين على الأقل" : "";
+      const n = roster(ctx).length;
+      return n < 2 ? "تحتاج لاعبين اثنين على الأقل" : n > 6 ? "تنلعب حتى 6 لاعبين" : "";
+    },
+    live(G) {
+      /* وقت الكشف نعرض أماكنهم قبل المشي عشان ما ينحرق الكشف */
+      const o = {};
+      (G.pl || []).forEach((p) => {
+        const S = G.S[p.pid];
+        o[p.t] = Math.max(o[p.t] || 0, G.ph === "rev" ? S.f[0] : S.c);
+      });
+      Object.keys(o).forEach((t) => (o[t] = [o[t], String(o[t])]));
+      return o;
+    },
+    standing(G) {
+      const o = {};
+      (G.pl || []).forEach((p) => (o[p.t] = Math.max(o[p.t] || 0, G.S[p.pid].c * 10)));
+      return o;
     },
     init() {
       const G = {};
@@ -248,141 +135,99 @@
       return G;
     },
     view(G, who, ctx) {
-      const now = ctx.now();
-      const v = { ph: G.ph, gid: G.gid, rd: G.rd || 0, nr: MAXR, team: team() ? 1 : 0 };
-      const live = G.ph === "intro" || G.ph === "sel" || G.ph === "rev" || G.ph === "final";
-      const R0 = roster(ctx);
-      v.pl = (G.pl || R0).map((p) => {
-        const o = { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid) };
-        if (G.pl) {
-          o.out = G.out[p.pid] || 0;
-          o.at = G.at[p.pid] || 0; /* عدد الجسور اللي عبرها */
-          if (G.ph === "sel") o.ch = G.pick[p.pid] != null ? 1 : 0; /* اختار أو لا (بدون وش اختار) */
-          if (G.ph === "rev" || G.ph === "final") {
-            o.pk = G.lastPick ? G.lastPick[p.pid] ?? -1 : -1;
-            o.ok = G.lastOk ? G.lastOk[p.pid] || 0 : 0;
-          }
-        }
+      const v = { ph: G.ph, gid: G.gid, rd: G.rd || 0, len: LEN, team: team() ? 1 : 0, t0: G.t0 || 0, T: G.T || 0, E: G.E || 0, R: G.R || 0, opt: G.opt || null };
+      v.pl = (G.pl || roster(ctx)).map((p) => {
+        const o = { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid), c: 0, r: 1, rt: "" },
+          S = G.S[p.pid];
+        if (S) Object.assign(o, { c: S.c, r: S.r, rt: S.rt }); /* rt: كل أرضية طريقه */
+        if (G.ph === "sel") o.ch = G.pick[p.pid] != null ? 1 : 0; /* اختار أو لا، بدون وش اختار */
+        if (G.R && S) Object.assign(o, { pk: S.pk, ok: S.ok, f: S.f, nw: S.nw }); /* مكانه قبل الدور، والقطعة الجديدة */
         return o;
       });
-      if (live && G.q) {
-        Object.assign(v, { cin: G.q.cin, cout: G.q.cout, cards: G.q.cards, P: G.P, S: G.S, E: G.E, W: G.W, t0: G.t0, redo: G.allFail || 0, tb: G.rd > MAXR ? 1 : 0 });
-        if (G.ph === "rev" || G.ph === "final") Object.assign(v, { okc: G.q.ok, R: G.R, B: G.R + T_REV, Z: G.R + T_REV + T_BLD, NX: G.R + T_REV + T_BLD + T_RES, af: G.allFail || 0, rdr: G.revRd });
-      }
-      if (G.ph === "intro") v.t0 = G.t0;
       if (who.role === "player" && N.isSeat(who.side)) {
         v.me = { t: who.side };
-        if (G.pl && G.ph === "sel") {
-          const mine = G.pick[who.pid];
-          v.me.pk = mine == null ? -1 : mine;
-          /* ترتيب عرض البطاقات خاص بكل لاعب */
-          const h = hash(who.pid + ":" + G.gid + ":" + G.rd);
-          const perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
-          v.me.ord = perms[h % 6];
-        }
+        if (G.ph === "sel") v.me.pk = G.pick[who.pid] == null ? -1 : G.pick[who.pid];
       }
       if (G.ph === "final") v.res = G.res;
       if (who.role === "host") {
-        v.status = v.pl.map((p) => ({ pid: p.pid, sd: p.t, r: "", x: !G.pl ? "جاهز" : p.out ? "🔥 طاح" : G.ph === "sel" ? (p.ch ? "✅ اختار" : "🤔 يفكر") : "🟢 صامد", ok: true, now: false }));
-        v.ctl = G.ph === "ready" ? [{ c: "start", t: "▶ ابدأ" }] : G.ph === "final" ? [{ c: "redo", t: "🔁 إعادة اللعبة (تنسحب المكاسب)", ghost: true }] : [{ c: "force", t: "⏭ أنهِ اللعبة (تعادل)", ghost: true }];
+        v.status = v.pl.map((p) => ({ pid: p.pid, sd: p.t, r: "", x: !G.pl ? "جاهز" : G.ph === "sel" ? (p.ch ? "✅ اختار" : "🤔 يفكر") : `${p.c} من ${LEN}`, ok: true, now: G.ph === "sel" && !p.ch }));
+        v.ctl = G.ph === "ready" ? [{ c: "start", t: "▶ ابدأ" }] : G.ph === "final" ? [{ c: "redo", t: "🔁 إعادة اللعبة (تنسحب المكاسب)", ghost: true }] : [{ c: "force", t: "⏭ أنهِ اللعبة (الأبعد يفوز)", ghost: true }];
       }
       return v;
     },
     act(G, who, a, d, ctx) {
-      if (a !== "pick") return "";
-      if (!N.isSeat(who.side)) return 0;
-      if (G.ph !== "sel") return 0;
-      const now = ctx.now();
-      if (!G.pl.some((p) => p.pid === who.pid) || G.out[who.pid]) return 0;
-      if (now < G.S - 100) return "انتظر… لسا ما بدأ الاختيار";
-      if (now > G.E + GRACE) return "انتهى الوقت";
-      const i = +(d && d.i);
-      if (!(i === 0 || i === 1 || i === 2 || i === -1)) return 0;
-      const seq = +(d && d.s) || 0;
-      if (seq && seq <= (G.seq[who.pid] || 0)) return 0;
-      G.seq[who.pid] = seq || (G.seq[who.pid] || 0) + 1;
-      if (i === -1) delete G.pick[who.pid];
-      else G.pick[who.pid] = i;
+      if (a !== "pick" || !N.isSeat(who.side) || G.ph !== "sel") return 0;
+      const now = ctx.now(),
+        i = +(d && d.i);
+      if (!G.pl.some((p) => p.pid === who.pid) || !d || d.r !== G.rd || ![0, 1, 2, 3].includes(i)) return 0;
+      if (now > G.E + TM.GRACE) return "انتهى الوقت";
+      G.pick[who.pid] = i;
+      /* الكل اختار: نقفل بعد لحظة (تكفي للتغيير) */
+      if (G.pl.every((p) => G.pick[p.pid] != null || ctx.online(p.pid) === false)) {
+        G.E = Math.min(G.E, now + TM.EARLY);
+        ctx.later && ctx.later(G.E + TM.GRACE - now + 10);
+      }
       return true;
     },
     ctl(G, c, d, ctx) {
       const now = ctx.now();
       if (c === "start" && G.ph === "ready") {
-        const R = roster(ctx);
-        if (R.length < 2) return "تحتاج لاعبين اثنين على الأقل";
-        G.pl = R.slice(0, 4);
-        G.out = {};
-        G.at = {};
-        G.seq = {};
+        const L = roster(ctx);
+        if (L.length < 2) return "تحتاج لاعبين اثنين على الأقل";
+        G.pl = L.slice(0, 6);
+        G.S = {};
+        G.pl.forEach((p) => (G.S[p.pid] = { c: 0, r: 1, rt: "", f: [0, 1], nw: "", pk: -1, ok: 0 }));
+        G.R = 0;
+        G.opt = null;
         G.rd = 0;
-        G.redo = 0;
-        G.seed = 1 + rint(2e9);
         G.ph = "intro";
-        G.t0 = now + T_INTRO;
-        G.q = null;
+        G.t0 = now + TM.INTRO;
         ctx.log("🌋 جسر الحمم: بدأت", "sys");
         return true;
       }
-      if (c === "force" && (G.ph === "sel" || G.ph === "rev" || G.ph === "intro")) {
-        finish(
-          G,
-          ctx,
-          G.pl.filter((p) => !G.out[p.pid]),
-          "الهوست أنهى اللعبة"
-        );
+      if (c === "force" && /sel|rev|intro/.test(G.ph)) {
+        const m = Math.max(...G.pl.map((p) => G.S[p.pid].c));
+        finish(G, ctx, G.pl.filter((p) => G.S[p.pid].c === m), "الهوست أنهى اللعبة، والأبعد يفوز");
         return true;
       }
       if (c === "redo" && G.ph === "final") {
         (G.applied || []).forEach(([t, p]) => ctx.add(t, -p, "إعادة جسر الحمم: سحب المكاسب"));
         newGame(G);
-        ctx.log("الهوست أعاد «جسر الحمم»", "sys");
         return true;
       }
       return "";
     },
     tick(G, ctx) {
       const now = ctx.now();
-      if (G.ph === "intro" && now >= G.t0) {
-        startRound(G, now);
-        return true;
-      }
-      if (G.ph === "sel" && now >= G.E + GRACE) {
-        /* القفل الجماعي والتقييم */
-        const alive = G.pl.filter((p) => !G.out[p.pid]);
-        const ok = {},
-          pk = {};
-        alive.forEach((p) => {
-          pk[p.pid] = G.pick[p.pid] ?? -1;
-          ok[p.pid] = pk[p.pid] === G.q.ok ? 1 : 0;
+      if (G.ph === "intro" && now >= G.t0) return startTurn(G, now), ctx.later && ctx.later(G.E + TM.GRACE - now + 10), true;
+      if (G.ph === "sel" && now >= G.E + TM.GRACE) {
+        const P = {};
+        G.pl.forEach((p) => (P[p.pid] = G.pick[p.pid] == null ? -1 : G.pick[p.pid]));
+        const ok = judge(P);
+        G.pl.forEach((p) => {
+          const S = G.S[p.pid];
+          S.pk = P[p.pid];
+          S.ok = ok[p.pid];
+          S.f = [S.c, S.r];
+          S.nw = "";
+          if (S.pk < 0) return;
+          const L = place(S.c, S.r, G.opt[S.pk]);
+          S.nw = L.map((q) => q[0].toString(36) + q[1]).join("");
+          if (S.ok) (S.rt += S.nw), ([S.c, S.r] = L[L.length - 1]);
         });
-        G.lastPick = pk;
-        G.lastOk = ok;
-        const fails = alive.filter((p) => !ok[p.pid]);
-        G.allFail = fails.length === alive.length ? 1 : 0;
-        if (!G.allFail) {
-          fails.forEach((p) => (G.out[p.pid] = G.rd));
-          alive.filter((p) => ok[p.pid]).forEach((p) => (G.at[p.pid] = (G.at[p.pid] || 0) + 1));
-          G.redo = 0;
-        } else G.redo = (G.redo || 0) + 1;
         G.R = now;
-        G.revRd = G.rd;
         G.ph = "rev";
-        if (fails.length) ctx.log(`🔥 ${G.allFail ? "الكل غلط! الجولة تنعاد" : "طاح: " + fails.map((p) => p.nm).join("، ")}`, "act");
+        const go = G.pl.filter((p) => ok[p.pid]).map((p) => p.nm);
+        ctx.log(go.length ? `🧱 تقدم: ${go.join("، ")}` : "💥 الكل تكرر! ما تقدم أحد", "act");
+        ctx.later && ctx.later(TM.END + 10);
         return true;
       }
-      if (G.ph === "rev" && now >= G.R + T_REV + T_BLD + T_RES) {
-        const left = G.pl.filter((p) => !G.out[p.pid]);
-        const sides = new Set(left.map((p) => p.t));
-        if (left.length <= 1 || (team() && sides.size === 1)) {
-          finish(G, ctx, left, left.length ? `${left.map((p) => p.nm).join(" و")} ${left.length > 1 ? "فريق الناجين" : "آخر ناجي"}! 🏆` : "ما نجا أحد");
-          return true;
-        }
-        if (G.rd >= MAXR + 3 || (G.redo || 0) >= 4) {
-          finish(G, ctx, left, "تعادل بين الناجين 🤝");
-          return true;
-        }
-        if (G.allFail) G.rd--; /* الجولة تنعاد بنفس الرقم (أنماط جديدة) */
-        startRound(G, now + 300);
+      if (G.ph === "rev" && now >= G.R + TM.END) {
+        const W = G.pl.filter((p) => G.S[p.pid].c >= LEN),
+          m = Math.max(...G.pl.map((p) => G.S[p.pid].c));
+        if (W.length) finish(G, ctx, W, `${W.map((p) => p.nm).join(" و")} ${W.length > 1 ? "وصلوا بنفس الدور" : "وصل خط النهاية أول"}! 🏆`);
+        else if (G.rd >= MAXR) finish(G, ctx, G.pl.filter((p) => G.S[p.pid].c === m), "انتهت الأدوار، والأبعد يفوز 🏆");
+        else startTurn(G, now), ctx.later && ctx.later(G.E + TM.GRACE - now + 10);
         return true;
       }
       return false;
@@ -394,18 +239,14 @@
       bind(el);
       if (!v || v.ph == null) return;
       if (v.ph === "ready") {
-        if (st.key !== "ready") {
-          st.key = "ready";
-          teardown(st);
-          el.innerHTML = readyHTML(v);
-        }
+        if (st.key !== "ready") (st.key = "ready"), teardown(st), (el.innerHTML = readyHTML(v));
         return;
       }
       const key = "live|" + v.gid;
       if (st.key !== key) {
         st.key = key;
         teardown(st);
-        el.innerHTML = liveHTML(v);
+        el.innerHTML = liveHTML();
         st.ev = {};
         init3d(el);
       }
@@ -429,179 +270,142 @@
   }
 
   /* ---------------- الواجهات ---------------- */
-  const LOGO = `<i class="js-logo" aria-hidden="true"><b></b><b class="y"></b><b class="y"></b><b></b></i>`;
   function readyHTML(v) {
-    return `<div class="js js-ready"><div class="js-pill">تفهمني</div><h2 class="js-title">${LOGO}<span>جسر الحمم</span>${LOGO}</h2>
-<div class="js-cover"><img src="img/g_jsr.webp" alt=""></div>
-<ul class="js-rules"><li>🧩 تظهر 3 أنماط… واحد بس يوصّل المدخل ▲ بالمخرج ▲</li><li>↔️↕️ المربعات لازم تكون متلاصقة جنب أو فوق بعض (القطري ما يوصّل)</li><li>⏱ المهلة تبدأ 6 ثواني وتقصر كل جولة</li><li>🔥 الغلط أو بدون اختيار = تطيح · آخر ناجي يفوز ${M$(PRIZE)}</li></ul>
+    return `<div class="js js-ready"><div class="js-cover"><img src="img/g_jsr.webp" alt="جسر الحمم"></div>
 <div class="js-ros">${v.pl.map((p) => `<div class="js-pc" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="js-muted">بانتظار بداية الهوست…</p></div>`;
   }
-  function liveHTML(v) {
+  function liveHTML() {
     return `<div class="js js-live">
 <div class="js-stage"><canvas class="js-cv" aria-label="جسر الحمم"></canvas>
- <div class="js-top"><div class="js-chip"><small>الجولة</small><b data-js="rd" dir="ltr">1</b></div><div class="js-title sm">${LOGO}<span>جسر الحمم</span></div><div class="js-chip"><small>الوقت</small><b data-js="time" dir="ltr">--</b></div></div>
+ <div class="js-top"><div class="js-chip"><small>الدور</small><b data-js="rd" dir="ltr">1</b></div><div class="js-trk" data-js="trk" dir="ltr"></div><div class="js-chip"><small>الوقت</small><b data-js="time" dir="ltr">--</b></div></div>
  <div class="js-msg" data-js="msg"></div>
  <div class="js-big" data-js="big" hidden></div>
  <div class="js-load" data-js="load">⏳ جاري تجهيز الجسر…</div>
 </div>
-<div class="js-panel" data-js="panel"></div>
-<div class="js-ros" data-js="ros"></div>
+<div class="js-panel jl" data-js="panel"></div>
 <div class="js-ov" data-js="ov" hidden></div></div>`;
   }
-  /* بطاقة نمط 3×3 مع سهم المدخل والمخرج */
-  function cardHTML(pat, cin, cout, opt) {
-    const cells = [...pat].map((x, i) => `<i class="${x === "1" ? "y" : ""}${opt && opt.path && opt.path.includes(i) ? " pth" : ""}"></i>`).join("");
-    const arr = (c, cls) => `<span class="js-ar ${cls}" style="--c:${c}">▲</span>`;
-    return `<div class="js-g">${arr(cout, "out")}<div class="js-grid">${cells}</div>${arr(cin, "in")}</div>`;
+  const face = (p) => `<img src="${av(p.av)}" alt="${esc(p.nm)}" title="${esc(p.nm)}" style="--tc:${colOf(p.t)}">`;
+  /* رسمة القطعة: بلوكات مجسمة، والدائرة مكانك. تنعرض مثل ما بتنزل على طريقك فعلاً */
+  function pieceSVG(o, r) {
+    const L = place(0, r, o),
+      W = 26,
+      H = 18,
+      D = 7;
+    const b = (c, y, k) => {
+      const x = c * W + 3,
+        z = y * H + 3;
+      return `<g class="${k}"><path class="s" d="M${x} ${z + H - 2}h${W - 2}v${D}h-${W - 2}z"/><rect class="t" x="${x}" y="${z}" width="${W - 2}" height="${H - 2}" rx="2.5"/><path class="h" d="M${x + 3} ${z + 3.5}h${W - 8}"/></g>`;
+    };
+    let g = "";
+    for (let y = 0; y < 3; y++) {
+      for (let c = 1; c < 4; c++) if (!L.some((q) => q[0] === c && q[1] === y)) g += `<rect class="e" x="${c * W + 4}" y="${y * H + 4}" width="${W - 4}" height="${H - 4}" rx="2.5"/>`;
+      if (y === r) g += b(0, y, "m") + `<circle class="p" cx="${W / 2 + 2}" cy="${y * H + 9}" r="5"/>`;
+      L.filter((q) => q[1] === y).forEach((q) => (g += b(q[0], y, "f")));
+    }
+    return `<svg viewBox="0 0 110 66" aria-hidden="true">${g}</svg>`;
   }
+  const setH = (e, h) => e && e._h !== h && ((e._h = h), (e.innerHTML = h));
   function paint(el) {
     const st = el._st,
       v = st.v,
-      api = st.api;
-    const q = (k) => el.querySelector(`[data-js="${k}"]`);
-    const now = api.now();
-    const me = v.pl.find((p) => p.pid === api.me);
-    const playing = !!(me && v.me && !me.out);
-    const rd = q("rd");
-    if (rd) rd.textContent = v.tb ? "فاصلة" : `${Math.max(1, Math.min(v.rd, v.nr))} / ${v.nr}`;
-    /* البطاقات */
-    const panel = q("panel");
-    if (panel) {
-      let h = "";
-      if (v.ph === "intro") h = `<div class="js-info">🧩 اختر النمط اللي يوصّل <b>المدخل ▲ تحت</b> بـ<b>المخرج ▲ فوق</b> بمربعات متلاصقة (بدون قطري)</div>`;
-      else if (v.ph === "sel" && v.cards) {
-        if (playing) {
-          const ord = (v.me && v.me.ord) || [0, 1, 2];
-          const sel = st.sel != null && st.selRd === v.rd ? st.sel : v.me.pk;
-          const open = now >= v.S;
-          h = `<div class="js-cards${open ? "" : " wait"}">${ord.map((i, n) => `<button type="button" class="js-card${sel === i ? " on" : ""}${st.foc === n ? " foc" : ""}" data-js="pk" data-i="${i}" ${open ? "" : "disabled"} aria-label="النمط ${n + 1}">${cardHTML(v.cards[i], v.cin, v.cout)}<em>${n + 1}</em></button>`).join("")}</div>
-<div class="js-bar">${open ? (sel >= 0 ? `<span class="js-ok">✅ اخترت — تقدر تغيّر لين يخلص الوقت</span>` : `<span>اضغط على النمط الصحيح</span>`) : `<span>👀 ركّز… الاختيار يبدأ بعد شوي</span>`}</div>`;
-        } else h = `<div class="js-cards view">${[0, 1, 2].map((i) => `<div class="js-card">${cardHTML(v.cards[i], v.cin, v.cout)}</div>`).join("")}</div><div class="js-bar"><span>${me && me.out ? "🔥 طحت… تابع الباقين" : "👀 اللاعبين يختارون…"}</span></div>`;
-      } else if (v.ph === "rev" && v.cards) {
-        const okP = window.JSR_LOGIC.pathCells([...v.cards[v.okc]].map(Number), v.cin, v.cout) || [];
-        const mine = me ? me.pk : -1;
-        h = `<div class="js-cards rev">${[0, 1, 2].map((i) => `<div class="js-card${i === v.okc ? " good" : " bad"}${mine === i ? " mine" : ""}">${cardHTML(v.cards[i], v.cin, v.cout, i === v.okc ? { path: okP } : null)}${i === v.okc ? "<em>✓</em>" : "<em>✗</em>"}</div>`).join("")}</div>
-<div class="js-bar">${v.af ? "<span>🌋 الكل غلط! الجولة تنعاد بدون إقصاء</span>" : me && me.out === v.rdr ? `<span class="js-bad">🔥 ${me.pk < 0 ? "ما اخترت" : "النمط غلط"}… طحت</span>` : me && v.me && !me.out ? `<span class="js-ok">✅ صح! تعبر الجسر</span>` : "<span>الكشف…</span>"}</div>`;
-      }
-      const key = h + "|" + v.ph;
-      if (panel._h !== key) {
-        panel._h = key;
-        panel.innerHTML = h;
-      }
-    }
-    /* حالة اللاعبين */
-    const ros = q("ros");
-    if (ros) {
-      const h = v.pl
-        .map((p) => {
-          const tag = p.out ? "🔥 طاح" : v.ph === "sel" ? (p.ch ? "✅" : "🤔") : v.ph === "rev" ? (p.ok ? "✅ صح" : v.af ? "❌" : "") : `🧱 ${p.at || 0}`;
-          return `<div class="js-pc${p.pid === api.me ? " me" : ""}${p.out ? " dead" : ""}${p.on === false ? " off" : ""}" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b><i>${tag}</i></div>`;
+      api = st.api,
+      q = (k) => el.querySelector(`[data-js="${k}"]`),
+      now = api.now();
+    const me = v.pl.find((p) => p.pid === api.me),
+      play = !!(me && v.me);
+    if (q("rd")) q("rd").textContent = Math.max(1, v.rd);
+    /* شريط الطريق: كل لاعب وين وصل */
+    const walked = v.R && now >= v.R + TM.WALK + 700,
+      at = (p) => (v.R && !walked && p.f ? p.f[0] : p.c);
+    setH(q("trk"), `<s></s>${v.pl.map((p, i) => `<u style="left:calc(${((at(p) / v.len) * 100).toFixed(1)}% + ${v.pl.slice(0, i).filter((x) => at(x) === at(p)).length * 13}px)">${face(p)}</u>`).join("")}<b>🏁</b>`);
+    /* بطاقات القطع */
+    const cur = st.selRd === v.rd && st.sel != null ? st.sel : play && v.me.pk != null ? v.me.pk : -1,
+      mr = me ? (v.R && me.f ? me.f[1] : me.r) : 1;
+    let h = "";
+    if (v.ph === "intro" || !v.opt) h = `<div class="js-info">اختر القطعة اللي تتوقع <b>ما أحد يختارها غيرك</b>… الطويلة مغرية، بس الكل يبيها 😏</div>`;
+    else {
+      const open = v.ph === "sel" && now <= v.E + 50,
+        rev = v.R && v.ph !== "sel";
+      h = `<div class="jp-r" dir="ltr">${v.opt
+        .map((o, i) => {
+          const L = rev ? v.pl.filter((p) => p.pk === i) : [],
+            n = adv(o[0]),
+            cls = rev ? (L.length === 1 ? " good" : L.length ? " bad" : " none") : "";
+          return `<button type="button" class="jp-b${cur === i || (rev && me && me.pk === i) ? " on" : ""}${cls}" data-js="pk" data-i="${i}" ${open && play ? "" : "disabled"} aria-label="قطعة ${i + 1}، تقدمك ${n}"><kbd>${i + 1}</kbd>${pieceSVG(o, mr)}<b dir="ltr">+${n}</b>${rev ? `<i>${L.map(face).join("")}</i>` : ""}</button>`;
         })
-        .join("");
-      if (ros._h !== h) {
-        ros._h = h;
-        ros.innerHTML = h;
-      }
+        .join("")}</div><div class="js-bar">${
+        rev
+          ? me && me.pk != null
+            ? me.ok
+              ? `<span class="js-ok">✅ لحالك! تتقدم ${me.c - me.f[0]}</span>`
+              : `<span class="js-bad">${me.pk < 0 ? "⌛ ما اخترت" : "💥 تكررت! راحت عليك القطعة"}</span>`
+            : "<span></span>"
+          : play
+            ? cur >= 0
+              ? '<span class="js-ok">اخترت · تقدر تغيّر</span>'
+              : "<span>اختر قطعتك بالسر</span>"
+            : "<span>👀 يختارون بالسر…</span>"
+      }<span class="jl-ch">${v.ph === "sel" ? v.pl.map((p) => `<u class="${p.ch ? "y" : ""}">${face(p)}</u>`).join("") : ""}</span></div>`;
     }
-    /* النتيجة النهائية */
+    setH(q("panel"), h);
+    /* النتيجة */
     const ov = q("ov");
-    if (ov) {
-      let h = "";
-      if (v.ph === "final" && v.res && now >= (v.NX || 0) - T_RES + 1200) {
-        const R = v.res;
-        h = `<div class="js-card2"><h3>🏁 النتيجة</h3><p class="js-win">${esc(R.why)}</p><table class="js-tab"><tbody>${R.rows.map((r) => `<tr class="${r.pid === api.me ? "me" : ""}${r.win ? " win" : ""}" style="--tc:${colOf(r.t)}"><td><img src="${av(r.av)}" alt=""> ${esc(r.nm)}</td><td>${r.win ? `🏆 +${M$(v.team ? PRIZE : Math.round(PRIZE / R.win.length))}` : `🔥 طاح بالجولة ${r.out}`}</td></tr>`).join("")}</tbody></table></div>`;
-      }
-      if (ov._h !== h) {
-        ov._h = h;
-        ov.innerHTML = h;
-        ov.hidden = !h;
-        if (h) sfx(api, R_WIN(v, api) ? "win" : "fanfare");
-      }
+    if (ov && v.ph === "final" && v.res && !ov._h) {
+      setTimeout(() => {
+        if (!ov.isConnected || ov._h) return;
+        const X = v.res;
+        setH(ov, `<div class="js-card2"><h3>🏁 النتيجة</h3><p class="js-win">${esc(X.why)}</p><table class="js-tab"><tbody>${X.rows.map((r) => `<tr class="${r.pid === api.me ? "me" : ""}${r.win ? " win" : ""}"><td><img src="${av(r.av)}" alt=""> ${esc(r.nm)}</td><td>${r.win ? `🏆 +${M$(X.amt)}` : `${r.at} من ${v.len} خطوة`}</td></tr>`).join("")}</tbody></table></div>`);
+        ov.hidden = false;
+        sfx(api, X.win.includes(api.me) ? "win" : "fanfare");
+      }, st.ev.r ? 1500 : 0);
     }
   }
-  const R_WIN = (v, api) => v.res && v.res.win.includes(api.me);
   function hud(el, now) {
     const st = el._st,
       v = st.v,
-      api = st.api;
-    const q = (k) => el.querySelector(`[data-js="${k}"]`);
-    const ev = st.ev;
-    const tm = q("time"),
-      msg = q("msg"),
-      big = q("big");
+      api = st.api,
+      ev = st.ev,
+      q = (k) => el.querySelector(`[data-js="${k}"]`);
     let t = "--",
       m = "",
       b = "",
       warn = false;
+    const once = (k, s) => !ev[k] && ((ev[k] = 1), s && sfx(api, s), true);
     if (v.ph === "intro") {
       const s = Math.ceil((v.t0 - now) / 1000);
-      b = s > 0 ? String(s) : "";
-      m = "استعد… أول جولة جاية";
-      if (s > 0 && s <= 3 && !ev["c" + s]) {
-        ev["c" + s] = 1;
-        sfx(api, "count");
-      }
+      b = s > 0 && s <= 3 ? String(s) : "";
+      if (b) once("c" + s, "count");
     } else if (v.ph === "sel") {
-      if (now < v.S) {
-        m = v.redo ? "🌋 الكل غلط… جولة جديدة بدون إقصاء" : v.tb ? "⚔️ جولة فاصلة!" : "👀 شوف الأنماط…";
-        t = (v.W / 1000).toFixed(1);
-      } else {
-        const left = Math.max(0, v.E - now);
-        t = (left / 1000).toFixed(1);
-        warn = left <= 1500;
-        m = "اختر النمط الصحيح!";
-        const k = "s" + v.rd + ":" + v.S;
-        if (!ev[k]) {
-          ev[k] = 1;
-          sfx(api, "go");
-        }
-        const sec = Math.ceil(left / 1000);
-        if (warn && sec > 0 && !ev[k + sec]) {
-          ev[k + sec] = 1;
-          sfx(api, "tick");
-        }
-      }
-    } else if (v.ph === "rev" || v.ph === "final") {
+      const l = Math.max(0, v.E - now);
+      t = (l / 1000).toFixed(1);
+      warn = l <= 1800;
+      once("s" + v.rd, "go");
+      if (warn && l > 0) once("t" + v.rd + Math.ceil(l / 600), "tick");
+      if (!l && once("l" + v.rd)) paint(el);
+    } else if (v.R) {
+      ev.r = 1;
+      const u = now - v.R,
+        k = "r" + v.rd;
       t = "0.0";
-      if (v.R && now < v.B) m = "🔒 كشف الاختيارات…";
-      else if (v.R && now < v.Z) m = "🧱 بناء الطرق…";
-      else if (v.R && now < v.NX) m = v.af ? "🌋 الكل غلط!" : "🏃 العبور…";
-      const k = "r" + v.R;
-      if (v.R && now >= v.R && !ev[k]) {
-        ev[k] = 1;
-        sfx(api, "reveal");
-      }
-      if (v.R && now >= v.B && !ev[k + "b"]) {
-        ev[k + "b"] = 1;
-        sfx(api, "land");
-      }
-      if (v.R && now >= v.Z + 500 && !ev[k + "z"]) {
-        ev[k + "z"] = 1;
+      if (u < TM.VER) m = "كشف القطع…";
+      once(k, "reveal");
+      if (u >= TM.VER && v.pl.some((p) => p.pk >= 0 && !p.ok)) once(k + "x", "thud");
+      if (u >= TM.DROP + TM.FALL && v.pl.some((p) => p.ok)) once(k + "g", "land");
+      if (u >= TM.WALK + 710 && once(k + "e")) {
+        paint(el);
         const me = v.pl.find((p) => p.pid === api.me);
-        if (me && me.out === v.rdr && !v.af) sfx(api, "lose");
-        else if (me && !me.out) sfx(api, "ok");
+        me && me.ok && sfx(api, "ok");
       }
     }
+    const tm = q("time"),
+      msg = q("msg"),
+      big = q("big");
     if (tm && tm.textContent !== t) tm.textContent = t;
-    if (tm) tm.parentElement.classList.toggle("warn", warn);
-    if (msg && msg.textContent !== m) {
-      msg.textContent = m;
-      msg.hidden = !m;
-    }
-    if (big) {
-      big.hidden = !b;
-      if (b && big.textContent !== b) big.textContent = b;
-    }
-    /* لوحة البطاقات تتحدث لما يفتح الاختيار */
-    if (v.ph === "sel" && now >= v.S && !ev["o" + v.S]) {
-      ev["o" + v.S] = 1;
-      paint(el);
-    }
-    if (v.ph === "final" && v.NX && now >= v.NX - T_RES + 1200 && !ev.fin) {
-      ev.fin = 1;
-      paint(el);
-    }
+    tm && tm.parentElement.classList.toggle("warn", warn);
+    if (msg && msg._m !== m) (msg._m = m), (msg.textContent = m), (msg.hidden = !m);
+    if (big && big._b !== b) (big._b = b), (big.textContent = b), (big.hidden = !b);
   }
 
   /* ---------------- المشهد ---------------- */
@@ -624,19 +428,23 @@
       }))
     );
   }
+  async function load3d() {
+    const b = "?v=" + (window.TFM_BUILD || "1");
+    if (!window.THREE) await loadScript(THREE_URLS[0]).catch(() => loadScript(THREE_URLS[1]));
+    if (!window.TFM_CHAR) await loadScript("js/char3d.js" + b);
+    if (!window.TFM_CINE) await loadScript("js/cine3d.js" + b);
+    if (!window.JSR3D) await loadScript("js/jsr3d.js" + b);
+  }
   async function init3d(el) {
     const st = el._st;
     const tok = st.tok;
     const ld = el.querySelector('[data-js="load"]');
     try {
-      if (!window.THREE) await loadScript(THREE_URLS[0]).catch(() => loadScript(THREE_URLS[1]));
-      if (!window.TFM_CHAR) await loadScript("js/char3d.js?v=" + (window.TFM_BUILD || "1"));
-      if (!window.TFM_CINE) await loadScript("js/cine3d.js?v=" + (window.TFM_BUILD || "1"));
-      await loadScript("js/jsr3d.js?v=" + (window.TFM_BUILD || "1"));
+      await load3d();
       if (st.tok !== tok || !el.isConnected) return;
       const t = document.createElement("canvas");
       if (!(t.getContext("webgl2") || t.getContext("webgl"))) throw new Error("webgl");
-      st.g3 = window.JSR3D.create(window.THREE, el.querySelector(".js-cv"), { logic: window.JSR_LOGIC });
+      st.g3 = window.JSR3D.create(window.THREE, el.querySelector(".js-cv"), { G: window.JSR_LOGIC });
       if (ld) ld.hidden = true;
       let last = performance.now();
       const fr = () => {
@@ -650,11 +458,11 @@
         last = pn;
         const now = st.api.now();
         hud(el, now);
-        st.g3.update(st.v, { now, dt, me: st.api.me, colOf });
+        st.g3.update(st.v, { now, dt, me: st.api.me, colOf, sel: st.selRd === st.v.rd ? st.sel : st.v.me && st.v.me.pk });
       };
       requestAnimationFrame(fr);
     } catch (e) {
-      if (ld) ld.textContent = "⚠️ جهازك ما يدعم الرسم ثلاثي الأبعاد — تقدر تلعب بالبطاقات تحت";
+      if (ld) ld.textContent = "⚠️ جهازك ما يدعم الرسم ثلاثي الأبعاد — تقدر تلعب بالأزرار تحت";
       /* اللعب ممكن بدون المشهد: نحدّث الواجهة بمؤقت */
       const tick = () => {
         if (st.tok !== tok || !el.isConnected) return;
@@ -670,48 +478,31 @@
     if (el._jsB) return;
     el._jsB = 1;
     const st = el._st;
-    let seq = 0;
     const choose = (i) => {
       const v = st.v;
-      if (!v || v.ph !== "sel" || st.api.now() < v.S || !v.me) return;
-      const cur = st.sel != null && st.selRd === v.rd ? st.sel : v.me.pk;
-      if (cur === i) return;
+      if (!v || v.ph !== "sel" || !v.me || st.api.now() > v.E) return;
+      if (st.selRd === v.rd && st.sel === i) return;
       st.sel = i;
       st.selRd = v.rd;
-      seq = Math.max(seq + 1, Date.now() % 1e9);
-      st.api.send("pick", { i, s: seq });
+      st.api.send("pick", { i, r: v.rd });
       sfx(st.api, "pick");
       paint(el);
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest('[data-js="pk"]');
-      if (b && !b.disabled) choose(+b.dataset.i);
+      if (b && !b.disabled) return choose(+b.dataset.i);
     });
     const kd = (e) => {
-      if (!el.isConnected) {
-        document.removeEventListener("keydown", kd);
-        return;
-      }
+      if (!el.isConnected) return document.removeEventListener("keydown", kd);
       const v = st.v;
-      if (!v || v.ph !== "sel" || !v.me || !v.me.ord) return;
-      if (/input|textarea|select/i.test((e.target && e.target.tagName) || "")) return;
-      const ord = v.me.ord;
-      if (["ArrowRight", "KeyD", "ArrowLeft", "KeyA"].includes(e.code)) {
-        e.preventDefault();
-        /* الواجهة RTL: اليمين = البطاقة الأولى */
-        const dir = e.code === "ArrowRight" || e.code === "KeyD" ? -1 : 1;
-        st.foc = (((st.foc ?? -1) + dir + 3) % 3 + 3) % 3;
-        paint(el);
-      } else if (["Digit1", "Digit2", "Digit3", "Numpad1", "Numpad2", "Numpad3"].includes(e.code)) {
-        st.foc = +e.code.slice(-1) - 1;
-        choose(ord[st.foc]);
-      } else if ((e.code === "Enter" || e.code === "Space") && st.foc != null) {
-        e.preventDefault();
-        choose(ord[st.foc]);
-      } else if (e.code === "Escape") {
-        st.foc = null;
-        paint(el);
-      }
+      if (!v || v.ph !== "sel" || !v.me || /input|textarea|select/i.test((e.target && e.target.tagName) || "")) return;
+      const m = /^(?:Digit|Numpad)([1234])$/.exec(e.code);
+      if (m) return choose(+m[1] - 1);
+      const d = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1 }[e.code];
+      if (!d) return;
+      e.preventDefault();
+      const c = st.selRd === v.rd && st.sel != null ? st.sel : d > 0 ? -1 : 4;
+      choose(Math.max(0, Math.min(3, c + d)));
     };
     document.addEventListener("keydown", kd);
   }

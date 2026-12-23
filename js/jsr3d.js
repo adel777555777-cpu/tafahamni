@@ -1,17 +1,14 @@
 /* جسر الحمم — المشهد ثلاثي الأبعاد (Three.js r158)
-   • بحيرة حمم متحركة، صخور وشلالات حمم ورايات، ومسار لكل لاعب: صخرة ← جسر 3×3 ← صخرة…
-   • الاختيار يبني الجسر: المربعات الآمنة ترتفع وتتوهج، والخطرة تهتز وتنهار.
-   • الناجي يمشي على الطريق (أقصر مسار) للصخرة الجاية، والمخطئ يطيح بالحمم.
-   • الحسم كله من منطق اللعبة؛ الرسم بس يعرض النتيجة. */
+   الماب بالعرض: منصة البداية يسار، بوابة النهاية يمين، ولكل لاعب طريق من 3 مسارات فوق الحمم.
+   القطعة تطلع كهولوجرام قدام صاحبها: لحاله؟ تنزل بلوكاتها وتثبت ويمشي عليها. تكررت؟ تتكسر وتطيح بالحمم.
+   الحسم كله من منطق اللعبة؛ هنا الرسم بس. */
 (function () {
   "use strict";
   const TAU = Math.PI * 2;
-  const SEG = 4.8,
-    LANE = 4.2,
-    TILE = 0.94;
-  const T_REV = 1200,
-    T_BLD = 1000,
-    T_RES = 2000;
+  const CX = 2, /* طول الخطوة */
+    CZ = 0.92, /* عرض المسار */
+    BH = 0.42, /* سماكة البلوكة */
+    GAP = 0.72; /* بين طريق وطريق */
   function rng(s) {
     return () => {
       s |= 0;
@@ -22,7 +19,7 @@
     };
   }
   function create(THREE, canvas, opt) {
-    const L = opt.logic;
+    const { TM: T, LEN, SH } = opt.G;
     const mob = matchMedia("(pointer:coarse)").matches || Math.min(screen.width, screen.height) < 700;
     const lowFx = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
@@ -33,8 +30,8 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x140806);
-    scene.fog = new THREE.Fog(0x1a0a06, 18, 46);
-    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
+    scene.fog = new THREE.Fog(0x1a0a06, 46, 95);
+    const camera = new THREE.PerspectiveCamera(27, 1, 1, 160);
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o || {}));
     const ctex = (w, h, fn, rep) => {
@@ -59,13 +56,13 @@
     key.shadow.mapSize.set(mob ? 1024 : 2048, mob ? 1024 : 2048);
     key.shadow.bias = -0.0005;
     key.shadow.normalBias = 0.03;
-    Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40 });
+    Object.assign(key.shadow.camera, { left: -17, right: 17, top: 13, bottom: -13, near: 1, far: 60 });
     scene.add(key);
     scene.add(key.target);
-    const lavaL = new THREE.PointLight(0xff6a1a, mob ? 0 : 16, 22, 1.5);
+    const lavaL = new THREE.PointLight(0xff6a1a, mob ? 0 : 40, 40, 1.3);
     scene.add(lavaL);
 
-    const CS = 1.5,
+    const CS = 1.72,
       LVY = -1.2;
     const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM: lowFx, sun: key, exposure: 1.0 });
     /* الحمم: قشرة داكنة وشقوق متوهجة، أهدى بعيد عن الجسور */
@@ -75,390 +72,490 @@
       new THREE.ShaderMaterial({
         uniforms: { t: K.uT, uL: K.uL, cz: { value: 0 } },
         vertexShader: "varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}",
-        fragmentShader: `uniform float t,uL,cz;varying vec3 w;${NO}void main(){vec2 p=w.xz*.42;float a=fb(p*.9+vec2(t*.05,-t*.035)),b=fb(p*2.1-vec2(t*.04,-t*.03)+a*2.6),r=fb(p*5.+b*2.);float q=b*.8+r*.25;vec3 c=mix(mix(vec3(.13,.065,.06),vec3(.3,.19,.175),fb(p*9.)),vec3(.88,.2,.02),smoothstep(.5,.74,q));c=mix(c,vec3(1.,.6,.12),smoothstep(.72,.88,q));float d=length(vec2(w.x*.8,cz-w.z));c=mix(c,vec3(.09,.03,.03),smoothstep(12.,34.,d)*.92);gl_FragColor=vec4(uL>.5?pow(c,vec3(2.2))*1.35:c,1.);}`,
+        fragmentShader: `uniform float t,uL,cz;varying vec3 w;${NO}void main(){vec2 p=w.xz*.42;float a=fb(p*.9+vec2(t*.05,-t*.035)),b=fb(p*2.1-vec2(t*.04,-t*.03)+a*2.6),r=fb(p*5.+b*2.);float q=b*.8+r*.25;vec3 c=mix(mix(vec3(.13,.065,.06),vec3(.3,.19,.175),fb(p*9.)),vec3(.8,.17,.02),smoothstep(.56,.8,q));c=mix(c,vec3(1.,.6,.12),smoothstep(.72,.88,q));float d=length(vec2(w.x*.8,cz-w.z));c=mix(c,vec3(.09,.03,.03),smoothstep(12.,34.,d)*.92);gl_FragColor=vec4(uL>.5?pow(c,vec3(2.2))*1.35:c,1.);}`,
       }),
     );
     lava.rotation.x = -Math.PI / 2;
-    lava.position.set(0, LVY, -40);
+    lava.position.set(0, LVY, 0);
     scene.add(lava);
 
-    /* المحيط: صخور على الجوانب وشلالات حمم ورايات */
-    const rr = rng(8);
+    lava.material.uniforms.cz.value = 2;
+    const rr = rng(8),
+      XW = LEN * CX, /* طول الطريق */
+      X = (c) => (c - LEN / 2) * CX,
+      GL = K.glowC;
+
+    /* ---------------- الخامات ---------------- */
+    const stoneM = K.world(K.stone("wall", 0xe0d2ce), 0.45),
+      capM = K.world(K.stone("slab", new THREE.Color(1.3, 1.24, 1.2)), 0.42),
+      rockM = K.stone("rock", new THREE.Color(1.25, 1.12, 1.08)),
+      goldM = new THREE.MeshStandardMaterial({ color: 0xffc65a, metalness: 0.8, roughness: 0.32, envMapIntensity: 2, emissive: 0x6a3c08, emissiveIntensity: 0.55 }),
+      darkM = new THREE.MeshStandardMaterial({ color: 0x2a2226, metalness: 0.7, roughness: 0.45, envMapIntensity: 1.3 });
+    const bev = (w, h, d, b) => {
+      const s = new THREE.Shape(),
+        x = w / 2 - b,
+        z = d / 2 - b,
+        q = 0.07;
+      s.moveTo(-x + q, -z);
+      s.lineTo(x - q, -z);
+      s.quadraticCurveTo(x, -z, x, -z + q);
+      s.lineTo(x, z - q);
+      s.quadraticCurveTo(x, z, x - q, z);
+      s.lineTo(-x + q, z);
+      s.quadraticCurveTo(-x, z, -x, z - q);
+      s.lineTo(-x, -z + q);
+      s.quadraticCurveTo(-x, -z, -x + q, -z);
+      const g = new THREE.ExtrudeGeometry(s, { depth: h - b * 2, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 3 });
+      g.rotateX(-Math.PI / 2);
+      g.translate(0, -h + b, 0);
+      g.computeVertexNormals();
+      return g;
+    };
+    const voidG = bev(CX - 0.1, 0.14, CZ - 0.1, 0.03),
+      voidM = new THREE.MeshStandardMaterial({ color: 0x3a2f38, metalness: 0.55, roughness: 0.34, envMapIntensity: 1.5 });
+    const slabG = bev(CX - 0.07, BH, CZ - 0.07, 0.05),
+      /* إطار مضيء محفور بوجه البلوكة */
+      inlG = (() => {
+        const s = new THREE.Shape(),
+          p = new THREE.Path(),
+          x = CX / 2 - 0.17,
+          z = CZ / 2 - 0.15,
+          w = 0.085;
+        s.moveTo(-x, -z), s.lineTo(x, -z), s.lineTo(x, z), s.lineTo(-x, z), s.closePath();
+        p.moveTo(-x + w, -z + w), p.lineTo(-x + w, z - w), p.lineTo(x - w, z - w), p.lineTo(x - w, -z + w), p.closePath();
+        s.holes.push(p);
+        const g = new THREE.ShapeGeometry(s);
+        g.rotateX(-Math.PI / 2);
+        return g;
+      })();
+
+    /* ---------------- المحيط ---------------- */
     {
-      const n = 60,
-        im = new THREE.InstancedMesh(K.orb(6, (x, y, z) => [0.72 + K.f3(x * 2 + 5, y * 2, z * 2, 4) * 0.62, 0]), K.stone("rock"), n),
+      const n = mob ? 46 : 74,
+        im = new THREE.InstancedMesh(K.orb(6, (x, y, z) => [0.72 + K.f3(x * 2 + 5, y * 2, z * 2, 4) * 0.62, 0]), rockM, n),
         o = new THREE.Object3D();
       for (let i = 0; i < n; i++) {
-        const k = 1.6 + rr() * 2.2;
-        o.position.set((i % 2 ? 1 : -1) * (13.5 + rr() * 6), LVY - 0.4, 8 - (i / n) * 120);
+        /* جدار صخري بالخلف، وصخور على الأطراف وقدام */
+        const back = i < n * 0.55,
+          k = back ? 2.2 + rr() * 2.6 : 1 + rr() * 1.9;
+        if (back) o.position.set((i / (n * 0.55) - 0.5) * 78 + rr() * 2, LVY + rr() * 1.4, -13.5 - rr() * 9);
+        else {
+          const sd = i % 2 ? 1 : -1;
+          o.position.set(sd * (XW / 2 + 8.5 + rr() * 11), LVY - 0.5, -9 + rr() * 22);
+        }
         o.rotation.set(rr() * 0.5, rr() * TAU, rr() * 0.5);
-        o.scale.set(k, k * (0.9 + rr() * 1.5), k);
+        o.scale.set(k * 1.15, k * (back ? 1.1 + rr() * 0.9 : 0.8 + rr() * 0.5), k);
         o.updateMatrix();
         im.setMatrixAt(i, o.matrix);
       }
-      im.receiveShadow = true;
+      im.receiveShadow = im.castShadow = true;
       im.frustumCulled = false;
       scene.add(im);
     }
-    const fallTex = ctex(
-      64,
-      256,
-      (x, w, h) => {
-        const g = x.createLinearGradient(0, 0, w, 0);
-        g.addColorStop(0, "rgba(255,120,20,0)");
-        g.addColorStop(0.5, "rgba(255,200,60,1)");
-        g.addColorStop(1, "rgba(255,120,20,0)");
-        x.fillStyle = g;
-        x.fillRect(0, 0, w, h);
-        const r = rng(2);
-        for (let i = 0; i < 40; i++) {
-          x.fillStyle = `rgba(255,${200 + r() * 55},120,${(0.3 + r() * 0.5).toFixed(2)})`;
-          x.fillRect(r() * w, r() * h, 3, 20 + r() * 30);
-        }
-      },
-      [1, 2]
-    );
-    const falls = [];
-    const banTex = ctex(64, 160, (x, w, h) => {
-      x.fillStyle = "#6a1418";
-      x.fillRect(0, 0, w, h);
-      x.strokeStyle = "#d9a441";
-      x.lineWidth = 4;
-      x.strokeRect(4, -4, w - 8, h - 18);
-      x.fillStyle = "#ffc94a";
-      x.beginPath();
-      x.moveTo(14, 80);
-      x.lineTo(20, 58);
-      x.lineTo(32, 72);
-      x.lineTo(44, 58);
-      x.lineTo(50, 80);
-      x.closePath();
-      x.fill();
-      x.fillStyle = "#140806";
-      x.beginPath();
-      x.moveTo(0, h);
-      x.lineTo(w / 2, h - 22);
-      x.lineTo(w, h);
-      x.fill();
+    /* شلالات حمم بين الصخور */
+    const fallM = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { t: K.uT, uL: K.uL },
+      vertexShader: "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader: `uniform float t,uL;varying vec2 v;${NO}void main(){float a=fb(vec2(v.x*5.,v.y*3.+t*1.3)),b=fb(vec2(v.x*11.+a*2.,v.y*5.+t*2.1));float e=smoothstep(0.,.28,v.x)*smoothstep(1.,.72,v.x);vec3 c=mix(vec3(.75,.1,.01),vec3(1.,.55,.1),smoothstep(.35,.6,a));c=mix(c,vec3(1.,.9,.5),smoothstep(.55,.78,b));gl_FragColor=vec4(uL>.5?pow(c,vec3(2.2))*2.4:c,e*(.75+.25*b));}`,
     });
-    const decor = new THREE.Group();
-    scene.add(decor);
-    function addDecor(z) {
-      [-1, 1].forEach((sd) => {
-        const f = new THREE.Mesh(new THREE.PlaneGeometry(2, 7), new THREE.MeshBasicMaterial({ map: fallTex, transparent: true, depthWrite: false }));
-        f.position.set(sd * 12.5, 2.3, z);
-        f.rotation.y = -sd * Math.PI / 2;
-        decor.add(f);
-        falls.push(f);
-        const b = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 3), new THREE.MeshStandardMaterial({ map: banTex, emissive: 0x401008, emissiveIntensity: 0.6, side: THREE.DoubleSide }));
-        b.position.set(sd * 11.5, 4.5, z - 6);
-        b.rotation.y = -sd * Math.PI / 2;
-        decor.add(b);
-      });
+    [-19, -6.5, 9, 21].forEach((x, i) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2 + (i % 2) * 0.9, 9), fallM);
+      m.position.set(x, 2.9, -12.6 - (i % 2));
+      scene.add(m);
+    });
+    /* لهب المشاعل */
+    const flM = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: { t: K.uT, uL: K.uL },
+        vertexShader: "varying vec2 v;varying float s;void main(){v=uv;s=modelMatrix[3].x*3.+modelMatrix[3].z;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy;gl_Position=projectionMatrix*p;}",
+        fragmentShader: `uniform float t,uL;varying vec2 v;varying float s;${NO}void main(){vec2 p=v*2.-1.;float n=fb(vec2(p.x*2.2+s,p.y*1.7-t*2.6+s));p.x+=(n-.5)*.7*(v.y+.1);float w=mix(.62,.02,pow(v.y,.8));float f=smoothstep(w,w*.25,abs(p.x))*smoothstep(0.,.12,v.y)*smoothstep(1.,.45,v.y+(n-.5)*.5);vec3 c=mix(vec3(1.,.22,.02),vec3(1.,.82,.35),f*smoothstep(.85,.1,v.y));gl_FragColor=vec4((uL>.5?pow(c,vec3(2.2))*3.2:c)*f,f);}`,
+      }),
+      flG = new THREE.PlaneGeometry(1.15, 1.8);
+    flG.translate(0, 0.76, 0);
+    function torch(g, x, y, z) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.95, 8), stoneM),
+        b = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.22, 0.3, 12), goldM),
+        f = new THREE.Mesh(flG, flM);
+      p.position.set(x, y + 0.47, z);
+      b.position.set(x, y + 1.08, z);
+      f.position.set(x, y + 1.12, z);
+      f.renderOrder = 5;
+      p.castShadow = b.castShadow = true;
+      g.add(p, b, f);
     }
-    for (let i = 0; i < 6; i++) addDecor(-6 - i * 14);
 
-    /* المادة المشتركة للبلاط والصخور */
-    const stoneM = K.world(K.stone("wall", 0xe0d2ce), 0.45),
-      capM = K.world(K.stone("slab"), 0.5);
-    const rimM = new THREE.MeshStandardMaterial({ color: 0xd49a3c, metalness: 0.92, roughness: 0.32, envMapIntensity: 1.6 });
-    const ghostM = K.world(K.stone("slab", 0x9a8a88, { transparent: true, opacity: 0.6, emissive: 0xff7a10, emissiveIntensity: 0.15 }), 0.5);
-    const ghostEdge = new THREE.LineBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.6 });
-    const safeM = new THREE.MeshStandardMaterial({ color: 0xffd23a, emissive: 0xffa010, emissiveIntensity: 0.75, roughness: 0.3, metalness: 0.3, envMapIntensity: 1.2 });
-    const darkM = K.world(K.stone("rock", 0x8a7a78), 0.6);
-    const tileG = new THREE.BoxGeometry(TILE, 0.32, TILE);
-    const edgeG = new THREE.EdgesGeometry(tileG);
-
-    /* ---------------- المسارات ---------------- */
-    const lanes = new Map(); /* pid -> lane */
-    function laneX(i, n) {
-      return (i - (n - 1) / 2) * LANE;
-    }
-    function mkStone(x, z) {
-      const g = new THREE.Group();
-      g.position.set(x, 0, z);
-      const s = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.6, 1.7), [stoneM, stoneM, capM, stoneM, stoneM, stoneM]);
-      s.position.y = -0.8;
-      s.castShadow = s.receiveShadow = true;
-      g.add(s);
-      const rim = new THREE.Mesh(new THREE.BoxGeometry(3.34, 0.06, 1.74), rimM);
-      rim.position.y = -0.05;
-      g.add(rim);
-      scene.add(g);
-      return g;
-    }
-    function mkBridge(x, z) {
-      /* 9 بلاطات بشكل "شبح" لين ينكشف النمط */
-      const g = new THREE.Group();
-      g.position.set(x, 0, z);
-      const tiles = [];
-      for (let k = 0; k < 9; k++) {
-        const r = (k / 3) | 0,
-          c = k % 3;
-        const t = new THREE.Group();
-        t.position.set((c - 1) * 1.0, -0.17, -(2 - r) * 1.0 - 0.5 - 0.85);
-        const m = new THREE.Mesh(tileG, ghostM);
-        m.castShadow = true;
-        m.receiveShadow = true;
-        const e = new THREE.LineSegments(edgeG, ghostEdge);
-        t.add(m, e);
-        g.add(t);
-        tiles.push({ t, m, e, k, r, c, st: "ghost", fall: 0, vy: 0 });
-      }
-      scene.add(g);
-      return { g, tiles, pat: null, shown: 0 };
-    }
-    function setPattern(B, pat) {
-      B.pat = pat;
-      B.tiles.forEach((T) => {
-        const safe = pat[T.k] === "1";
-        T.m.material = safe ? safeM : darkM;
-        T.st = safe ? "safe" : "bad";
-        T.e.visible = false;
+    const O = new THREE.Object3D(),
+      cells = (s) => {
+        const L = [];
+        for (let i = 0; i < (s || "").length; i += 2) L.push([parseInt(s[i], 36), +s[i + 1]]);
+        return L;
+      },
+      ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u)),
+      GO = new THREE.Color(0x5dff9a),
+      BAD = new THREE.Color(0xff3024);
+    const put = (im, i, x, y, z, rx, rz, s) => {
+      O.position.set(x, y, z);
+      O.rotation.set(rx || 0, 0, rz || 0);
+      O.scale.setScalar(s == null ? 1 : s);
+      O.updateMatrix();
+      im.setMatrixAt(i, O.matrix);
+    };
+    /* ---------------- المنصات وبوابة النهاية ---------------- */
+    const stage = new THREE.Group();
+    scene.add(stage);
+    let nR = 0;
+    const roadZ = (i, n) => ((n - 1) / 2 - i) * (CZ * 3 + GAP); /* 0 = الأقرب للكاميرا */
+    const block = (w, h, d, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [stoneM, stoneM, capM, stoneM, stoneM, stoneM]);
+      m.position.set(x, y - h / 2, z);
+      m.castShadow = m.receiveShadow = true;
+      stage.add(m);
+      return m;
+    };
+    const trim = (w, d, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), goldM);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      stage.add(m);
+    };
+    const flagT = ctex(256, 128, (x, w, h) => {
+      for (let a = 0; a < 8; a++) for (let c = 0; c < 4; c++) (x.fillStyle = (a + c) % 2 ? "#f6f1e6" : "#17120f"), x.fillRect((a * w) / 8, (c * h) / 4, w / 8, h / 4);
+    });
+    const roads = [];
+    function build(P, me) {
+      const key = P.map((p) => p.pid).join() + me;
+      if (build.k === key) return;
+      build.k = key;
+      stage.clear();
+      roads.length = 0;
+      nR = P.length;
+      const D = nR * (CZ * 3 + GAP) + 0.9;
+      /* البداية (يسار) */
+      const sx = X(0) - CX * 0.5;
+      block(4.2, 3, D, sx + CX - 2.1, 0, 0);
+      trim(0.12, D + 0.1, sx + CX, -0.03, 0);
+      block(1, 1.2, D + 0.2, sx + CX - 4.5, 0.75, 0);
+      trim(1.12, D + 0.32, sx + CX - 4.5, 0.75, 0);
+      torch(stage, sx + CX - 4.4, 0.75, -D / 2 + 0.5);
+      torch(stage, sx + CX - 4.4, 0.75, D / 2 - 0.5);
+      /* النهاية (يمين) */
+      const ex = X(LEN) - CX / 2;
+      block(5, 3, D, ex + 2.5, 0, 0);
+      trim(0.12, D + 0.1, ex, -0.03, 0);
+      const ck = new THREE.Mesh(new THREE.PlaneGeometry(1.2, D - 0.2), new THREE.MeshStandardMaterial({ map: flagT.clone(), roughness: 0.55 }));
+      ck.material.map.wrapS = ck.material.map.wrapT = THREE.RepeatWrapping;
+      ck.material.map.repeat.set(0.25, D / 4.8);
+      ck.rotation.x = -Math.PI / 2;
+      ck.position.set(ex + 0.72, 0.012, 0);
+      ck.receiveShadow = true;
+      stage.add(ck);
+      /* البوابة: عمودين وقوس ذهبي وراية شطرنج */
+      [-1, 1].forEach((s) => {
+        const z = s * (D / 2 - 0.45);
+        const c = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.4, 0.8), stoneM);
+        c.position.set(ex + 2.2, 1.7, z);
+        c.castShadow = true;
+        stage.add(c);
+        [0.1, 3.35].forEach((y) => {
+          const t = new THREE.Mesh(new THREE.BoxGeometry(1, 0.22, 1), goldM);
+          t.position.set(ex + 2.2, y, z);
+          t.castShadow = true;
+          stage.add(t);
+        });
+        torch(stage, ex + 4.3, 0, z);
       });
+      const bm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, D - 0.6), darkM);
+      bm.position.set(ex + 2.2, 3.55, 0);
+      bm.castShadow = true;
+      stage.add(bm);
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(D - 1.4, 0.85), new THREE.MeshStandardMaterial({ map: flagT.clone(), side: THREE.DoubleSide, roughness: 0.8 }));
+      fl.material.map.wrapS = THREE.RepeatWrapping;
+      fl.material.map.repeat.set(D / 5, 1);
+      fl.rotation.y = -Math.PI / 2;
+      fl.position.set(ex + 1.98, 2.88, 0);
+      stage.add(fl);
+      /* الطرق: عارضتين حجر بحافة ذهبية، وبينهم 3 مسارات مفتوحة على الحمم */
+      const ord = P.slice().sort((a, b) => (b.pid === me) - (a.pid === me));
+      ord.forEach((p, i) => {
+        const z = roadZ(i, nR),
+          col = new THREE.Color(build.col(p.t)),
+          hex = col.getHex(),
+          L = XW - CX;
+        [-1, 1].forEach((s) => {
+          const zz = z + s * (CZ * 1.5 + 0.13);
+          const b = new THREE.Mesh(new THREE.BoxGeometry(L, 0.42, 0.22), stoneM);
+          b.position.set(0, -0.32, zz);
+          b.castShadow = b.receiveShadow = true;
+          const e = new THREE.Mesh(new THREE.BoxGeometry(L, 0.06, 0.1), new THREE.MeshBasicMaterial({ color: GL(hex, 1.25), toneMapped: false }));
+          e.position.set(0, -0.1, zz);
+          stage.add(b, e);
+          /* دعامات تنزل بالحمم كل 3 خطوات */
+          for (let c = 2; c < LEN; c += 3) {
+            const q = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 1.4, 7), stoneM);
+            q.position.set(X(c), -1.05, zz);
+            stage.add(q);
+          }
+        });
+        /* الخانات الفاضية: ألواح بركانية غامقة تبان بينها الحمم، وعلامة ذهبية كل 5 خطوات */
+        const pn = new THREE.InstancedMesh(voidG, voidM, (LEN - 1) * 3);
+        for (let c = 1, k = 0; c < LEN; c++)
+          for (let r = 0; r < 3; r++, k++) {
+            put(pn, k, X(c), -0.3, z + (r - 1) * CZ);
+            pn.setColorAt(k, new THREE.Color(0xffffff).lerp(col, 0.35).multiplyScalar(c % 5 === 0 ? 1.9 : 1));
+          }
+        pn.receiveShadow = true;
+        pn.frustumCulled = false;
+        stage.add(pn);
+        for (let c = 5; c < LEN; c += 5)
+          [-1, 1].forEach((s) => {
+            const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), goldM);
+            m.position.set(X(c) + CX / 2, 0, z + s * (CZ * 1.5 + 0.13));
+            m.castShadow = true;
+            stage.add(m);
+          });
+        /* بلوكات الطريق */
+        const mk = (g, m, n) => {
+          const q = new THREE.InstancedMesh(g, m, n);
+          q.frustumCulled = false;
+          q.count = 0;
+          stage.add(q);
+          return q;
+        };
+        const slab = mk(slabG, K.world(K.stone("rock", new THREE.Color(3.1, 2.85, 2.6)), 0.8), 80),
+          inl = mk(inlG, new THREE.MeshBasicMaterial({ color: GL(hex, 1.5), toneMapped: false }), 80);
+        slab.castShadow = slab.receiveShadow = true;
+        /* الهولوجرام */
+        const hM = new THREE.MeshBasicMaterial({ color: GL(hex, 1), transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false }),
+          hE = new THREE.MeshBasicMaterial({ color: GL(hex, 2), transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false }),
+          holo = mk(slabG, hM, 6),
+          hol2 = mk(inlG, hE, 6);
+        holo.renderOrder = 3;
+        hol2.renderOrder = 4;
+        roads.push({ pid: p.pid, z, col, hex, slab, inl, holo, hol2, hM, hE, done: "" });
+      });
+      K.tune(stage, { basic: 1 });
     }
 
     /* ---------------- الشخصيات ---------------- */
-    function mkChar(col) {
-      /* الشخصية الموحدة لكل الألعاب الحركية */
+    const chars = new Map();
+    function mkC(col) {
       const c = window.TFM_CHAR.build(THREE, { col, ring: col, rr: 0.36, boxing: 0 });
       K.hero(c);
       c.root.scale.setScalar(CS);
-      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 4), new THREE.MeshBasicMaterial({ color: K.glowC(new THREE.Color(col).getHex(), 1.5), toneMapped: false }));
-      arrow.rotation.x = Math.PI;
-      arrow.visible = false;
-      c.root.add(arrow);
+      const ar = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.25, 4), new THREE.MeshBasicMaterial({ color: GL(new THREE.Color(col).getHex(), 1.6), toneMapped: false }));
+      ar.rotation.x = Math.PI;
+      c.root.add(ar);
       scene.add(c.root);
-      return { c, root: c.root, ring: c.ring, disc: c.disc, arrow, ph: 0, x: 0, z: 0, y: 0, h: 0, sp: 0, buf: [], col, fall: null, e: {} };
+      return { c, ar, e: {}, x: null, z: 0, h: Math.PI / 2, sp: 0, at: 0, air: 0 };
     }
-    /* ---------------- جزيئات ---------------- */
     K.tune(scene, { basic: 1.4 });
-
-    /* ---------------- التحديث ---------------- */
-    let camZ = 6,
-      shake = 0;
-    const t0p = performance.now();
-    function laneOf(p, i, n, c) {
-      let Ln = lanes.get(p.pid);
-      const x = laneX(i, n);
-      if (!Ln) {
-        Ln = { x, ch: mkChar(c.colOf(p.t)), stones: new Map(), bridges: new Map(), pos: V3(x, 0, 0), fallY: 0, dead: 0 };
-        lanes.set(p.pid, Ln);
-      }
-      return Ln;
-    }
-    function stoneFor(Ln, k) {
-      if (!Ln.stones.has(k)) Ln.stones.set(k, mkStone(Ln.x, -k * SEG));
-      return Ln.stones.get(k);
-    }
-    function bridgeFor(Ln, k) {
-      if (!Ln.bridges.has(k)) Ln.bridges.set(k, mkBridge(Ln.x, -k * SEG));
-      return Ln.bridges.get(k);
-    }
-    function tileWorld(Ln, k, cell) {
-      const r = (cell / 3) | 0,
-        c = cell % 3;
-      return V3(Ln.x + (c - 1) * 1.0, 0, -k * SEG - (2 - r) * 1.0 - 0.5 - 0.85);
-    }
+    let camX = null,
+      zoomK = 0;
     function update(v, c) {
       const now = c.now,
-        dt = c.dt;
-      const tt = (performance.now() - t0p) / 1000;
-      falls.forEach((f) => (f.material.map.offset.y = -tt * 0.8));
-      const pl = v.pl || [];
-      const n = Math.max(1, pl.length);
-      let maxAt = 0;
-      pl.forEach((p) => {
-        if (!p.out) maxAt = Math.max(maxAt, p.at || 0);
-      });
-      const rev = (v.ph === "rev" || v.ph === "final") && v.R;
-      pl.forEach((p, i) => {
-        const Ln = laneOf(p, i, n, c);
-        const at = p.at || 0;
-        /* أثناء الكشف: الناجي كان على الصخرة at-1 ويعبر الجسر at-1 */
-        const crossing = rev && !v.af && p.ok && p.out !== v.rdr && now < v.NX + 50;
-        const fellNow = rev && !v.af && p.out === v.rdr;
-        const k = crossing ? at - 1 : at; /* رقم الجسر الحالي */
-        for (let s = Math.max(0, k - 1); s <= k + 1; s++) stoneFor(Ln, s);
-        const B = !p.out || fellNow ? bridgeFor(Ln, k) : null;
-        /* تنظيف القديم */
-        Ln.stones.forEach((g, s) => {
-          if (s < k - 2) {
-            scene.remove(g);
-            Ln.stones.delete(s);
-          }
-        });
-        Ln.bridges.forEach((Bb, s) => {
-          if (s < k - 2) {
-            scene.remove(Bb.g);
-            Ln.bridges.delete(s);
-          }
-        });
-        /* حالة البلاطات */
-        if (B) {
-          if (rev && now >= v.R && v.rdr != null && p.pk != null && (crossing || fellNow || v.af)) {
-            const pat = p.pk >= 0 && v.cards ? v.cards[p.pk] : "000000000";
-            if (B.pat !== pat) setPattern(B, pat);
-            const u = Math.max(0, Math.min(1, (now - v.B) / 350));
-            B.tiles.forEach((T) => {
-              if (T.st === "safe") {
-                T.t.position.y = -0.6 + 0.43 * (now < v.B ? 0 : 1 - Math.pow(1 - u, 3));
-              } else if (now >= v.B) {
-                /* اهتزاز ثم سقوط */
-                const q = (now - v.B) / 1000;
-                if (q < 0.3) {
-                  T.t.position.x = (T.c - 1) * 1.0 + Math.sin(q * 90) * 0.04;
-                  T.t.position.y = -0.17;
-                } else T.t.position.y = -0.17 - Math.pow(q - 0.3, 2) * 9;
-              } else T.t.position.y = -0.17;
-              /* المخطئ: بعد ما يدخل ينهار الجسر كامل */
-              if (fellNow && now > v.Z + 700) T.t.position.y = Math.min(T.t.position.y, -0.17 - Math.pow((now - v.Z - 700) / 1000, 2) * 9);
-            });
-          } else if (!rev || (!crossing && !fellNow)) {
-            if (B.pat !== null && v.ph === "sel") {
-              /* جسر جديد بنفس الرقم (جولة انعادت): نرجّعه شبح */
-              B.pat = null;
-              B.tiles.forEach((T) => {
-                T.m.material = ghostM;
-                T.e.visible = true;
-                T.st = "ghost";
-                T.t.position.set((T.c - 1) * 1.0, -0.17, T.t.position.z);
-              });
-            }
-            /* وميض خفيف وقت الاختيار */
-            if (v.ph === "sel" && now >= v.S) ghostM.emissiveIntensity = 0.15 + 0.1 * Math.sin(tt * 6);
-          }
+        dt = c.dt,
+        t = K.uT.value,
+        P = v.pl || [];
+      build.col = c.colOf;
+      build(P, c.me);
+      const rev = v.R && v.ph !== "sel",
+        u = rev ? now - v.R : -1;
+      let fx = null,
+        lead = 0;
+      roads.forEach((Q, qi) => {
+        const p = P.find((q) => q.pid === Q.pid);
+        if (!p) return;
+        const me = p.pid === c.me,
+          cz = (r) => Q.z + (r - 1) * CZ,
+          all = cells(p.rt),
+          nw = rev ? cells(p.nw) : [],
+          old = rev && p.ok ? all.length - nw.length : all.length;
+        /* الأرضية: القديمة ثابتة، والجديدة تنزل من فوق وحدة وحدة */
+        let n = 0;
+        for (let i = 0; i < old; i++) {
+          const [cc, r] = all[i];
+          if (cc >= LEN) continue;
+          const y = Math.sin(t * 1.3 + cc * 0.7 + r) * 0.012;
+          put(Q.slab, n, X(cc), y, cz(r));
+          put(Q.inl, n++, X(cc), y + 0.012, cz(r));
         }
-        /* موقع الشخصية */
-        const ch = Ln.ch;
-        const stonePos = (s) => V3(Ln.x, 0, -s * SEG);
-        let pos = stonePos(k),
-          y = 0,
-          walk = 0,
-          fall = 0,
-          face = Math.PI;
-        if (p.out && !fellNow) {
-          /* طاح بجولة سابقة: مختفي تحت الحمم */
-          pos = stonePos(k);
-          y = -3;
-        } else if (rev && now >= v.Z && (crossing || fellNow)) {
-          const pat = p.pk >= 0 && v.cards ? [...v.cards[p.pk]].map(Number) : [0, 0, 0, 0, 0, 0, 0, 0, 0];
-          const path = crossing ? L.pathCells(pat, v.cin, v.cout) || [] : null;
-          const u = Math.min(1, (now - v.Z) / (T_RES - 200));
-          if (crossing && path.length) {
-            const pts = [stonePos(k).add(V3((v.cin - 1) * 1.0, 0, -0.5)), ...path.map((cell) => tileWorld(Ln, k, cell)), stonePos(k + 1).add(V3((v.cout - 1) * 1.0, 0, 0.4)), stonePos(k + 1)];
-            const f = u * (pts.length - 1);
-            const a = Math.min(pts.length - 2, Math.floor(f)),
-              w = f - a;
-            pos = pts[a].clone().lerp(pts[a + 1], w);
-            y = Math.sin(w * Math.PI) * 0.25; /* قفزات صغيرة بين البلاطات */
-            const d = pts[a + 1].clone().sub(pts[a]);
-            if (d.lengthSq() > 1e-4) face = Math.atan2(d.x, d.z);
-            walk = u < 1 ? 1 : 0;
-          } else {
-            /* المخطئ: يقفز للمدخل ثم يطيح */
-            const entry = tileWorld(Ln, k, 6 + v.cin);
-            const w = Math.min(1, u * 2.2);
-            pos = stonePos(k).lerp(entry, w);
-            const entSafe = pat[6 + v.cin] === 1;
-            y = Math.sin(w * Math.PI) * 0.5;
-            if (w >= 1) {
-              const tf = (now - v.Z - 455) / 1000 - (entSafe ? 0.25 : 0);
-              if (tf > 0) {
-                y = -0.01;
-                fall = tf;
+        if (rev && p.ok)
+          nw.forEach(([cc, r], i) => {
+            const q = (u - T.DROP - i * T.STAG) / T.FALL;
+            if (q <= 0 || cc >= LEN) return;
+            const y = q < 1 ? 3.4 * (1 - q * q) : Math.abs(Math.sin((q - 1) * 5.2)) * 0.16 * Math.exp(-(q - 1) * 3.2);
+            put(Q.slab, n, X(cc), y, cz(r), q < 1 ? (1 - q) * 0.5 : 0, q < 1 ? (1 - q) * -0.35 : 0);
+            put(Q.inl, n, X(cc), y + 0.012, cz(r), q < 1 ? (1 - q) * 0.5 : 0, q < 1 ? (1 - q) * -0.35 : 0);
+            n++;
+            const k = v.rd + ":" + i;
+            if (q >= 1 && !(Q.hit || (Q.hit = {}))[k]) {
+              Q.hit[k] = 1;
+              if (q < 1.8) {
+                for (let a = 0; a < (mob ? 5 : 10); a++) {
+                  const g = (a / 10) * TAU;
+                  K.cloud(X(cc) + Math.cos(g) * 0.5, 0.05, cz(r) + Math.sin(g) * 0.35, Math.cos(g) * 2, 0.5, Math.sin(g) * 1.6, 0.35, 0.6, { a: 0.45 });
+                }
+                for (let a = 0; a < (mob ? 6 : 14); a++) K.spark(X(cc) + K.rnd(0.6), 0.05, cz(r) + K.rnd(0.4), K.rnd(2.4), 1.5 + Math.random() * 2.6, K.rnd(2), 0.45, 1, 0.7, 0.25);
+                K.wave(X(cc), cz(r), Q.hex, 1, null, 0.06);
+                K.shake(me ? 0.12 : 0.05);
               }
             }
-            face = Math.PI;
+          });
+        Q.slab.count = Q.inl.count = n;
+        Q.slab.instanceMatrix.needsUpdate = Q.inl.instanceMatrix.needsUpdate = true;
+        Q.inl.material.color.copy(GL(Q.hex, 1.25 + (rev && p.ok && u > T.DROP ? 1.6 * Math.max(0, 1 - (u - T.DROP) / 2400) : 0)));
+
+        /* الهولوجرام: وقت الاختيار أشوف قطعتي أنا بس، ووقت الكشف قطع الكل */
+        let H = null,
+          hy = 0.05,
+          hc = Q.col,
+          al = 0.34 + Math.sin(t * 5) * 0.08,
+          brk = -1;
+        if (v.ph === "sel" && me && c.sel >= 0 && v.opt) H = opt.G.place(p.c, p.r, v.opt[c.sel]);
+        else if (rev && p.pk >= 0 && u < T.DROP + 900) {
+          H = nw;
+          const a = ease(u / 420);
+          hy = 0.05 + 0.5 * a + Math.sin(t * 3 + qi) * 0.05;
+          al = 0.42 * a;
+          if (u > T.VER) {
+            hc = p.ok ? GO : BAD;
+            al = 0.6;
+            if (p.ok) {
+              const q = (u - T.DROP) / 260;
+              al *= 1 - Math.max(0, Math.min(1, q));
+            } else brk = (u - T.VER - 260) / 1000;
           }
-        } else if (rev && v.af && now >= v.Z) {
-          /* الكل غلط: الكل يتلخبط بمكانه */
-          y = 0;
         }
-        if (v.ph === "final" && v.res && v.res.win.includes(p.pid) && (!v.NX || now > v.NX)) y = Math.abs(Math.sin(tt * 6)) * 0.4;
-        const gone = p.out && !fellNow;
-        ch.arrow.visible = p.pid === c.me && !fall && !gone;
-        ch.arrow.position.y = 1.36 + Math.sin(tt * 4) * 0.05;
-        if (gone) {
-          /* بدأت الجولة اللي بعدها وهو لسا يغرق: نكمّل مشهد سقوطه لين يخلص */
-          const D = Ln.df;
-          if (!D || !K.die(ch.c, { kind: "lava", k: (now - D.t) / 1000, x: D.x, z: D.z, y0: 0, h: D.h, cs: CS, surf: LVY, hang: 0.22, pop: 2.6 }, dt)) (ch.root.visible = false), (Ln.df = null);
-          return;
+        const m = H && al > 0.01 ? H.length : 0;
+        for (let i = 0; i < m; i++) {
+          const [cc, r] = H[i];
+          let x = X(cc),
+            y = hy,
+            z = cz(r),
+            rx = 0,
+            rz = 0,
+            s = 1;
+          if (!p.ok && rev && u > T.VER && brk < 0) x += Math.sin(u * 0.09 + i) * 0.07;
+          if (brk > 0) {
+            /* تتكسر وتطيح بالحمم */
+            const w = i * 1.7 + qi;
+            x += Math.sin(w * 3) * brk * 1.3;
+            z += Math.cos(w * 5) * brk * 0.8;
+            y += 2.2 * brk - 7.5 * brk * brk;
+            rx = brk * (3 + (i % 3));
+            rz = brk * (2.4 - (i % 2) * 4);
+            s = Math.max(0.3, 1 - brk * 0.5);
+            const k = "b" + v.rd + ":" + i;
+            if (y < -0.2) {
+              if (!(Q.hit || (Q.hit = {}))[k]) (Q.hit[k] = 1), u < T.VER + 1900 && K.splash(x, -0.15, z, "lava", 0.3);
+              s = 0.001;
+            }
+          }
+          put(Q.holo, i, x, y, z, rx, rz, s);
+          put(Q.hol2, i, x, y + (brk > 0 ? 0 : 0.014), z, rx, rz, s);
         }
-        if (fall) {
-          /* يحاول يتوازن، يطيح بالحمم، يستنجد ويغرق */
-          Ln.fell = 1;
-          Ln.df = { t: now - fall * 1000, x: pos.x, z: pos.z, h: face };
-          if (ch.ring) ch.ring.visible = ch.disc.visible = false;
-          K.die(ch.c, { kind: "lava", k: fall, x: pos.x, z: pos.z, y0: 0, h: face, cs: CS, surf: LVY, me: p.pid === c.me, hang: 0.22, pop: 2.6 }, dt);
-          return;
-        }
-        if (Ln.fell) (Ln.fell = 0), (Ln.df = null), K.reset(ch.c);
-        const won = v.ph === "final" && v.res && v.res.win.includes(p.pid) && (!v.NX || now > v.NX) ? 1 : 0;
-        const air = y > 0.03 && !won,
-          sp = Math.hypot(pos.x - (ch.ox == null ? pos.x : ch.ox), pos.z - (ch.oz == null ? pos.z : ch.oz)) / Math.max(dt, 1e-3);
-        ch.ox = pos.x;
-        ch.oz = pos.z;
-        ch.sp += (Math.min(6, sp) - ch.sp) * Math.min(1, dt * 10);
-        const tf = v.ph === "sel" || !walk ? Math.PI : face,
-          dh = Math.atan2(Math.sin(tf - (ch.hh == null ? tf : ch.hh)), Math.cos(tf - (ch.hh == null ? tf : ch.hh)));
-        ch.hh = (ch.hh == null ? tf : ch.hh) + dh * (1 - Math.exp(-dt * 12));
-        ch.at = air ? (ch.at || 0) + dt : 0;
-        if (!air && ch.air) {
-          ch.sq = 0.16;
-          for (let q = 0; q < 6; q++) K.cloud(pos.x + K.rnd(0.2), 0.1, pos.z + K.rnd(0.2), K.rnd(1.6), 0.25, K.rnd(1.6), 0.26, 0.5, { a: 0.35 });
-        }
-        ch.air = air;
-        ch.sq = (ch.sq || 0) * Math.exp(-dt * 11);
-        const jy = air ? y * 1.7 : y,
-          vy = (jy - (ch.oy || 0)) / Math.max(dt, 1e-3);
-        ch.oy = jy;
-        const ov = K.act(ch.e, { air, ju: ch.at / 0.34, pn: -1, ht: -1 });
-        ch.root.visible = true;
-        ch.root.position.set(pos.x, jy, pos.z);
-        ch.root.rotation.set(0, won ? 0 : ch.hh, Math.max(-0.2, Math.min(0.2, dh * -0.25)), "YXZ");
-        ch.root.scale.set(CS * (1 + ch.sq * 0.5), CS * (1 - ch.sq), CS * (1 + ch.sq * 0.5));
-        window.TFM_CHAR.drive(THREE, ch.c, { v: air ? 0 : Math.min(2.5, ch.sp / CS), air, vy: vy / CS, win: won, ov }, dt);
-        ch.ring.visible = ch.disc.visible = !air && !won;
+        Q.holo.count = Q.hol2.count = m;
+        Q.holo.instanceMatrix.needsUpdate = Q.hol2.instanceMatrix.needsUpdate = true;
+        Q.hM.opacity = al;
+        Q.hE.opacity = Math.min(1, al * 2.2);
+        Q.hM.color.copy(GL(hc.getHex(), 0.9));
+        Q.hE.color.copy(GL(hc.getHex(), 2.2));
+
+        /* الشخصية */
+        let C = chars.get(p.pid);
+        if (!C) chars.set(p.pid, (C = mkC(c.colOf(p.t))));
+        const f0 = rev && p.f ? p.f : [p.c, p.r];
+        let x = X(f0[0]) - (f0[0] ? 0 : 0.25),
+          z = cz(f0[1]),
+          hop = 0,
+          win = 0,
+          sad = -1;
+        const goal = LEN;
+        const fin = (k) => [X(goal) + 1.5 * k, cz(1)];
+        if (rev && p.ok && nw.length) {
+          const w = (u - T.WALK) / T.CELL;
+          if (w > 0) {
+            const L = [[f0[0], f0[1]], ...nw],
+              i = Math.min(L.length - 2, Math.floor(w)),
+              q = Math.min(1, w - i),
+              a = L[i],
+              b = L[i + 1],
+              ax = X(a[0]) - (a[0] ? 0 : 0.25);
+            x = ax + (X(b[0]) - ax) * q;
+            z = cz(a[1]) + (cz(b[1]) - cz(a[1])) * q;
+            hop = q < 1 ? Math.sin(q * Math.PI) * 0.34 : 0;
+            if (p.c >= LEN && w >= L.length - 1) {
+              const k = ease((w - L.length + 1) / 1.6);
+              x += 1.5 * k;
+              win = k > 0.9 ? 1 : 0;
+            }
+          }
+        } else if (p.c >= LEN) (x = X(LEN) + 1.5), (win = 1);
+        if (rev && !p.ok && u > T.VER + 150 && u < T.VER + 1150) sad = (u - T.VER - 150) / 1000;
+        if (v.ph === "final" && v.res && v.res.win.includes(p.pid) && (!v.R || u > T.WALK + 1500)) win = 1;
+        if (C.x == null || Math.abs(C.x - x) > 7) (C.x = x), (C.z = z);
+        const k = 1 - Math.exp(-dt * 24),
+          ox = C.x,
+          oz = C.z;
+        C.x += (x - C.x) * k;
+        C.z += (z - C.z) * k;
+        const vx = (C.x - ox) / Math.max(dt, 1e-3),
+          vz = (C.z - oz) / Math.max(dt, 1e-3),
+          sp = Math.hypot(vx, vz),
+          air = hop > 0.04;
+        C.sp += (Math.min(6, sp) - C.sp) * Math.min(1, dt * 12);
+        C.at = air ? C.at + dt : 0;
+        if (C.air && !air) for (let a = 0; a < 5; a++) K.cloud(C.x + K.rnd(0.2), 0.08, C.z + K.rnd(0.2), K.rnd(1.4), 0.3, K.rnd(1.2), 0.24, 0.45, { a: 0.35 });
+        C.air = air;
+        /* واقف: يلف شوي للكاميرا عشان يبان وجهه */
+        const tg = win ? 0 : sp > 0.6 ? Math.atan2(vx, vz) : Math.PI / 2 - 0.75,
+          dh = Math.atan2(Math.sin(tg - C.h), Math.cos(tg - C.h));
+        C.h += dh * (1 - Math.exp(-dt * 12));
+        const wy = win ? Math.abs(Math.sin(t * 6 + qi)) * 0.5 : 0,
+          ov = K.act(C.e, { air, ju: Math.min(1, C.at / (T.CELL / 1000)), pn: -1, ht: sad >= 0 && sad < 0.75 ? sad : -1, hs: qi % 2 ? 1 : -1 });
+        C.c.root.position.set(C.x, hop + wy, C.z);
+        C.c.root.rotation.set(0, C.h, 0, "YXZ");
+        window.TFM_CHAR.drive(THREE, C.c, { v: air || win ? 0 : Math.min(2.6, C.sp / CS), air, vy: 0, win, hit: sad >= 0 ? 0.3 * (1 - sad) : 0, ov }, dt);
+        C.c.ring.visible = C.c.disc.visible = !air && !win;
+        C.ar.visible = me && !win;
+        C.ar.position.y = 1.4 + Math.sin(t * 4) * 0.05;
+        lead = Math.max(lead, C.x);
+        if (me) fx = C.x;
       });
-      lanes.forEach((Ln, pid) => {
-        if (!pl.some((p) => p.pid === pid)) {
-          scene.remove(Ln.ch.root);
-          Ln.stones.forEach((g) => scene.remove(g));
-          Ln.bridges.forEach((B) => scene.remove(B.g));
-          lanes.delete(pid);
-        }
+      chars.forEach((C, id) => {
+        if (!P.some((p) => p.pid === id)) scene.remove(C.c.root), chars.delete(id);
       });
-      /* الكاميرا: تتبع الصخرة الحالية للناجين، وتطلع كل المسارات */
-      let focusK = maxAt;
-      if (rev && !v.af && now < v.NX) {
-        /* لو فيه أحد طايح: الكاميرا تنتظر سقوطه قبل ما تتقدم */
-        const lag = pl.some((p) => p.out === v.rdr) ? 1100 : 0,
-          u = Math.max(0, Math.min(1, (now - v.Z - lag) / (T_RES - lag)));
-        focusK = maxAt - 1 + u;
-      }
+
+      /* الكاميرا: الماب كامل بالعرض لو الشاشة تكفي، وإلا (الجوال) تقرب وتمشي معاي */
       const w = canvas.clientWidth || 300,
         h = canvas.clientHeight || 300;
       K.resize(w, h);
       camera.aspect = w / h;
-      const halfW = (n * LANE) / 2 + 0.6;
-      const vf = (camera.fov * Math.PI) / 180;
-      const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
-      const el = (48 * Math.PI) / 180;
-      const dist = Math.max(halfW / Math.tan(hf / 2), 7.5 / Math.tan(vf / 2) * 0.62);
-      const tz = -focusK * SEG - 1.9;
-      camZ += (tz - camZ) * Math.min(1, dt * 3);
-      camera.position.set(0, Math.sin(el) * dist, camZ + Math.cos(el) * dist);
-      camera.lookAt(0, -0.3, camZ - 0.6);
+      const el = ((w < h * 1.5 ? 47 : 41) * Math.PI) / 180,
+        tv = Math.tan((camera.fov * Math.PI) / 360),
+        D = nR * (CZ * 3 + GAP) + 1.6,
+        full = XW + 7.4,
+        dH = (D * Math.sin(el) + 1.9) / 2 / tv + (D / 2) * Math.cos(el) * 0.8,
+        dW = full / 2 / (tv * camera.aspect) + (D / 2) * Math.cos(el) * 0.6,
+        dist = Math.max(dH, Math.min(dW, dH * (camera.aspect < 1.5 ? 1.12 : 1.6))),
+        half = dist * tv * camera.aspect,
+        lim = Math.max(0, full / 2 - half);
+      let gx = fx == null ? lead : fx;
+      if (v.ph === "intro") gx = XW * (0.5 - ease(1 - (v.t0 - now - 700) / (T.INTRO - 1100)));
+      gx = Math.max(-lim, Math.min(lim, gx + half * 0.28));
+      camX = camX == null ? gx : camX + (gx - camX) * (1 - Math.exp(-dt * 4));
+      camera.position.set(camX, Math.sin(el) * dist, Math.cos(el) * dist + 0.1);
+      camera.lookAt(camX, 0.5, 0);
       camera.updateProjectionMatrix();
-      key.position.set(-5, 12, camZ + 6);
-      key.target.position.set(0, 0, camZ);
-      lavaL.position.set(0, 1.5, camZ - 3);
-      lava.position.z = camZ - 30;
-      lava.material.uniforms.cz.value = camZ - 4;
-      decor.position.z = Math.round(camZ / 14) * 14;
-      /* الجمر */
-      if (Math.random() < dt * (mob ? 6 : 16)) K.spark(K.rnd(10), LVY + 0.1, camZ - 6 + K.rnd(9), K.rnd(0.4), 5 + Math.random() * 2, K.rnd(0.4), 1.1, 0.9, 0.36, 0.08);
+      camera.updateMatrixWorld();
+      key.position.set(camX * 0.4 - 9, 19, 9);
+      key.target.position.set(camX * 0.4, 0, 0);
+      lavaL.position.set(camX, 2.6, -12.5);
+      if (Math.random() < dt * (mob ? 8 : 22)) K.spark(camX + K.rnd(half), LVY + 0.1, K.rnd(D * 0.8), K.rnd(0.4), 5 + Math.random() * 2, K.rnd(0.4), 1.2, 0.9, 0.36, 0.08);
       K.frame(dt);
     }
     return {
