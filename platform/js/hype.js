@@ -314,6 +314,13 @@
     },
     tob(v, p) {
       if (became(v, p, "ph", "dec")) return ["🤝 ولا 🗡️ ؟", "#ffd23f", "suspense"];
+      if (became(v, p, "ph", "rdone") && v.lied) {
+        const i = v.lied.indexOf(1);
+        if (i >= 0) return [`🤥 ${esc(v.pl[i].nm)} كذّاب!`, "#ff5468", "boom"];
+        if (v.out === "tt" && v.h.length === 3 && v.h.every((x) => x === "tt")) return ["💎 ثقة كاملة من أولها لآخرها!", "#35ed83", "win"];
+        if (v.out === "bb") return ["💥 طارت الخزنة!", "#ff5468", "boom"];
+      }
+      if (became(v, p, "ph", "neg") && v.r === 2) return ["🏁 القرار الأخير! الخزنة ×2", "#ffd23f", "suspense"];
       if (v.sp && p.sp && v.sp.filter(Boolean).length > p.sp.filter(Boolean).length) return ["🎡 العجلة تدور!", "#37f0ff", "roll"];
     },
     mdq(v, p) {
