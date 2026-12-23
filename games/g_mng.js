@@ -14,14 +14,13 @@
   const C = {
     ND: 10, R: 7, D: 2.3, W: 1.45, DW: 1.0, PR: 0.34,
     SPD: 4.5, AC: 26, DC: 32,
-    INTRO: 3500, SPIN: [6000, 10000], RUSH: 12000, WARN: 2000, LOCK: 900, RES: 5500,
+    INTRO: 5000, SPIN: [6000, 10000], RUSH: 12000, WARN: 2000, LOCK: 900, RES: 5500,
     HR: 1.45, HCD: 3000, HD: 1.5, HT: 0.18, STUN: 350, SAFE: 800,
     MISS: 0.18, NCD: 5000,
   };
   const NUMW = { 2: "اثنين", 3: "ثلاثة", 4: "أربعة", 5: "خمسة" };
   const RCOL = ["#ff4d5e", "#ff8a1e", "#ffd21f", "#9ade2a", "#22c55e", "#14c9c0", "#38b6ff", "#5a74ff", "#a855f7", "#ff5fb0"];
-  const GCOL = ["#3b8bff", "#2fd05a"];
-  const NPC_COL = ["#8d8d95", "#a9a39a", "#74737b", "#b9b4ae"];
+  const NPC_COL = ["#7d7896", "#a59dbb", "#625d7c", "#c0b8d2"];
   const rnd = () => Math.random();
   const num = (v) => (v = +v) === v && Math.abs(v) < 1e14;
   const r2 = (v) => +v.toFixed(2);
@@ -87,7 +86,7 @@
   /* ---------------- الهوست ---------------- */
   const roster = (ctx) => N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
   const team = () => N.MODE.md !== "ind";
-  const teamNm = (t, tm) => (tm ? ["الفريق الأزرق", "الفريق الأخضر"][t] : N.teamName(t));
+  const teamNm = (t) => N.teamName(t);
 
   function newGame(G) {
     Object.assign(G, { ph: "ready", gid: N.rid(6), pl: [], S: {}, npc: [], rd: 0, K: 0, open: [], cap: [], shut: {}, plan: [], pts: {}, sv: {}, er: {}, ev: [], evi: 0, res: null, final: null, applied: [], t0: 0, tS: 0, tE: 0 });
@@ -484,7 +483,7 @@
     },
     check(ctx) {
       const R = roster(ctx);
-      return R.length < 2 ? "تحتاج لاعبين اثنين على الأقل" : R.length > 6 ? "تنلعب حتى 6 لاعبين" : "";
+      return R.length < 4 ? "تحتاج 4 لاعبين أو أكثر" : R.length > 6 ? "تنلعب حتى 6 لاعبين" : "";
     },
     live: (G) => G.pl.reduce((o, p) => ((o[p.t] = [G.pts[p.t] || 0, String(G.pts[p.t] || 0)]), o), {}),
     standing(G) {
@@ -542,7 +541,7 @@
     ctl(G, c, d, ctx) {
       if (c === "start" && G.ph === "ready") {
         const R = roster(ctx);
-        if (R.length < 2) return "تحتاج لاعبين اثنين على الأقل";
+        if (R.length < 4) return "تحتاج 4 لاعبين أو أكثر";
         G.pl = R.slice(0, 6);
         G.npc = Array.from({ length: Math.max(0, G.tot - G.pl.length) }, (_, i) => ({ id: "n" + i, c: i % NPC_COL.length, p: [[0, 0, 0]] }));
         G.npc.forEach((b, i) => (b.p = [[0, ...ringSpot(i, G.npc.length, 0)]]));
@@ -649,16 +648,23 @@
     } catch (e) {}
   }
   const avI = (k) => (/^[a-z]+$/.test(k || "") ? `img/ui/av_${k}.webp` : "img/ui/av_potato.webp");
-  const colOf = (v, p) => (v.team ? GCOL[p.t] : TC[p.t]) || "#ffd25a";
+  const colOf = (v, p) => TC[p.t] || "#ffd25a";
+  const IC = {
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/></svg>',
+    open: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 9.6-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/></svg>',
+    push: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8.2 12V4.6a1.4 1.4 0 0 1 2.8 0V10h.6V3.400a1.400 1.400 0 0 1 2.800 0V10h.6V4.800a1.400 1.400 0 0 1 2.800 0V11h.5V7.600a1.300 1.300 0 0 1 2.600 0V15a7 7 0 0 1-7 7h-1.500c-2.200 0-3.700-.9-4.900-2.700L3.600 14.600a1.500 1.500 0 0 1 2.400-1.800z"/></svg>',
+    man: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.500" r="4"/><path d="M4.500 21v-2.500a7.500 7.500 0 0 1 15 0V21z"/></svg>',
+  };
   function shell() {
     return `<div class="frx ti mg${matchMedia("(pointer:coarse)").matches ? " is-touch" : ""}">
-<div class="fr-stage" data-fr="stage"><canvas class="fr-cv" aria-label="ساحة التجمّع"></canvas>
-<div class="fr-top"><div class="fr-chip" data-fr="rd"></div><div class="ti-nx mg-nx" data-fr="nx"><small></small><b></b><i><u></u></i></div><div class="fr-chip fr-tm" data-fr="tm"></div></div>
+<div class="fr-stage" data-fr="stage"><canvas class="fr-cv" aria-label="ساحة التجمّع"></canvas><div class="mg-vig" data-fr="vig"></div>
+<div class="fr-top"><div class="fr-chip" data-fr="rd"></div><div class="mg-clk" data-fr="clk" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" class="p" pathLength="100"/></svg><b></b></div><div class="mg-ph" data-fr="ph" hidden></div></div>
 <div class="fr-ros" data-fr="ros"></div>
 <div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div>
-<canvas class="mg-map" data-fr="map" width="240" height="240" aria-label="خريطة الأبواب"></canvas><div class="mg-hurt" data-fr="hurt"></div><div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-hit" data-fr="hit" aria-label="ادفع"><span>🖐️</span><b>ادفع</b><kbd>E</kbd></button><button type="button" class="mg-door" data-fr="door" hidden></button>
+<canvas class="mg-map" data-fr="map" width="340" height="340" aria-label="خريطة الأبواب"></canvas><div class="mg-hurt" data-fr="hurt"></div><div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-hit" data-fr="hit" aria-label="ادفع"><span>${IC.push}</span><b>ادفع</b><kbd>E</kbd></button>
+<div class="mg-card" data-fr="card" hidden><div class="mg-ci"><b></b><span></span></div><p></p><button type="button" class="mg-door" data-fr="door"></button></div>
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
-<p class="fr-help">المشي: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · الالتفات: اسحب بالماوس أو <kbd>←</kbd><kbd>→</kbd> · الدفع: <kbd>E</kbd> أو الزر الأيمن · زر الباب: <kbd>Q</kbd></p></div>`;
+<p class="fr-help">المشي: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · الالتفات: اسحب بالماوس أو <kbd>←</kbd><kbd>→</kbd> · الدفع: <kbd>E</kbd> · الباب: <kbd>Q</kbd></p></div>`;
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');
@@ -667,6 +673,16 @@
     p.className = "fr-pop";
     void p.offsetWidth;
     p.className = "fr-pop on " + (c || "");
+  }
+  function big(el, x, c) {
+    const p = el.querySelector('[data-fr="cd"]');
+    if (!p) return;
+    p.textContent = x;
+    p.className = "fr-cd";
+    void p.offsetWidth;
+    p.className = "fr-cd on " + (c || "");
+    clearTimeout(p._t);
+    p._t = setTimeout(() => (p.className = "fr-cd"), c ? 1300 : 800);
   }
   function hud(el) {
     const st = el._st,
@@ -686,16 +702,12 @@
     const me = v.ps.find((p) => p.pid === api.me);
     let m = "";
     if (v.ph === "ready") m = "استعدوا…";
-    else if (v.ph === "intro") m = "<strong>لا توقف برّا!</strong>ادخلوا غرفة بعددها المكتوب بالضبط، واضغطوا زر القفل<br><small>اسحب على الشاشة عشان تلف الكاميرا</small>";
-    else if (v.ph === "lock") m = "<strong>⏰ انتهى الوقت</strong>";
+    else if (v.ph === "intro") m = `<strong>التجمّع</strong><div class="mg-how"><span><i>${IC.man}</i>ادخل غرفة</span><em></em><span><i class="n">3</i>كمّلوا عددها</span><em></em><span><i>${IC.lock}</i>اقفلوا الباب</span></div>`;
+    
     else if (res) {
-      const head = me ? (res.out[me.pid] ? `<strong>✅ نجوت! +${res.out[me.pid]}</strong>` : `<strong>❌ ${esc(res.why[me.pid])}</strong>`) : `<strong>نهاية الجولة</strong>`;
-      const seats = [...new Set(v.ps.map((p) => p.t))];
-      m = `${head}<ol>${seats
-        .map((t) => [t, (v.ps.find((p) => p.t === t) || {}).pts || 0])
-        .sort((a, b) => b[1] - a[1])
-        .map(([t, pts], i) => `<li style="--tc:${colOf(v, { t })}"><i>${i + 1}</i><b>${esc(teamNm(t, v.team))}</b><span></span><em>${pts}</em></li>`)
-        .join("")}</ol>`;
+      const ok = me && res.out[me.pid],
+        L = v.ps.slice().sort((a, b) => b.pts - a.pts);
+      m = `<div class="mg-rh ${me ? (ok ? "ok" : "no") : ""}"><strong>${me ? (ok ? "نجوت!" : "طلعت برّا!") : "نهاية الجولة"}</strong><small>${me ? (ok ? (ok > 100 ? "أول غرفة مكتملة · +150" : "+100 نقطة") : esc(res.why[me.pid])) : `نجا ${v.ps.filter((p) => res.out[p.pid]).length} من ${v.ps.length}`}</small></div><ul class="mg-rl">${L.map((p) => `<li class="${res.out[p.pid] ? "ok" : "no"}${p.pid === api.me ? " me" : ""}" style="--tc:${colOf(v, p)}"><img src="${avI(p.av)}" alt=""><b>${esc(p.nm)}</b><i>${res.out[p.pid] ? "+" + res.out[p.pid] : "✕"}</i><em>${p.pts}</em></li>`).join("")}</ul>`;
       if (st.rs !== v.gid + v.rd) {
         st.rs = v.gid + v.rd;
         sfx(api, me && res.out[me.pid] ? "win" : "reveal");
@@ -703,12 +715,15 @@
     }
     const M = set("msg", m);
     M.hidden = !m;
-    el.querySelector(".frx").classList.toggle("playing", !!me && (v.ph === "spin" || v.ph === "rush" || v.ph === "intro"));
+    M.classList.toggle("mg-res", !!res);
+    M.classList.toggle("mg-int", v.ph === "intro");
+    el.querySelector(".frx").classList.toggle("playing", !!me && (v.ph === "spin" || v.ph === "rush"));
   }
   function finalHTML(v) {
     const F = v.final || [],
-      w = F[0];
-    return `<div class="frx fr-final"><h2>التجمّع</h2><h3>👑 ${w ? esc(teamNm(w.t, v.team)) : ""}</h3><table><thead><tr><th>#</th><th>${v.team ? "الفريق" : "اللاعب"}</th><th>النقاط</th><th>مرات النجاة</th><th>أول غرفة مكتملة</th></tr></thead><tbody>${F.map((r, i) => `<tr class="${i ? "" : "win"}" style="--tc:${colOf(v, r)}"><td>${i + 1}</td><td>${esc(teamNm(r.t, v.team))}</td><td>${r.p}</td><td>${r.s}</td><td>${r.e}</td></tr>`).join("")}</tbody></table></div>`;
+      w = F[0],
+      avs = (t) => v.ps.filter((p) => p.t === t).map((p) => `<img src="${avI(p.av)}" alt="">`).join("");
+    return `<div class="mg-fin"><div class="mg-fw" style="--tc:${w ? colOf(v, w) : "#ffd25a"}"><i>👑</i><span>${w ? avs(w.t) : ""}</span><h2>${w ? esc(teamNm(w.t)) : ""}</h2><p>ملك التجمّع</p></div><ol>${F.map((r, i) => `<li class="${i ? "" : "win"}" style="--tc:${colOf(v, r)};--i:${i}"><b class="k">${i + 1}</b><span class="a">${avs(r.t)}</span><b class="n">${esc(teamNm(r.t))}</b><span class="s"><i>${IC.lock}</i>نجا ${r.s}</span><span class="s"><i>⚡</i>أول غرفة ${r.e}</span><em>${r.p}</em></li>`).join("")}</ol></div>`;
   }
 
   /* ---------------- التشغيل ---------------- */
@@ -778,6 +793,7 @@
       if (e.k === "an") {
         sfx(api, "suspense");
         say(e.n ? "تجمَّعوا، " + NUMW[e.n] : "تجمَّعوا، واقفلوا الأبواب");
+        big(el, e.n ? `تجمّعوا ${e.n}!` : "تجمّعوا!", "go");
         return;
       }
       if (e.k === "d") {
@@ -868,27 +884,23 @@
     const rush = v.ph === "rush" && now < v.tE,
       move = v.ph === "spin" || rush,
       open = v.ph === "spin" || v.ph === "intro" || v.ph === "ready" ? [] : v.open.filter((i) => !v.shut.includes(i));
-    /* لوحة الإعلان والمؤقت */
-    const nx = el.querySelector('[data-fr="nx"]'),
-      lf = (v.tE - now) / 1000;
-    let a = "",
-      b = "";
-    if (v.ph === "spin") a = "🎡 الدوران…";
-    else if (v.ph === "rush" || v.ph === "lock" || v.ph === "res") (a = v.K ? "تجمّعوا بعدد" : "كل غرفة بعددها 🔒"), (b = v.K ? String(v.K) : "");
-    nx.hidden = !a;
-    if (nx.children[0].textContent !== a) nx.children[0].textContent = a;
-    if (nx.children[1].textContent !== b) nx.children[1].textContent = b;
-    nx.classList.toggle("red", !!b || v.ph === "rush");
-    nx.children[1].style.display = b ? "" : "none";
-    nx.classList.toggle("hot", rush && lf * 1000 < C.WARN);
-    nx.querySelector("u").style.width = (rush ? Math.max(0, lf / (C.RUSH / 1000)) * 100 : 0) + "%";
-    const tm = el.querySelector('[data-fr="tm"]'),
-      tt = v.ph === "rush" ? "⏱ " + Math.max(0, Math.ceil(lf)) : "";
-    if (tm.textContent !== tt) tm.textContent = tt;
-    tm.hidden = !tt;
-    tm.classList.toggle("hot", rush && lf * 1000 < C.WARN);
+    /* المؤقت الدائري ولوحة المرحلة */
+    const lf = (v.tE - now) / 1000,
+      hot = rush && lf * 1000 < C.WARN + 1000,
+      ck = el.querySelector('[data-fr="clk"]'),
+      phE = el.querySelector('[data-fr="ph"]');
+    ck.hidden = !rush;
+    if (rush) {
+      const n = String(Math.max(0, Math.ceil(lf)));
+      if (ck.lastElementChild.textContent !== n) ck.lastElementChild.textContent = n;
+      ck.querySelector(".p").style.strokeDashoffset = (100 - Math.max(0, lf / (C.RUSH / 1000)) * 100).toFixed(1);
+      ck.classList.toggle("hot", hot);
+    }
+    const pt = v.ph === "spin" ? "استعدوا…" : v.ph === "lock" ? "انتهى الوقت!" : v.K && rush ? "العدد " + v.K : "";
+    phE.hidden = !pt;
+    if (phE.textContent !== pt) phE.textContent = pt;
     const sec = rush ? Math.ceil(lf) : 0;
-    if (sec && sec <= 3 && st.sec !== sec) sfx(api, "count");
+    if (sec && sec <= 3 && st.sec !== sec) sfx(api, "count"), big(el, String(sec));
     st.sec = sec;
     if (v.ph === "spin" && now - (st.spk || 0) > 650) (st.spk = now), sfx(api, "tick");
     if (st.ph !== v.ph) {
@@ -965,18 +977,6 @@
       const off = !canHit(v, now);
       if (hb._f !== off) (hb._f = off), hb.classList.toggle("off", off);
     }
-    /* زر الباب: يطلع وأنت داخل غرفة */
-    const db = el.querySelector('[data-fr="door"]');
-    if (db) {
-      const i = L && rush ? roomOf(L.x, L.z) : -1,
-        show = i >= 0 && v.open.includes(i),
-        on = show && v.shut.includes(i),
-        txt = on ? "🔓 افتح الباب" : "🔒 اقفل الباب";
-      if (db.hidden === show) db.hidden = !show;
-      if (show && db.textContent !== txt) db.textContent = txt;
-      db.classList.toggle("on", on);
-      db.style.setProperty("--rc", show ? RCOL[i] : "#fff");
-    }
     /* كل الشخصيات */
     const res = v.ph === "res" ? v.res : null;
     const extra = (id) => {
@@ -985,7 +985,7 @@
     };
     const verdict = (x, z) => (res ? (res.ok.includes(roomOf(x, z)) ? 1 : -1) : 0);
     const P = v.ps.map((p) => {
-      const o = Object.assign({ id: p.pid, col: colOf(v, p), me: p.pid === api.me, human: 1 }, extra(p.pid));
+      const o = Object.assign({ id: p.pid, nm: p.nm, col: colOf(v, p), me: p.pid === api.me, human: 1 }, extra(p.pid));
       if (o.me && L) {
         Object.assign(o, { x: L.x, z: L.z, h: L.h, yaw: st.yaw, pn: (now - L.pn) / 1000 });
       } else if (p.s) {
@@ -1011,12 +1011,12 @@
       P.push(o);
     });
     st.P = P;
-    if (!st.g3) return;
     const cnt = {};
     P.forEach((o) => {
       const i = roomOf(o.x, o.z);
       if (i >= 0) cnt[i] = (cnt[i] || 0) + 1;
     });
+    card(el, L, rush, cnt, hot);
     const known = v.ph === "rush" || v.ph === "lock" || v.ph === "res";
     const doors = Array.from({ length: C.ND }, (_, i) => {
       const isO = known && v.open.includes(i),
@@ -1029,72 +1029,132 @@
         cnt: isO ? (res ? res.cnt[i] || 0 : cnt[i] || 0) : -1,
       };
     });
-    st.g3.update({ dt, now, P, doors, spin: v.ph === "spin", warn: rush && lf * 1000 < C.WARN });
+    if (st.g3) st.g3.update({ dt, now, P, doors, intro: v.ph === "intro" || v.ph === "ready", spin: v.ph === "spin", warn: rush && lf * 1000 < C.WARN });
     minimap(el, L, P, doors);
   }
-  /* خريطة صغيرة: فوق = اتجاه نظرك */
+  /* بطاقة الغرفة: كم داخل، كم ناقص، وزر القفل */
+  function card(el, L, rush, cnt, hot) {
+    const st = el._st,
+      v = st.v,
+      c = el.querySelector('[data-fr="card"]'),
+      vg = el.querySelector('[data-fr="vig"]');
+    if (!c) return;
+    const i = L && rush ? roomOf(L.x, L.z) : -1,
+      show = i >= 0 && v.open.includes(i),
+      need = show ? v.cap[i] : 0,
+      n = show ? cnt[i] || 0 : 0,
+      shut = show && v.shut.includes(i),
+      safe = shut && n === need;
+    vg.className = "mg-vig" + (safe ? " safe" : L && hot ? " hot" : "");
+    if (c.hidden === show) c.hidden = !show;
+    const key = show ? [i, n, need, shut].join() : "";
+    if (c._k === key) return;
+    c._k = key;
+    if (!show) return;
+    c.style.setProperty("--rc", RCOL[i]);
+    c.className = "mg-card" + (safe ? " safe" : n === need ? " full" : n > need ? " over" : "");
+    c.querySelector(".mg-ci b").textContent = need;
+    c.querySelector(".mg-ci span").innerHTML = Array.from({ length: Math.max(need, n) }, (_, k) => `<i class="${k < n ? "on" : ""}${k >= need ? " x" : ""}">${IC.man}</i>`).join("");
+    c.querySelector("p").textContent = safe ? "أنتم بأمان ✓" : n === need ? "اكتمل العدد! اقفل الباب" : n > need ? (n - need === 1 ? "فيه واحد زايد، ادفعه!" : `فيه ${n - need} زايدين!`) : (need - n === 1 ? "ناقصكم واحد" : need - n === 2 ? "ناقصكم اثنين" : `ناقصكم ${need - n}`) + (shut ? " · افتح الباب" : "");
+    const b = c.querySelector('[data-fr="door"]');
+    b.innerHTML = `${shut ? IC.open : IC.lock}<span>${shut ? "افتح" : "اقفل"}</span><kbd>Q</kbd>`;
+    b.classList.toggle("on", shut);
+    b.classList.toggle("go", !shut && n === need);
+  }
+  /* خريطة: فوق = اتجاه نظرك. كل غرفة قطاع بلونها وعددها، ويتعبّى لما يدخلون */
   function minimap(el, L, P, doors) {
     const c = el.querySelector('[data-fr="map"]');
     if (!c) return;
-    c.hidden = !L;
-    if (!L) return;
+    const on = !!L && el._st.v.ph !== "intro";
+    c.hidden = !on;
+    if (!on) return;
     const x = c.getContext("2d"),
       S = c.width,
-      k = S / 2 / (C.R + C.D + 0.2),
-      h = el._st.yaw;
+      H = S / 2,
+      r1 = H - 5,
+      r0 = H * 0.64,
+      k = (r0 - 6) / C.R,
+      h = el._st.yaw,
+      half = Math.PI / C.ND - 0.035;
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, S, S);
-    x.translate(S / 2, S / 2);
-    x.fillStyle = "rgba(14,10,24,.82)";
+    x.translate(H, H);
+    x.fillStyle = "rgba(10,7,22,.86)";
     x.beginPath();
-    x.arc(0, 0, S / 2 - 2, 0, TAU);
+    x.arc(0, 0, H - 1, 0, TAU);
     x.fill();
-    x.lineWidth = 3;
-    x.strokeStyle = "#e9a93a";
-    x.stroke();
     x.rotate(h + Math.PI);
+    const mine = roomOf(L.x, L.z);
     doors.forEach((d, i) => {
-      x.save();
-      x.rotate(ang(i));
-      x.globalAlpha = d.st === "closed" || d.st === "lose" ? 0.3 : 0.95;
-      x.fillStyle = RCOL[i];
-      x.fillRect(-C.W * k, -(C.R + C.D) * k, C.W * 2 * k, C.D * k);
-      if (d.shut) (x.globalAlpha = 1), (x.fillStyle = "#fff"), x.fillRect(-C.W * k, -C.R * k - 6, C.W * 2 * k, 6);
-      x.restore();
+      const a = ang(i) - Math.PI / 2,
+        need = +d.num,
+        off = d.st === "closed" || d.st === "idle",
+        full = d.cnt === need && d.shut,
+        arc = (p, q) => {
+          x.beginPath();
+          x.arc(0, 0, q, a - half, a + half);
+          x.arc(0, 0, p, a + half, a - half, true);
+          x.closePath();
+        };
+      arc(r0, r1);
+      x.globalAlpha = d.st === "idle" ? 0.5 : off ? 0.16 : 0.3;
+      x.fillStyle = d.st === "win" || full ? "#22c55e" : d.st === "lose" ? "#ff3044" : RCOL[i];
+      x.fill();
+      if (!off && d.cnt > 0) {
+        /* تعبئة بقدر اللي داخل */
+        arc(r0, r0 + (r1 - r0) * Math.min(1, d.cnt / need));
+        x.globalAlpha = 0.95;
+        x.fillStyle = d.st === "win" || full ? "#22c55e" : d.st === "lose" || d.cnt > need ? "#e5273c" : RCOL[i];
+        x.fill();
+      }
+      x.globalAlpha = 1;
+      if (i === mine) arc(r0 - 2, r1 + 2), (x.lineWidth = 5), (x.strokeStyle = "#fff"), x.stroke();
     });
+    x.lineWidth = 3;
+    x.strokeStyle = "#e9b45c";
+    [r0 - 3, H - 2].forEach((r) => (x.beginPath(), x.arc(0, 0, r, 0, TAU), x.stroke()));
     P.forEach((o) => {
-      if (o.me) return;
+      if (o.me || roomOf(o.x, o.z) >= 0) return;
       x.fillStyle = o.col;
       x.beginPath();
-      x.arc(o.x * k, o.z * k, o.human ? 7 : 4, 0, TAU);
+      x.arc(o.x * k, o.z * k, o.human ? 10 : 5, 0, TAU);
       x.fill();
+      if (o.human) (x.lineWidth = 2.5), (x.strokeStyle = "#fff"), x.stroke();
     });
     /* الأرقام معدولة دايمًا */
-    x.font = "900 24px Tajawal,sans-serif";
+    x.font = "900 40px Tajawal,sans-serif";
     x.textAlign = "center";
     x.textBaseline = "middle";
     doors.forEach((d, i) => {
       if (d.st === "closed" || d.st === "idle") return;
-      const [wx, wz] = toWorld(i, 0, C.R + C.D / 2);
+      const a = ang(i) - Math.PI / 2,
+        q = (r0 + r1) / 2;
       x.save();
-      x.translate(wx * k, wz * k);
+      x.translate(Math.cos(a) * q, Math.sin(a) * q);
       x.rotate(-(h + Math.PI));
       x.fillStyle = "#fff";
-      x.lineWidth = 5;
-      x.strokeStyle = "#000a";
-      x.strokeText(d.cnt + "/" + d.num, 0, 1);
-      x.fillText(d.cnt + "/" + d.num, 0, 1);
+      x.lineWidth = 8;
+      x.strokeStyle = "rgba(6,4,14,.85)";
+      const tx = d.st === "win" ? "✓" : d.shut && d.cnt === +d.num ? "🔒" : String(d.num);
+      if (tx === "🔒") x.font = "28px sans-serif";
+      else x.strokeText(tx, 0, 3);
+      x.fillText(tx, 0, 3);
       x.restore();
     });
+    const lr = Math.min(1, C.R / Math.max(0.01, Math.hypot(L.x, L.z)));
     x.save();
-    x.translate(L.x * k, L.z * k);
+    x.translate(L.x * k * lr, L.z * k * lr);
     x.rotate(-(h + Math.PI));
     x.fillStyle = "#ffe14a";
+    x.strokeStyle = "#1a1030";
+    x.lineWidth = 4;
     x.beginPath();
-    x.moveTo(0, -13);
-    x.lineTo(9, 9);
-    x.lineTo(-9, 9);
+    x.moveTo(0, -19);
+    x.lineTo(13, 13);
+    x.lineTo(0, 6);
+    x.lineTo(-13, 13);
     x.closePath();
+    x.stroke();
     x.fill();
     x.restore();
   }

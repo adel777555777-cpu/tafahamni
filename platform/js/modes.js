@@ -32,7 +32,7 @@
       g: [
         ["quiz", "duel"], ["pasha", "duel"], ["khl", "duel"], ["ltr", "duel"], ["trivia", "duel"],
         ["race", "duel"], ["memo", "duel"], ["clip", "duel"], ["meme", "duel"], ["glass", "duel"],
-        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"], ["bln", "duel"], ["lzr", "duel"], ["hnt", "duel"], ["shf", "duel"], ["cpl", "duel"], ["jsr", "duel"], ["cut", "duel"], ["diff", "duel"], ["fire", "duel"], ["tile", "duel"], ["mng", "duel"], ["tbl", "duel"], ["run", "duel"],
+        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"], ["bln", "duel"], ["lzr", "duel"], ["hnt", "duel"], ["shf", "duel"], ["cpl", "duel"], ["jsr", "duel"], ["cut", "duel"], ["diff", "duel"], ["fire", "duel"], ["tile", "duel"], ["tbl", "duel"], ["run", "duel"],
       ],
       how: {},
     },
@@ -47,7 +47,7 @@
       g: [
         ["quiz", "solo"], ["pasha", "solo"], ["khl", "solo"], ["ltr", "solo"], ["trivia", "solo"],
         ["race", "draw"], ["memo", "solo"], ["clip", "solo"], ["meme", "solo"], ["glass", "solo"],
-        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["shf", "solo"], ["cpl", "solo"], ["jsr", "solo"], ["cut", "solo"], ["diff", "solo"], ["fire", "solo"], ["tile", "solo"], ["mng", "solo"], ["tbl", "solo"], ["run", "solo"],
+        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["shf", "solo"], ["cpl", "solo"], ["jsr", "solo"], ["cut", "solo"], ["diff", "solo"], ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["run", "solo"],
       ],
       how: {
         race: "قرعة مواجهات: كل لاعب يواجه الاثنين الباقين (مواجهتين لكل واحد).",
@@ -66,9 +66,10 @@
       g: [
         ["glass", "solo"], ["quiz", "solo"], ["ball", "solo"], ["shf", "solo"], ["cut", "solo"], ["tob", "draw"],
         ["meme", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["cpl", "solo"],
-        ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["trivia", "solo"], ["clip", "solo"],
+        ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["trivia", "solo"], ["clip", "solo"], ["mng", "solo"],
       ],
       how: {
+        mng: "ادخلوا غرفة بعددها بالضبط واقفلوا الباب، وادفعوا اللي يزاحمكم.",
         tob: "قرعة مواجهات ثنائية، والباقين يتفرجون ويتوقعون. إذا العدد 6 كل لاعب يواجه مرة وحدة.",
         hnt: "كل لاعب ياخذ دور القناص مرة، والباقين متخفّين.",
         glass: "كل لاعب يعبر مرة وحدة، والباقين يزرعون له الألغام.",

@@ -5433,3 +5433,9 @@ html,body,#app,main{overflow-x:clip!important}
 @media (max-width:760px){.tf-fcols,.tf-fcols>*,.tf-floor{min-width:0;max-width:100%}.tf-pods.tf-n3,.tf-pods.tf-n4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 10px;justify-items:center;width:100%;zoom:.86}.tf-pods.tf-n3 .tf-pod2,.tf-pods.tf-n4 .tf-pod2{width:min(180px,100%)!important}.tf-pods.tf-n3 .tf-pod2.tf-r1,.tf-pods.tf-n4 .tf-pod2.tf-r1{grid-column:1/-1;width:min(230px,70vw)!important;order:-1}
 .ng-ps .ng-p{padding:5px 8px;gap:6px}.ng-ps:has(.ng-p:nth-child(5)) .ng-av img{width:28px;height:28px}.ng-ps:has(.ng-p:nth-child(5)) .ng-p>b{font-size:.84rem}.ng-ps:has(.ng-p:nth-child(5)) .ng-p strong{font-size:.8rem}.ng-ps:has(.ng-p:nth-child(5)) .ng-p em{font-size:.85rem;min-width:9px}}
 @media (min-width:761px) and (max-height:860px){.tf-modes{gap:8px}.tf-mode{padding:7px 16px!important;min-height:0!important}.tf-mode .tf-mic{width:48px;height:48px;font-size:28px}}
+
+/* هوست ولاعب: زر البدء */
+.tf-hpgo{display:block;width:min(360px,100%);margin:6px auto 14px}.tf-hpgo:disabled{filter:grayscale(1);opacity:.5}.tf-hpw-n span{font-size:22px}
+
+@media (max-width:760px){.tf-roombar .tf-board:has(.tf-sc:nth-child(5)) .tf-lrk{display:none}.tf-roombar .tf-board:has(.tf-sc:nth-child(5)) .tf-sc{padding-inline:3px;gap:2px;min-width:0}.tf-roombar .tf-board:has(.tf-sc:nth-child(5)) .tf-sc img{width:22px;height:22px}.tf-roombar .tf-board:has(.tf-sc:nth-child(5)) .tf-v{font-size:.82rem}}
+.tg-bar[hidden]{display:none}.tf-hpw .tf-row.tf-center{justify-content:center}

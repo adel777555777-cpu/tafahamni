@@ -592,7 +592,6 @@ ${U.custom ? customHTML(c, nums) : ""}
     const code = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000));
     LS.set("tfm-host", { code, at: now(), hp: U.hp ? 1 : 0 });
     U.hpReady = false;
-    U.hpAt = 0;
     render();
     const ok = await TF.host(code, cfg);
     if (!ok) {
@@ -949,13 +948,14 @@ ${U.custom ? customHTML(c, nums) : ""}
       const warn = U.sel[0] === "mdq" ? " · ⚠️ «مداقش» خلّها ثاني لعبة" : "";
       setHTML($("#hint", el), U.sel.length ? `${rounds} ${rounds > 2 ? "جولات" : "جولة"} · ${money(U.set.base)} لكل لعبة${warn}` : "اختر الألعاب بالترتيب");
       $("#go", el).disabled = !U.sel.length || pl.length < 2;
-      /* هوست ولاعب: أول شي يختار الألعاب، بعدها يطلع الكود وتبدأ تلقائي لما يكتمل العدد */
+      /* هوست ولاعب: أول شي يختار الألعاب، بعدها يطلع الكود وينتظر اللاعبين، وهو اللي يضغط ابدأ */
       const hp = TF.hostPlays;
       const pickPh = hp && !U.hpReady,
         waitPh = hp && U.hpReady;
       $("#head", el).hidden = pickPh;
       $("#pls", el).hidden = pickPh;
       $(".tf-lobbyrow", el).hidden = waitPh;
+      $("#flt", el).hidden = waitPh;
       $("#gg", el).hidden = waitPh;
       $("#hint", el).hidden = waitPh;
       $(".tf-bottom", el).hidden = waitPh;
@@ -968,23 +968,21 @@ ${U.custom ? customHTML(c, nums) : ""}
       if (pickPh) setHTML(w, `<h2 class="tf-hpw-t">🎮 اختر الألعاب أول</h2>`);
       else if (waitPh) {
         const need = hpNeed(room),
-          have = pl.length,
-          left = U.hpAt ? Math.max(0, Math.ceil((U.hpAt - now()) / 1000)) : 0;
+          have = pl.length;
         setHTML(
           w,
-          `<h2 class="tf-hpw-t">${have >= need ? `🚀 تبدأ المسابقة خلال <span class="tf-num">${left}</span>` : "⏳ بانتظار اللاعبين"}</h2><p class="tf-hpw-n"><b class="tf-num">${have}</b> / <span class="tf-num">${need}</span> لاعبين</p><p class="tf-hpw-s">شارك الكود، وتبدأ لحالها أول ما يكتمل العدد</p><ol class="tf-hpw-g">${roundList().map((id, i) => `<li><em class="tf-num">${i + 1}</em>${esc(gTitle(id))}</li>`).join("")}</ol><div class="tf-row tf-center"><button class="tf-btn tf-ghost" type="button" data-hp="edit">✏️ تعديل الألعاب</button>${have >= 2 && have < need ? `<button class="tf-btn tf-go" type="button" data-hp="now">▶ ابدأ بالموجودين</button>` : ""}</div>`,
+          `<h2 class="tf-hpw-t">${have >= 2 ? "✅ جاهزين! ابدأ وقت ما تبي" : "⏳ بانتظار اللاعبين"}</h2><p class="tf-hpw-n"><b class="tf-num">${have}</b> <span>${have === 1 ? "لاعب" : "لاعبين"} بالغرفة</span></p><p class="tf-hpw-s">${have < 2 ? "شارك الكود. ما تبدأ المسابقة إلا إذا ضغطت أنت" : have < need ? `هالنوع يناسبه ${need} لاعبين أو أكثر، وتقدر تبدأ بالموجودين` : "تقدر تنتظر زيادة، ما تبدأ إلا إذا ضغطت أنت"}</p><button class="tf-btn tf-go tf-xl tf-hpgo" type="button" data-hp="now"${have < 2 ? " disabled" : ""}>▶ ابدأ اللعب</button><ol class="tf-hpw-g">${roundList().map((id, i) => `<li><em class="tf-num">${i + 1}</em>${esc(gTitle(id))}</li>`).join("")}</ol><div class="tf-row tf-center"><button class="tf-btn tf-ghost" type="button" data-hp="edit">✏️ تعديل الألعاب</button></div>`,
         );
       }
     },
   };
-  /* ===== هوست ولاعب: بدء تلقائي ===== */
+  /* ===== هوست ولاعب: البدء بيد الهوست ===== */
   function hpNeed(room) {
     const MD = TFM_MODES.of(room.cfg);
     return Math.max(2, (MD && MD.need) || 2);
   }
   function hpSet(on) {
     U.hpReady = !!on;
-    U.hpAt = 0;
     try {
       drawTop();
     } catch (e) {}
@@ -992,35 +990,22 @@ ${U.custom ? customHTML(c, nums) : ""}
     if (h) LS.set("tfm-host", { ...h, hpr: on ? 1 : 0 });
   }
   function hpStart() {
-    U.hpAt = 0;
     if (!TF.sv || (TF.sv.cp && TF.sv.cp.on)) return;
-    startComp(() => TF.uiAs("player"), true);
+    startComp(() => TF.uiAs("player"));
   }
+  /* تنبيه بسيط للهوست إذا دخل لاعب جديد، والبدء دايمًا بيده */
   setInterval(() => {
-    if (!TF.hostPlays || !U.hpReady || !TF.sv || (TF.sv.cp && TF.sv.cp.on) || !U.profiled) {
-      U.hpAt = 0;
-      return;
-    }
-    const room = TF.roomPub();
-    const have = rosterOf(room).filter((p) => typeof p.sd === "number" && p.on).length;
-    if (have < hpNeed(room)) {
-      if (U.hpAt) render();
-      U.hpAt = 0;
-      return;
-    }
-    if (!U.hpAt) {
-      U.hpAt = now() + 5000;
-      play("pick");
-    }
-    if (now() >= U.hpAt) hpStart();
-    else if (screenKey() === "h-lobby") render();
+    if (!TF.hostPlays || !U.hpReady || !TF.sv || (TF.sv.cp && TF.sv.cp.on)) return void (U.hpHv = 0);
+    const have = rosterOf(TF.roomPub()).filter((p) => typeof p.sd === "number" && p.on).length;
+    if (U.hpHv && have > U.hpHv) play("pick");
+    U.hpHv = have;
   }, 1000);
   /* هوست ولاعب: تأكيد نهائي لاختيار الألعاب قبل ما تبدأ المسابقة */
   function confirmPicks() {
     const list = roundList();
     if (!list.length) return;
     const m = modal(`<div class="tf-mhead"><h3>✅ تأكيد نهائي</h3><button class="tf-icon" data-close aria-label="إغلاق">✕</button></div>
-<p class="tf-sub tf-center" style="margin-bottom:12px">راجع الألعاب. بعد التأكيد يطلع لك كود الغرفة، والمسابقة تبدأ تلقائيًا أول ما يكتمل عدد اللاعبين.</p>
+<p class="tf-sub tf-center" style="margin-bottom:12px">راجع الألعاب. بعد التأكيد يطلع لك كود الغرفة، وتنتظر اللاعبين، وأنت اللي تضغط «ابدأ».</p>
 <ol class="tf-order tf-cfmlist">${list.map((id, i) => `<li><em class="tf-num">${i + 1}</em><img src="${esc(gCover(id))}" alt=""><span>${esc(gTitle(id))}</span></li>`).join("")}</ol>
 <div class="tf-row" style="margin-top:16px"><button class="tf-btn tf-go tf-grow" type="button" data-k="y">تأكيد نهائي ▶</button><button class="tf-btn tf-ghost" type="button" data-k="n">رجوع للتعديل</button></div>`);
     m.addEventListener("click", (e) => {
@@ -1030,7 +1015,7 @@ ${U.custom ? customHTML(c, nums) : ""}
       if (b.dataset.k !== "y") return;
       hpSet(true);
       play("lock");
-      toast("✓ هذا كود الغرفة: شاركه، واللعبة تبدأ لحالها");
+      toast("✓ هذا كود الغرفة: شاركه، وابدأ وقت ما تبي");
       render();
     });
   }

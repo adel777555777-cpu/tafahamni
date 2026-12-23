@@ -47,7 +47,7 @@ const T={
  lzr: {sizes:null,max:3,draw:false,eq:false},
  fire: {sizes:null,max:3,draw:false,eq:false},
  tile: {sizes:null,max:3,draw:false,eq:false},
- mng: {sizes:null,max:3,draw:false,eq:false},
+ mng: {sizes:null,max:3,draw:false,eq:false,min:4},
  run: {sizes:null,max:3,draw:false,eq:false},
  tbl: {sizes:[1,2],max:2,draw:true,eq:true},
  /* صائد المتخفّين: قناص واحد و3 متخفّين بالأكثر (حتى لاعبين من كل فريق) */
@@ -69,6 +69,7 @@ function evaluate(id,a,b){const c=T[id];a=a|0;b=b|0;
  if(c&&c.solo)return{st:"lock",why:"هذي اللعبة للوضع الفردي بس"};
  if(!c)return a&&b?{st:"ok",n:Math.min(a,b),label:""}:{st:"lock",why:"تحتاج لاعب واحد على الأقل بكل فريق"};
  if(!a||!b)return{st:"lock",why:"تحتاج لاعب واحد على الأقل بكل فريق"};
+ if(c.min&&a+b<c.min)return{st:"lock",why:`تحتاج ${ar(c.min)} لاعبين أو أكثر`};
  if(!c.eq){/* أي عدد: كل الموجودين يلعبون (لحد الأعلى) */const x=Math.min(a,c.max),y=Math.min(b,c.max);
   return x===a&&y===b?{st:"ok",n:0,label:`${ar(b)} ضد ${ar(a)}`}:{st:"draw",n:c.max,label:`حتى ${ar(c.max)} من كل فريق`}}
  if(c.exact){const k=c.sizes[0];if(a===k&&b===k)return{st:"ok",n:k,label:label(k)};
@@ -93,7 +94,7 @@ const IND={tob:{on:1,c:[2,3,4,5,6]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:
  lzr:{on:1,c:[2,3,4,5,6]},
  fire:{on:1,c:[2,3,4,5,6]},
  tile:{on:1,c:[2,3,4,5,6]},
- mng:{on:1,c:[2,3,4]},
+ mng:{on:1,c:[4,5,6]},
  tbl:{on:1,c:[2,3,4,5,6]},
  run:{on:1,c:[2,3,4]},
  hnt:{on:1,c:[2,3,4,5,6]},
