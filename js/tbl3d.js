@@ -403,8 +403,12 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     const lerpA = (a, b, k) => a + (((((b - a + Math.PI) % TAU) + TAU) % TAU) - Math.PI) * k;
     function drawP(p, i, s, dt, t) {
       const e = ent(p),
-        [px, pz] = SIM.PADS[p.s],
-        [sx, sz] = SIM.SPN[p.s];
+        P0 = SIM.PADS[p.s],
+        on = (s.aim && s.aim.i === i) || (s.P && s.P.i === i);
+      /* لاعبين على نفس الزاوية: اللي عليه الدور يوقف بمكان الرمي، والثاني جنبه برا */
+      e.o = e.o == null ? p.o || 0 : e.o + (((on ? 0 : p.o || 0) - e.o) * (1 - Math.exp(-dt * 7)));
+      const px = P0[0] + (p.o ? Math.sign(P0[0]) * 0.42 * Math.abs(e.o) - Math.sign(P0[0]) * Math.max(0, e.o) * 1.35 : 0),
+        pz = P0[1] + (p.o ? Math.sign(P0[1]) * 0.42 * Math.abs(e.o) - Math.sign(P0[1]) * Math.max(0, -e.o) * 1.35 : 0);
       let h = Math.atan2(-px, -pz),
         lean = 0,
         pn = 0,
@@ -430,7 +434,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       e.c.root.position.set(px + Math.sin(e.h) * fw, 0.2 + y, pz + Math.cos(e.h) * fw);
       e.c.root.rotation.set(e.lean, e.h, 0, "YXZ");
       CH.drive(THREE, e.c, { v: 0, air: 0, vy: 0, punch: e.pn, hit: 0, win, gl: 0 }, dt);
-      const on = (s.aim && s.aim.i === i) || (s.P && s.P.i === i);
+      if (p.o > 0 && !on) return;
       padR[p.s].material.color.set(p.col);
       padR[p.s].material.opacity = on ? 0.75 + Math.sin(t * 6) * 0.25 : 0.55;
       padR[p.s].scale.setScalar(on ? 1.06 + Math.sin(t * 6) * 0.05 : 1);

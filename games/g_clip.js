@@ -118,7 +118,7 @@ N.reg({
    if(G.ph==="play"){G.ph="pick";G.play={paused:true,t:P.to,from:0,to:P.to};return true}
    if(G.ph==="pick"&&P.re){G.play={paused:true,t:P.to,from:0,to:P.to};return true}
    if(G.ph==="rev"&&RV(G)[G.rv.i]==="cont"){G.play={...P,paused:true,t:P.to,done:true};advanceRev(G,ctx);return true}}
-  if(G.ph==="rev"&&G.auto){const s=RV(G)[G.rv.i];if(s!=="cont"&&RV(G)[G.rv.i+1]!=="cont"&&now-G.rv.at>(DUR[s]||900)+300){advanceRev(G,ctx);if(G.ph==="fin")G.auto=false;return true}}
+  if(G.ph==="rev"&&G.auto){const s=RV(G)[G.rv.i];if(s!=="cont"&&RV(G)[G.rv.i+1]!=="cont"&&now-G.rv.at>(G.pick.length>4&&s!=="res"?550:(DUR[s]||900)+300)){advanceRev(G,ctx);if(G.ph==="fin")G.auto=false;return true}}
   return false},
  render(el,v,api){
   if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}

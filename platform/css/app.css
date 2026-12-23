@@ -5414,3 +5414,22 @@ html,body,#app,main{overflow-x:clip!important}
 @media (max-width:760px){.rb[style*="--n:2"] .rb-n>b{white-space:normal;line-height:1.2}}
 .tf-tpanel input.tf-tname{position:static;transform:none;box-shadow:none;padding:0 4px;border-radius:0;color:#fff;text-align:start}
 @media (max-width:760px){.rb-flash b{font-size:min(6.4vw,1.8rem);white-space:nowrap;padding-inline:0}}
+
+/* p79: حتى 6 لاعبين فردي */
+.tg-row[hidden]{display:none}
+.tf-seats.tf-n5,.tf-seats.tf-n6{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:1200px){.tf-seats.tf-n5,.tf-seats.tf-n6{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}.tf-seats.tf-n5{grid-template-columns:repeat(5,minmax(0,1fr))}.tf-seats.tf-n6 .tf-ops{gap:2px}}
+@media (max-width:760px){.tf-seats.tf-n5,.tf-seats.tf-n6{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.tf-n6 .tf-seat .tf-mini,.tf-n5 .tf-seat .tf-mini{width:22px;height:22px;min-width:0;min-height:0;font-size:10px}}
+@media (min-width:761px){.rb[style*="--n:5"] .rb-l,.rb[style*="--n:6"] .rb-l{min-height:calc(var(--n)*64px)}.rb[style*="--n:5"] .rb-r,.rb[style*="--n:6"] .rb-r{padding:4px 0}.rb[style*="--n:6"] .rb-ngc{height:78px}.rb[style*="--n:6"] .rb-ngx p{display:none}.rb[style*="--n:6"] .rb-h img{height:56px}.rb[style*="--n:6"] .rb-h h1{font-size:clamp(1.5rem,2.4vw,2.6rem)}.rb[style*="--n:6"]{gap:8px}.rb[style*="--n:6"] .rb-crown{font-size:clamp(1.4rem,2.4vw,2.6rem)}}
+@media (max-width:760px){.rb[style*="--n:6"] .rb-l{min-height:calc(var(--n)*70px)}.rb[style*="--n:6"] .rb-r{padding:4px 0}.ng-ps:has(.ng-p:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.tf-rest{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:16px auto 0;position:relative;z-index:2}
+.tf-rest>div{display:flex;align-items:center;gap:9px;padding:5px 14px 5px 8px;border-radius:16px;border:2.5px solid var(--tc);background:linear-gradient(100deg,color-mix(in srgb,var(--tc) 44%,#0a0c1a),#0a0c1a);font-weight:800;font-size:1.05rem}
+.tf-rest b{font-size:1.25rem;min-width:18px;text-align:center}.tf-rest img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#000;border:2px solid var(--tc)}.tf-rest em{font-style:normal;color:#4dff88}
+@media (min-width:1200px){.tf-frame:has(#gg) .tf-seats.tf-n6 .tf-seat{justify-content:flex-start;padding:6px 8px;padding-inline-end:62px;gap:7px}.tf-frame:has(#gg) .tf-seats.tf-n6 .tf-seat:has(.tf-ops) .tf-dot{display:none}.tf-frame:has(#gg) .tf-seats.tf-n6 .tf-seat b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tf-frame:has(#gg) .tf-seats.tf-n6 .tf-seat img{width:40px;height:40px}.tf-frame:has(#gg) .tf-seats.tf-n6 .tf-seat.tf-empty{padding:6px 8px;font-size:14px;justify-content:center}.tf-frame:has(#gg) .tf-seats.tf-n6 .tf-mini{width:25px;height:25px;min-width:0;min-height:0;font-size:12px}}
+@media (max-width:760px){.tf-rest{gap:8px;flex-direction:column;align-items:center}.tf-rest>div{width:min(300px,78vw);box-sizing:border-box}.tf-rest em{margin-inline-start:auto}}
+.tf-floor:has(.tf-rest)::before{display:none}
+@media (min-width:761px){.tf-rest{flex-wrap:nowrap}.tf-rest>div{font-size:.98rem;padding:4px 11px 4px 7px;gap:7px;white-space:nowrap}.tf-rest img{width:34px;height:34px}}
+@media (max-width:760px){.tf-fcols,.tf-fcols>*,.tf-floor{min-width:0;max-width:100%}.tf-pods.tf-n3,.tf-pods.tf-n4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 10px;justify-items:center;width:100%;zoom:.86}.tf-pods.tf-n3 .tf-pod2,.tf-pods.tf-n4 .tf-pod2{width:min(180px,100%)!important}.tf-pods.tf-n3 .tf-pod2.tf-r1,.tf-pods.tf-n4 .tf-pod2.tf-r1{grid-column:1/-1;width:min(230px,70vw)!important;order:-1}
+.ng-ps .ng-p{padding:5px 8px;gap:6px}.ng-ps:has(.ng-p:nth-child(5)) .ng-av img{width:28px;height:28px}.ng-ps:has(.ng-p:nth-child(5)) .ng-p>b{font-size:.84rem}.ng-ps:has(.ng-p:nth-child(5)) .ng-p strong{font-size:.8rem}.ng-ps:has(.ng-p:nth-child(5)) .ng-p em{font-size:.85rem;min-width:9px}}
+@media (min-width:761px) and (max-height:860px){.tf-modes{gap:8px}.tf-mode{padding:7px 16px!important;min-height:0!important}.tf-mode .tf-mic{width:48px;height:48px;font-size:28px}}

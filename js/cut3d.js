@@ -347,7 +347,7 @@
       const near = act.find((p) => p.pid === me) || act[act.length - 1];
       const far = act.filter((p) => p !== near);
       const seats = new Map([[near.pid, { p: near, z: 2.08, home: 0, face: Math.PI }]]);
-      far.forEach((p, i) => seats.set(p.pid, { p, z: -2.08, home: (i - (far.length - 1) / 2) * 1.3, face: 0 }));
+      far.forEach((p, i) => seats.set(p.pid, { p, z: -2.08, home: (i - (far.length - 1) / 2) * (far.length > 4 ? 1.02 : 1.3), face: 0 }));
       chars.forEach((C, id) => {
         if (!seats.has(id) || C.col !== c.colOf(seats.get(id).p.t)) {
           dropChar(C);

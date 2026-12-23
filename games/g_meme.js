@@ -19,10 +19,10 @@ const N=window.NET,X=window.TFH;if(!N||!X)return;
 const {esc,n,TC,teamName}=N;
 const SIT=window.TFH_MEME_SIT||{f:[],a:[],s:[]};
 const CATS={mix:"عشوائية",f:"مضحكة 😂",a:"محرجة 🫣",s:"مخيفة 😱"};
-const PTS=[20,10,5,0],MED=["🥇","🥈","🥉","😂"],PLN=["المركز الأول","المركز الثاني","المركز الثالث","المركز الرابع"],FRAME=["gold","silver","bronze","fun"];
-const LAB="ABCD";
+const PTS=[20,10,5,0,0,0],MED=["🥇","🥈","🥉","😂","😅","🙈"],PLN=["المركز الأول","المركز الثاني","المركز الثالث","المركز الرابع","المركز الخامس","المركز السادس"],FRAME=["gold","silver","bronze","fun","fun","fun"];
+const LAB="ABCDEF";
 const SOLO=4500;/* عرض كل مشاركة لحالها (تلقائي) قبل ما تصطف كلها */
-const CD=3600,SHOW=1150,GATHER=1700,DRUM=3200,STEP=[5200,4200,4200,3800],POD=7000;
+const CD=3600,SHOW=1150,GATHER=1700,DRUM=3200,STEP=[5200,4200,4200,3800,2800,2800],POD=7000;
 const QUIPS=["معوض خير يا بطل!","الجاية لك إن شاء الله.","الميم يحتاج شرح شوي.","شكلك تدور الميم من الحين للجولة الجاية.","المهم المشاركة!"];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rid=()=>Math.random().toString(36).slice(2,9);
@@ -118,7 +118,7 @@ N.reg({
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${fmt(v)}</button>`).join("")}</div></div>`;
   return`<div class="nx-opts"><b>الجولات</b><p class="muted">4 جولات: 🖼️ صورة · 🎬 مقطع · 🖼️ صورة · 🎬 مقطع</p></div>`+seg("T",TIMES,"وقت اختيار الميم",tName)+seg("cat",Object.keys(CATS),"نوع المواقف",v=>CATS[v])},
  check(ctx){const on=online(ctx).length;if(on<2)return`تحتاج لاعبين متصلين على الأقل (متصل الحين ${n(on)})`;return""},
- init(ctx,o){const np=Math.min(4,Math.max(2,online(ctx).length));const G={np,R:4,T:TIMES.includes(+o.T)?+o.T:60,cat:CATS[o.cat]?o.cat:"mix",
+ init(ctx,o){const np=Math.min(6,Math.max(2,online(ctx).length));const G={np,R:4,T:TIMES.includes(+o.T)?+o.T:60,cat:CATS[o.cat]?o.cat:"mix",
    parts:pickParts(ctx,np),auto:autoMode(),round:0,tot:{},used:[],hist:[],subs:{},sit:null};newRound(G);return G},
 
  view(G,who,ctx){const host=who.role==="host",now=ctx.now();const part=who.role==="player"&&G.parts.includes(who.pid);
@@ -178,7 +178,7 @@ N.reg({
    if(c==="time"&&TIMES.includes(+d)){G.T=+d;return true}
    if(c==="cat"&&CATS[d]){G.cat=d;G.sit=pickSit(G);return true}
    if(c==="tog"){const pid=String(d);if(G.parts.includes(pid)){if(G.parts.length<=2)return"لازم مشاركين اثنين على الأقل";G.parts=G.parts.filter(x=>x!==pid);return true}
-    if(G.parts.length>=4)return"الحد 4 مشاركين";if(!online(ctx).some(p=>p.pid===pid))return"اللاعب غير متصل";G.parts.push(pid);return true}
+    if(G.parts.length>=6)return"الحد 6 مشاركين";if(!online(ctx).some(p=>p.pid===pid))return"اللاعب غير متصل";G.parts.push(pid);return true}
    if(c==="go"){if(G.parts.length<2)return"تحتاج مشاركين اثنين على الأقل";if(G.sit.id[0]!=="c")G.used.push(G.sit.id);G.subs={};G.ph="sub";G.at=now+CD;G.until=G.T?G.at+(G.T+(isVidRd(G.round)?30:0))*1000:0;G.lit=shuffle([...Array(G.parts.length).keys()]);ctx.log(`الجولة ${n(G.round+1)}: ${G.sit.t}`,"sys");return true}}
   if(c==="end"&&G.ph==="sub"){G.pz=0;finishSub(G,ctx);return true}
   /* r94: التحكم بالوقت (يتوقف عند الكل لأن العداد محسوب من حالة الهوست) */
@@ -318,7 +318,7 @@ function setupBody(v,api){
   <form class="mm-cus" hidden><label for="mmCus">اكتب الموقف اللي تبي اللاعبين يردون عليه...</label><textarea id="mmCus" maxlength="200" rows="2" placeholder="ردة فعلك لما…"></textarea><div class="mm-row"><small class="mm-left">200</small><button type="submit" class="mm-gold sm">اعتماد الموقف</button></div></form>
   <div class="mm-opt"><b>نوع المواقف</b><div class="mm-seg">${Object.entries(CATS).map(([k,t])=>`<button type="button" data-mm="ctl" data-c="cat" data-d="${k}" aria-pressed="${v.cat===k}">${t}</button>`).join("")}</div></div>
   <div class="mm-opt"><b>⏱️ وقت اختيار الميم</b><div class="mm-seg big">${TIMES.map(s=>`<button type="button" data-mm="ctl" data-c="time" data-d="${s}" aria-pressed="${v.T===s}">${tName(s)}</button>`).join("")}</div></div>
-  <div class="mm-opt"><b>المشاركين (2 إلى 4)</b><div class="mm-seg">${(v.cands||[]).map(p=>`<button type="button" data-mm="ctl" data-c="tog" data-d="${esc(p.pid)}" aria-pressed="${p.in}" style="--tc:${TC[p.t]||"#b9b3ff"}">${p.in?"✅":"⬜"} ${esc(p.nm)}</button>`).join("")}</div></div>
+  <div class="mm-opt"><b>المشاركين (2 إلى 6)</b><div class="mm-seg">${(v.cands||[]).map(p=>`<button type="button" data-mm="ctl" data-c="tog" data-d="${esc(p.pid)}" aria-pressed="${p.in}" style="--tc:${TC[p.t]||"#b9b3ff"}">${p.in?"✅":"⬜"} ${esc(p.nm)}</button>`).join("")}</div></div>
   <button type="button" class="mm-gold xl" data-mm="ctl" data-c="go"${v.parts.length<2?" disabled":""}>▶️ اعتماد وبدء الجولة</button></div>${miniBoard(v)}`}
 function miniBoard(v){if(!v.board||!v.board.some(b=>b.p))return"";return`<ol class="mm-mini">${v.board.map(b=>`<li style="--tc:${TC[b.t]||"#b9b3ff"}" class="${b.me?"me":""}"><b>${esc(b.nm)}</b><span dir="ltr">${n(b.p)}</span></li>`).join("")}</ol>`}
 

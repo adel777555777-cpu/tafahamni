@@ -49,7 +49,8 @@ N.reg({
    const rest=pool.filter(p=>p!==a&&p!==b);for(let i=rest.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}
    if(!a)a=rest.shift();if(!b)b=rest.shift();pl=[a,b];
    /* r131: 4 لاعبين أو أكثر: مواجهات ورا بعض، كل مواجهة لحالها والباقين يتفرجون */
-   if(!o.a&&!o.b&&rest.length>=2)var Q=[];while(Q&&rest.length>=2)Q.push(rest.splice(0,2))    /* نظام الأوضاع: 3 لاعبين = دوري كامل بالقرعة، كل لاعب يواجه الاثنين الباقين (مواجهتين لكل واحد) */
+   if(!o.a&&!o.b&&pool.length===5){const L=[a,b,...rest];var Q=[[L[2],L[3]],[L[4],L[0]],[L[1],L[2]],[L[3],L[4]]]}
+   if(!o.a&&!o.b&&pool.length!==5&&rest.length>=2)var Q=[];while(Q&&pool.length!==5&&rest.length>=2)Q.push(rest.splice(0,2))    /* نظام الأوضاع: 3 لاعبين = دوري كامل بالقرعة، كل لاعب يواجه الاثنين الباقين (مواجهتين لكل واحد) */
     if(!o.a&&!o.b&&rest.length===1&&pool.length===3){var Q=[[rest[0],a],[b,rest[0]]]}}
   else pl=[0,1].map(t=>{const p=ctx.team(t)[0];return p?Object.assign({},p,{side:t}):null});
   pl=pl.filter(Boolean);

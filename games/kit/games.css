@@ -5443,3 +5443,8 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
  .ck-live.watch .ck-boards .ck-side{max-width:min(100%,34vh)}
 }
 @media (prefers-reduced-motion:reduce){.ck-side.miss,.ck-side.hit{animation:none}}
+
+/* 5 و6 لاعبين */
+.mm-closed.n5,.mm-closed.n6{grid-template-columns:repeat(3,minmax(0,1fr));max-width:min(1500px,calc((100vh - 150px)*2.4))}
+@media (max-width:700px) and (orientation:portrait){.mm-closed.n5,.mm-closed.n6{grid-template-columns:repeat(2,minmax(0,1fr))}
+.frx:not(.tb):not(.rn) .fr-ros:has(.fr-pc:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.frx:not(.tb):not(.rn) .fr-ros:has(.fr-pc:nth-child(5)) .fr-pc{padding:1px 4px 1px 2px;gap:4px}.frx:not(.tb):not(.rn) .fr-ros:has(.fr-pc:nth-child(5)) .fr-pc small{display:none}.frx:not(.tb):not(.rn) .fr-ros:has(.fr-pc:nth-child(5)) .fr-pc img{width:22px;height:22px}}

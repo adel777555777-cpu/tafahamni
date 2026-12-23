@@ -56,8 +56,10 @@
     const out = {},
       P = G.planters.length;
     if (!P) return out;
-    const base = Math.floor(MINES / P);
-    let extra = MINES - base * P;
+    /* فوق 4 لاعبين: لغم لكل واحد من اللي يزرعون (5 ألغام لـ6 لاعبين) */
+    const M = Math.max(MINES, IND() ? P : 0),
+      base = Math.floor(M / P);
+    let extra = M - base * P;
     G.planters.forEach((p) => (out[p] = base + (extra-- > 0 ? 1 : 0)));
     return out;
   }
@@ -79,7 +81,7 @@
   }
   function newRound(G, ctx) {
     const R = G.rounds[G.r];
-    Object.assign(G, { ph: "plant", mines: {}, mlk: {}, walkers: [], steps: [], pend: null, pos: -1, best: 0, tn: 0, tries: 1, fall: null, brk: [], cw: null, win: 0, rvAll: false, ri: N.rid(6), applied: [], pdl: ctx.now() + C.PLANT, t0: 0, until: 0, nx: 0, plk: -1 });
+    Object.assign(G, { ph: "plant", mines: {}, mlk: {}, walkers: [], steps: [], pend: null, pos: -1, best: 0, tn: 0, tries: 1, fall: null, brk: [], cw: null, win: 0, rvAll: false, ri: N.rid(6), applied: [], pdl: ctx.now() + (G.rounds.length > 4 ? 30000 : C.PLANT), t0: 0, until: 0, nx: 0, plk: -1 });
     G.planters = pSides(R).flatMap((t) => ctx.team(t).map((p) => p.pid));
   }
   const chooser = (G) => (G.walkers.length ? G.walkers[(G.tn + (G.turnOff || 0)) % G.walkers.length] : null);
@@ -134,7 +136,7 @@
     how: "جسر من <b>8 صفوف × 3 ألواح زجاج</b>. جهة تزرع <b>4 ألغام</b> بالسر، ولغم واحد بالكثير في كل صف. بعدها لاعب من الجهة الثانية يعبر بنفسه: يتحرك ويقفز من لوح للوح. اللغم يفجّر اللوح ويطيّحه، والقفزة الغلط تطيّحه. بالفرق يكمل زميله من البداية والمكسور يبقى مكسور. كل صف سليم <b>10</b>، والوصول للنهاية <b>100</b>.",
     defaults: () => ({ first: 0 }),
     setupHTML(o) {
-      if (IND()) return '<div class="nx-opts"><b>طريقة اللعب</b><span>كل لاعب يعبر مرة وحدة، والباقين يزرعون له 4 ألغام</span></div>';
+      if (IND()) return '<div class="nx-opts"><b>طريقة اللعب</b><span>كل لاعب يعبر مرة وحدة، والباقين يزرعون له الألغام</span></div>';
       return `<div class="nx-opts"><b>مين يعبر أول؟</b><div class="seg2">${[0, 1].map((v) => `<button type="button" data-nx="opt" data-k="first" data-v="${v}" aria-pressed="${o.first === v}">${esc(teamName(v))}</button>`).join("")}</div></div>`;
     },
     check(ctx) {

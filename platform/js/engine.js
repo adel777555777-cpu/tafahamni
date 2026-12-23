@@ -26,9 +26,9 @@
   const SFX = () => (window.TFH_SOUND && window.TFH_SOUND.sfx) || NOOP;
   const TC = ["#3b8bff", "#ff4d5e"];
   /* r84: الوضع الفردي. فرق = خانتين (0 أخضر،1 أزرق) مثل قبل بالضبط. فردي = كل لاعب خانة برقم ولون ثابت طول الجلسة */
-  const PAL = { team: ["#3b8bff", "#ff4d5e"], ind: ["#3b8bff", "#22d36b", "#ff4d5e", "#f5c518"] },
-    INDN = ["الأزرق", "الأخضر", "الأحمر", "الأصفر"],
-    IND_MAX = 4;
+  const PAL = { team: ["#3b8bff", "#ff4d5e"], ind: ["#3b8bff", "#22d36b", "#ff4d5e", "#f5c518", "#b45cff", "#35e4ea"] },
+    INDN = ["الأزرق", "الأخضر", "الأحمر", "الأصفر", "البنفسجي", "السماوي"],
+    IND_MAX = 6;
   const MODE = { md: "team", n: 2 };
   const SD = () => (MODE.md === "ind" ? Array.from({ length: MODE.n }, (_, i) => i) : [0, 1]);
   const ZZ = () => SD().map(() => 0);
@@ -2642,7 +2642,7 @@
       const sv = H.sv;
       if (sv.cp && sv.cp.on) return "ما تتغير بعد بداية المسابقة";
       const md = c.md === "ind" ? "ind" : "team";
-      sv.cfg = { md, n: Math.max(2, Math.min(4, c.n | 0 || 4)), cap: [0, 1].map((t) => Math.max(1, Math.min(3, ((c.cap || [])[t] | 0) || 3))), pre: ["1v1", "3p", "2v2"].includes(c.pre) ? c.pre : "" };
+      sv.cfg = { md, n: Math.max(2, Math.min(IND_MAX, c.n | 0 || 4)), cap: [0, 1].map((t) => Math.max(1, Math.min(3, ((c.cap || [])[t] | 0) || 3))), pre: ["1v1", "3p", "6p", "2v2"].includes(c.pre) ? c.pre : "" };
       if ((sv.mode || "team") !== md) NET.setMode(md);
       /* تصغير العدد (مثلًا من 3 لاعبين إلى 1 ضد 1): الزايدين يصيرون متفرجين، وتقدر ترجعهم من قائمة اللاعبين */
       const ps = Object.values(sv.players).sort((a, b) => a.ord - b.ord);
@@ -2833,7 +2833,7 @@
         const occ = Object.values(H.sv.players).find((q) => q.side === side && q.pid !== pid);
         if (occ || side >= IND_MAX) side = freeSeat();
         if (side === "s") {
-          flash("الخانات الأربع مليانة");
+          flash("كل الخانات مليانة");
           return;
         }
         if (H.sv.game && side >= (H.sv.gn || MODE.n)) {

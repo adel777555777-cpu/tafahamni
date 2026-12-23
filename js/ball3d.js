@@ -41,7 +41,7 @@ async function create(THREE,canvas,opt){opt=opt||{};
  /* balls: 2 blue, 2 green (r82: نفس لون الفريق) */
  const ballGeo=new THREE.SphereGeometry(BR,mob?40:64,mob?28:48);
  const mats=[new THREE.MeshStandardMaterial({color:0x16b85a,roughness:0.42,metalness:0,envMapIntensity:0.7}),new THREE.MeshStandardMaterial({color:0x1f45f0,roughness:0.42,metalness:0,envMapIntensity:0.7})];
- const balls=[0,0,1,1].map(t=>{const b=new THREE.Mesh(ballGeo,mats[t]);b.castShadow=true;b.receiveShadow=true;b.userData.t=t;scene.add(b);return b});
+ const balls=(opt.layout&&opt.layout.length>4?opt.layout.map((_,i)=>i%2):[0,0,1,1]).map(t=>{const b=new THREE.Mesh(ballGeo,mats[t]);b.castShadow=true;b.receiveShadow=true;b.userData.t=t;scene.add(b);return b});
  const place=(i,x,z,y)=>{balls[i].position.set(x,(y==null?heightAt(x,z):y)+BR,z)};
  /* the reference layout: reds back-right, blues front-left */
  (opt.layout||[[1.45,-2.75],[2.85,-0.35],[-2.75,-1.25],[-1.45,0.85]]).forEach(([x,z],i)=>place(i,x,z));
@@ -102,7 +102,7 @@ async function create(THREE,canvas,opt){opt=opt||{};
  function setTheme(k){if(k===thk||!TH3[k])return;thk=k;if(!FT[k])FT[k]=L3.floorTex(THREE,k);top.material.forEach?0:(top.material.map=top.material.emissiveMap=FT[k],top.material.needsUpdate=true);const T=TH3[k];edgeM[0].color.set(T[0]);edgeM[1].color.set(T[1]);cM.color.set(T[2]);rockM.color.set(T[3]);gems.forEach(g=>{g.material.color.set(T[0]);g.material.emissive.set(T[1])})}
  const gems=[];for(let i=0;i<10;i++){const g=new THREE.Mesh(new THREE.OctahedronGeometry(.5+(i%3)*.2,0),new THREE.MeshStandardMaterial({color:0x8ff6ff,emissive:0x2fd8ff,emissiveIntensity:.9,roughness:.2,flatShading:true}));g.scale.y=1.7;g.userData={a:i/10*TAU,r:R+2.4+(i%2)*1.3};scene.add(g);gems.push(g)}
  /* ذيل ضوئي لكل كرة */
- const TN=16,bc=["#16b85a","#16b85a","#1f45f0","#1f45f0"],tr=balls.map(()=>({p:[],m:Array.from({length:TN},(_,k)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:dot,...add,opacity:0}));s.scale.setScalar(BR*2.6*(1-k/TN*.75));scene.add(s);return s})}));
+ const TN=16,bc=balls.map((b,i)=>i<2?"#16b85a":"#1f45f0"),tr=balls.map(()=>({p:[],m:Array.from({length:TN},(_,k)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:dot,...add,opacity:0}));s.scale.setScalar(BR*2.6*(1-k/TN*.75));scene.add(s);return s})}));
  const glow=balls.map(()=>{const m=new THREE.Mesh(new THREE.CircleGeometry(BR*2.5,32),new THREE.MeshBasicMaterial({map:dot,...add,opacity:.6}));m.rotation.x=-Math.PI/2;m.renderOrder=4;scene.add(m);return m});
  function setBallColor(i,c){bc[i]=c;tr[i].m.forEach(s=>s.material.color.set(c));glow[i].material.color.set(c)}
  balls.forEach((_,i)=>setBallColor(i,bc[i]));

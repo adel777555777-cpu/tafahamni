@@ -100,7 +100,7 @@
   }
   function startRound(G, ctx) {
     const now = ctx.now();
-    G.pl = roster(ctx).slice(0, 4);
+    G.pl = roster(ctx).slice(0, 6);
     G.st = {};
     /* نقاط بداية متماثلة على المنصة الوسطى */
     const n = G.pl.length;

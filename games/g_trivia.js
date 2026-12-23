@@ -45,9 +45,9 @@ N.reg({
  id:"trivia",title:"لوحة الأسئلة",
  how:"الفريق اللي عليه الدور <b>يختار فئة السؤال</b> من 6 فئات، وبعدها كل سؤال له <b>فئة</b> مكشوفة و<b>10 تلميحات مخفية</b>. الفريق اللي عليه الدور يقشط أي تلميح من جواله، وكل تلميح ينفتح يخصم <b>10 نقاط</b> من الـ100 (والهوست يقدر يفك تلميح بعد). بعدها يكتبون الإجابة و<b>تتصحح تلقائيًا فورًا</b> (كلمة وحدة من الإجابة تكفي). عندهم <b>3 محاولات</b>، وإذا صابوا ياخذون النقاط اللي باقية.",
  defaults:()=>({n:2}),
- setupHTML(o){return`<div class="nx-opts"><b>عدد الأسئلة</b><span>${N.MODE.md==="ind"?"سؤالين لكل لاعب":"سؤالين لكل فريق"}، كل سؤال 100 نقطة ويخصم 10 مع كل تلميح</span></div>`},
+ setupHTML(o){return`<div class="nx-opts"><b>عدد الأسئلة</b><span>${N.MODE.md==="ind"?(N.SD().length>4?"سؤال لكل لاعب":"سؤالين لكل لاعب"):"سؤالين لكل فريق"}، كل سؤال 100 نقطة ويخصم 10 مع كل تلميح</span></div>`},
  check(ctx){if(!HP().length)return"ما لقينا أسئلة";if(N.MODE.md==="ind")return N.SD().filter(t=>ctx.team(t).length).length>=2?"":"تحتاج لاعبين اثنين على الأقل";for(const t of N.SD())if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;return""},
- init(ctx,o){const per=2;let idx=shuffle([...HP().keys()]);while(idx.length<per*Math.max(2,N.SD().length))idx=idx.concat(shuffle([...HP().keys()]));
+ init(ctx,o){const per=N.SD().length>4?1:2;let idx=shuffle([...HP().keys()]);while(idx.length<per*Math.max(2,N.SD().length))idx=idx.concat(shuffle([...HP().keys()]));
   const K=N.SD().length;while(idx.length<per*K)idx=idx.concat(shuffle([...HP().keys()]));const G={K,qs:idx.slice(0,per*K),qi:0,first:Math.floor(Math.random()*K),sc:N.ZZ(),gid:N.rid(6)};newQ(G);return G},
  view(G,who,ctx){const q=G.q,p=HP()[q.p]||{c:"",h:[],a:""};const host=who.role==="host";
   const meT=who.role==="player"?who.side:null,play=G.ph==="play"&&!q.done;

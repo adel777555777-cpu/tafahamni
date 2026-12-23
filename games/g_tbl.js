@@ -172,7 +172,9 @@
     for (let k = 0; k < 2; k++) T.forEach((L) => L[k] && o.push(L[k]));
     return o;
   }
-  const seatOf = (n) => (n === 2 ? [0, 2] : [0, 1, 2, 3]);
+  const seatOf = (n) => (n === 2 ? [0, 2] : [0, 1, 2, 3, 0, 2]);
+  /* 5 و6: زاويتين متقابلتين فيها اثنين، ومين يتشارك يتبدل كل جولة */
+  const seat6 = (i, r, n) => seatOf(6)[(i + 2 * r) % n];
   function newGame(G) {
     Object.assign(G, { ph: "ready", gid: N.rid(6), pl: [], r: 0, tot: {}, red: {}, best: {}, b: [], ord: [], k: 0, mv: null, dr: null, res: null, final: null, applied: [], tb: 0, tbs: null });
   }
@@ -180,10 +182,11 @@
     const ix = G.tbs ? G.pl.map((p, i) => i).filter((i) => G.tbs.includes(G.pl[i].t)) : G.pl.map((_, i) => i);
     /* ثلاثة لاعبين: زاوية وحدة تكون بين الاثنين، فيتبادلونها كل جولة (العكس من دوران البداية) */
     if (G.pl.length === 3) G.pl.forEach((p, i) => (p.s = seat3(i, G.r)));
+    if (G.pl.length > 4) G.pl.forEach((p, i, L) => (p.s = seat6(i, G.r, L.length)));
     G.b = [];
     G.mv = G.dr = G.res = null;
     G.k = 0;
-    G.ord = order(ix.length, G.r, G.tbs ? 2 : G.q).map((i) => ix[i]);
+    G.ord = order(ix.length, ix.length > 4 ? G.r * 3 : G.r, G.tbs ? 2 : G.q).map((i) => ix[i]);
     G.ph = "intro";
     G.until = ctx.now() + C.INTRO;
   }
@@ -273,7 +276,7 @@
       const L = G.ph === "ready" ? roster(ctx) : G.pl,
         S = seatOf(L.length);
       const v = { ph: G.ph, gid: G.gid, r: G.r, RN: G.RN || 0, team: team() ? 1 : 0, tb: G.tbs ? 1 : 0, b: G.b, k: G.k, ord: G.ord, q: G.q || 0 };
-      v.ps = L.map((p, i) => ({ pid: p.pid, t: p.t, nm: p.nm, av: p.av, s: p.s == null ? S[i] : p.s, tot: G.tot[p.t] || 0 }));
+      v.ps = L.map((p, i) => ({ pid: p.pid, t: p.t, nm: p.nm, av: p.av, s: p.s == null ? S[i] : p.s, y: L.length > 4 ? i : p.s == null ? S[i] : p.s, tot: G.tot[p.t] || 0 }));
       if (G.ph === "intro") v.until = G.until;
       if (G.ph === "aim") Object.assign(v, { at: G.at, adl: G.adl, dr: G.dr });
       if (G.ph === "move") v.mv = G.mv;
@@ -312,8 +315,8 @@
         const R = roster(ctx);
         if (R.length < 2) return "تحتاج لاعبين اثنين على الأقل";
         const S = seatOf(R.length);
-        G.pl = R.slice(0, 4).map((p, i) => Object.assign(p, { s: S[i] }));
-        G.RN = G.pl.length * G.x;
+        G.pl = R.slice(0, 6).map((p, i) => Object.assign(p, { s: S[i] }));
+        G.RN = G.pl.length > 4 ? 2 : G.pl.length * G.x;
         G.q = G.q0 || (G.pl.length === 2 ? 3 : 2);
         startRound(G, ctx);
         ctx.log("🎯 طاولة التصادم: بدأت", "sys");
@@ -428,7 +431,7 @@
   const avI = (k) => (/^[a-z]+$/.test(k || "") ? `img/ui/av_${k}.webp` : "img/ui/av_potato.webp");
   /* الفرق: كل لاعب بلون فريقه */
   const colOf = (p) => TC[p.t] || "#ffd25a";
-  const SYM = ["★", "●", "▲", "■"];
+  const SYM = ["★", "●", "▲", "■", "◆", "✚"];
   function shell() {
     const tc = matchMedia("(pointer:coarse)").matches;
     return `<div class="frx tb${tc ? " is-touch" : ""}">
@@ -467,7 +470,7 @@
       v.ps
         .map((p, i) => {
           const left = v.ord.slice(done).filter((j) => j === i).length;
-          return `<div class="fr-pc${p.pid === api.me ? " me" : ""}${i === now ? " now" : ""}" style="--tc:${colOf(p)}"><img src="${avI(p.av)}" alt=""><span><b>${esc(p.nm)}</b><small>${SYM[p.s]} ${"●".repeat(left)}${"○".repeat(Math.max(0, v.ord.filter((j) => j === i).length - left))}</small></span><em>${top && p.tot === top ? "👑" : ""}<strong>${p.tot}</strong>${i === nxt && i !== now ? "<i>التالي</i>" : ""}</em></div>`;
+          return `<div class="fr-pc${p.pid === api.me ? " me" : ""}${i === now ? " now" : ""}" style="--tc:${colOf(p)}"><img src="${avI(p.av)}" alt=""><span><b>${esc(p.nm)}</b><small>${SYM[p.y]} ${"●".repeat(left)}${"○".repeat(Math.max(0, v.ord.filter((j) => j === i).length - left))}</small></span><em>${top && p.tot === top ? "👑" : ""}<strong>${p.tot}</strong>${i === nxt && i !== now ? "<i>التالي</i>" : ""}</em></div>`;
         })
         .join(""),
     );
@@ -663,7 +666,7 @@
       st.line = line;
     }
     const my = v.ps.find((p) => p.pid === api.me);
-    st.g3.update({ now, dt, D, P, lab, lead, aim: line, view: my ? my.s : 0, cnt: v.ph === "cnt" ? 1 : 0, W: v.ph === "cnt" ? v.res.pts : null, ps: v.ps.map((p) => ({ id: p.pid, s: p.s, t: p.t, col: colOf(p), sym: SYM[p.s] })) });
+    st.g3.update({ now, dt, D, P, lab, lead, aim: line, view: my ? my.s : 0, cnt: v.ph === "cnt" ? 1 : 0, W: v.ph === "cnt" ? v.res.pts : null, ps: v.ps.map((p) => ({ id: p.pid, s: p.s, o: v.ps.filter((q) => q.s === p.s).length < 2 ? 0 : v.ps.find((q) => q.s === p.s) === p ? -1 : 1, t: p.t, col: colOf(p), sym: SYM[p.y] })) });
   }
   function bind(el) {
     if (el._tbB) return;

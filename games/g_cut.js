@@ -306,7 +306,7 @@
       if (c === "start" && G.ph === "ready") {
         const R = roster(ctx);
         if (R.length < 2) return "تحتاج لاعبين اثنين على الأقل";
-        G.pl = R.slice(0, 4);
+        G.pl = R.slice(0, 6);
         G.tot = {};
         G.errs = {};
         G.seq = {};

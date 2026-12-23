@@ -363,9 +363,9 @@
     const sn = G.order[G.rd];
     G.sn = sn.pid;
     G.seed = 1 + rint(2e9);
-    G.hid = G.pl.filter((p) => p.pid !== sn.pid).slice(0, 3);
+    G.hid = G.pl.filter((p) => p.pid !== sn.pid).slice(0, 5);
     /* أرقام خانات عشوائية للمتخفّين (ما تنربط بالأسماء بالترتيب) */
-    const slots = [0, 1, 2].slice(0, G.hid.length);
+    const slots = [0, 1, 2, 3, 4].slice(0, G.hid.length);
     for (let i = slots.length - 1; i > 0; i--) {
       const j = rint(i + 1);
       [slots[i], slots[j]] = [slots[j], slots[i]];
@@ -386,7 +386,7 @@
     G.items = [];
     G.iseq = 0;
     G.resp = [];
-    for (const k in KIND) for (let i = 0; i < KIND[k].n; i++) spawnItem(G, k);
+    for (const k in KIND) for (let i = 0; i < KIND[k].n + (G.hid.length > 3 && k !== "chest" ? G.hid.length - 3 : 0); i++) spawnItem(G, k);
     G.gain = {};
     G.ev = {};
     G.sv = 0; /* كم مرة انصرفت مكافأة الصمود */
@@ -400,7 +400,7 @@
         [ks[i], ks[j]] = [ks[j], ks[i]];
       }
       const p = L[rint(L.length)];
-      G.fx = ks.map((k, i) => ({ k, s: 14 + i * 24 + rint(6), d: FX[k].d, x: +(p.x * 0.7).toFixed(1), y: +(p.y * 0.7).toFixed(1) }));
+      G.fx = ks.map((k, i) => ({ k, s: G.o.lim < 80 ? 9 + i * 16 + rint(3) : 14 + i * 24 + rint(6), d: FX[k].d, x: +(p.x * 0.7).toFixed(1), y: +(p.y * 0.7).toFixed(1) }));
       G.gold = 0;
     }
     G.shots = [];
@@ -541,7 +541,7 @@
     },
     view(G, who, ctx) {
       const now = ctx.now();
-      const v = { ph: G.ph, gid: G.gid, rd: G.rd, nr: G.order.length, lim: G.o.lim, n: G.o.npc };
+      const v = { ph: G.ph, gid: G.gid, rd: G.rd, nr: G.order.length, lim: G.o.lim, n: G.o.npc, tr: G.tr || TRIES };
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
       const live = G.ph === "intro" || G.ph === "run" || G.ph === "rres";
       v.ps = list.map((p) => {
@@ -654,8 +654,8 @@
         if (hit && hit.k === "n") {
           G.dn[hit.i] = now;
           G.miss++;
-          ctx.log(`🎯 القناص أصاب شخصية آلية (المحاولة ${G.miss} من ${TRIES})`, "act");
-          if (G.miss >= TRIES) {
+          ctx.log(`🎯 القناص أصاب شخصية آلية (المحاولة ${G.miss} من ${G.tr || TRIES})`, "act");
+          if (G.miss >= (G.tr || TRIES)) {
             G.out = now + 1700; /* يشوف نتيجة طلقته ثم يخرج */
             G.aim = null;
             ctx.log("🚫 القناص خلّص محاولاته وخرج", "sys");
@@ -747,7 +747,10 @@
       if (c === "start" && G.ph === "ready") {
         const R = roster(ctx);
         if (R.length < 2) return "تحتاج لاعبين اثنين على الأقل";
-        G.pl = R.slice(0, 4);
+        G.pl = R.slice(0, 6);
+        /* فوق 4 لاعبين: جولات أقصر (60 ثانية)، ومحاولات القناص بعدد المتخفّين */
+        G.o.lim = G.pl.length > 4 ? 60 : LIM;
+        G.tr = Math.max(TRIES, G.pl.length - 1);
         /* ترتيب القناصين: كل لاعب مرة وحدة، بترتيب عشوائي */
         const O = G.pl.slice();
         for (let i = O.length - 1; i > 0; i--) {
@@ -1058,7 +1061,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       if (s.k === "h") {
         setTimeout(() => sfx(api, "hit"), 120);
         flash(el, s.s === (v.me || {}).s && st.role === "hid" ? "💥 أصابك القناص! انكشفت" : st.role === "snp" ? "🎯 إصابة! صدت لاعب حقيقي" : "💥 القناص كشف متخفّي!", "bad");
-      } else if (s.k === "n" && st.role === "snp") flash(el, v.miss >= TRIES ? "🚫 خلصت محاولاتك! انتهت الجولة" : `❌ شخصية آلية! باقي لك ${TRIES - v.miss} ${TRIES - v.miss === 1 ? "محاولة" : "محاولات"}`, "bad");
+      } else if (s.k === "n" && st.role === "snp") flash(el, v.miss >= (v.tr || TRIES) ? "🚫 خلصت محاولاتك! انتهت الجولة" : `❌ شخصية آلية! باقي لك ${(v.tr || TRIES) - v.miss} ${(v.tr || TRIES) - v.miss === 1 ? "محاولة" : "محاولات"}`, "bad");
     });
     if (v.ph === "rres" && !seen["r" + v.rd]) {
       seen["r" + v.rd] = 1;
@@ -1089,7 +1092,7 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
     }
     const ammo = q("ammo");
     if (ammo) {
-      const h = `<small>المحاولات</small><span>${Array.from({ length: TRIES }, (_, i) => (i < TRIES - (v.miss || 0) ? "<u>●</u>" : "<s>✕</s>")).join("")}</span>`;
+      const h = `<small>المحاولات</small><span>${Array.from({ length: (v.tr || TRIES) }, (_, i) => (i < (v.tr || TRIES) - (v.miss || 0) ? "<u>●</u>" : "<s>✕</s>")).join("")}</span>`;
       if (ammo._h !== h) {
         ammo._h = h;
         ammo.innerHTML = h;
