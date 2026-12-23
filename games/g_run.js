@@ -596,9 +596,10 @@
       if (now - e.t > 1600) return;
       const A = (st.fx[e.a] = st.fx[e.a] || {}),
         B = e.b && (st.fx[e.b] = st.fx[e.b] || {});
-      if (e.k !== "ko" && e.a !== me) A.pn = now;
+      if (e.k !== "ko" && e.a !== me) (A.pn = now), (A.pt = e.b || 0);
       if (e.k === "h") {
         B.ht = now;
+        B.hb = e.a;
         sfx(api, "punch");
         if (e.b === me && L && !L.dead) {
           /* إبطاء قصير بس، والقفز يبقى شغال */
@@ -618,6 +619,7 @@
       now = st.api.now();
     if (v.ph !== "run" || !L || L.dead || L.fin || now < v.t0 + 1000 || now < L.hc) return;
     L.pn = now;
+    L.pt = 0;
     L.hc = now + C.HCD;
     sfx(st.api, "swing");
     let b = 0,
@@ -630,6 +632,7 @@
       if (l < bd && o.d > L.d - 0.75) (bd = l), (b = o.id);
     });
     /* زمن التجهيز: الضربة توصل للهوست بعده */
+    L.pt = b;
     const r = v.rd;
     setTimeout(() => st.api.send("hit", { r, to: b }), C.WU * 1000 * 0.6);
   }
@@ -660,7 +663,11 @@
       L = st.loc,
       now = api.now(),
       run = v.ph === "run",
-      ts = v.t0 ? (now - v.t0) / 1000 : -9,
+      raw = v.t0 ? (now - v.t0) / 1000 : -9;
+    /* ساعة ناعمة: تمشي مع الجهاز وتصحح نفسها شوي شوي بدل النقز مع تحديثات النت */
+    if (st.ck == null || Math.abs(raw - st.ck - dt) > 0.18) st.ck = raw;
+    else st.ck += dt + (raw - st.ck - dt) * Math.min(1, dt * 1.5);
+    const ts = st.ck,
       live = run && ts >= 0;
     const me = v.ps.find((p) => p.pid === api.me);
     /* العد التنازلي */
@@ -736,7 +743,7 @@
         mine = p.pid === api.me && L;
       const o = { id: p.pid, col: colOf(v, p), av: p.av, me: p.pid === api.me ? 1 : 0, pn: (now - ((mine ? L.pn : F.pn) || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, y: 0, v: 0, vx: 0, dead: 0, fin: 0 };
       if (mine) {
-        Object.assign(o, { d: L.d, x: L.x, v: live && !L.dead ? L.v : 0, vx: L.vx, y: L.dead || L.fin ? 0 : jumpY(L.j, ts), jt: L.j, bst: ts < L.bt ? 1 : 0, trp: ts < L.st ? 1 : 0 });
+        Object.assign(o, { d: L.d, x: L.x, v: live && !L.dead ? L.v : 0, vx: L.vx, y: L.dead || L.fin ? 0 : jumpY(L.j, ts), ju: (ts - L.j) / C.JT, bst: ts > 0 && ts < L.bt ? 1 : 0, trp: ts < L.st ? 1 : 0 });
         if (L.dead) (o.dead = (now - L.dead) / 1000), (o.why = L.why);
         if (L.fin) o.fin = 1;
       } else if (p.s) {
@@ -746,11 +753,19 @@
           Object.assign(o, { d: C.L + C.SPD * u - 2.1 * u * u, x: p.X, v: C.SPD - 4.2 * u, fin: 1 });
         } else {
           const u = live ? Math.max(0, Math.min(0.32, (now - p.s[0]) / 1000)) : 0;
-          Object.assign(o, { d: p.s[1] + (p.s[3] || (live && ts < 0.5 ? 2 : 0)) * u, x: Math.max(-3.7, Math.min(3.7, p.s[2] + p.s[4] * u)), v: live ? p.s[3] : 0, vx: p.s[4], y: p.j ? jumpY((p.j - v.t0) / 1000, ts) : 0, bst: now < (p.bt || 0) - 250 ? 1 : 0 });
+          Object.assign(o, { d: p.s[1] + (p.s[3] || (live && ts < 0.5 ? 2 : 0)) * u, x: Math.max(-3.7, Math.min(3.7, p.s[2] + p.s[4] * u)), v: live ? p.s[3] : 0, vx: p.s[4], y: p.j ? jumpY((p.j - v.t0) / 1000, ts) : 0, ju: p.j ? (ts - (p.j - v.t0) / 1000) / C.JT : 0, bst: now < (p.bt || 0) - 250 ? 1 : 0 });
         }
       } else (o.d = 0), (o.x = v.ps.length < 2 ? 0 : -3 + (6 * i) / (v.ps.length - 1));
       if (v.ph === "rres" && v.res && v.res.win === p.t) o.win = 1;
       return o;
+    });
+    /* اتجاه الضربة: اللكمة تروح لجهة الخصم، والمضروب ينزاح للجهة الثانية */
+    P.forEach((o) => {
+      const F = st.fx[o.id] || {},
+        T = P.find((q) => q.id === (o.me && L ? L.pt : F.pt)),
+        A = P.find((q) => q.id === F.hb);
+      if (T) (o.ps = T.x >= o.x ? 1 : -1), (o.pa = Math.atan2(T.x - o.x, Math.max(0.15, T.d - o.d)));
+      if (A) o.hs = o.x >= A.x ? 1 : -1;
     });
     st.P = P;
     const rs = run ? ts : v.res ? Math.min(ts, (v.res.at - v.t0) / 1000 + 2.5) : 0,
@@ -774,7 +789,7 @@
       const on = live && !q && mp && P.some((o) => !o.me && !o.dead && !o.fin && Math.hypot(o.d - L.d, o.x - L.x) < C.HR && o.d > L.d - 0.75 && (v.ps.find((p) => p.pid === o.id) || {}).t !== (me || {}).t);
       if (hb._o !== on) (hb._o = on), hb.classList.toggle("near", !!on);
     }
-    st.g3 && st.g3.update({ dt, ts: rs, seed: v.seed, P, rock: rk, foc, live: live ? 1 : 0, show: v.seed ? 1 : 0 });
+    st.g3 && st.g3.update({ dt, ts: rs, seed: v.seed, P, rock: rk, foc, live: live ? 1 : 0, near: nr, show: v.seed ? 1 : 0 });
   }
   /* شريط التقدم والترتيب المباشر */
   function bar(el, P, rk, foc) {

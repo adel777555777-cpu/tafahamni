@@ -317,6 +317,7 @@
     }
   }
   let V = null;
+  /* s.ov (اختياري): وضعيات مخصصة فوق الحركة الأساسية: {L:[[ورك،ركبة،كاحل]×2]، A:[[x،z،كوع،طول]×2]، T:[ميل،لفة،جنب]، h، K صلابة، C تخميد} */
   /* s: {v سرعة بوحدة الشخصية/ث، back، turn، air، vy، punch 0..1، hit 0..1، win، aim، carry، yaw (لف الجذع عن الساقين)، look} */
   function drive(THREE, c, s, dt) {
     const a = c.a;
@@ -337,16 +338,18 @@
     const cel = s.win ? 1 : 0;
     const br = Math.sin(t * 2.3) * (1 - am);
     const bob = (Math.cos(ph * TAU * 2) * (0.01 + 0.012 * a.run) - 0.012) * am - a.sq * 0.05 - 0.006;
-    const h = HIP + bob;
+    const ov = s.ov || null,
+      h = HIP + bob + (ov && ov.h ? ov.h : 0);
     c.hips.position.y = h;
     c.legs.forEach((L, i) => {
       let r;
       /* بالهوا: ركبة مضمومة وركبة ممدودة وقت الطلوع، وتتمدد للأرض وقت النزول */
       if (s.air) r = s.vy > 0 ? (i ? [-1.05, 1.5, 0.35] : [0.3, 0.95, 0.5]) : i ? [-0.75, 1.0, -0.1] : [-0.2, 0.55, 0.15];
       else r = leg(L, h, ph + i * 0.5, st, stride * am, lift * am);
-      const soft = s.air || (a.lb = (a.lb || 0) * Math.exp(-dt * 7)) > 0.06;
+      if (ov && ov.L && ov.L[i]) r = ov.L[i];
+      const soft = s.air || (ov && ov.L && ov.L[i]) || (a.lb = (a.lb || 0) * Math.exp(-dt * 7)) > 0.06;
       if (s.air) a.lb = 1;
-      for (let k = 0; k < 3; k++) soft ? spring(L.a, L.v, k, r[k], 420, 26, dt) : ((L.a[k] = r[k]), (L.v[k] = 0));
+      for (let k = 0; k < 3; k++) soft ? spring(L.a, L.v, k, r[k], ov && ov.L ? 620 : 420, ov && ov.L ? 34 : 26, dt) : ((L.a[k] = r[k]), (L.v[k] = 0));
       const kn = Math.max(0, L.a[1]);
       L.hip.rotation.x = L.a[0];
       const E = setTube(L.tb, LEG * 2, -kn);
@@ -368,11 +371,12 @@
     const acc = Math.max(-9, Math.min(9, (v - Q.sp) / Math.max(dt, 1e-3)));
     Q.sp = v;
     Q.ac = (Q.ac || 0) + (acc - (Q.ac || 0)) * K(12);
-    spring(Q.p, Q.v, 0, lean + pk * 0.2 - ht * 0.42, 190, 17, dt);
+    spring(Q.p, Q.v, 0, lean + pk * 0.2 - ht * 0.42 + (ov && ov.T ? ov.T[0] : 0), 190, 17, dt);
+    if (ov || Q.oy) spring((Q.op = Q.op || [0, 0]), (Q.ov = Q.ov || [0, 0]), 0, ov && ov.T ? ov.T[1] : 0, ov && ov.K > 2000 ? 1300 : 420, ov && ov.K > 2000 ? 56 : 27, dt), spring(Q.op, Q.ov, 1, ov && ov.T ? ov.T[2] : 0, 260, 20, dt), (Q.oy = Math.abs(Q.op[0]) + Math.abs(Q.op[1]) > 0.002 || !!ov);
     spring(Q.p, Q.v, 1, -Q.ac * 0.035 + (s.air ? (s.vy || 0) * -0.05 : 0) - pk * 0.14 - ht * 0.3 + a.sq * 0.12, 120, 9, dt);
     spring(Q.p, Q.v, 2, Q.w * -0.045 * Math.min(1, v), 120, 10, dt);
     const sway = Math.sin(ph * TAU) * am;
-    T.rotation.set(Q.p[0], (s.yaw || 0) + (s.aim ? 0 : sway * -0.17) + pk * 0.6, sway * 0.035 + Q.p[2] * 0.7 + Math.sin(t * 0.9) * 0.018 * (1 - am) + (cel ? Math.sin(t * 7) * 0.07 : 0));
+    T.rotation.set(Q.p[0], (s.yaw || 0) + (s.aim ? 0 : sway * -0.17) + pk * 0.6 + (Q.oy ? Q.op[0] : 0), (Q.oy ? Q.op[1] : 0) + sway * 0.035 + Q.p[2] * 0.7 + Math.sin(t * 0.9) * 0.018 * (1 - am) + (cel ? Math.sin(t * 7) * 0.07 : 0));
     flex(c, Math.max(-0.5, Math.min(0.5, Q.p[1])), Math.max(-0.4, Math.min(0.4, Q.p[2] - sway * 0.05)));
     const sy = 1 + br * 0.012 - a.sq * 0.05 + (s.air ? Math.max(-0.04, Math.min(0.055, (s.vy || 0) * 0.014)) : 0);
     T.scale.set(2 - sy > 1 ? 1 + (1 - sy) * 0.5 : 1 - (sy - 1) * 0.5, sy, 1 + (1 - sy) * 0.5);
@@ -411,6 +415,7 @@
       if (pk > 0 && i) (x = -1.5), (z = -0.1), (e = -0.05 - (1 - pk) * 1.5), (k = 1 + pk * 0.55), (S1 = 1400), (D1 = 60);
       else if (pk > 0) (x = 0.45), (e = -1.7);
       else if (s.gl && i) (x = -0.8), (e = -1.5), (z = 0.3);
+      if (ov && ov.A && ov.A[i]) (x = ov.A[i][0]), (z = ov.A[i][1]), (e = ov.A[i][2]), (k = ov.A[i][3] || 1), (S1 = ov.K || 320), (D1 = ov.C || 22);
       A.p = A.p || [A.x, A.z, A.e];
       A.v = A.v || [0, 0, 0];
       spring(A.p, A.v, 0, x, S1, D1, dt);
