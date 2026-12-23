@@ -57,7 +57,8 @@ const T={
  cpl: {sizes:null,max:2,draw:false,eq:false},
  /* جسر الحمم: 2-4 لاعبين */
  jsr: {sizes:null,max:2,draw:false,eq:false},
- cut: {sizes:null,max:2,draw:false,eq:false}
+ cut: {sizes:null,max:2,draw:false,eq:false},
+ diff: {sizes:null,max:2,draw:false,eq:false}
 };
 const ar=x=>String(x);
 function label(n){return`${ar(n)} ضد ${ar(n)}`}
@@ -96,7 +97,8 @@ const IND={tob:{on:1,c:[2,3,4]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:1,c:
  shf:{on:1,c:[2,3,4]},
  cpl:{on:1,c:[2,3,4]},
  jsr:{on:1,c:[2,3,4]},
- cut:{on:1,c:[2,3,4]}};
+ cut:{on:1,c:[2,3,4]},
+ diff:{on:1,c:[2,3,4]}};
 function evalInd(id,on){const c=IND[id];on=on|0;
  if(!c)return{st:"lock",why:"هذي اللعبة لنظام الفرق بس"};
  if(!c.on)return{st:"lock",why:"قريبًا في الوضع الفردي"};
