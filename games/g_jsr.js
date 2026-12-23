@@ -1,9 +1,9 @@
 /* =====================================================================
-   جسر الحمم 🌋 — ابنِ طريقك فوق الحمم
-   الماب بالعرض: البداية يسار والنهاية يمين. لكل لاعب طريقه الخاص (3 مسارات × 15 خطوة).
-   كل دور تنزل 4 قطع طريق مختلفة (طولي، عرضي وطولي…) وكل قطعة تقدّم خطوة أو خطوتين أو 3.
-   الكل يختار بالسر: اللي اختار قطعة لحاله تنزل أرضيتها قدامه ويمشي عليها،
-   واللي تشاركوا نفس القطعة تروح عليهم ويوقفون مكانهم. أول واصل يفوز.
+   جسر الحمم 🌋 — اللعبة تقترح 4 طرق، والكل يصوّت بالسر
+   الماب بالعرض: البداية يسار والنهاية يمين. لكل لاعب طريقه الخاص (3 مسارات × 21 خطوة).
+   كل دور اللعبة تقترح 4 طرق جاهزة، نفسها للكل (طولي، عرضي وطولي…) وكل طريق تقدّم خطوة أو خطوتين أو 3.
+   الكل يختار بالسر: اللي اختار طريق لحاله ينبني قدامه ويمشي عليه،
+   واللي تشابه اختيارهم يطيح الطريق عليهم ويوقفون مكانهم. أول واصل يفوز.
 
    العدالة (جهاز الهوست هو المرجع): نفس القطع للكل، وما ينكشف وش اختار أحد لين القفل الجماعي.
    القطعة اللي بتطلعك برا مساراتك تنقلب للجهة الثانية، فكل الخيارات تنفع للكل دايمًا.
@@ -15,7 +15,7 @@
   const { esc, TC } = N;
 
   const PRIZE = 300,
-    LEN = 15;
+    LEN = 21;
   /* مهل الدور: الاختيار، ثم الكشف ونزول الأرضية والمشي */
   const TM = { INTRO: 4200, SEL0: 11000, SEL: 8000, EARLY: 900, GRACE: 300, VER: 1000, DROP: 1500, STAG: 130, FALL: 430, WALK: 2250, CELL: 270, END: 4300 },
     MAXR = 40;
@@ -107,7 +107,7 @@
     title: "جسر الحمم",
     skin: "gx-jsr",
     preload: () => load3d().catch(() => {}),
-    how: "كل دور تنزل <b>4 قطع طريق</b>. اختر قطعة بالسر: لو <b>ما أحد اختارها غيرك</b> تنزل قدامك وتمشي عليها، ولو اختارها أحد معك <b>تروح عليكم</b>. أول واصل للنهاية يفوز.",
+    how: "كل دور اللعبة تقترح <b>4 طرق</b>. صوّت لواحد بالسر: لو <b>ما أحد اختاره غيرك</b> ينبني قدامك وتمشي عليه، ولو تشابه اختياركم <b>يطيح الطريق</b>. أول واصل للنهاية يفوز.",
     defaults: () => ({}),
     setupHTML: () => "",
     check(ctx) {
@@ -320,33 +320,32 @@
     const walked = v.R && now >= v.R + TM.WALK + 700,
       at = (p) => (v.R && !walked && p.f ? p.f[0] : p.c);
     setH(q("trk"), `<s></s>${v.pl.map((p, i) => `<u style="left:calc(${((at(p) / v.len) * 100).toFixed(1)}% + ${v.pl.slice(0, i).filter((x) => at(x) === at(p)).length * 13}px)">${face(p)}</u>`).join("")}<b>🏁</b>`);
-    /* بطاقات القطع */
-    const cur = st.selRd === v.rd && st.sel != null ? st.sel : play && v.me.pk != null ? v.me.pk : -1,
-      mr = me ? (v.R && me.f ? me.f[1] : me.r) : 1;
+    /* الطرق المقترحة: نفس الشكل عند الكل */
+    const cur = st.selRd === v.rd && st.sel != null ? st.sel : play && v.me.pk != null ? v.me.pk : -1;
     let h = "";
-    if (v.ph === "intro" || !v.opt) h = `<div class="js-info">اختر القطعة اللي تتوقع <b>ما أحد يختارها غيرك</b>… الطويلة مغرية، بس الكل يبيها 😏</div>`;
+    if (v.ph === "intro" || !v.opt) h = `<div class="js-info">اللعبة تقترح 4 طرق… صوّت للي تتوقع <b>ما أحد يختاره غيرك</b></div>`;
     else {
       const open = v.ph === "sel" && now <= v.E + 50,
         rev = v.R && v.ph !== "sel";
-      h = `<div class="jp-r" dir="ltr">${v.opt
+      h = `<div class="jp-h">${rev ? "نتيجة التصويت" : `اللعبة تقترح 4 طرق · ${play ? "صوّت لواحد" : "اللاعبين يصوّتون"}`}</div><div class="jp-r${v.ph === "sel" && now < v.T + 700 ? " in" : ""}" dir="ltr">${v.opt
         .map((o, i) => {
           const L = rev ? v.pl.filter((p) => p.pk === i) : [],
             n = adv(o[0]),
             cls = rev ? (L.length === 1 ? " good" : L.length ? " bad" : " none") : "";
-          return `<button type="button" class="jp-b${cur === i || (rev && me && me.pk === i) ? " on" : ""}${cls}" data-js="pk" data-i="${i}" ${open && play ? "" : "disabled"} aria-label="قطعة ${i + 1}، تقدمك ${n}"><kbd>${i + 1}</kbd>${pieceSVG(o, mr)}<b dir="ltr">+${n}</b>${rev ? `<i>${L.map(face).join("")}</i>` : ""}</button>`;
+          return `<button type="button" class="jp-b${cur === i || (rev && me && me.pk === i) ? " on" : ""}${cls}" data-js="pk" data-i="${i}" ${open && play ? "" : "disabled"} aria-label="طريق ${i + 1}، تقدمك ${n}"><kbd>${i + 1}</kbd>${pieceSVG(o, 1)}<b dir="ltr">+${n}</b>${rev ? `<i>${L.map(face).join("")}</i>` : ""}</button>`;
         })
         .join("")}</div><div class="js-bar">${
         rev
           ? me && me.pk != null
             ? me.ok
-              ? `<span class="js-ok">✅ لحالك! تتقدم ${me.c - me.f[0]}</span>`
-              : `<span class="js-bad">${me.pk < 0 ? "⌛ ما اخترت" : "💥 تكررت! راحت عليك القطعة"}</span>`
+              ? `<span class="js-ok">✅ اختيارك غير الكل! تتقدم ${me.c - me.f[0]}</span>`
+              : `<span class="js-bad">${me.pk < 0 ? "⌛ ما اخترت" : "💥 تشابه الاختيار! طاح الطريق"}</span>`
             : "<span></span>"
           : play
             ? cur >= 0
-              ? '<span class="js-ok">اخترت · تقدر تغيّر</span>'
-              : "<span>اختر قطعتك بالسر</span>"
-            : "<span>👀 يختارون بالسر…</span>"
+              ? '<span class="js-ok">صوّتت · تقدر تغيّر</span>'
+              : "<span>اختيارك سري لين يخلص الوقت</span>"
+            : "<span>👀 التصويت سري…</span>"
       }<span class="jl-ch">${v.ph === "sel" ? v.pl.map((p) => `<u class="${p.ch ? "y" : ""}">${face(p)}</u>`).join("") : ""}</span></div>`;
     }
     setH(q("panel"), h);
@@ -389,7 +388,7 @@
       const u = now - v.R,
         k = "r" + v.rd;
       t = "0.0";
-      if (u < TM.VER) m = "كشف القطع…";
+      if (u < TM.VER) m = "كشف التصويت…";
       once(k, "reveal");
       if (u >= TM.VER && v.pl.some((p) => p.pk >= 0 && !p.ok)) once(k + "x", "thud");
       if (u >= TM.DROP + TM.FALL && v.pl.some((p) => p.ok)) once(k + "g", "land");
