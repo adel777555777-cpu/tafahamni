@@ -28,6 +28,7 @@
     ball: { t: "تحدي الكرات", d: "ادفع كرتك بالسر وطيّح كرات الخصم برا الساحة" },
     stop: { t: "وقفها صح! ⏱️", d: "وقّف المؤقت المخفي على الوقت المطلوب بالضبط" },
     bln: { t: "بالونة الحظ 🎈", d: "انفخ بالونتك ووقّف قبل لا تنفجر: الأكبر يفوز" },
+    shf: { t: "رتّبها صح 🧸", d: "احفظ الرف… وبعد الستارة رجّع الأغراض الناقصة لمكانها" },
     hnt: { t: "صائد المتخفّين 🎯", d: "اندمج وسط الحشد واجمع الكنوز… أو اصطاد المتخفّين من فوق السطح" },
     run: { t: "سباق النجاة 🏃", d: "اهرب من الصخرة الوحشية: اقفز، تفادَ، اضرب خصمك… وأول واصل يفوز" },
     tbl: { t: "طاولة التصادم 🎯", d: "ارمِ قرصك للأحمر وأبعد أقراص خصومك… والنقاط تنحسب آخر الجولة" },
@@ -58,6 +59,7 @@
     tob: { g: "ثقة… أو خيانة؟", s: ["🎡 الخزنة تكبر 3 مرات", "🤝 ثقة+ثقة ×1.5", "🗡️ خائن واحد ياخذ الكل"], p: "خيانتين: غرامة $500" },
     mdq: { g: "زايد أو داقش", s: ["🃏 5 أوراق لكل لاعب", "📈 مزايدة وحدة"], p: "الأقوى ياخذ الطاولة" },
     ball: { g: "طيّح كرات الخصم", s: ["🎯 اضغط مطوّل واترك للتثبيت", "🤫 تصويبك سري", "⚠️ الساحة تتقلص"], p: "طيّح كرتين تفوز", k: { pc: [["الماوس", "تصويب"], ["كليك مطوّل / Space", "قوة"]], mb: [["👆", "تصويب"], ["➤ مطوّل", "قوة"]] } },
+    shf: { g: "رجّع الأغراض الناقصة لمكانها الصحيح", s: ["👀 احفظ 10 أغراض", "🎭 ينشال 4 تحت الستارة", "🧩 رجّعها لخاناتها"], p: "كل غرض صح = $100", k: { pc: [["سحب", "نقل الغرض"], ["كليك ثم كليك", "اختيار ثم خانة"], ["Tab / Enter", "تنقّل واختيار"], ["Esc", "إلغاء"]], mb: [["👆", "المس الغرض"], ["👆", "ثم الخانة"], ["✓", "تأكيد"]] } },
     hnt: { g: "اندمج مع الحشد… أو اصطادهم", s: ["🕵️ اجمع وتصرّف مثل البوتات", "🎯 القناص له 3 محاولات", "🔴 لا توقف 5 ثواني"], p: "اللاعب $1,000 · الكنز $700", k: { pc: [["WASD", "مشي"], ["Shift", "ركض"], ["E", "جمع"], ["كليك / Space", "إطلاق"]], mb: [["🕹️", "مشي"], ["✋", "جمع"], ["⌖", "إطلاق"]] } },
     run: { g: "اهرب من الصخرة ووصل أول", s: ["🔥 اقفز فوق الحفر والشوك", "📦 تفادَ الصناديق", "⚡ المنصة الصفراء تسرّعك"], p: "أول واصل يفوز", k: { pc: [["A D", "يمين ويسار"], ["Space", "قفز"], ["J / كليك", "ضرب"]], mb: [["🕹️", "يمين ويسار"], ["اقفز", "قفز"], ["🥊", "ضرب"]] } },
     tbl: { g: "وقّف أقراصك بالوسط", s: ["🎯 اضغط مطوّل واترك للرمي", "💥 أبعد أقراص خصمك", "⏳ النقاط تنحسب آخر الجولة"], p: "أحمر 100 · أخضر 50 · أبيض 25", k: { pc: [["الماوس", "تصويب"], ["كليك مطوّل / Space", "قوة"]], mb: [["👆", "تصويب"], ["➤ مطوّل", "قوة"]] } },
@@ -80,6 +82,7 @@
     bet: "وقت محدد بعد ما تنتهي المزايدة",
     pasha: "وقت محدد لكل سؤال، والأسرع ياخذ نقاط أكثر",
     stop: "الوقت المطلوب + مهلة 10 ثواني للي ما وقف",
+    shf: "5 جولات · 10 ثواني حفظ و20 ثانية إجابة لكل جولة",
     hnt: "دقيقة ونصف لكل جولة، وعدد الجولات = عدد اللاعبين",
     run: "الجولة أقل من دقيقة، و3 جولات (1 أو 5 من الإعدادات)",
     tbl: "جولات بعدد اللاعبين، و18 ثانية لكل رمية",
@@ -88,6 +91,6 @@
     lzr: "10 ثواني تحضير لكل جولة، والساحة تتقلص كل جولة",
     bln: "45 ثانية للنفخ (30 أو 60 من الإعدادات)، واللي ما يضغط «انتهيت» تتثبت بالونته",
   };
-  const COVER = {"run": "img/g_run.webp", "tbl": "img/g_tbl.webp", "tile": "img/g_tile.webp", "fire": "img/g_fire.webp", "hnt": "img/g_hnt.webp", "lzr": "img/g_lzr.webp", "bln": "img/g_bln.webp", "stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
+  const COVER = {"run": "img/g_run.webp", "tbl": "img/g_tbl.webp", "tile": "img/g_tile.webp", "fire": "img/g_fire.webp", "shf": "img/g_shf.webp", "hnt": "img/g_hnt.webp", "lzr": "img/g_lzr.webp", "bln": "img/g_bln.webp", "stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
   window.TFH_GUIDE = { GAMES, GSHORT, GTIME, COVER };
 })();

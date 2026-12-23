@@ -50,7 +50,9 @@ const T={
  run: {sizes:null,max:3,draw:false,eq:false},
  tbl: {sizes:[1,2],max:2,draw:true,eq:true},
  /* صائد المتخفّين: قناص واحد و3 متخفّين بالأكثر (حتى لاعبين من كل فريق) */
- hnt: {sizes:null,max:2,draw:false,eq:false}
+ hnt: {sizes:null,max:2,draw:false,eq:false},
+ /* رتّبها صح: 2-4 لاعبين، بالفرق ممثل واحد كل جولة */
+ shf: {sizes:null,max:2,draw:false,eq:false}
 };
 const ar=x=>String(x);
 function label(n){return`${ar(n)} ضد ${ar(n)}`}
@@ -85,7 +87,8 @@ const IND={tob:{on:1,c:[2,3,4]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:1,c:
  tile:{on:1,c:[2,3,4]},
  tbl:{on:1,c:[2,3,4]},
  run:{on:1,c:[2,3,4]},
- hnt:{on:1,c:[2,3,4]}};
+ hnt:{on:1,c:[2,3,4]},
+ shf:{on:1,c:[2,3,4]}};
 function evalInd(id,on){const c=IND[id];on=on|0;
  if(!c)return{st:"lock",why:"هذي اللعبة لنظام الفرق بس"};
  if(!c.on)return{st:"lock",why:"قريبًا في الوضع الفردي"};
