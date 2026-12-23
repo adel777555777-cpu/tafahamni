@@ -58,7 +58,8 @@ const T={
  /* جسر الحمم: 2-4 لاعبين */
  jsr: {sizes:null,max:2,draw:false,eq:false},
  cut: {sizes:null,max:2,draw:false,eq:false},
- diff: {sizes:null,max:2,draw:false,eq:false}
+ diff: {sizes:null,max:2,draw:false,eq:false},
+ cook: {sizes:[2],max:2,draw:false,eq:true,exact:true,why:"تحتاج لاعبين اثنين بكل فريق بالضبط (2 ضد 2)"}
 };
 const ar=x=>String(x);
 function label(n){return`${ar(n)} ضد ${ar(n)}`}

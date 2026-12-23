@@ -67,7 +67,7 @@
         ["race", "rot"], ["memo", "coop"], ["clip", "coop"], ["meme", "coop"], ["glass", "team"],
         ["pen", "turn"], ["thief", "coop"], ["eng", "coop"], ["ball", "team"], ["tob", "vote"], ["bra", "coop"],
         /* ألعاب مصممة أصلًا لـ2 ضد 2 */
-        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"], ["bln", "team"], ["lzr", "team"], ["hnt", "team"], ["shf", "team"], ["cpl", "team"], ["jsr", "team"], ["cut", "team"], ["diff", "team"], ["fire", "team"], ["tile", "team"], ["tbl", "team"], ["run", "team"],
+        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"], ["bln", "team"], ["lzr", "team"], ["hnt", "team"], ["shf", "team"], ["cpl", "team"], ["jsr", "team"], ["cut", "team"], ["diff", "team"], ["cook", "coop"], ["fire", "team"], ["tile", "team"], ["tbl", "team"], ["run", "team"],
       ],
       how: {
         quiz: "أعضاء الفريق يتعاونون في الإجابة، والنتيجة للفريق.",
@@ -92,6 +92,7 @@
         taste: "لعبة مصممة لزوجين: كل فريق يتعاون.",
         stop: "الأربعة يوقفون مؤقتاتهم، وفريق صاحب أقل فرق ياخذ الفوز.",
         bln: "الأربعة ينفخون بالوناتهم، وفريق صاحب أكبر بالونة سليمة ياخذ الفوز.",
+        cook: "لعبة مصممة لزوجين: واحد يختار القالب والثاني يقص، وتتبدّل الأدوار كل جولة.",
         diff: "الأربعة يلعبون كل جولة، ونقاط لاعبَي الفريق تنجمع.",
         cut: "كل جولة يقطع لاعب واحد من كل فريق بالتناوب، والفريق صاحب أدق مجموع يفوز.",
         jsr: "كل لاعب يختار لحاله، والفوز لفريق آخر لاعب باقي فوق الجسور.",
