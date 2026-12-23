@@ -1,5 +1,5 @@
 /* =====================================================================
-   المربعات المتساقطة (tile) — ساحة 8×8 بلاطات، مجموعات منها تحمر ثم تطيح وما ترجع.
+   أرض الحمم (tile) — ساحة 8×8 بلاطات، مجموعات منها تحمر ثم تطيح وما ترجع.
    اللي يطيح يطلع من الجولة، وآخر ناجي يفوز.
    · جدول السقوط دالة ثابتة من الـseed: كل الأجهزة تحسب نفس البلاطات بنفس اللحظة بدون إرسالها،
      وما له علاقة بأماكن اللاعبين (ما يستهدف أحد).
@@ -318,7 +318,7 @@
     G.hist.push(win);
     G.ph = "rres";
     G.resAt = now + C.RRES;
-    ctx.log(`🟥 المربعات المتساقطة · الجولة ${G.rd}: ${win.length === 1 ? "فاز " + N.teamName(win[0]) : "تعادل"}`, "sys");
+    ctx.log(`🟥 أرض الحمم · الجولة ${G.rd}: ${win.length === 1 ? "فاز " + N.teamName(win[0]) : "تعادل"}`, "sys");
   }
   /* الضربة: الهوست يتأكد من المدى والتبريد، ويبلّغ الكل باتجاه الدفع (والمضروب يطبقها على جهازه فورًا) */
   function strike(G, who, d, ctx) {
@@ -356,7 +356,7 @@
 
   N.reg({
     id: "tile",
-    title: "المربعات المتساقطة",
+    title: "أرض الحمم",
     skin: "gx-fire",
     preload: () => load3d().catch(() => {}),
     how: "",
@@ -399,7 +399,7 @@
       if (G.ph === "final") v.final = G.final;
       if (who.role === "host") {
         v.status = list.map((p) => ({ pid: p.pid, sd: p.t, r: "", x: G.ph === "ready" ? "جاهز" : G.S[p.pid] && G.S[p.pid].dead ? "🕳️ طاح" : "ناجي", ok: true, now: false }));
-        v.ctl = G.ph === "ready" ? [{ c: "start", t: "▶ ابدأ المربعات المتساقطة" }] : G.ph === "rres" ? [{ c: "next", t: "⏩ الجولة الجاية الحين", ghost: true }] : G.ph === "final" ? [{ c: "redo", t: "🔁 إعادة اللعبة", ghost: true }] : [];
+        v.ctl = G.ph === "ready" ? [{ c: "start", t: "▶ ابدأ أرض الحمم" }] : G.ph === "rres" ? [{ c: "next", t: "⏩ الجولة الجاية الحين", ghost: true }] : G.ph === "final" ? [{ c: "redo", t: "🔁 إعادة اللعبة", ghost: true }] : [];
       }
       return v;
     },
@@ -458,7 +458,7 @@
         if (R.length < 2) return "تحتاج لاعبين اثنين على الأقل";
         G.pl = R.slice(0, 6);
         startRound(G, ctx);
-        ctx.log("🟥 المربعات المتساقطة: بدأت", "sys");
+        ctx.log("🟥 أرض الحمم: بدأت", "sys");
         return true;
       }
       if (c === "next" && G.ph === "rres") {
@@ -466,7 +466,7 @@
         return true;
       }
       if (c === "redo" && G.ph === "final") {
-        (G.applied || []).forEach(([t, p]) => ctx.add(t, -p, "إعادة المربعات المتساقطة: سحب المكافأة"));
+        (G.applied || []).forEach(([t, p]) => ctx.add(t, -p, "إعادة أرض الحمم: سحب المكافأة"));
         newGame(G);
         return true;
       }
@@ -501,9 +501,9 @@
           const D = this.standing(G),
             top = Math.max(...seats.map((t) => D[t]));
           seats.filter((t) => D[t] === top).forEach((t) => {
-            if (ctx.add(t, WIN_PTS, "المربعات المتساقطة: آخر ناجي", `tile:${G.gid}:${t}`)) G.applied.push([t, WIN_PTS]);
+            if (ctx.add(t, WIN_PTS, "أرض الحمم: آخر ناجي", `tile:${G.gid}:${t}`)) G.applied.push([t, WIN_PTS]);
           });
-          ctx.log("🟥 المربعات المتساقطة: انتهت اللعبة", "sys");
+          ctx.log("🟥 أرض الحمم: انتهت اللعبة", "sys");
         }
         return true;
       }
@@ -556,7 +556,7 @@
   const colOf = (v, p) => (v.team ? (v.ps.filter((q) => q.t === p.t).indexOf(p) ? ["#7fc4ff", "#ff9a8a"][p.t] || "#fff" : TC[p.t]) : TC[p.t]) || "#ffd25a";
   function shell() {
     return `<div class="frx ti${matchMedia("(pointer:coarse)").matches ? " is-touch" : ""}">
-<div class="fr-stage" data-fr="stage"><canvas class="fr-cv" aria-label="ساحة المربعات المتساقطة"></canvas>
+<div class="fr-stage" data-fr="stage"><canvas class="fr-cv" aria-label="ساحة أرض الحمم"></canvas>
 <div class="fr-top"><div class="fr-chip" data-fr="rd"></div><div class="ti-nx" data-fr="nx"><small></small><b dir="ltr"></b><i><u></u></i></div><div class="fr-chip fr-tm" data-fr="tm"></div></div>
 <div class="fr-ros" data-fr="ros"></div>
 <div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div><div class="fr-burn" data-fr="burn"></div>
