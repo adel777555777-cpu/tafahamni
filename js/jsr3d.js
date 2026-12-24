@@ -568,6 +568,8 @@
       dispose() {
         K.dispose();
         renderer.dispose();
+        /* نحرر كرت الشاشة (الآيفون له حد لعدد المشاهد المفتوحة) */
+        setTimeout(() => canvas.isConnected || renderer.forceContextLoss(), 500);
       },
     };
   }

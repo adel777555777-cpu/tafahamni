@@ -519,6 +519,8 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
       dispose() {
         K.dispose();
         renderer.dispose();
+        /* نحرر كرت الشاشة (الآيفون له حد لعدد المشاهد المفتوحة) */
+        setTimeout(() => canvas.isConnected || renderer.forceContextLoss(), 500);
       },
     };
   }

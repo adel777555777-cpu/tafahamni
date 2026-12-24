@@ -630,7 +630,9 @@
       await loadScript("js/cpl3d.js?v=" + (window.TFM_BUILD || "1"));
       if (st.tok !== tok || !el.isConnected) return;
       const t = document.createElement("canvas");
-      if (!(t.getContext("webgl2") || t.getContext("webgl"))) throw new Error("webgl");
+      const gl = t.getContext("webgl2") || t.getContext("webgl");
+      gl && gl.getExtension("WEBGL_lose_context")?.loseContext();
+      if (!gl) throw new Error("webgl");
       st.g3 = window.CPL3D.create(window.THREE, cv, { geo: window.CPL_GEO });
       if (ld) ld.hidden = true;
       let last = performance.now();

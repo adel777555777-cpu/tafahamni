@@ -442,7 +442,9 @@
       await load3d();
       if (st.tok !== tok || !el.isConnected) return;
       const t = document.createElement("canvas");
-      if (!(t.getContext("webgl2") || t.getContext("webgl"))) throw new Error("webgl");
+      const gl = t.getContext("webgl2") || t.getContext("webgl");
+      gl && gl.getExtension("WEBGL_lose_context")?.loseContext();
+      if (!gl) throw new Error("webgl");
       st.g3 = window.JSR3D.create(window.THREE, el.querySelector(".js-cv"), { G: window.JSR_LOGIC });
       if (ld) ld.hidden = true;
       let last = performance.now();

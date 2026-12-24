@@ -881,7 +881,9 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
     st.no3d = 0;
     try {
       const t = document.createElement("canvas");
-      if (!(t.getContext("webgl2") || t.getContext("webgl"))) throw new Error("webgl");
+      const gl = t.getContext("webgl2") || t.getContext("webgl");
+      gl && gl.getExtension("WEBGL_lose_context")?.loseContext();
+      if (!gl) throw new Error("webgl");
       const V = "?v=" + (window.TFM_BUILD || "1");
       if (!window.THREE) await loadScript(THREE_URLS[0]).catch(() => loadScript(THREE_URLS[1]));
       if (!window.TFM_CHAR) await loadScript("js/char3d.js" + V);

@@ -485,12 +485,15 @@
       }
       return v;
     },
+    /* المكان والزاوية على الخط السريع: ما يعيد إرسال شاشة اللعبة مع كل خطوة (كان يسبب تقطيع) */
+    fast: { a: { pos: 1 }, get: () => 0, ap() {} },
     act(G, who, a, d, ctx) {
       if (a !== "pos" && a !== "lock") return "";
       if (!N.isSeat(who.side)) return "المتفرج يشاهد بس";
       if (G.ph !== "prep") return "";
       const s = G.st[who.pid];
       if (!s || !G.al[who.pid]) return "طحت، تابع";
+      const had = s.pw;
       if (s.lk) return "ثبّتت قرارك";
       const now = ctx.now();
       if (now < G.t0 - 200) return "";
@@ -527,7 +530,7 @@
         s.lk = 1;
         if (allLocked(G)) resolve(G, ctx);
       }
-      return true;
+      return a === "pos" && s.pw === had ? 2 : true; /* 2 = حركة بس */
     },
     ctl(G, c, d, ctx) {
       if (c === "start" && G.ph === "ready") {
@@ -684,7 +687,7 @@
     if (playing && st.dirty && performance.now() - (st.sentAt || 0) > 150) {
       st.sentAt = performance.now();
       st.dirty = 0;
-      api.send("pos", { x: +st.loc.x.toFixed(3), y: +st.loc.y.toFixed(3), a: +st.loc.a.toFixed(4) });
+      (api.fast || api.send)("pos", { x: +st.loc.x.toFixed(3), y: +st.loc.y.toFixed(3), a: +st.loc.a.toFixed(4) });
     }
   }
   function moveLocal(st, v, dt, R) {
@@ -784,7 +787,9 @@
     const cv3 = el.querySelector(".lz-3d");
     const ld = el.querySelector('[data-lz="load"]');
     const t = document.createElement("canvas");
-    if (!(t.getContext("webgl2") || t.getContext("webgl"))) {
+    const gl = t.getContext("webgl2") || t.getContext("webgl");
+    gl && gl.getExtension("WEBGL_lose_context")?.loseContext();
+    if (!gl) {
       ld.innerHTML = "<b>هذا الجهاز ما يدعم ساحة الليزر 3D</b><span>جرّب جهاز ثاني أو متصفح أحدث</span>";
       return;
     }

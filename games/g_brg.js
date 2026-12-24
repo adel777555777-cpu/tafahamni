@@ -440,7 +440,9 @@
       ld = el.querySelector('[data-br="load"]');
     try {
       const t = document.createElement("canvas");
-      if (!(t.getContext("webgl2") || t.getContext("webgl"))) throw new Error("webgl");
+      const gl = t.getContext("webgl2") || t.getContext("webgl");
+      gl && gl.getExtension("WEBGL_lose_context")?.loseContext();
+      if (!gl) throw new Error("webgl");
       await load3d();
       if (st.tok !== tok || !el.isConnected) return;
       st.g3 = window.BRG3D.create(window.THREE, el.querySelector(".br-cv"), { TM, body: BODY });
