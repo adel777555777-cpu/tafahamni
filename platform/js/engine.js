@@ -641,6 +641,8 @@
       pz: sv.pz || 0,
       pzAt: sv.paused ? sv.pzAt || 0 : 0,
       gid: sv.game ? sv.game.id : "",
+      /* لعبة مصغرة داخل رحلة النجوم: 1 شغالة، 2 خلصت */
+      sm: sv.starHold ? (sv.game && (sv.game.ph === "over" || sv.game.ph === "final") ? 2 : 1) : 0,
       gk: sv.game ? sv.game._k : "",
       gd: sv.game ? !!sv.game._gd : false,
       gt: sv.game ? (NET.games[sv.game.id] || {}).title || "" : "",
@@ -1805,6 +1807,8 @@
     cp.result = { gid: id, gain, game, bonus, pl: seats.map((t) => place[t] || 0), before, after: cp.tot.slice(), win: winners, mult: cp.mult || 1, last: cp.i >= cp.list.length - 1 ? 1 : 0, x: cancelled ? 1 : 0, cn: (!cancelled && cnotes) || [], hy: hyp.nt };
     log(`💰 نتيجة «${(NET.games[id] || {}).title || id}»: ${seats.map((t) => teamName(t) + " +$" + n(gain[t] || 0)).join(" · ")}`, "pts");
     const cw = cp.cd && cp.cd.on ? cdWinStart() : false;
+    /* رحلة النجوم لها تتويجها الخاص: ما نعرض لوحة الجولة المعتادة بعدها */
+    if (id === "star" && !cw && cp.result.last) return (cp.st = "result"), cpNextRound(cp.i + 1);
     cpPhase("result", cw ? 0 : MS.result);
   }
   /* ============================================================ CARDS (الكروت السرية)
@@ -2732,6 +2736,16 @@
   };
   NET.CP = CP;
   NET.gainOf = gainOf;
+  /* كم بياخذ كل طرف لو انعتمدت النتيجة الحين (بدون كروت) */
+  NET.gainPreview = (id, stand) => {
+    const sv = H.sv,
+      cp = sv && sv.cp;
+    if (!cp || !cp.on) return null;
+    const raw = sv.score.slice(),
+      sh = window.TFM_MODES.split(SD(), raw, stand).sh,
+      g = gainOf(id, raw);
+    return SD().map((t) => (g[t] || 0) + Math.round(cpVal(cp) * (cp.mult || 1) * (sh[t] || 0)));
+  };
   NET.rank = cpRank;
   NET.WHEEL = WHEEL;
   /* رصيد كل جهة (للألعاب اللي تخصم رسوم) */
@@ -2772,7 +2786,7 @@
       (g.ph === "end" && !(Array.isArray(g.rounds) && typeof g.r === "number" && g.r < g.rounds.length - 1) && !(g.res && g.res.more));
     if (over) {
       if (!AP.overAt) AP.overAt = now();
-      if (now() - AP.overAt > (g.ph === "final" || g.id === "star" ? 9000 : 5000)) {
+      if (now() - AP.overAt > (sv.starHold ? 1800 : g.id === "star" ? 14000 : g.ph === "final" ? 9000 : 5000)) {
         AP.overAt = 0;
         A.approve();
       }

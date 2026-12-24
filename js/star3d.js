@@ -83,23 +83,24 @@
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mob ? 1.6 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.62; /* للأجهزة الضعيفة (رسم مباشر بدون معالجة) */
     renderer.shadowMap.enabled = !mob;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0xb87aa6, 80, 260);
+    scene.fog = new THREE.Fog(0xbfe4ff, 90, 300);
     const camera = new THREE.PerspectiveCamera(36, 1, 0.4, 600);
-    scene.add(new THREE.HemisphereLight(0xb8c4ff, 0x8a5a4a, 0.95));
-    const sun = new THREE.DirectionalLight(0xffd29a, 2.75);
+    scene.add(new THREE.HemisphereLight(0xdcefff, 0x9a8a5a, 0.95));
+    const sun = new THREE.DirectionalLight(0xffedc4, 2.75);
     sun.castShadow = !mob;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.05;
     Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 90 });
     scene.add(sun, sun.target);
-    const rim = new THREE.DirectionalLight(0x8a7cff, 0.9);
+    const rim = new THREE.DirectionalLight(0x9fd0ff, 0.7);
     rim.position.set(-20, 14, -24);
     scene.add(rim);
-    const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM, sun, exposure: 0.96, bloom: 0.19, env: [0xc8d0ff, 3, 0xff9a6a, 1.8, 0x5a4a9a, 1, 0x2a2350] });
+    const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM, sun, exposure: 0.84, bloom: 0.13, env: [0xe2f2ff, 3, 0xffe2b0, 1.6, 0x6aa8e0, 1, 0x4a6a5a] });
     const GL = K.glowC;
     const std = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.7, envMapIntensity: 0.7 }, o));
     const glow = (c, i, o) => new THREE.MeshBasicMaterial(Object.assign({ color: GL(c, i || 1.6), toneMapped: false }, o));
@@ -166,7 +167,7 @@ float fb(vec2 p){return ns(p)*.55+ns(p*2.13+3.)*.3+ns(p*4.41+7.)*.15;}
       VOLC = { x: 50, z: 4 };
     const line = [];
     for (let i = 0; i < L; i++) for (let k = 0; k < 5; k++) line.push(Object.assign(edge(i, (i + 1) % L, k / 5, {}), { t: i + k / 5 }));
-    const ZC = { start: [0.3, 0.62, 0.16], forest: [0.16, 0.5, 0.13], castle: [0.34, 0.54, 0.24], ice: [0.8, 0.89, 1.0], market: [0.86, 0.66, 0.38], volcano: [0.25, 0.19, 0.24] };
+    const ZC = { start: [0.22, 0.58, 0.07], forest: [0.14, 0.52, 0.06], castle: [0.27, 0.54, 0.10], ice: [0.86, 0.94, 1.0], market: [0.96, 0.78, 0.44], volcano: [0.34, 0.25, 0.30] };
     const zoneCol = (t) => {
       const i = Math.floor(t),
         f = sm(0.1, 0.9, t - i),
@@ -282,18 +283,18 @@ diffuseColor.rgb=mix(top,rk,sl);`,
       t.needsUpdate = true;
       TT.push(t);
       const m = new THREE.ShaderMaterial({
-        uniforms: { hm: { value: t }, t: uT, uL: K.uL, fc: { value: new THREE.Color(0.80, 0.47, 0.60) }, cp: { value: V3() } },
+        uniforms: { hm: { value: t }, t: uT, uL: K.uL, fc: { value: new THREE.Color(0.70, 0.89, 1.0) }, cp: { value: V3() } },
         vertexShader: "varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}",
         fragmentShader: `uniform sampler2D hm;uniform float t,uL;uniform vec3 fc;varying vec3 w;${NZ}
 void main(){vec2 u=(w.xz-vec2(${X0.toFixed(1)},${Z0.toFixed(1)}))/vec2(${(X1 - X0).toFixed(1)},${(Z1 - Z0).toFixed(1)});
 float n=fb(w.xz*.45+vec2(t*.12,-t*.09)),n2=fb(w.xz*1.3-vec2(t*.2,t*.13));
 float in1=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.);
 float h=texture2D(hm,u+(n2-.5)*.006).r*5.-5.;float dp=mix(4.,clamp(${WL.toFixed(2)}-h,0.,4.),in1);
-vec3 c=mix(vec3(.20,.82,.80),vec3(.04,.36,.62),smoothstep(.0,3.4,dp));c=mix(c,c*1.45+vec3(.03,.06,.08),smoothstep(.56,.72,n*.5+n2*.5));
+vec3 c=mix(vec3(.36,.93,.86),vec3(.05,.50,.82),smoothstep(.0,3.6,dp));c=mix(c,c*1.45+vec3(.03,.06,.08),smoothstep(.56,.72,n*.5+n2*.5));
 float cv=smoothstep(.035,.0,abs(n2-.5)*(.6+n))*.55;c+=vec3(.22,.4,.46)*cv*smoothstep(4.2,.6,dp);
 float f=smoothstep(.55,.12,dp+(n2-.5)*.5);float rr=smoothstep(.10,.0,abs(fract(dp*.95-t*.22+n*.5)-.5)-.02)*smoothstep(1.9,.5,dp);
 c=mix(c,vec3(.93,.98,1.),max(f,rr*.55)*in1);
-float gl=pow(smoothstep(.62,.86,fb(w.xz*vec2(2.6,.9)+vec2(t*.5,0.))),2.);c+=vec3(1.,.72,.55)*gl*.55*smoothstep(20.,-60.,w.z);
+float gl=pow(smoothstep(.62,.86,fb(w.xz*vec2(2.6,.9)+vec2(t*.5,0.))),2.);c+=vec3(1.,.97,.88)*gl*.5*smoothstep(20.,-60.,w.z);
 float ds=length(w-cameraPosition);c=mix(c,fc,smoothstep(75.,250.,ds));
 gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.25:c,1.);}`,
       });
@@ -312,12 +313,10 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.25:c,1.);}`,
         vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}",
         fragmentShader: `uniform float t,uL;varying vec3 d;${NZ}
 void main(){vec3 n=normalize(d);float y=n.y;
-vec3 c=mix(vec3(1.,.60,.52),vec3(.72,.40,.78),smoothstep(-.02,.12,y));c=mix(c,vec3(.27,.24,.66),smoothstep(.08,.32,y));c=mix(c,vec3(.09,.09,.34),smoothstep(.28,.8,y));
-c=mix(vec3(.80,.47,.60),c,smoothstep(-.04,.015,y));
-vec2 q=vec2(atan(n.x,-n.z)*2.,y*5.);float cl=fb(q*vec2(1.1,1.7)+vec2(t*.008,0.));c=mix(c,mix(vec3(1.,.70,.66),vec3(.62,.48,.86),smoothstep(0.,.35,y)),smoothstep(.5,.78,cl)*smoothstep(.55,.05,y)*smoothstep(-.02,.05,y)*.75);
-vec2 g=vec2(atan(n.x,-n.z)*26.,y*30.),gi=floor(g);float r=h1(gi);vec2 o=fract(g)-vec2(.3+.4*h1(gi+7.),.3+.4*h1(gi+3.));
-c+=vec3(1.,.95,.8)*step(.8,r)*smoothstep(.13*r,.0,length(o*vec2(1.,.9)))*smoothstep(.12,.4,y)*(.55+.45*sin(t*2.+r*60.))*1.5;
-vec3 md=normalize(vec3(-.34,.30,-1.));float mm=dot(n,md);c+=vec3(1.,.86,.72)*pow(max(mm,0.),180.)*.35;float disc=smoothstep(.9962,.9966,mm);c=mix(c,vec3(1.,.96,.84)*(1.02-.16*fb(n.xy*26.)),disc);
+vec3 c=mix(vec3(.80,.94,1.),vec3(.44,.78,1.),smoothstep(-.02,.16,y));c=mix(c,vec3(.16,.52,.95),smoothstep(.12,.42,y));c=mix(c,vec3(.06,.32,.80),smoothstep(.35,.9,y));
+c=mix(vec3(.70,.89,1.),c,smoothstep(-.04,.015,y));
+vec2 q=vec2(atan(n.x,-n.z)*2.,y*5.);float cl=fb(q*vec2(1.1,1.7)+vec2(t*.008,0.));c=mix(c,vec3(1.),smoothstep(.5,.72,cl)*smoothstep(.6,.08,y)*smoothstep(-.02,.06,y)*.85);
+vec3 md=normalize(vec3(-.34,.42,-1.));float mm=dot(n,md);c+=vec3(1.,.93,.72)*pow(max(mm,0.),60.)*.4;c=mix(c,vec3(1.,.98,.86),smoothstep(.9958,.9966,mm));
 gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
       });
       m.userData.raw = 1;
@@ -355,15 +354,30 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
     S.SPOTS.forEach((i) => {
       const n = NODES[i];
       let dx, dz;
-      if (i >= L) (dx = 0.5), (dz = -1);
+      if (i >= L) {
+        /* على الجسر: على جنب، بالناحية البعيدة عن نصب النجمة */
+        const b = NODES[n.next[0]], s = (b.z - n.z) * (n.x - MON.x) - (b.x - n.x) * (n.z - MON.z) > 0 ? 1 : -1;
+        (dx = (b.z - n.z) * s), (dz = -(b.x - n.x) * s);
+      }
       else {
         const q = O(i, 1, 0);
         (dx = q[0] - n.x), (dz = q[1] - n.z);
         if (dz > 0.3) (dx = -dx), (dz = -dz);
       }
       const l = Math.hypot(dx, dz);
-      shopAt[i] = { x: n.x + (dx / l) * 3.1, z: n.z + (dz / l) * 3.1, y: n.y };
+      shopAt[i] = { x: n.x + (dx / l) * 2.75, z: n.z + (dz / l) * 2.75, y: n.y };
     });
+    /* كشك عند كل خانة متجر، ورا الخانة بالنسبة للكاميرا */
+    const kiosks = [];
+    NODES.forEach((n, i) => {
+      if (n.type !== "shop") return;
+      const q = O(i, 1, 0);
+      let dx = q[0] - n.x, dz = q[1] - n.z;
+      if (dz > 0.3) (dx = -dx), (dz = -dz);
+      const l = Math.hypot(dx, dz);
+      kiosks.push({ i, x: n.x + (dx / l) * 3.7, z: n.z + (dz / l) * 3.7, y: n.y });
+    });
+    const HOLD = Object.values(shopAt).map((k) => Object.assign({ r: 1.3 }, k)).concat(kiosks.flatMap((k) => [Object.assign({ r: 2.6 }, k), { x: NODES[k.i].x * 2 - k.x, z: NODES[k.i].z * 2 - k.z, r: 2.6 }]));
     /* o: {y, tint:[r,g,b,قوة], snow, rx, rz, sy} */
     function put(name, x, z, s, ry, o) {
       const g = G[name];
@@ -372,8 +386,8 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
       /* مكان بائع النجوم يبقى فاضي دايم */
       if (!o.free && o.y == null)
         for (let q = 0; q < 3; q++)
-          Object.values(shopAt).forEach((k) => {
-            const m = 1.7 + Math.max(g.hi[0] - g.lo[0], g.hi[2] - g.lo[2]) * 0.4 * s, d = Math.hypot(k.x - x, k.z - z) || 1;
+          HOLD.forEach((k) => {
+            const m = k.r + Math.max(g.hi[0] - g.lo[0], g.hi[2] - g.lo[2]) * 0.4 * s, d = Math.hypot(k.x - x, k.z - z) || 1;
             if (d < m) (x += ((x - k.x) / d) * (m - d)), (z += ((z - k.z) / d) * (m - d));
           });
       if (o.y == null && ground(x, z) < -0.6) return;
@@ -426,10 +440,12 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
       if (G[name]) bake([{ g: G[name], m: new THREE.Matrix4(), o: {} }], g);
       return g;
     };
+    occ.push({ x: MON.x, z: MON.z, r: 2.4, y: 9 });
     const lamps = []; /* [x,y,z,حجم] */
     const lamp = (x, y, z, s) => lamps.push([x, y, z, s || 1]);
     const R = rng(11);
-    const free = (x, z, r) => NODES.every((n) => Math.hypot(n.x - x, n.z - z) > r + 1.25) && Object.values(shopAt).every((q) => Math.hypot(q.x - x, q.z - z) > r + 1.7) && near(x, z)[0] > r * 0.6 + 1.1;
+    /* وما نحط شي طويل قدام الخانة من جهة الكاميرا */
+    const free = (x, z, r) => NODES.every((n) => !(Math.abs(x - n.x) < r + 1.1 && z > n.z && z < n.z + 5.5)) && NODES.every((n) => Math.hypot(n.x - x, n.z - z) > r + 1.75) && HOLD.every((q) => Math.hypot(q.x - x, q.z - z) > r + q.r) && near(x, z)[0] > r * 0.6 + 1.1;
     const SNOW = { snow: 0.92 }, ASH = { tint: [0.2, 0.15, 0.2, 0.72] };
     const LANES = [];
     {
@@ -537,8 +553,8 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
       }
       /* فوانيس على طول الطريق */
       for (let i = 1; i < L; i += 2) {
-        const [x, z] = O(i, NODES[i].z > 9 ? -2.1 : 2.1, 2.3);
-        if (Object.values(shopAt).some((q) => Math.hypot(q.x - x, q.z - z) < 2.6)) continue;
+        const [x, z] = O(i, NODES[i].z > 9 ? -2.7 : 2.7, 2.3);
+        if (HOLD.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 0.9)) continue;
         const y = put("post_lantern", x, z, 0.92, i * 1.3 + 2, { free: 1 });
         if (y == null) continue;
         const a = i * 1.3 + 2;
@@ -547,7 +563,7 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
       /* غيوم تطفو حول الجزيرة */
       for (let i = 0; i < 15; i++) {
         const a = (i / 15) * TAU + R() * 0.3, r = 105 + R() * 50;
-        put(i % 2 ? "cloud_big" : "cloud_small", Math.sin(a) * r, -Math.cos(a) * r, 6 + R() * 6, R() * 6, { y: 8 + R() * 26, tint: [1.6, 1.25, 1.45, 0.96], free: 1 });
+        put(i % 2 ? "cloud_big" : "cloud_small", Math.sin(a) * r, -Math.cos(a) * r, 6 + R() * 6, R() * 6, { y: 8 + R() * 26, tint: [1.9, 1.95, 2.0, 0.97], free: 1 });
       }
       const sec = {};
       PUT.forEach((p) => {
@@ -561,6 +577,7 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
     }
 
     /* ---------------- عشب يتمايل وزهور وظل تلامس تحت المباني ---------------- */
+    const GRASS = [];
     const softD = ctex(64, 64, (g) => {
       const q = g.createRadialGradient(32, 32, 6, 32, 32, 32);
       q.addColorStop(0, "rgba(255,255,255,.95)");
@@ -603,7 +620,7 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
         };
         return m;
       };
-      const N3 = mob ? 1300 : 5000, gm = new THREE.InstancedMesh(gg, wind(std({ side: THREE.DoubleSide, roughness: 0.9, envMapIntensity: 0.3 })), N3), C = new THREE.Color(), bl = PUT.filter((p) => !p.o.free && (p.g.hi[1] - p.g.lo[1]) * p.m.getMaxScaleOnAxis() > 2).map((p) => [p.x, p.z, Math.max(p.g.hi[0] - p.g.lo[0], p.g.hi[2] - p.g.lo[2]) * p.m.getMaxScaleOnAxis() * 0.4]);
+      const N3 = mob ? 1000 : 3400, gm = new THREE.InstancedMesh(gg, wind(std({ side: THREE.DoubleSide, roughness: 0.9, envMapIntensity: 0.3 })), N3), C = new THREE.Color(), bl = PUT.filter((p) => !p.o.free && (p.g.hi[1] - p.g.lo[1]) * p.m.getMaxScaleOnAxis() > 2).map((p) => [p.x, p.z, Math.max(p.g.hi[0] - p.g.lo[0], p.g.hi[2] - p.g.lo[2]) * p.m.getMaxScaleOnAxis() * 0.4]);
       /* زهور */
       const fp = [];
       for (let i = 0; i < 5; i++) fp.push(new THREE.CircleGeometry(0.06, 6).rotateX(-Math.PI / 2 + 0.35).translate(0, 0.32, 0.075).rotateY((i / 5) * TAU));
@@ -625,7 +642,7 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
         const e = line[Math.floor(R() * line.length)], u = R() * TAU, v = 1.5 + Math.pow(R(), 1.7) * 13, x = e.x + Math.cos(u) * v, z = e.z + Math.sin(u) * v, h = ground(x, z);
         if (h < -0.1 || Math.abs(ground(x + 0.4, z) - h) + Math.abs(ground(x, z + 0.4) - h) > 0.42) continue;
         const [d, p2] = near(x, z), zn = NODES[Math.round(p2.t) % L].zone;
-        if (d < 1.25 || zn === "ice" || zn === "volcano" || (zn === "market" && R() < 0.8) || NODES.some((n) => Math.hypot(n.x - x, n.z - z) < 1.4) || bl.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2])) continue;
+        if (d < 1.55 || zn === "ice" || zn === "volcano" || (zn === "market" && R() < 0.8) || NODES.some((n) => Math.hypot(n.x - x, n.z - z) < 2.05) || bl.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2])) continue;
         const fl = R() < 0.14 && b < NF;
         if (!fl && a >= N3) continue;
         D.position.set(x, h - 0.02, z);
@@ -637,6 +654,7 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
       }
       gm.count = a;
       fm.count = b;
+      GRASS.push(gm, fm);
       [gm, fm].forEach((e) => ((e.frustumCulled = false), (e.receiveShadow = !mob), scene.add(e)));
     }
     /* طيور بعيدة ودخان فوهة البركان */
@@ -667,7 +685,7 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
     /* ---------------- الطريق المرصوف ---------------- */
     const _a = V3(), _b = V3();
     {
-      const N = L * 10, pos = [], uv = [], idx = [], W = 0.98;
+      const N = L * 10, pos = [], uv = [], idx = [], W = 1.12;
       let len = 0, px = null;
       for (let i = 0; i <= N; i++) {
         const e = Math.floor(i / 10) % L, f = (i % 10) / 10;
@@ -695,8 +713,8 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
       m.onBeforeCompile = (s) => {
         s.fragmentShader = NZ + s.fragmentShader.replace("#include <color_fragment>", `
 vec2 p=vec2(vUv.x*2.1,vUv.y*1.5);float rw=floor(p.y);p.x+=mod(rw,2.)*.5;vec2 c=floor(p),f=fract(p);float ed=min(min(f.x,1.-f.x),min(f.y,1.-f.y)*1.2);
-float st=smoothstep(.02,.1,ed+(ns(p*5.)-.5)*.05);vec3 a=mix(vec3(.88,.70,.46),vec3(.70,.50,.35),h1(c));a*=.86+.28*ns(p*4.);a=mix(vec3(.34,.23,.22),a,st);
-float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(.98,.86,.62),vec3(.86,.70,.5),ns(vUv*vec2(3.,6.)))*(.55+.45*smoothstep(.02,.08,abs(fract(vUv.y*.9)-.5))),bd);diffuseColor.rgb=a;`);
+float st=smoothstep(.02,.1,ed+(ns(p*5.)-.5)*.05);vec3 a=mix(vec3(1.,.88,.66),vec3(.90,.74,.52),h1(c));a*=.93+.14*ns(p*4.);a=mix(vec3(.62,.46,.34),a,st);
+float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(1.,.98,.92),vec3(.92,.88,.80),ns(vUv*vec2(3.,6.)))*(.6+.4*smoothstep(.02,.08,abs(fract(vUv.y*.9)-.5))),bd);diffuseColor.rgb=a;`);
       };
       const e = mesh(g, m);
       e.castShadow = false;
@@ -777,7 +795,7 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(.98,.86,.62),vec3(.86,.
         kn.setMatrixAt(i, D.matrix);
       });
       [im, pm, kn].forEach((e) => ((e.castShadow = e.receiveShadow = !mob), (e.frustumCulled = false), scene.add(e)));
-      const bn = NODES.slice(L), dk = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.75, 1.6, 0.26, 28), std({ color: 0x9a6236, roughness: 0.75 }), bn.length * 2);
+      const bn = NODES.slice(L), dk = new THREE.InstancedMesh(new THREE.CylinderGeometry(2.05, 1.88, 0.26, 32), std({ color: 0x9a6236, roughness: 0.75 }), bn.length * 2);
       bn.forEach((n, i) => {
         D.rotation.set(0, 0, 0);
         D.scale.set(1, 1, 1);
@@ -817,7 +835,9 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(.98,.86,.62),vec3(.86,.
     }
 
     /* ---------------- الخانات: أقراص مجسمة بأيقونات مرسومة ---------------- */
-    const TCOL = { start: ["#ffffff", "#b9b4ff"], coin: ["#49a2ff", "#0b49d8"], loss: ["#ff6a5e", "#c4121c"], event: ["#48e08a", "#07934a"], luck: ["#ffd84a", "#f08a00"], duel: ["#ff9a4a", "#d63c00"], shop: ["#b18cff", "#5a22d0"], warp: ["#5cf0f0", "#0794b4"], item: ["#ff8ae0", "#c0209a"], boss: ["#a8325a", "#3a0620"], thief: ["#6a5c9a", "#1e1638"] };
+    /* فاتح، أساسي، حد الأيقونة */
+    const TCOL = { start: ["#ffffff", "#c9c4ff", "#ffffff"], coin: ["#3fa0ff", "#0a56f0", "#052a86"], loss: ["#ff5a4e", "#e01020", "#6a0410"], event: ["#3fe07e", "#00a84a", "#00501f"], luck: ["#ffd83a", "#ff9c00", "#8a4200"], duel: ["#ff8a3a", "#f04a00", "#701c00"], shop: ["#a884ff", "#6a2af0", "#2c0a80"], warp: ["#3ff0f0", "#00a4cc", "#004a66"], item: ["#ff7ad8", "#e01ca8", "#6a0450"], boss: ["#b02a5a", "#5a0a30", "#20000e"], thief: ["#6a5cb0", "#2c2258", "#0e0828"] },
+      ISZ = { start: 1.5, coin: 1.42, loss: 1.42, event: 1.4, luck: 1.3, duel: 1.3, shop: 1.4, warp: 1.36, item: 1.34, boss: 1.32, thief: 1.36 };
     const ICON = {
       start: (g) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect(-44 + i * 22, -44 + j * 22, 22, 22); },
       coin: (g) => (rr(g, -46, -13, 92, 26, 10), rr(g, -13, -46, 26, 92, 10)),
@@ -838,25 +858,21 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(.98,.86,.62),vec3(.86,.
     }
     const TKEY = Object.keys(TCOL);
     {
-      const Q = 256;
+      const Q = 384, U = Q / 256;
       const at = ctex(Q * 4, Q * 4, (g) => {
         TKEY.forEach((k, i) => {
           g.save();
           g.translate((i % 4) * Q + Q / 2, Math.floor(i / 4) * Q + Q / 2);
+          g.scale(U, U);
           const [a, b] = TCOL[k], gr = g.createRadialGradient(-20, -34, 10, 0, 0, 128);
           gr.addColorStop(0, a);
           gr.addColorStop(1, b);
           g.fillStyle = gr;
           g.fillRect(-128, -128, 256, 256);
-          g.lineWidth = 9;
-          g.strokeStyle = "rgba(255,255,255,.9)";
+          g.lineWidth = 11;
+          g.strokeStyle = "#fff";
           g.beginPath();
-          g.arc(0, 0, 102, 0, TAU);
-          g.stroke();
-          g.lineWidth = 3;
-          g.strokeStyle = "rgba(255,255,255,.35)";
-          g.beginPath();
-          g.arc(0, 0, 88, 0, TAU);
+          g.arc(0, 0, 105, 0, TAU);
           g.stroke();
           g.restore();
           /* الأيقونة بطبقة منفصلة عشان الظل والتفريغ */
@@ -864,23 +880,29 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(.98,.86,.62),vec3(.86,.
           c.width = c.height = Q;
           const q = c.getContext("2d");
           q.translate(Q / 2, Q / 2);
-          q.scale(1.12, 1.12);
+          q.scale(ISZ[k] * U, ISZ[k] * U);
           q.fillStyle = q.strokeStyle = k === "start" ? "#3a2f9a" : "#fff";
           q.textAlign = "center";
           q.textBaseline = "middle";
           ICON[k](q);
-          g.save();
-          g.shadowColor = "rgba(0,0,0,.45)";
-          g.shadowBlur = 6;
-          g.shadowOffsetY = 7;
-          g.drawImage(c, (i % 4) * Q, Math.floor(i / 4) * Q);
-          g.restore();
+          /* حد غامق حول الأيقونة عشان تنقرا من بعيد */
+          const dk = document.createElement("canvas");
+          dk.width = dk.height = Q;
+          const w = dk.getContext("2d");
+          w.drawImage(c, 0, 0);
+          w.globalCompositeOperation = "source-in";
+          w.fillStyle = k === "start" ? "#ffffff" : TCOL[k][2];
+          w.fillRect(0, 0, Q, Q);
+          const ox = (i % 4) * Q, oy = Math.floor(i / 4) * Q;
+          for (let a = 0; a < 20; a++) g.drawImage(dk, ox + Math.cos((a / 20) * TAU) * 7 * U, oy + Math.sin((a / 20) * TAU) * 7 * U);
+          g.drawImage(dk, ox, oy + 11 * U);
+          g.drawImage(c, ox, oy);
         });
       });
-      const topM = new THREE.MeshPhysicalMaterial({ map: at, emissiveMap: at, emissive: 0xffffff, emissiveIntensity: 0.34, roughness: 0.5, clearcoat: mob ? 0 : 0.25, clearcoatRoughness: 0.3, envMapIntensity: 0.3 });
-      const prof = [[1.17, -0.2], [1.17, 0.13], [1.13, 0.19], [1.05, 0.21], [0.985, 0.19], [0.965, 0.15]].map((p) => new THREE.Vector2(...p)),
+      const topM = new THREE.MeshPhysicalMaterial({ map: at, emissiveMap: at, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.6, clearcoat: mob ? 0 : 0.25, clearcoatRoughness: 0.3, envMapIntensity: 0.3 });
+      const prof = [[1.62, -0.2], [1.62, 0.13], [1.58, 0.2], [1.48, 0.22], [1.40, 0.2], [1.37, 0.15]].map((p) => new THREE.Vector2(...p)),
         rimG = new THREE.LatheGeometry(prof, 40),
-        rimM = std({ color: 0xffd98a, roughness: 0.32, metalness: 0.55, envMapIntensity: 1.2 }),
+        rimM = std({ color: 0xffc648, roughness: 0.3, metalness: 0.45, envMapIntensity: 1.2 }),
         im = new THREE.InstancedMesh(rimG, rimM, NODES.length),
         D = new THREE.Object3D(), pos = [], uv = [], nor = [], idx = [];
       NODES.forEach((n, i) => {
@@ -893,7 +915,7 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(.98,.86,.62),vec3(.86,.
         uv.push(u0, v0);
         for (let q = 0; q <= 36; q++) {
           const a = (q / 36) * TAU, c = Math.cos(a), s = Math.sin(a);
-          pos.push(n.x + c * 0.98, n.y + 0.2, n.z + s * 0.98);
+          pos.push(n.x + c * 1.4, n.y + 0.2, n.z + s * 1.4);
           nor.push(c * 0.2, 0.98, s * 0.2);
           uv.push(u0 + c * 0.108, v0 - s * 0.108);
           if (q < 36) idx.push(o, o + q + 2, o + q + 1);
@@ -925,7 +947,7 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(.98,.86,.62),vec3(.86,.
     {
       const n = lamps.length, D = new THREE.Object3D();
       const p = new Float32Array(n * 3);
-      const pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), add({ color: 0xff9a3a, opacity: 0.5 }), n);
+      const pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), add({ color: 0xffb45a, opacity: 0.12 }), n);
       lamps.forEach(([x, y, z, s], i) => {
         p.set([x, y, z], i * 3);
         D.position.set(x, ground(x, z) + 0.16, z);
@@ -945,7 +967,7 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(.98,.86,.62),vec3(.86,.
         e.renderOrder = 5;
         scene.add(e);
       };
-      pt(2.3, 0xff8a2a, 0.6);
+      pt(1.5, 0xffa84a, 0.35);
       pt(0.75, GL(0xffe0a0, 2.4), 1);
     }
     /* يراعات تطير بالجو */
@@ -1071,8 +1093,8 @@ float fl=.6+.6*fb(vec2(an*3.,vWp.y*.8+t*1.1));totalEmissiveRadiance+=mix(vec3(1.
       const g = group(MON.x, ground(MON.x, MON.z) - 0.1, MON.z), st = std({ color: 0xe6d6c4, roughness: 0.6 });
       [[1.75, 0.35, 0.17], [1.35, 0.35, 0.5], [0.95, 0.9, 1.1]].forEach(([r, h, y]) => mesh(new THREE.CylinderGeometry(r * 0.94, r, h, 8), st, 0, y, 0, g));
       mesh(new THREE.TorusGeometry(0.95, 0.1, 10, 32).rotateX(Math.PI / 2), std({ color: 0xffc24a, metalness: 0.6, roughness: 0.3 }), 0, 1.55, 0, g);
-      const s = mkStar(g, 1.25);
-      s.g.position.y = 3.2;
+      const s = mkStar(g, 0.95);
+      s.g.position.y = 3;
       g.scale.setScalar(1.45);
       return s;
     })();
@@ -1113,68 +1135,90 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
       if (flip) e.scale.x = -1;
       return e;
     };
-    /* ---------------- بائع النجوم: كشك وشخصية بقلنسوة ---------------- */
-    const merchant = (() => {
-      const g = group(0, 0, 0), base = std({ color: 0xcbb8a8, roughness: 0.8 }), wd = std({ color: 0x8a5230 }), wd2 = std({ color: 0xb87440 }), gold = std({ color: 0xffc24a, metalness: 0.6, roughness: 0.3 });
-      mesh(new THREE.CylinderGeometry(2.0, 2.1, 0.5, 40), base, 0, -0.12, 0, g);
-      mesh(new THREE.TorusGeometry(2.0, 0.09, 10, 48).rotateX(Math.PI / 2), gold, 0, 0.13, 0, g);
-      mesh(new THREE.CylinderGeometry(1.7, 1.2, 6, 20), std({ color: 0x5a4450, roughness: 0.95 }), 0, -3.3, 0, g);
-      const st = group(0, 0.13, 0, g);
-      [[-1.35, -0.75], [1.35, -0.75], [-1.35, 0.75], [1.35, 0.75]].forEach(([x, z]) => {
-        mesh(new THREE.CylinderGeometry(0.075, 0.09, 3, 10), wd, x, 1.5, z, st);
-        mesh(new THREE.SphereGeometry(0.13, 12, 8), gold, x, 3.0, z, st);
-      });
-      mesh(roundBox(2.9, 0.85, 0.62, 0.08, 3), wd2, 0, 0.44, 0.82, st);
-      mesh(roundBox(3.15, 0.14, 0.82, 0.06, 3), wd, 0, 0.93, 0.82, st);
-      [-0.95, 0, 0.95].forEach((x) => mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 24).rotateX(Math.PI / 2), gold, x, 0.46, 1.14, st));
-      /* مظلة مخططة بأطراف مموجة */
-      {
-        const n = 64, m = 14, pos = [], col = [], idx = [], c1 = new THREE.Color(0xb81a30), c2 = new THREE.Color(0xd9c6aa);
-        for (let j = 0; j <= m; j++)
-          for (let i = 0; i <= n; i++) {
-            const a = (i / n) * TAU, u = j / m, c = Math.cos(a), s = Math.sin(a), sq = 1 / Math.pow(Math.pow(Math.abs(c), 5) + Math.pow(Math.abs(s), 5), 0.2);
-            const drop = u > 0.8 ? (u - 0.8) / 0.2 : 0, r = Math.min(1, u / 0.8);
-            pos.push(c * sq * r * 1.72, 4.05 - Math.pow(r, 1.25) * 1.02 - drop * (0.24 + 0.17 * Math.abs(Math.sin(a * 8))) + Math.sin(r * Math.PI) * 0.06, s * sq * r * 1.14);
-            const q = Math.floor((i / n) * 16 + 0.001) % 2 ? c1 : c2;
-            col.push(q.r, q.g, q.b);
-            if (i < n && j < m) {
-              const o = j * (n + 1) + i;
-              idx.push(o, o + 1, o + n + 1, o + 1, o + n + 2, o + n + 1);
-            }
-          }
-        const G2 = new THREE.BufferGeometry();
-        G2.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-        G2.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-        G2.setIndex(idx);
-        G2.computeVertexNormals();
-        mesh(G2, std({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.75 }), 0, 0, 0, st);
-        mesh(new THREE.SphereGeometry(0.16, 14, 10), gold, 0, 4.14, 0, st);
+    const CH = window.TFM_CHAR;
+    /* ---------------- أكشاك المتاجر: كشك صغير وداخله البائع ---------------- */
+    const keepers = kiosks.map((K0, ki) => {
+      const g = group(K0.x, K0.y - 0.05, K0.z), n = NODES[K0.i], wd = std({ color: 0x9a5c30, roughness: 0.7 }), wd2 = std({ color: 0xd89a56, roughness: 0.7 }), gold = std({ color: 0xffc24a, metalness: 0.5, roughness: 0.3 }), wh = std({ color: 0xfff4e2, roughness: 0.6 });
+      g.rotation.y = Math.atan2(n.x - K0.x, n.z - K0.z);
+      const C1 = [0x7a3df0, 0x1f8ae8][ki % 2];
+      mesh(new THREE.CylinderGeometry(2.25, 2.4, 0.4, 40), std({ color: 0xe8d8bc, roughness: 0.8 }), 0, 0, 0, g);
+      mesh(roundBox(3.3, 3.2, 0.16, 0.06, 2), wd2, 0, 1.75, -1.0, g);
+      [[-1.55, -0.95], [1.55, -0.95], [-1.55, 0.95], [1.55, 0.95]].forEach(([x, z]) => mesh(new THREE.CylinderGeometry(0.1, 0.11, 3.7, 10), wd, x, 2.0, z, g));
+      mesh(roundBox(3.3, 0.95, 0.5, 0.08, 3), std({ color: C1, roughness: 0.55 }), 0, 0.62, 1.0, g);
+      mesh(roundBox(3.6, 0.16, 0.85, 0.07, 3), wd, 0, 1.15, 1.0, g);
+      [-1.1, 0, 1.1].forEach((x) => mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 24).rotateX(Math.PI / 2), gold, x, 0.62, 1.27, g));
+      /* مظلة مخططة */
+      const st = 9, W = 3.9, pos = [], col = [], idx = [], ca = new THREE.Color(C1), cb = new THREE.Color(0xfff6e6);
+      for (let k = 0; k < st; k++) {
+        const x0 = -W / 2 + (k / st) * W, x1 = x0 + W / st, c = k % 2 ? cb : ca;
+        const P = [[4.4, -1.1], [4.3, -0.3], [3.95, 0.7], [3.65, 1.45], [3.32, 1.52]], o = pos.length / 3;
+        P.forEach(([y, z], q) => [x0, (x0 + x1) / 2, x1].forEach((x, m) => (pos.push(x, y - (q === 4 && m === 1 ? 0.16 : 0), z), col.push(c.r, c.g, c.b))));
+        for (let q = 0; q < 4; q++) for (let m = 0; m < 2; m++) {
+          const a = o + q * 3 + m;
+          idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4);
+        }
       }
-      /* الشخصية */
-      const who = group(-0.42, 0.1, -0.1, st), cm = castM({ rim: "vec3(.30,.16,.55)", roughness: 0.72 });
-      cast("m_robe", cm, 0, 0, 0, who);
-      const head = group(0, 1.98, 0, who);
-      cast("m_hood", cm, 0, 0, 0, head);
-      const eyeM = glow(0xffd23a, 2.4);
-      const eyes = [-1, 1].map((k) => {
-        const e = mesh(new THREE.SphereGeometry(0.075, 16, 12), eyeM, k * 0.14, -0.04, 0.3, head);
-        e.scale.set(0.9, 1.35, 0.45);
-        return e;
+      const ag = new THREE.BufferGeometry();
+      ag.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      ag.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+      ag.setIndex(idx);
+      ag.computeVertexNormals();
+      mesh(ag, std({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.75 }), 0, 0, 0, g);
+      /* لوحة عربة التسوق فوق المظلة */
+      const sign = mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.16, 36).rotateX(Math.PI / 2), gold, 0, 4.95, 0.1, g);
+      const sT = ctex(128, 128, (q) => {
+        q.fillStyle = "#6a2af0";
+        q.fillRect(0, 0, 128, 128);
+        q.translate(64, 66);
+        q.scale(1.05, 1.05);
+        q.fillStyle = q.strokeStyle = "#fff";
+        ICON.shop(q);
       });
-      const hands = [-1, 1].map((k) => {
-        const h = group(k * 0.75, 1.05, 0.45, who);
-        cast("m_glove", cm, 0, 0, 0, h, k > 0);
-        return h;
-      });
-      const s = mkStar(st, 0.52);
-      s.g.position.set(0.72, 1.72, 0.95);
-      s.r.material.opacity = 0.2;
-      who.scale.setScalar(1.08);
-      /* فانوسين على الأعمدة وعمود ضوء ينشاف من بعيد */
-      [-1.35, 1.35].forEach((x) => {
-        mesh(roundBox(0.24, 0.3, 0.24, 0.05, 2), glow(0xffb648, 2), x, 2.3, 0.98, st);
-        mesh(new THREE.ConeGeometry(0.2, 0.16, 4).rotateY(Math.PI / 4), wd, x, 2.53, 0.98, st);
-      });
+      mesh(new THREE.CircleGeometry(0.6, 36), new THREE.MeshBasicMaterial({ map: sT }), 0, 0, 0.09, sign);
+      /* بضاعة على الطاولة: مكعب، درع، قارورة */
+      mesh(roundBox(0.42, 0.42, 0.42, 0.09, 3), new THREE.MeshStandardMaterial({ color: 0xffd23a, roughness: 0.4 }), -1.25, 1.44, 1.05, g).rotation.set(0, 0.5, 0);
+      mesh(new THREE.CylinderGeometry(0.3, 0.05, 0.12, 6).rotateX(Math.PI / 2), std({ color: 0x3f8cff, roughness: 0.3, metalness: 0.3 }), 1.3, 1.55, 1.05, g);
+      mesh(new THREE.SphereGeometry(0.17, 16, 12), std({ color: 0xff4aa8, roughness: 0.15 }), 0.8, 1.4, 1.1, g);
+      mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.18, 10), wh, 0.8, 1.6, 1.1, g);
+      /* البائع: شخصية بمريول وقبعة */
+      const c = CH.build(THREE, { col: ["#ff8a2a", "#19c2b0"][ki % 2], rr: 0.3 });
+      K.hero(c);
+      c.root.scale.setScalar(1.95);
+      c.root.position.set(0, 0.62, 0.15);
+      g.add(c.root);
+      const cap = group(0, 1.12, 0, c.up);
+      mesh(new THREE.SphereGeometry(0.2, 20, 12, 0, TAU, 0, Math.PI / 2), std({ color: C1, roughness: 0.6 }), 0, -0.05, 0, cap).scale.set(1.04, 0.8, 1.04);
+      mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.025, 20), std({ color: C1, roughness: 0.6 }), 0, -0.04, 0.13, cap).scale.set(1, 1, 1.15);
+      mesh(roundBox(0.27, 0.32, 0.03, 0.012, 2), wh, 0, 0.62, 0.178, c.up);
+      const li = new THREE.PointLight(0xffe0a0, 5, 7, 1.6);
+      li.position.set(0, 2.6, 1.6);
+      g.add(li);
+      return { i: K0.i, g, c, t: ki * 2 };
+    });
+
+    /* ---------------- بائع النجوم: شخص صغير واقف عند الخانة ورافع النجمة ---------------- */
+    const merchant = (() => {
+      const g = group(0, 0, 0), gold = std({ color: 0xffc24a, metalness: 0.6, roughness: 0.3 }), pur = std({ color: 0x5a2ad8, roughness: 0.55 });
+      /* قاعدة صغيرة مدورة (تفيد فوق الماء عند الجسور) */
+      mesh(new THREE.CylinderGeometry(1.0, 1.08, 0.36, 32), std({ color: 0xefe2c8, roughness: 0.7 }), 0, 0, 0, g);
+      mesh(new THREE.TorusGeometry(1.0, 0.07, 10, 40).rotateX(Math.PI / 2), gold, 0, 0.18, 0, g);
+      mesh(new THREE.CylinderGeometry(0.6, 0.45, 6, 16), std({ color: 0x8a5a38, roughness: 0.9 }), 0, -3.1, 0, g);
+      const st = group(0, 0.18, 0, g);
+      const c = CH.build(THREE, { col: "#8a5cff", rr: 0.3 });
+      K.hero(c);
+      c.root.scale.setScalar(1.55);
+      st.add(c.root);
+      /* قبعة ساحر عليها نجمة، ورداء */
+      const hat = group(0, 1.08, -0.01, c.up);
+      hat.rotation.x = -0.12;
+      mesh(new THREE.CylinderGeometry(0.31, 0.33, 0.035, 32), pur, 0, 0, 0, hat);
+      mesh(new THREE.CylinderGeometry(0.02, 0.2, 0.42, 24), pur, 0, 0.21, 0, hat);
+      mesh(new THREE.TorusGeometry(0.193, 0.024, 8, 28).rotateX(Math.PI / 2), gold, 0, 0.035, 0, hat);
+      mesh(starG, goldM, 0, 0.15, 0.17, hat).scale.setScalar(0.075);
+      mesh(new THREE.SphereGeometry(0.04, 12, 8), gold, 0, 0.43, 0, hat);
+      const cape = mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.55, 24, 1, true, Math.PI * 0.62, Math.PI * 0.76), std({ color: 0x3a1a9a, roughness: 0.7, side: THREE.DoubleSide }), 0, 0.56, 0, c.up);
+      const s = mkStar(st, 0.5);
+      s.r.material.opacity = 0.28;
       const bT = ctex(4, 128, (q) => {
         const k = q.createLinearGradient(0, 0, 0, 128);
         k.addColorStop(0, "rgba(255,255,255,0)");
@@ -1182,13 +1226,13 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
         q.fillStyle = k;
         q.fillRect(0, 0, 4, 128);
       });
-      const beam = mesh(new THREE.CylinderGeometry(0.75, 1.5, 22, 28, 1, true), new THREE.MeshBasicMaterial({ map: bT, color: 0xffd860, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }), 0, 14.2, 0, g);
-      const li = new THREE.PointLight(0xffc060, 7, 8, 1.6);
-      li.position.set(0, 2.6, 2);
+      const beam = mesh(new THREE.CylinderGeometry(0.6, 1.0, 24, 28, 1, true), new THREE.MeshBasicMaterial({ map: bT, color: 0xffe06a, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }), 0, 14.4, 0, g);
+      const li = new THREE.PointLight(0xffd070, 5, 6, 1.6);
+      li.position.set(0, 2.4, 1.4);
       g.add(li);
       /* دائرة ذهبية حول خانة النجمة */
-      const ring = mesh(new THREE.TorusGeometry(1.36, 0.07, 8, 48).rotateX(Math.PI / 2), glow(0xffd23a, 2));
-      return { g, st, who, head, eyes, hands, s, beam, ring, n: -1, pop: 0 };
+      const ring = mesh(new THREE.TorusGeometry(1.86, 0.09, 8, 56).rotateX(Math.PI / 2), glow(0xffd23a, 2));
+      return { g, st, c, cape, s, beam, ring, n: -1, pop: 0 };
     })();
 
     /* ---------------- الوحش: عفريت بقرون وأجنحة يطلع من الدخان ---------------- */
@@ -1264,28 +1308,37 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
       h.scale.setScalar(2.6);
       g.add(h);
       g.visible = false;
-      return { g, m, ms, tick: -1 };
+      return { g, m, h, ms, tick: -9 };
     }
     /* رقم كبير ذهبي فوق الراس */
     const NT = {};
     const numTex = (s, c) =>
       NT[s + c] ||
-      (NT[s + c] = ctex(384, 256, (g) => {
+      (NT[s + c] = ctex(768, 512, (g) => {
+        g.scale(2, 2);
         g.font = "400 " + (s.length > 4 ? 120 : 210) + "px " + FONT;
         g.textAlign = "center";
         g.textBaseline = "middle";
         g.lineJoin = "round";
-        g.lineWidth = 40;
-        g.strokeStyle = "#2a0f4a";
-        g.strokeText(s, 192, 140);
-        g.lineWidth = 13;
+        /* سماكة لتحت تعطيه شكل مجسم */
+        g.lineWidth = 36;
+        g.strokeStyle = "#1c0838";
+        for (let k = 12; k >= 0; k -= 3) g.strokeText(s, 192, 134 + k);
+        g.lineWidth = 24;
+        g.strokeStyle = "#6a2ad0";
+        g.strokeText(s, 192, 136);
+        g.lineWidth = 11;
         g.strokeStyle = "#fff";
-        g.strokeText(s, 192, 140);
+        g.strokeText(s, 192, 134);
         const q = g.createLinearGradient(0, 50, 0, 210), C = { gold: ["#fff3a0", "#ff9a14"], red: ["#ff9a8a", "#e01830"], green: ["#c8ff9a", "#12a83a"], blue: ["#a8e4ff", "#1a6cf0"] }[c || "gold"];
         q.addColorStop(0, C[0]);
         q.addColorStop(1, C[1]);
         g.fillStyle = q;
-        g.fillText(s, 192, 140);
+        g.fillText(s, 192, 134);
+        /* لمعة على النص الفوقي */
+        g.globalCompositeOperation = "source-atop";
+        g.fillStyle = "rgba(255,255,255,.28)";
+        g.fillRect(0, 0, 384, 116);
       }));
     const mkNum = () => {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false }));
@@ -1303,6 +1356,10 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
       s.scale.set(2.4 * k * back(a), 1.6 * k * back(a), 1);
     };
     const bigNum = mkNum(), subNum = mkNum();
+    const numRay = new THREE.Sprite(new THREE.SpriteMaterial({ map: raysT, color: 0xffe07a, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
+    numRay.renderOrder = 19;
+    numRay.visible = false;
+    scene.add(numRay);
 
     /* ---------------- عملات ونثار ---------------- */
     const coinG = new THREE.CylinderGeometry(0.3, 0.3, 0.09, 24).rotateX(Math.PI / 2),
@@ -1411,8 +1468,8 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
     });
 
     /* ---------------- الشخصيات ---------------- */
-    const CH = window.TFM_CHAR, chars = new Map();
-    const SIDE = [[-1.5, -0.6], [1.5, -0.6], [-0.75, -1.25], [0.75, -1.25]];
+    const chars = new Map();
+    const SIDE = [[-1.75, -0.7], [1.75, -0.7], [-0.85, -1.5], [0.85, -1.5]];
     const blobM = new THREE.MeshBasicMaterial({ map: softT, color: 0x120a20, transparent: true, opacity: 0.6, depthWrite: false });
     function getChar(p, col) {
       let c = chars.get(p.pid);
@@ -1430,7 +1487,19 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
     }
     /* منصة التتويج */
     const podium = group(0, -99, 0);
-    [[0, 1.5, 0xffc928], [-2.3, 0.95, 0xcfd6e6], [2.3, 0.55, 0xd08a4a], [4.6, 0.22, 0x8a7ab0]].forEach(([x, h, c]) => mesh(roundBox(2.1, h + 0.3, 2.1, 0.12, 3), std({ color: c, roughness: 0.35, metalness: 0.25 }), x, h / 2 - 0.15, 0, podium));
+    const POD = [[0, 1.9], [-2.45, 1.3], [2.45, 0.85], [4.9, 0.4]];
+    {
+      const gold = std({ color: 0xffc648, metalness: 0.5, roughness: 0.28 });
+      mesh(roundBox(10.6, 0.34, 3.6, 0.15, 3), std({ color: 0x5a2ad8, roughness: 0.5 }), 1.22, -0.1, 0, podium);
+      mesh(roundBox(10.9, 0.14, 3.9, 0.07, 3), gold, 1.22, -0.24, 0, podium);
+      POD.forEach(([x, h], i) => {
+        const c = [0xffb81c, 0xc4d0ea, 0xe08a4a, 0x8a78c8][i];
+        mesh(roundBox(2.3, h + 0.2, 2.3, 0.1, 3), std({ color: c, roughness: 0.35, metalness: 0.2 }), x, h / 2 - 0.1, 0, podium);
+        mesh(roundBox(2.44, 0.18, 2.44, 0.08, 3), std({ color: 0xffffff, roughness: 0.4 }), x, h - 0.06, 0, podium);
+      });
+    }
+    /* نزلة من السماء على المنصة: e = ملي ثانية من لحظة كشف المركز. يرجع [ارتفاع إضافي، بالهوا] */
+    const landing = (e) => (e < 0 ? [99, 1] : e < 420 ? [Math.pow(1 - e / 420, 2) * 9 + (1 - e / 420) * 0.5, 1] : [0, 0]);
 
     /* ---------------- الكاميرا ---------------- */
     let W = 0, H = 0, uy = 0, up = 0, zm = 1;
@@ -1445,7 +1514,7 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
       const a = NODES[n], m = key === "s" || key === "b" ? shopAt[n] : null;
       const pts = m ? [a, { x: m.x, y: a.y + 0.6, z: m.z }] : [a];
       let best = 0, bs = 1e9;
-      for (const y of [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1]) {
+      for (const y of m ? [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1, 1.4, -1.4, 1.8, -1.8, 2.2, -2.2] : [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1]) {
         let bad = 0;
         for (const c of pts) for (const o of occ)
           for (let q = 0.12; q < 1; q += 0.06) {
@@ -1453,7 +1522,9 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
             const x = c.x + Math.sin(y) * e, z = c.z + Math.cos(y) * e, h = c.y + 1.2 + d * q * Math.sin(pt);
             if (h < o.y + 0.2 && Math.hypot(x - o.x, z - o.z) < o.r + 0.9) bad++;
           }
-        const s = bad * 1.2 + Math.abs(y);
+        /* البائع جنب اللاعب بالصورة، مو وراه ولا قدامه */
+        const al = m ? Math.abs((Math.sin(y) * (m.x - a.x) + Math.cos(y) * (m.z - a.z)) / (Math.hypot(m.x - a.x, m.z - a.z) || 1)) : 0;
+        const s = bad * 1.2 + Math.abs(y) + Math.max(0, al - 0.55) * 7;
         if (s < bs) (bs = s), (best = y);
       }
       return (yawC[k] = best);
@@ -1478,29 +1549,65 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
     const STARP = { A: [[-3.0, 0.32, -0.12, 1.15], [-3.0, 0.32, -0.12, 1.15]], T: [-0.12, 0, 0], K: 420, C: 22 };
     const THINK = { A: [[-0.55, 0.05, -2.1], [-0.15, 0.2, -0.5]], T: [0.03, 0, 0], K: 240, C: 20 };
 
-    /* مكعب فوق راس شخصية: e = ملي ثانية من الضربة (سالب = ينتظر) */
+    /* مكعب فوق راس شخصية. e = ملي ثانية من الضربة (سالب = ينتظر):
+       0–900 يطير ويلف ويتباطأ ← يوقف ووجهه للكاميرا بالرقم ← 1450 يتحول لرقم ذهبي. يرجع مقدار ظهور الرقم */
+    const SPIN = 900, HOLDT = 1450;
     function dieFx(die, x, y, z, e, val, t, off, two) {
-      const g = die.g;
-      if (e > 170) return (g.visible = false);
+      const g = die.g, x0 = x + (two ? (off ? 0.86 : -0.86) : 0);
+      if (e > HOLDT + 130) return (g.visible = false), 1;
       g.visible = true;
-      const idle = e < 0, tick = Math.floor(performance.now() / 70);
-      if (die.tick !== tick) {
-        die.tick = tick;
-        die.ms.forEach((m, i) => (m.map = m.emissiveMap = nums[e >= 0 ? val - 1 : (tick * 3 + i * 7 + off) % 10]));
+      let ry = 0, rx = 0, rz = 0, s = 1, up = 0, hot = 0.4;
+      if (e < 0) {
+        /* ينتظر: يلف بهدوء والأرقام ثابتة */
+        rx = Math.sin(t * 1.3 + off) * 0.35;
+        ry = t * 1.5 + off * 2;
+        rz = Math.sin(t * 1.1 + off) * 0.18;
+        up = Math.sin(t * 2.4 + off) * 0.1;
+        if (die.tick !== -1) (die.tick = -1), die.ms.forEach((m, i) => (m.map = m.emissiveMap = nums[(i * 3 + off * 5 + 1) % 10]));
+      } else {
+        const u = cl(e / SPIN, 0, 1), q = 1 - Math.pow(1 - u, 2.6), k = u >= 0.66 ? 99 : Math.floor(q * 13);
+        rx = (1 - q) * TAU * 2.2;
+        ry = (1 - q) * TAU * 3.1;
+        rz = (1 - q) * 1.4;
+        up = Math.sin(u * Math.PI) * 1.05;
+        s = 1 + Math.exp(-e / 90) * 0.3 * Math.cos(e / 30);
+        if (die.tick !== k) (die.tick = k), die.ms.forEach((m, i) => (m.map = m.emissiveMap = nums[k === 99 && i === 4 ? val - 1 : (k * 3 + i * 7 + off) % 10]));
+        if (e > SPIN) {
+          const p = (e - SPIN) / 320;
+          s = 1.14 + Math.sin(cl(p, 0, 1) * Math.PI) * 0.34;
+          hot = 0.4 + Math.exp(-(e - SPIN) / 160) * 1.3;
+        }
+        if (e > HOLDT) s *= 1 - sm(0, 130, e - HOLDT);
       }
-      g.position.set(x + (two ? (off ? 0.78 : -0.78) : 0), y + Math.sin(t * 3 + off) * 0.08 + (idle ? 0 : Math.sin((e / 170) * Math.PI) * 0.45), z);
-      die.m.rotation.set(idle ? t * 2.6 : 0.12, idle ? t * 3.7 + off : cur.y, idle ? Math.sin(t * 1.7) * 0.5 : 0);
-      const s = idle ? 1 + Math.sin(t * 6) * 0.03 : mix(1, 1.45, e / 170);
-      die.m.scale.set(s * (idle ? 1 : 1.1), s * (idle ? 1 : 0.8 + e / 600), s);
-      g.scale.setScalar(1.28);
+      g.position.set(x0, y + up, z);
+      g.rotation.set(-cur.p * 0.8, cur.y, 0, "YXZ");
+      die.m.rotation.set(rx, ry, rz);
+      die.m.scale.setScalar(Math.max(0.001, s));
+      die.h.material.opacity = Math.min(1, hot);
+      die.h.scale.setScalar(2.6 + hot);
+      g.scale.setScalar(1.36);
+      return 0;
+    }
+    /* لحظات المكعب لمرة وحدة: ضربة، وقفة، وطلوع الرقم */
+    function dieMark(c, key, e, y, col) {
+      const n = e < 0 ? 0 : e < SPIN ? 1 : e < HOLDT ? 2 : 3;
+      if (c.dk !== key) (c.dk = key), (c.dn = 0);
+      if (n <= c.dn) return;
+      const late = n - c.dn > 1;
+      c.dn = n;
+      if (late) return;
+      if (n === 1) K.shake(0.16), burst(c.x, y, c.z, 0xffe9a0, 18);
+      else if (n === 2) burst(c.x, y, c.z, col, 24);
+      else burst(c.x, y + 0.1, c.z, 0xffc83a, 44), K.shake(0.12);
     }
 
+    const act_ = (v) => window.TFM_STAR_ME && v.ps[v.ti] && v.ps[v.ti].pid === window.TFM_STAR_ME;
     function update(s) {
       const { dt, now, v } = s, t = performance.now() / 1000;
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
       if (w !== W || h !== H) (W = w), (H = h), K.resize(w, h);
-      if (window.__HQ) K.quality.at = performance.now();
+      if (window.__HQ) K.quality.lv = 99;
       const k = (r) => 1 - Math.exp(-dt * r), el = now - v.at, turn = v.ph === "turn", asp = W / H;
       const tall = asp < 0.8 ? 1.32 : asp < 1.2 ? 1.12 : 1;
       const moving = turn && v.sub === "move" && v.path && v.path.length > 1;
@@ -1523,36 +1630,41 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
         merchant.pop = 0;
         const q = shopAt[mN] || NODES[mN], n = NODES[mN];
         merchant.g.position.set(q.x, q.y, q.z);
-        merchant.g.rotation.y = cl(Math.atan2(n.x - q.x, n.z - q.z), -0.42, 0.42);
+        merchant.face = cl(Math.atan2(n.x - q.x, n.z - q.z), -0.7, 0.7);
+        merchant.g.rotation.y = merchant.face;
         merchant.ring.position.set(n.x, n.y + 0.2, n.z);
         if (starN != null) for (let i = 0; i < 12; i++) K.cloud(q.x + K.rnd(1.4), q.y + 0.5 + Math.random() * 1.6, q.z + K.rnd(1), K.rnd(1.6), 0.6, K.rnd(1.6), 1.2, 0.9, { a: 0.6, b: 1.7 });
         starN = mN;
       }
-      const showM = v.ph !== "ready" && v.ph !== "order" && v.ph !== "over";
+      const showM = !["ready", "order", "over", "mgres"].includes(v.ph);
       merchant.g.visible = merchant.ring.visible = showM;
       merchant.pop = Math.min(1, merchant.pop + dt * 2);
       merchant.st.scale.setScalar(Math.max(0.01, back(merchant.pop)));
-      merchant.s.m.rotation.y = t * 1.8;
+      merchant.s.m.rotation.y = Math.sin(t * 1.7) * 0.75;
       merchant.s.r.material.rotation = t * 0.3;
-      merchant.s.g.position.y = 1.72 + Math.sin(t * 2.4) * 0.07;
+      merchant.s.g.position.set(0, 2.95 + Math.sin(t * 2.4) * 0.07, 0.1);
       merchant.s.g.visible = !got || el < 500 || el > 2300;
-      merchant.head.rotation.set(Math.sin(t * 1.3) * 0.05, Math.sin(t * 0.7) * 0.25, Math.sin(t * 1.1) * 0.07);
-      merchant.who.position.y = 0.22 + Math.abs(Math.sin(t * 2.2)) * 0.05;
-      merchant.eyes.forEach((e) => (e.scale.y = Math.sin(t * 0.9) > 0.985 ? 0.15 : 1.35));
-      merchant.hands[1].position.set(0.84 + Math.sin(t * 5) * 0.07, 1.5 + Math.sin(t * 2.4) * 0.05, 0.42);
-      merchant.hands[1].rotation.z = Math.sin(t * 5) * -0.4 - 0.1;
-      merchant.hands[0].position.set(-0.7, 1.06 + Math.sin(t * 2) * 0.03, 0.62);
-      merchant.hands[0].rotation.set(-0.5, 0.3, 0.35);
-      merchant.beam.material.opacity = 0.24 + Math.sin(t * 2) * 0.05;
+      /* رافع النجمة بيدينه، ويلوّح لما أحد يوصله */
+      if (showM) CH.drive(THREE, merchant.c, { v: 0, air: 0, vy: 0, ov: turn && v.sub === "star" ? WAVEP(t) : { A: [[-2.85 + Math.sin(t * 2.4) * 0.05, 0.42, -0.35], [-2.85 + Math.sin(t * 2.4) * 0.05, 0.42, -0.35]], K: 260, C: 20 } }, dt);
+      merchant.cape.rotation.x = 0.1 + Math.sin(t * 2.1) * 0.05;
+      keepers.forEach((q) => {
+        q.g.visible = Math.hypot(camera.position.x - q.g.position.x, camera.position.z - q.g.position.z) < 70;
+        const at = turn && v.sub === "shop" && v.ps[v.ti] && v.ps[v.ti].n === q.i;
+        if (q.g.visible) CH.drive(THREE, q.c, { v: 0, air: 0, vy: 0, ov: at ? WAVEP(t + q.t) : { A: [[-0.95, 0.2, -0.9], [-0.95 + Math.sin(t * 2 + q.t) * 0.08, 0.2, -0.9]], K: 240, C: 20 } }, dt);
+      });
+      merchant.beam.material.opacity = 0.34 + Math.sin(t * 2) * 0.06;
       merchant.ring.scale.setScalar(1 + Math.sin(t * 4) * 0.05);
       monument.m.rotation.y = t * 0.7;
-      monument.g.position.y = 3.2 + Math.sin(t * 1.4) * 0.15;
+      monument.g.position.y = 3 + Math.sin(t * 1.4) * 0.15;
       monument.r.material.rotation = t * 0.2;
 
       let active = null, actP = null;
-      bigNum.visible = subNum.visible = false;
+      bigNum.visible = subNum.visible = numRay.visible = false;
       arrows.forEach((a) => (a.visible = false));
       const same = {};
+      /* مشهد المنصة: بعد كل لعبة مصغرة وبنهاية الرحلة */
+      const STAGE = (v.ph === "over" || (v.ph === "mgres" && v.sub === "show")) && S.REV[v.ph], HIDE = v.ph === "mgres";
+      const RANK = v.ph === "over" ? v.ps.slice().sort((a, b) => b.s - a.s || b.c - a.c).map((p) => p.pid) : HIDE && v.mg && v.mg.res ? v.mg.res.map((r) => r[0]) : [];
       v.ps.forEach((p) => (same[p.n] = same[p.n] || []).push(p));
       const hitE = turn && v.sub === "dice" ? el - HIT : null;
       const fx = v.fx && turn && v.sub === "event" ? v.fx : null;
@@ -1593,12 +1705,29 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
           else if (!isAct || !alone) q = isAct ? [0, 0] : SIDE[p.col % 4];
           tx = n.x + q[0];
           tz = n.z + q[1];
-          ty = n.y + (Math.hypot(q[0], q[1]) > 1.12 ? 0.08 : TOP);
-          if (v.ph === "over") {
-            const rk = v.ps.slice().sort((a, b) => b.s - a.s || b.c - a.c).indexOf(p), P = [[0, 1.5], [-2.3, 0.95], [2.3, 0.55], [4.6, 0.22]][rk] || [6.6, 0];
-            tx = podium.position.x + P[0];
-            tz = podium.position.z;
-            ty = podium.position.y + P[1];
+          ty = n.y + (Math.hypot(q[0], q[1]) > 1.6 ? 0.08 : TOP);
+          if (STAGE) {
+            /* المنصة: كل لاعب ينزل على درجته بلحظة كشفه */
+            const rk = RANK.indexOf(p.pid), P = POD[rk] || POD[3], e2 = el - S.REV[v.ph][Math.max(0, rk)], [hh, inAir] = landing(e2);
+            c.x = tx = podium.position.x + P[0];
+            c.z = tz = podium.position.z;
+            c.y = ty = podium.position.y + P[1] + 0.03;
+            hop = hh;
+            air = inAir;
+            vy = -3;
+            face = cur.y * 0.6;
+            c.c.root.visible = c.sh.visible = e2 >= 0;
+            if (e2 >= 420 && c.pk !== v.at) {
+              c.pk = v.at;
+              if (e2 < 1200) {
+                for (let j = 0; j < 9; j++) K.cloud(tx + K.rnd(0.7), ty + 0.15, tz + 0.6 + K.rnd(0.5), K.rnd(2), 0.4, 0.6 + K.rnd(1), 0.6, 0.6, { a: 0.6, b: 1.6 });
+                K.shake(rk ? 0.14 : 0.34);
+                if (!rk) for (let j = -1; j < 2; j++) party(tx + j * 2.4, ty + 2.4, tz + 0.5, 34);
+                burst(tx, ty + 1.6, tz + 0.4, s.col[p.col], rk ? 16 : 50);
+                const r = v.ph === "mgres" && v.mg.res[rk];
+                if (r) for (let j = 0, n = cl(r[1], 0, 14); j < n; j++) coin("in", tx, ty, tz, 0.1 + j * 0.05);
+              }
+            }
           }
           const d = Math.hypot(tx - c.x, tz - c.z);
           if (d > 5) {
@@ -1613,7 +1742,7 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
           }
         }
         /* الرمية: استعداد ← قفزة ← لكمة للمكعب ← هبوط */
-        const headY = 4.45;
+        const headY = 4.5;
         if (isAct && (v.sub === "roll" || v.sub === "dice")) {
           c.die = c.die || [mkDie(), mkDie()];
           const two = v.sub === "dice" ? v.dice.d.length > 1 : !!v.two, e = v.sub === "dice" ? el - HIT : -1e4;
@@ -1625,22 +1754,23 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
             air = 1;
             vy = u < 0.45 ? 3 : -2;
             ov = u < 0.62 ? UPP : null;
-          } else if (J >= HIT + 330) win = 1;
+          } else if (J >= HIT + SPIN) win = 1;
           const val = v.dice ? v.dice.d : [1, 1];
           c.die.forEach((d, i) => (i && !two ? (d.g.visible = false) : dieFx(d, c.x, c.y + headY, c.z, Math.max(-1, e) < 0 ? -1 : e, val[i] || 1, t, i, two)));
-          if (v.sub === "dice" && e >= 0) {
-            if (hitN !== v.dice.n) {
-              hitN = v.dice.n;
-              if (e < 600) {
-                K.shake(0.3);
-                K.pow(c.x, c.y + headY - 0.2, c.z + 0.3, 1.8);
-                burst(c.x, c.y + headY, c.z, 0xffc83a, 46);
-                K.wave(c.x, c.z, 0xffe08a, 2.4, c.y + headY);
-              }
-            }
+          if (v.sub === "dice") dieMark(c, v.dice.n, e, c.y + headY, 0xffffff);
+          if (v.sub === "dice" && e >= HOLDT) {
             const sum = val.reduce((a, b) => a + b, 0) + v.dice.plus, parts = val.length > 1 || v.dice.plus;
-            if (parts && e < 620) showNum(bigNum, val.length > 1 ? val.join("+") : val[0] + "+" + v.dice.plus, c.x, c.y + headY - 0.2, c.z, 1.1, "blue");
-            else showNum(bigNum, sum, c.x, c.y + headY - 0.2 + Math.sin(t * 4) * 0.05, c.z, 1.3, "gold");
+            /* الرقم يطلع كبير، ثم ينزل لمكان العداد فوق الراس ويبدأ المشي */
+            const q = e - HOLDT, dn = sm(620, 900, q);
+            if (parts && q < 420) showNum(bigNum, val.length > 1 ? val.join("+") : val[0] + "+" + v.dice.plus, c.x, c.y + headY, c.z, 1.35, "blue");
+            else {
+              showNum(bigNum, sum, c.x, c.y + mix(headY + 0.1, 4.1, dn), c.z, mix(1.85, 1.15, dn), "gold");
+              numRay.visible = dn < 1;
+              numRay.position.copy(bigNum.position);
+              numRay.scale.setScalar(5.2 * bigNum.scale.y / 2.4);
+              numRay.material.rotation = t * 0.9;
+              numRay.material.opacity = 0.75 * (1 - dn);
+            }
           }
         } else if (v.ph === "order") {
           c.die = c.die || [mkDie(), mkDie()];
@@ -1649,6 +1779,7 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
           if (val != null && c.ordT == null) c.ordT = t;
           if (val == null) c.ordT = null;
           const e = c.ordT == null ? -1e4 : (t - c.ordT) * 1000 - 330;
+          if (c.ordT != null) dieMark(c, "o" + v.at0, e, c.y + headY, s.col[p.col]);
           if (c.ordT != null && e < 260) {
             const u = cl((e + 330) / 590, 0, 1);
             hop = 4 * u * (1 - u) * 1.15;
@@ -1657,31 +1788,33 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
             ov = u < 0.62 ? UPP : null;
           }
           dieFx(c.die[0], c.x, c.y + headY, c.z, e < 0 ? -1 : e, val || 1, t, pi, 0);
-          if (e >= 0) {
+          if (e >= HOLDT) {
             c.num = c.num || mkNum();
-            if (!c.ordH) (c.ordH = 1), K.pow(c.x, c.y + headY - 0.2, c.z + 0.3, 1.5), burst(c.x, c.y + headY, c.z, s.col[p.col], 26);
             showNum(c.num, val, c.x, c.y + headY - 0.45, c.z, 0.88, "gold");
             const best = Math.max(...Object.values(v.ord));
             if (v.sub === "sorted") val === best ? (win = 1) : null;
-          } else c.ordH = 0;
+          }
         } else if (c.die) c.die.forEach((d) => (d.g.visible = false));
         if (c.num && v.ph !== "order") c.num.visible = false;
 
         if (isAct) {
           (active = c), (actP = p);
           if (v.sub === "fork" || v.sub === "shop" || v.sub === "thief") ov = THINK;
-          if (v.sub === "star" || (v.sub === "shop" && 0)) (face = Math.atan2(merchant.g.position.x - c.x, merchant.g.position.z - c.z)), (ov = WAVEP(t));
+          const ks = v.sub === "shop" && keepers.find((q) => q.i === p.n);
+          if (ks) (face = Math.atan2(ks.g.position.x - c.x, ks.g.position.z - c.z)), (ov = null);
+          if (v.sub === "star" || 0) (face = Math.atan2(merchant.g.position.x - c.x, merchant.g.position.z - c.z)), (ov = WAVEP(t));
           if (got && el < 2600) (face = cur.y), (ov = el > 700 ? STARP : null), (hop = el > 700 && el < 1100 ? Math.sin(((el - 700) / 400) * Math.PI) * 0.7 : 0);
         } else if (fx && (fx.k === "coin" || fx.k === "luck") && fx.x === "rain") win = 1;
         if (fx && fx.pid === p.pid) {
           if (fx.k === "loss") fx.v ? (el < 700 ? (hit = 1 - el / 900) : (ov = SAD)) : null;
           else if (fx.k !== "swap") win = 1;
         } else if (fx && fx.x === "all") ov = SAD;
-        if (v.ph === "over") (v.win || []).includes(p.pid) ? ((win = 1), (hop = Math.abs(Math.sin(t * 4)) * 0.35)) : (ov = pi % 2 ? WAVEP(t + pi) : null);
-        if (v.ph === "mgres" && v.mg && v.mg.res) {
-          const r = v.mg.res.find((q) => q[0] === p.pid);
-          if (r && r[1] > 0) win = 1;
-        }
+        if (STAGE && !air) {
+          const rk = RANK.indexOf(p.pid), first = v.ph === "over" ? (v.win || []).includes(p.pid) : v.mg.res[rk] && v.mg.res[rk][2] === 1;
+          if (first) (win = 1), (hop = Math.abs(Math.sin(t * 4.4)) * 0.4);
+          else if (rk === 1) ov = WAVEP(t + 1);
+          else if (rk === 3) ov = SAD;
+        } else if (!STAGE) c.c.root.visible = c.sh.visible = !HIDE;
         c.ry += Math.atan2(Math.sin(face - c.ry), Math.cos(face - c.ry)) * k(isAct && moving ? 14 : 9);
         c.c.root.position.set(c.x, c.y + hop, c.z);
         c.c.root.rotation.y = c.ry;
@@ -1714,7 +1847,7 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
         const st = (update.star = update.star || mkStar(scene, 1));
         const a = cl((el - 300) / 900, 0, 1), e = sm(0, 1, a), o = merchant.g.position, cx = got.from === merchant.n ? o : shopAt[got.from] || o;
         st.g.visible = el > 300 && el < 2600;
-        st.g.position.set(mix(cx.x, active.x, e), mix(cx.y + 1.9, active.y + 4.5, e) + Math.sin(a * Math.PI) * 1.6, mix(cx.z + 0.9, active.z, e));
+        st.g.position.set(mix(cx.x, active.x, e), mix(cx.y + 3.1, active.y + 4.5, e) + Math.sin(a * Math.PI) * 1.6, mix(cx.z + 0.1, active.z, e));
         st.m.rotation.y = t * 4;
         st.r.material.rotation = t;
         st.g.scale.setScalar((0.5 + e * 0.45) * (1 - sm(2300, 2600, el)));
@@ -1763,9 +1896,10 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
           a.scale.setScalar(0.95);
         });
       /* التتويج */
-      if (v.ph === "over") {
-        if (!overT) (overT = t), podium.position.set(NODES[0].x - 0.9, NODES[0].y + 0.25, NODES[0].z + 0.6);
-        if (Math.random() < dt * 1.6) party(podium.position.x + K.rnd(5), podium.position.y + 3, podium.position.z + K.rnd(1), 22);
+      if (v.ph === "over" || HIDE) {
+        if (!overT) overT = t;
+        podium.position.set(NODES[0].x - 1.22, NODES[0].y + 0.45, NODES[0].z + 0.5);
+        if (v.ph === "over" && el > S.REV.over[0] && Math.random() < dt * 1.6) party(podium.position.x + K.rnd(5), podium.position.y + 3, podium.position.z + K.rnd(1), 22);
       } else if (overT) (overT = 0), (podium.position.y = -99);
       stepCoins(dt);
       stepConf(dt);
@@ -1775,7 +1909,7 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
       /* ---- الإخراج ---- */
       const full = Math.max(80, 41 / (0.325 * asp));
       const fl = (n, d, p, key) => clearYaw(n, d, p, key);
-      if (s.over) shot(2, 0, 0, full, 0.95, 0, 3);
+      if (s.over) asp < 0.8 ? shot(2, 0, 0, 27 / (0.325 * asp), 1.12, Math.PI / 2, 3) : shot(2, 0, -5, full, 0.95, 0, 3);
       else if (v.ph === "ready") shot(0, 1, 1, full * 0.8, 0.5, Math.sin(t * 0.12) * 0.5, 2);
       else if (v.ph === "order") shot(NODES[0].x, NODES[0].y + 2.6, NODES[0].z, (asp < 1.35 ? 13.6 * Math.max(1, 1.12 / asp) : 13.6), 0.16, 0.0, 3);
       else if (v.ph === "intro" || (turn && v.sub === "got" && el > 2300)) {
@@ -1783,7 +1917,11 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
         const n = NODES[v.star], back0 = v.ph === "intro" && el > 2900;
         if (back0) shot(0, 1, 9, 42 * tall, 0.6, 0, 2.2);
         else shot(mix(n.x, merchant.g.position.x, 0.6), n.y + 1.9, mix(n.z, merchant.g.position.z, 0.6), 12.5 * tall, 0.3, fl(v.star, 12, 0.3, "s"), 3.4);
-      } else if (v.ph === "over") shot(podium.position.x + (asp > 1.25 ? -1.9 : 0.9), podium.position.y + (asp > 1.25 ? 2.4 : 0.9), podium.position.z, 13.5 * Math.max(1, 1.15 / asp), 0.14, Math.sin(t * 0.25) * 0.22, 2.4);
+      } else if (v.ph === "over" || HIDE) {
+        /* المنصة فوق والبطاقات تحت، والكاميرا تقرّب لحظة كشف الأول */
+        const z1 = STAGE ? sm(0, 500, el - S.REV[v.ph][0]) : 0;
+        shot(podium.position.x + mix(1.22, 0.9, z1), podium.position.y + (asp < 1 ? 0.6 : 1.55), podium.position.z, mix(19.5, 18, z1) * Math.max(1, (asp < 1 ? 1.12 : 1.5) / asp), 0.13, Math.sin(t * 0.25) * 0.1, STAGE ? 2.6 : 9);
+      }
       else if (turn && active) {
         const n = actP.n;
         if (moving) {
@@ -1791,10 +1929,14 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
           shot(mix(active.x, q.x, 0.4), active.y + 2.6, mix(active.z, q.z, 0.4) - 0.4, d, 0.42, fl(v.path[j], d, 0.44, "m"), 5);
         } else if (v.sub === "roll" || v.sub === "dice") {
           const d = (hitE != null && hitE > 0 ? 10.8 : 11.3) * tall;
-          shot(active.x, active.y + 2.75, active.z, d, 0.18, fl(n, 12, 0.2, "r"), 4);
+          shot(active.x, active.y + 3.3, active.z, d * 1.16, 0.16, fl(n, 12, 0.2, "r"), 4);
         } else if (v.sub === "fork") shot(active.x, active.y + 1, active.z, 19 * tall, 0.8, fl(n, 19, 0.8, "f"), 3.5);
-        else if (v.sub === "star" || v.sub === "got") shot(mix(active.x, merchant.g.position.x, 0.5), active.y + 2.1, mix(active.z, merchant.g.position.z, 0.5), 12.5 * tall, 0.24, fl(n, 12, 0.22, "b") + (Math.abs(active.x - merchant.g.position.x) < 1.9 ? 0.62 : 0), 4);
-        else if (fx && fx.boss) shot(active.x, active.y + 3.7, active.z - 2, 17.5 * tall, 0.13, fl(n, 17, 0.13, "r"), 5);
+        else if (v.sub === "star" || v.sub === "got") shot(mix(active.x, merchant.g.position.x, 0.5), active.y + (v.sub === "star" ? 0.9 : 2.3), mix(active.z, merchant.g.position.z, 0.5), 13.5 * tall, 0.24, fl(n, 12, 0.22, "b"), 4);
+        else if (v.sub === "shop" && kiosks.some((q) => q.i === n)) {
+          const q = kiosks.find((o) => o.i === n), y0 = Math.atan2(NODES[n].x - q.x, NODES[n].z - q.z) + (asp > 1.1 ? 0.85 : 0.72), my = act_(v);
+          const sx = my && asp > 1.1 ? -2.6 : 0;
+          shot(mix(NODES[n].x, q.x, 0.62) + Math.cos(y0) * sx, q.y + (my && asp <= 1.1 ? -0.9 : 2.0), mix(NODES[n].z, q.z, 0.62) - Math.sin(y0) * sx, (my ? 12.5 : 11.5) * tall, 0.13, y0, 4);
+        } else if (fx && fx.boss) shot(active.x, active.y + 3.7, active.z - 2, 17.5 * tall, 0.13, fl(n, 17, 0.13, "r"), 5);
         else if (fx && fx.x === "rain") shot(active.x, active.y + 2.6, active.z, 17 * tall, 0.4, fl(n, 17, 0.4, "e"), 3.5);
         else shot(active.x, active.y + 1.9, active.z, 10 * tall, 0.26, fl(n, 12, 0.26, "e"), 4);
       } else shot(0, 1, 1, full * 0.8, 0.62, Math.sin(t * 0.15) * 0.35, 2.4);
@@ -1806,6 +1948,7 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
       cur.d += (T0.d * zm - cur.d) * q;
       cur.p += (cl(T0.p + up, 0.1, 1.4) - cur.p) * q;
       cur.y += (T0.y + uy - cur.y) * q;
+      GRASS.forEach((e) => (e.visible = cur.d < 40));
       camera.aspect = asp;
       camera.position.set(look.x + Math.sin(cur.y) * Math.cos(cur.p) * cur.d, look.y + Math.sin(cur.p) * cur.d, look.z + Math.cos(cur.y) * Math.cos(cur.p) * cur.d);
       camera.position.y = Math.max(camera.position.y, ground(camera.position.x, camera.position.z) + 0.8, WL + 0.8);

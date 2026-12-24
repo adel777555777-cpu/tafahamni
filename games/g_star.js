@@ -11,7 +11,7 @@
   if (!N) return;
   const { esc, TC } = N;
   const STEP = 540,
-    DICE = 2300,
+    DICE = 3000,
     HIT = 620 /* لحظة ضرب المكعب */,
     T_GOT = 4400 /* مشهد أخذ النجمة وانتقال البائع */,
     COINS0 = 10,
@@ -22,7 +22,9 @@
     T_ORDER = 15000,
     T_SHOW = 3800,
     T_ROUL = 4600,
-    T_MGRES = 6000,
+    T_LOAD = 9000 /* ننتظر الكل يرجع للجزيرة بعد اللعبة المصغرة */,
+    T_MGRES = 8800,
+    T_POOR = 2800,
     T_INTRO = 4500,
     T_FIVE = 4200,
     T_BONUS = 3000;
@@ -113,7 +115,7 @@
     boots: ["👟", "حذاء السرعة", "يزيد 5 خطوات على نردك", 5],
     two: ["🎲", "مكعب ثاني", "ترمي مكعبين بدورك", 8],
     shield: ["🛡️", "درع", "يحميك من خسارة وحدة (تلقائي)", 5],
-    portal: ["🚪", "بوابة النجمة", "تنقلك قبل بائع النجوم مباشرة", 25],
+    portal: ["🚪", "بوابة النجمة", "تنقلك قبل بائع النجوم مباشرة", 15],
   };
   const SHOP_MIN = 5,
     STEAL = 5;
@@ -128,7 +130,11 @@
   };
   const MINI = [...new Set(Object.values(PACKS).flatMap((p) => p[2] || []))];
   const BONUS = { mg: ["🏅", "نجمة الألعاب", "أكثر فلوس من الألعاب المصغرة"], max: ["💰", "نجمة الغنى", "أكبر رصيد وصل له"], ev: ["❓", "نجمة المغامرة", "أكثر وقوف على خانات الحدث"] };
-  const SIM = { NODES, SPOTS, BR, RX, RZ, GAP, SIMLEN, TINFO, ITEMS, MINI, PACKS, STEP, DICE, L };
+  /* جوائز اللعبة المصغرة حسب المركز (نسبة من جائزة الأول) */
+  const SHARE = [1, 0.5, 0.3, 0.1];
+  /* لحظة كشف كل مركز على المنصة (الأول آخر واحد) */
+  const REV = { mgres: [3900, 2700, 1800, 900], over: [5400, 3800, 2500, 1200] };
+  const SIM = { REV, NODES, SPOTS, BR, RX, RZ, GAP, SIMLEN, TINFO, ITEMS, MINI, PACKS, STEP, DICE, L };
   window.TFM_STARSIM = SIM;
 
   /* ---------------- الهوست ---------------- */
@@ -234,11 +240,11 @@
       q.n = nx;
       G.left--;
       path.push(nx);
-      if (nx === G.star && q.c >= G.price) {
+      if (nx === G.star) {
         why = "star";
         break;
       }
-      if (NODES[nx].type === "shop" && q.items.length < 2 && q.c >= SHOP_MIN) {
+      if (NODES[nx].type === "shop" && (G.left === 0 || (q.items.length < 2 && q.c >= SHOP_MIN))) {
         why = "shop";
         break;
       }
@@ -252,6 +258,8 @@
     wait(G, ctx, "move", (path.length - 1) * STEP + 150);
   }
   function afterMove(G, ctx) {
+    /* ما يكفي فلوسه: يوقف لحظة عند البائع ويشوف كم ناقصه ويكمل */
+    if (G.why === "star" && S(G).c < G.price) return wait(G, ctx, "star", T_POOR), true;
     if (G.why === "fork" || G.why === "star" || G.why === "shop" || G.why === "thief") return wait(G, ctx, G.why, T(G, T_PICK)), true;
     if (G.why === "warp") return endTurnSoon(G, ctx), true;
     return tile(G, ctx), true;
@@ -398,29 +406,41 @@
     }
     startTurn(G, ctx);
   }
-  /* نتيجة اللعبة المصغرة: الفائز (أو المتعادلين) ياخذ الجائزة. البوت ما يدخل اللعبة، وله فرصة 20% يفوز بالحظ */
+  /* نتيجة اللعبة المصغرة: كل مركز له جائزته، والمتعادلين نفس المركز. البوت ما يدخل اللعبة، ومركزه بالحظ (20% الأول).
+     res: [اللاعب، الجائزة، المركز، رصيده قبل] مرتبة من الأول */
   function mgDone(G, vals, ctx) {
     ctx = ctx || N.ctx;
     const res = [];
     if (vals) {
-      const bots = G.pl.filter((p) => p.bot);
-      const H = humans(G),
-        top = Math.max(0, ...H.map((p) => +vals[p.t] || 0));
-      let win = top > 0 ? H.filter((p) => (+vals[p.t] || 0) === top) : [];
-      if (Math.random() < 0.2 * bots.length) (win = [bots[rnd(bots.length)]]), (G.mg.bot = 1);
-      G.pl.forEach((p) => {
-        const c = win.includes(p) ? G.prize : 0;
-        if (c) pay(G, p.pid, c), (G.S[p.pid].mg += c);
-        res.push([p.pid, c]);
+      const val = (p) => +vals[p.t] || 0,
+        H = humans(G).sort((a, b) => val(b) - val(a)),
+        any = H.some((p) => val(p) !== 0);
+      /* مجموعات المراكز: كل مجموعة لاعبين متعادلين */
+      const rows = [];
+      H.forEach((p, i) => (i && val(p) === val(H[i - 1]) ? rows[rows.length - 1].push(p) : rows.push([p])));
+      G.pl.filter((p) => p.bot).forEach((p) => rows.splice(Math.random() < 0.2 ? 0 : 1 + rnd(rows.length), 0, [p]));
+      let k = 0;
+      rows.forEach((r) => {
+        r.forEach((p) => {
+          const b = G.S[p.pid].c,
+            c = any || p.bot ? Math.max(1, Math.round(G.prize * SHARE[k])) : 0;
+          if (c) pay(G, p.pid, c), (G.S[p.pid].mg += c);
+          res.push([p.pid, c, k + 1, b]);
+        });
+        k += r.length;
       });
-      res.sort((a, b) => b[1] - a[1]);
     }
     G.ph = "mgres";
-    G.sub = "mgres";
     if (G.mg) G.mg.res = res;
-    G.at = ctx.now();
-    G.until = G.at + T_MGRES;
-    ctx.later(T_MGRES + 30);
+    G.here = {};
+    wait(G, ctx, "load", res.length ? T_LOAD : 3500);
+  }
+  /* كل الأجهزة رجعت للجزيرة؟ نبدأ التتويج عند الكل سوا */
+  function here(G, ctx, pid) {
+    if (G.ph !== "mgres" || G.sub !== "load" || !G.mg || !G.mg.res.length || G.here[pid]) return 0;
+    G.here[pid] = 1;
+    if (humans(G).every((p) => G.here[p.pid] || !ctx.online(p.pid))) wait(G, ctx, "show", T_MGRES);
+    return true;
   }
   const order = (G) => G.pl.slice().sort((a, b) => G.S[b.pid].s - G.S[a.pid].s || G.S[b.pid].c - G.S[a.pid].c);
   /* نجوم إضافية: تنكشف وحدة وحدة، وتنحسب بعد الكشف */
@@ -441,10 +461,21 @@
     const o = order(G),
       top = G.S[o[0].pid];
     G.win = o.filter((p) => G.S[p.pid].s === top.s && G.S[p.pid].c === top.c).map((p) => p.pid);
-    G.win.forEach((pid) => {
-      const p = by(G, pid);
-      if (!p.bot) ctx.add(p.t, WIN_PTS, "رحلة النجوم: المركز الأول", `star:${G.gid}:${pid}`);
+    /* لو البوت طلع الأول: نقاط الفوز بالمسابقة تروح لأفضل لاعب حقيقي */
+    const H = o.filter((p) => !p.bot),
+      eq = (a, b) => G.S[a.pid].s === G.S[b.pid].s && G.S[a.pid].c === G.S[b.pid].c;
+    H.filter((p) => eq(p, H[0])).forEach((p) => {
+      const pid = p.pid;
+      ctx.add(p.t, WIN_PTS, "رحلة النجوم: المركز الأول", `star:${G.gid}:${pid}`);
     });
+    /* مكافأة كل لاعب بالمسابقة (نفس حساب المنصة) */
+    try {
+      const pv = N.gainPreview && N.gainPreview("star", mod.standing(G));
+      G.prz = {};
+      if (pv) humans(G).forEach((p) => (G.prz[p.pid] = pv[p.t] || 0));
+    } catch (e) {
+      G.prz = {};
+    }
     ctx.log(`⭐ رحلة النجوم: ${G.win.length > 1 ? "تعادل" : "فاز " + o[0].nm} (${top.s} نجمة)`, "sys");
   }
   /* قرعة الترتيب: كل واحد يضرب المكعب (أرقام ما تتكرر) */
@@ -485,7 +516,7 @@
       return true;
     }
     if (G.ph === "mg") return mgDone(G, null, ctx), true;
-    if (G.ph === "mgres") return nextRound(G, ctx), true;
+    if (G.ph === "mgres") return G.sub === "load" && G.mg && G.mg.res.length ? wait(G, ctx, "show", T_MGRES) : nextRound(G, ctx), true;
     const bot = me(G).bot;
     if (G.sub === "roll") return bot && botPrep(G, ctx), roll(G, ctx), true;
     if (G.sub === "dice") return walk(G, ctx), true;
@@ -587,7 +618,7 @@
     skin: "gx-fire",
     preload: () => load3d().catch(() => {}),
     how: "خريطة لأربعة: قرعة، نرد، ولعبة مصغرة بعد كل جولة. اجمع الفلوس واشتر النجوم من البائع المتجول. <b>أكثر نجوم يفوز</b>، والفلوس تكسر التعادل.",
-    defaults: () => ({ rounds: 10, price: 20, prize: 10, every: 1, pack: "all", list: [] }),
+    defaults: () => ({ rounds: 10, price: 10, prize: 10, every: 1, pack: "all", list: [] }),
     check(ctx) {
       const n = roster(ctx).length;
       return n < 2 ? "تحتاج لاعبين اثنين على الأقل" : n > 4 ? "تنلعب حتى 4 لاعبين" : "";
@@ -598,13 +629,13 @@
     init(ctx, o) {
       o = o || {};
       const pick = (v, L2, d) => (v != null && L2.includes(+v) ? +v : d);
-      const G = { rounds: pick(o.rounds, [5, 10, 15, 20], 10), price: pick(o.price, [10, 20, 30], 20), prize: pick(o.prize, [5, 10, 20], 10), every: pick(o.every, [0, 1, 2], 1), pack: PACKS[o.pack] ? o.pack : "all", list: Array.isArray(o.list) ? o.list.filter((id) => MINI.includes(id)) : [] };
+      const G = { rounds: pick(o.rounds, [5, 10, 15, 20], 10), price: pick(o.price, [10, 20, 30], 10), prize: pick(o.prize, [5, 10, 20], 10), every: pick(o.every, [0, 1, 2], 1), pack: PACKS[o.pack] ? o.pack : "all", list: Array.isArray(o.list) ? o.list.filter((id) => MINI.includes(id)) : [] };
       newGame(G);
       return G;
     },
     view(G, who, ctx) {
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
-      const v = { ph: G.ph, sub: G.sub, gid: G.gid, round: G.round, rounds: G.rounds, price: G.price, prize: G.prize, x2: lastFive(G), ord: G.ord, bonus: G.bonus, steal: starCost(G), every: G.every, star: G.star, at: G.at, until: G.until, ti: G.ti, dice: G.dice, path: G.path, left: G.left, two: G.two, boost: G.boost, used: G.used, note: G.note, fx: G.fx, feed: G.feed, mg: G.mg, win: G.win, got: G.sub === "got" ? G.got : null };
+      const v = { ph: G.ph, sub: G.sub, gid: G.gid, round: G.round, rounds: G.rounds, price: G.price, prize: G.prize, x2: lastFive(G), ord: G.ord, bonus: G.bonus, steal: starCost(G), every: G.every, star: G.star, at: G.at, until: G.until, ti: G.ti, dice: G.dice, path: G.path, left: G.left, two: G.two, boost: G.boost, used: G.used, note: G.note, fx: G.fx, feed: G.feed, mg: G.mg, win: G.win, prz: G.ph === "over" ? G.prz : null, got: G.sub === "got" ? G.got : null };
       v.ps = list.map((p, i) => {
         const q = G.S[p.pid];
         return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, bot: p.bot || 0, col: p.col != null ? p.col : i, i, n: q ? q.n : 0, c: q ? q.c : 0, s: q ? q.s : 0, items: q ? q.items : [] };
@@ -622,6 +653,7 @@
     },
     act(G, who, a, d, ctx) {
       if (a === "block") return hitBlock(G, ctx, who.pid);
+      if (a === "here") return here(G, ctx, who.pid);
       if (G.ph !== "turn" || !me(G) || who.pid !== me(G).pid) return 0;
       const q = S(G);
       if (a === "roll") return roll(G, ctx);
@@ -697,6 +729,7 @@
 <button type="button" class="stj-map" data-a="map" aria-pressed="false" aria-label="الخريطة كاملة">${IC.map}</button>
 <div class="stj-feed" data-fr="feed"></div><div class="stj-turn" data-fr="turn" aria-live="polite"></div>
 <div class="stj-banner" data-fr="banner" aria-live="polite"></div>
+<div class="stj-res" data-fr="res" dir="ltr"></div>
 <div class="stj-panel" data-fr="panel"></div>
 <div class="stj-load" data-fr="load"><div><i></i><b>جاري بناء الجزيرة…</b></div></div></div></div>`;
   }
@@ -707,6 +740,13 @@
     map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2.500 6 2.500 6-2.500V18l-6 2.500L9 18l-6 2.500zM9 3.500V18M15 6v14.500"/></svg>',
     die: '<svg viewBox="0 0 24 24"><rect x="2.500" y="2.500" width="19" height="19" rx="5" fill="#fff" stroke="#7a3d00" stroke-width="1.500"/><g fill="#7a1fb0"><circle cx="8" cy="8" r="1.900"/><circle cx="16" cy="8" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="8" cy="16" r="1.900"/><circle cx="16" cy="16" r="1.900"/></g></svg>',
     bot: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 8V4.500M9 13v1M15 13v1"/><circle cx="12" cy="3.600" r="1.200" fill="#fff"/></svg>',
+  };
+  /* رسمة كل أداة بالمتجر */
+  const ITIC = {
+    boots: '<svg viewBox="0 0 64 64"><path d="M20 8h17c2 0 3 1 3 3v18c0 4 3 6 8 7 7 2 11 6 11 12v4H18z" fill="#ff5a3c" stroke="#5a1408" stroke-width="3" stroke-linejoin="round"/><path d="M17 50h43v4c0 2-2 4-4 4H21c-2 0-4-2-4-4z" fill="#fff" stroke="#5a1408" stroke-width="3"/><path d="M20 16h20M36 30l-6 5M41 35l-5 5" stroke="#ffe08a" stroke-width="4" stroke-linecap="round"/><path d="M3 22h10M1 32h12M5 42h9" stroke="#ffd23a" stroke-width="4" stroke-linecap="round"/></svg>',
+    two: '<svg viewBox="0 0 64 64"><g stroke="#3a1470" stroke-width="3" stroke-linejoin="round"><rect x="5" y="22" width="34" height="34" rx="8" fill="#ffd23a" transform="rotate(-10 22 39)"/><rect x="28" y="7" width="31" height="31" rx="8" fill="#fff" transform="rotate(12 43 22)"/></g><g fill="#6a1aa8"><circle cx="14" cy="33" r="3.600"/><circle cx="22" cy="39" r="3.600"/><circle cx="30" cy="45" r="3.600"/><circle cx="38" cy="14" r="3.300"/><circle cx="50" cy="17" r="3.300"/><circle cx="36" cy="27" r="3.300"/><circle cx="48" cy="30" r="3.300"/></g></svg>',
+    shield: '<svg viewBox="0 0 64 64"><path d="M32 5c8 6 16 8 25 8 0 24-6 38-25 46C13 51 7 37 7 13c9 0 17-2 25-8z" fill="#fff" stroke="#0a2a68" stroke-width="3" stroke-linejoin="round"/><path d="M32 12c6 4 12 6 18 6-1 18-5 27-18 34z" fill="#1a62e0"/><path d="M32 12c-6 4-12 6-18 6 1 18 5 27 18 34z" fill="#4aa2ff"/><path d="M32 21l3.500 7 7.500 1-5.500 5.300 1.400 7.700L32 38.300 25.100 42l1.400-7.700L21 29l7.500-1z" fill="#ffd23a" stroke="#8a4a00" stroke-width="1.500"/></svg>',
+    portal: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="33" rx="22" ry="27" fill="#2a0a5a" stroke="#c08aff" stroke-width="5"/><path d="M32 14c13 0 15 12 13 20s-9 13-16 10-8-13-2-17 13 1 10 7" fill="none" stroke="#8ae8ff" stroke-width="4.500" stroke-linecap="round"/><path d="M50 4l2.300 5 5.400.7-4 3.700 1 5.400-4.700-2.700-4.800 2.700 1-5.400-4-3.700 5.500-.7z" fill="#ffd23a" stroke="#8a4a00" stroke-width="1.300"/></svg>',
   };
   const avOf = (p) => (p.bot ? `<span class="stj-av">${IC.bot}</span>` : `<span class="stj-av"><img src="${p.av ? "img/ui/av_" + String(p.av).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp"}" alt=""></span>`);
   const nmOf = (v, pid) => (v.ps.find((p) => p.pid === pid) || {}).nm || "";
@@ -727,8 +767,8 @@
     set(el, "round", v.ph === "ready" || v.ph === "over" ? "" : v.ph === "order" ? "<b>قرعة الترتيب</b>" : `<small>الجولة</small><b>${Math.min(v.round, v.rounds)}<i>/${v.rounds}</i></b>${v.x2 ? "<em>×2</em>" : ""}`);
     const pl = places(v),
       live = !["ready", "order"].includes(v.ph);
-    /* الفلوس تنعد وحدها لين توصل */
-    set(el, "ps", v.ph === "ready" || v.ph === "over" ? "" : v.ps.map((p, k) => `<div class="stj-p${v.ph === "turn" && p.i === v.ti ? " now" : ""}${p.pid === api.me ? " me" : ""} r${live ? pl[k] : 0}" style="--tc:${COL[p.col]}">${avOf(p)}<div class="stj-in"><b>${esc(p.nm)}</b><p><span>${IC.star}<u>${p.s}</u></span><span class="c">${IC.coin}<u>${money(p.c)}</u></span></p></div>${live ? `<i>${pl[k]}</i>` : ""}${p.items.length ? `<small>${p.items.map((x) => `<s>${ITEMS[x][0]}</s>`).join("")}</small>` : ""}</div>`).join(""));
+    const show = v.ph === "mgres" && v.mg && v.mg.res;
+    set(el, "ps", v.ph === "ready" || v.ph === "over" || (v.ph === "mgres" && v.sub === "show") ? "" : v.ps.map((p, k) => `<div class="stj-p${v.ph === "turn" && p.i === v.ti ? " now" : ""}${p.pid === api.me ? " me" : ""} r${live ? pl[k] : 0}" style="--tc:${COL[p.col]}">${avOf(p)}<div class="stj-in"><b>${esc(p.nm)}</b><p><span>${IC.star}<u>${p.s}</u></span><span class="c">${IC.coin}<u data-c="${p.pid}">${money(show ? (v.mg.res.find((r) => r[0] === p.pid) || [0, 0, 0, p.c])[3] : p.c)}</u></span></p></div>${live ? `<i>${pl[k]}</i>` : ""}${p.items.length ? `<small>${p.items.map((x) => `<s>${ITIC[x]}</s>`).join("")}</small>` : ""}</div>`).join(""));
     set(el, "feed", ["turn", "intro", "five"].includes(v.ph) ? (v.feed || []).slice(-2).map((x) => `<div>${esc(x)}</div>`).join("") : "");
     /* لافتة بداية الدور */
     set(el, "turn", v.ph === "turn" && v.sub === "roll" && act && !v.used ? `<div style="--tc:${COL[act.col]}">${avOf(act)}<b>${my ? "دورك!" : "دور " + esc(act.nm)}</b></div>` : "");
@@ -741,23 +781,33 @@
     } else if (v.ph === "intro") ban = `<strong>⭐ رحلة النجوم</strong><span>كل لاعب أخذ <b>${money(COINS0)}</b><br>النجمة بـ <b>${money(v.price)}</b> · الفائز باللعبة المصغرة <b>+${money(v.prize)}</b><br>أكثر نجوم بعد ${v.rounds} جولات يفوز.</span>`;
     else if (v.ph === "five") ban = `<strong>🔥 آخر 5 جولات!</strong><span>الخانة الزرقاء والحمراء صارت <b>${money(6)}</b></span>`;
     else if (v.ph === "mg") ban = `<strong>🎮 ${esc(v.mg.t)}</strong><span>الفائز +${money(v.prize)}</span>`;
-    else if (v.ph === "mgres") {
-      const w = (v.mg.res || []).filter((r) => r[1] > 0);
-      ban = `<strong>🏅 ${esc(v.mg.t)}</strong><span>${w.length ? w.map(([pid, c]) => `${esc(nmOf(v, pid))} <b>+${money(c)}</b>`).join("<br>") + (v.mg.bot ? "<br><small>🤖 البوت فاز بالحظ</small>" : "") : v.mg.res && v.mg.res.length ? "ما أحد فاز بهالمرة" : "انلغت اللعبة بدون مكافأة"}</span>`;
-    } else if (v.ph === "over") ban = `<strong>👑 ${esc((v.win || []).map((id) => nmOf(v, id)).join(" و "))}</strong><ol>${v.ps.slice().sort((a, b) => b.s - a.s || b.c - a.c).map((p, i) => `<li style="--tc:${COL[p.col]}"><i>${i + 1}</i>${avOf(p)}<b>${esc(p.nm)}</b><span>${IC.star}${p.s}</span><span>${IC.coin}${money(p.c)}</span></li>`).join("")}</ol>`;
+    else if (v.ph === "mgres") ban = !v.mg.res || !v.mg.res.length ? "<strong>انلغت اللعبة</strong><span>ما فيه مكافآت هالمرة</span>" : `<strong>نتيجة ${esc(v.mg.t)}</strong>`;
+    else if (v.ph === "over") ban = "<strong>نهاية رحلة النجوم</strong>";
     else if (v.ph === "turn" && act) {
       const who = my ? "دورك" : `<b style="color:${COL[act.col]}">${esc(act.nm)}</b>`;
       const can = mine && my && !api.ro;
       if (v.sub === "roll") {
         const items = act.items.filter((k) => k !== "shield");
         pan = can
-          ? `<button type="button" class="stj-btn stj-go" data-a="roll">${IC.die} ارمِ النرد${v.two ? " (مكعبين)" : ""}${v.boost ? " +5" : ""}</button>${!v.used && items.length ? `<div class="stj-row">${[...new Set(items)].map((k) => `<button type="button" class="stj-btn" data-a="use" data-k="${k}">${ITEMS[k][0]} ${ITEMS[k][1]}</button>`).join("")}</div>` : ""}`
+          ? `<button type="button" class="stj-btn stj-go" data-a="roll">${IC.die} ارمِ النرد${v.two ? " (مكعبين)" : ""}${v.boost ? " +5" : ""}</button>${!v.used && items.length ? `<div class="stj-row">${[...new Set(items)].map((k) => `<button type="button" class="stj-btn" data-a="use" data-k="${k}">${ITIC[k]} ${ITEMS[k][1]}</button>`).join("")}</div>` : ""}`
           : "";
       } else if (v.sub === "fork") {
         const nx = NODES[act.n].next;
         pan = can ? `<p>وين تبي تروح؟ باقي <b>${v.left}</b></p><div class="stj-row">${nx.map((n, k) => `<button type="button" class="stj-btn ${k ? "stj-alt" : "stj-go"}" data-a="fork" data-n="${n}">${k ? "🌉 " + (NODES[act.n].br1 || "الجسر") : "➡️ الطريق الرئيسي"}</button>`).join("")}</div>` : `<p>${who} · يختار الطريق…</p>`;
-      } else if (v.sub === "star") pan = can ? `<p>⭐ بائع النجوم! تشتري نجمة بـ <b>${money(v.price)}</b>؟</p><div class="stj-row"><button type="button" class="stj-btn stj-go" data-a="buy" data-y="1">اشترِ النجمة</button><button type="button" class="stj-btn" data-a="buy" data-y="0">لا</button></div>` : `<p>${who} · عند بائع النجوم ⭐</p>`;
-      else if (v.sub === "shop") pan = can ? `<div class="stj-shop">${Object.entries(ITEMS).map(([k, it]) => `<button type="button" class="stj-btn" data-a="shop" data-k="${k}"${act.c < it[3] ? " disabled" : ""}><b>${it[0]} ${it[1]} · ${money(it[3])}</b><small>${it[2]}</small></button>`).join("")}</div><button type="button" class="stj-btn" data-a="shop">خروج من المتجر</button>` : `<p>${who} · بالمتجر 🛒</p>`;
+      } else if (v.sub === "star") {
+        const poor = act.c < v.price;
+        pan = can
+          ? `<div class="stj-ask">${IC.star}<b>تشتري النجمة بـ ${money(v.price)}؟</b>${poor ? `<small>رصيدك ${money(act.c)} · ناقصك ${money(v.price - act.c)}</small>` : ""}<div class="stj-row"><button type="button" class="stj-btn stj-go" data-a="buy" data-y="1"${poor ? " disabled" : ""}>نعم</button><button type="button" class="stj-btn stj-no" data-a="buy" data-y="0">لا</button></div></div>`
+          : `<p>${who} · ${poor ? "ما يكفي فلوسه للنجمة" : "عند بائع النجوم"}</p>`;
+      }
+      else if (v.sub === "shop") {
+        const full = act.items.length > 1;
+        pan = can
+          ? `<div class="stj-store"><header><b>المتجر</b><span>${IC.coin}${money(act.c)}</span></header>${full ? "<small>معك أداتين، استخدم وحدة عشان تشتري غيرها</small>" : ""}<div class="stj-goods">${Object.entries(ITEMS)
+              .map(([k, it]) => `<button type="button" data-a="shop" data-k="${k}"${full || act.c < it[3] ? " disabled" : ""}><i>${ITIC[k]}</i><b>${it[1]}</b><small>${it[2]}</small><u>${IC.coin}${money(it[3])}</u></button>`)
+              .join("")}</div><button type="button" class="stj-btn stj-no" data-a="shop">خروج بدون شراء</button></div>`
+          : `<p>${who} · يتسوق بالمتجر</p>`;
+      }
       else if (v.sub === "thief") {
         const o = v.ps.filter((p) => p.pid !== act.pid);
         pan = can
@@ -767,6 +817,24 @@
     }
     if (v.ph !== "roul" && v.ph !== "bonus") set(el, "banner", ban);
     set(el, "panel", pan);
+    board(el);
+    /* رجعنا للجزيرة: نبلغ الهوست إننا جاهزين للتتويج */
+    if (v.ph === "mgres" && v.sub === "load" && st.ready && mine && !api.view && st.hereK !== v.at) (st.hereK = v.at), api.send("here");
+  }
+  /* بطاقات المراكز تحت المنصة، بنفس ترتيب الوقوف: الثاني، الأول، الثالث، الرابع */
+  const rowsOf = (v) =>
+    v.ph === "mgres"
+      ? v.mg && v.mg.res && v.sub === "show" ? v.mg.res.map(([pid, c, k, b]) => ({ p: v.ps.find((x) => x.pid === pid), k, c, b })).filter((r) => r.p) : []
+      : v.ph === "over"
+        ? v.ps.slice().sort((a, b) => b.s - a.s || b.c - a.c).map((p, i, L2) => ({ p, k: 1 + L2.findIndex((q) => q.s === p.s && q.c === p.c), z: (v.prz || {})[p.pid] }))
+        : [];
+  function board(el) {
+    const st = el._st,
+      v = st.v,
+      R = rowsOf(v);
+    const plain = (x) => "\u2066$" + Math.round(x).toLocaleString("en-US") + "\u2069";
+    const e = set(el, "res", R.length ? [1, 0, 2, 3].filter((i) => R[i]).map((i) => { const r = R[i]; return `<div class="k${r.k}" data-i="${i}" style="--tc:${COL[r.p.col]}"><em>${r.k}</em>${avOf(r.p)}<b dir="auto">${esc(r.p.nm)}</b>${v.ph === "over" ? `<span>${IC.star}<u>${r.p.s}</u> ${IC.coin}<u>${money(r.p.c)}</u></span>${r.z ? `<strong><small dir="rtl">المكافأة</small> +${plain(r.z)}</strong>` : ""}` : `<strong>+${money(r.c)}</strong><span>${IC.coin}<u data-n="${i}">${money(r.b)}</u></span>`}</div>`; }).join("") : "");
+    if (e && !R.length) st.revN = -1;
   }
   function bind(el) {
     const st = el._st;
@@ -865,12 +933,16 @@
       } catch (e) {}
       if (st.dead || !el.isConnected) return;
       st.g3 = window.STAR3D.create(window.THREE, el.querySelector(".stj-cv"), SIM, kit);
+      /* أول رسمة قبل ما نشيل شاشة التحميل */
+      frame(el, 0.016);
       ld.hidden = true;
     } catch (e) {
       console.warn("star3d", e);
       /* لو الرسم ما اشتغل، اللعب يكمل بالأزرار والقوائم */
       ld.innerHTML = "<b>⚠️ جهازك ما يدعم الرسم ثلاثي الأبعاد · تقدر تكمل بالأزرار</b>";
     }
+    st.ready = 1;
+    hud(el);
     let last = performance.now();
     const loop = (t) => {
       if (st.dead) return;
@@ -886,6 +958,36 @@
     };
     requestAnimationFrame(loop);
   }
+  const ui = (api, k) => {
+    if (api.view) return;
+    try {
+      window.TFH_SOUND.play(k);
+    } catch (e) {}
+  };
+  /* كشف المراكز واحد واحد من الأخير للأول، وعدّ الفلوس */
+  function reveal(el, now) {
+    const st = el._st,
+      v = st.v,
+      T3 = SIM.REV[v.ph],
+      box = el.querySelector('[data-fr="res"]');
+    if (!T3 || !box || box.hidden) return;
+    const t = now - v.at;
+    let n = 0;
+    [...box.children].forEach((c) => {
+      const i = +c.dataset.i,
+        u = t - T3[i];
+      if (u >= 0) n++;
+      c.classList.toggle("on", u >= 0);
+      const r = v.ph === "mgres" && v.mg.res[i];
+      if (!r) return;
+      const x = money(Math.round(r[3] + r[1] * Math.min(1, Math.max(0, (u - 450) / 800))));
+      [c.querySelector("[data-n]"), el.querySelector(`[data-c="${r[0]}"]`)].forEach((e) => e && e.textContent !== x && (e.textContent = x));
+    });
+    if (st.revN !== n) {
+      if (n > 0 && t < T3[0] + 1500) ui(st.api, n === box.children.length ? "fanfare" : "pick");
+      st.revN = n;
+    }
+  }
   function frame(el, dt) {
     const st = el._st,
       v = st.v,
@@ -893,17 +995,13 @@
       now = api.now();
     /* النرد: ما ينكشف الرقم إلا بعد ما يوقف */
     const rolling = v.ph === "turn" && v.sub === "dice" && now - v.at < HIT;
-    /* أصوات الرمية والخطوات والمشاهد */
+    /* أصوات الرمية والمشاهد (الخطوات بدون صوت) */
     const once = (k, f) => st.once !== k && ((st.once = k), f());
-    if (v.ph === "turn" && v.dice && v.sub === "dice" && !rolling) once("hit" + v.dice.n, () => (sfx(api, "bump"), sfx(api, "pick")));
-    if (v.ph === "turn" && v.sub === "move" && v.path) {
-      const q = Math.floor(Math.min(v.path.length - 1, Math.max(0, (now - v.at) / STEP)));
-      if (q > 0) once("st" + v.at + q, () => sfx(api, "tap"));
-    }
+    if (v.ph === "turn" && v.dice && v.sub === "dice" && !rolling) once((now - v.at > HIT + 900 ? "num" : "hit") + v.dice.n, () => ui(api, now - v.at > HIT + 900 ? "ok" : "pop"));
     if (v.ph === "turn" && v.sub === "got" && now - v.at > 1150) once("got" + v.at, () => sfx(api, "fanfare"));
     if (v.ph === "order") {
       const q = Object.keys(v.ord).length;
-      if (st.ordN !== q) (st.ordN = q), q && sfx(api, "bump");
+      if (st.ordN !== q) (st.ordN = q), q && ui(api, "pop");
     }
     if (v.ph === "roul" && v.mg) {
       /* عجلة تتباطأ وتوقف على المختارة */
@@ -925,7 +1023,8 @@
       if (st.fxI != null && v.fx) sfx(api, v.fx.boss ? "rockRoar" : v.fx.k === "star" ? "sparkle" : v.fx.k === "loss" ? "no" : v.fx.k === "coin" || v.fx.k === "luck" || v.fx.k === "duel" ? "coin" : "sparkle");
       st.fxI = fxI;
     }
-    if (v.ph === "over" && !st.won) (st.won = 1), sfx(api, "win");
+    reveal(el, now);
+    window.TFM_STAR_ME = api.view ? "" : api.me;
     st.g3 && st.g3.update({ dt, now, v, over: !!st.over, rolling, col: COL });
   }
 })();

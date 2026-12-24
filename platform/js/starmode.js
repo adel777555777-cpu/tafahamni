@@ -18,6 +18,8 @@
     }
   };
   const C = load();
+  /* سعر النجمة الأساسي صار $10,000 */
+  if (C.v !== 2) (C.price = 10), (C.v = 2);
   if (![0, 1, 2].includes(C.every)) C.every = 1;
   if (!Array.isArray(C.list)) C.list = [];
   C.bots = 0;
@@ -116,6 +118,35 @@
     }),
   );
   window.TFM_STAR = { launch, finishMg, cfg: C };
+  /* نهاية اللعبة المصغرة: ستارة «انتهت اللعبة» بدل لوحة النتائج المعتادة، وتبقى لين تجهز الجزيرة */
+  let cur = null,
+    curT = 0;
+  function curtain() {
+    let R = null;
+    try {
+      R = (TF.role === "host" ? TF.roomPub && TF.sv && TF.roomPub() : TF.view && TF.view.room) || null;
+    } catch (e) {}
+    const S = document.querySelector(".nx-stage"),
+      st = S && S._st;
+    const on = R && (R.sm === 2 || (cur && R.gid === "star" && !(st && st.ready)));
+    if (on && !cur) {
+      cur = document.createElement("div");
+      cur.className = "stm-cur";
+      cur.innerHTML = `<div><svg viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9z" fill="#ffc928" stroke="#a85a00" stroke-width="1.200" stroke-linejoin="round"/></svg><b>انتهت اللعبة!</b><span>نشوف مين طلع الأول…</span></div>`;
+      document.body.appendChild(cur);
+      curT = Date.now();
+      try {
+        window.TFH_SOUND.play("whoosh");
+      } catch (e) {}
+    } else if (cur && (!on || Date.now() - curT > 20000)) {
+      const c = cur;
+      cur = null;
+      c.classList.add("off");
+      setTimeout(() => c.remove(), 600);
+    }
+  }
+  ["view", "host", "cp"].forEach((k) => TF.on(k, curtain));
+  setInterval(curtain, 200);
 
   /* ---------------- غرفة الهوست ---------------- */
   const seg = (k, L) => `<div class="stm-seg">${L.map(([v, t]) => `<button type="button" data-stm="${k}" data-v="${v}" aria-pressed="${String(C[k]) === String(v)}">${t}</button>`).join("")}</div>`;
