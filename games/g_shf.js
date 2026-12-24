@@ -1,8 +1,9 @@
 /* =====================================================================
    رتّبها صح 🧸 — لعبة ذاكرة الرف
-   الكل يشوف رف (صفّين × 5 خانات) فيه 10 أغراض، 10 ثواني للحفظ، بعدها تنزل ستارة
-   وينشال 4 أغراض. ترتفع الستارة وكل لاعب يرجّع الأغراض لخاناتها الأصلية من ذاكرته (20 ثانية).
-   كل غرض بمكانه الصحيح = نقطة. 5 جولات والأعلى مجموعًا يفوز.
+   الكل يشوف رف مليان أغراض ويحفظه، بعدها تنزل ستارة وينشال جزء منها. ترتفع الستارة وكل لاعب
+   يرجّع الأغراض لخاناتها الأصلية من ذاكرته. كل غرض بمكانه الصحيح = نقطة، والأعلى مجموعًا يفوز.
+   عدد الأغراض ثابت (13) وتتنوع كل جولة، واللي ينشال يزيد بهدوء (REMS).
+   الكشف: الرف الصحيح بالنص وحوله رفوف كل اللاعبين، وتنكشف الخانات وحدة وحدة عند الكل بنفس اللحظة.
 
    العدالة والخصوصية (حسب الوثيقة المعتمدة):
    • نفس الترتيب ونفس الأغراض المحذوفة للكل، ونفس الوقت من ساعة الهوست (هو المرجع).
@@ -18,16 +19,20 @@
   if (!N) return;
   const { esc, TC } = N;
 
-  const ROWS = 2,
-    COLS = 5,
-    SLOTS = ROWS * COLS,
-    REM = 4;
+  /* شكل الرف ثابت: فوق 7 خانات، وتحت 3 يمين و3 يسار وبينهم فاصل = 13 غرض.
+     التنويع بالأغراض نفسها كل جولة، والصعوبة تزيد بهدوء بعدد اللي ينشال */
+  const COLS = 7,
+    SLOTS = 13,
+    GAP = 10; /* الفاصل قبل هذي الخانة */
+  const REMS = [4, 4, 5, 5, 6];
+  const shelfHTML = (f, gap) => [...Array(SLOTS).keys()].map((s) => (s === GAP ? gap : "") + f(s)).join("");
   const PT = 100; /* قيمة النقطة الوحدة بالدولار */
   const T_HIDE = 1300,
     T_CUR = 650,
-    T_REV_STEP = 700,
-    T_REV_TAIL = 2600,
-    T_RES = 6000,
+    T_REV_IN = 2400 /* الكل يشوف وين حط كل واحد أغراضه */,
+    T_REV_STEP = 850,
+    T_REV_TAIL = 900,
+    T_RES = 8000,
     GRACE = 400;
   /* الأغراض (صور مقصوصة من التصميم المعتمد) */
   const ITEMS = [
@@ -41,14 +46,63 @@
     ["plant", "نبتة"],
     ["hammer", "مطرقة"],
     ["bear", "دبدوب"],
+    ["abacus", "عدّاد"],
+    ["balloon", "بالونة"],
+    ["bask", "كورة سلة"],
+    ["boat", "قارب"],
+    ["bowling", "بولينج"],
+    ["cards", "ورق لعب"],
+    ["coin", "عملات"],
+    ["crystal", "كورة سحرية"],
+    ["dart", "لوحة سهام"],
+    ["dice", "نرد"],
+    ["drum", "طبل"],
+    ["duck", "بطة"],
+    ["gem", "ألماسة"],
+    ["gift", "هدية"],
+    ["guitar", "قيتار"],
+    ["heli", "هليكوبتر"],
+    ["horse", "حصان"],
+    ["joy", "عصا تحكم"],
+    ["key", "مفتاح"],
+    ["kite", "طيارة ورق"],
+    ["lego", "مكعب تركيب"],
+    ["lolli", "مصاصة"],
+    ["maracas", "ماراكاس"],
+    ["matr", "دمية"],
+    ["pad", "يد تحكم"],
+    ["piano", "بيانو"],
+    ["pinata", "نجمة حلوى"],
+    ["puzzle", "قطعة بازل"],
+    ["rocket", "صاروخ"],
+    ["rubik", "مكعب ألوان"],
+    ["skate", "سكيت"],
+    ["train", "قطار"],
+    ["trumpet", "بوق"],
+    ["violin", "كمان"],
+    ["wand", "عصا سحرية"],
+    ["watch", "ساعة يد"],
+    ["yarn", "كرة صوف"],
+    ["yoyo", "يويو"],
   ];
   const IMG = (i) => `img/shf/${ITEMS[i][0]}.webp`;
+  let warmed = 0;
+  /* نحمّل الصور من شاشة الانتظار عشان ما يضيع شي من وقت الحفظ */
+  const warm = () => {
+    if (warmed) return;
+    warmed = 1;
+    ITEMS.forEach((_, i) => (new Image().src = IMG(i)));
+  };
   const NM = (i) => ITEMS[i][1];
   const M$ = (p) => {
     const T = window.TFH_MONEY;
     const r = T ? T.rate("shf") : 1;
     const v = Math.round((+p || 0) * r);
     return T ? T.fmt(v) : "$" + v;
+  };
+  const gain$ = (p) => {
+    const T = window.TFH_MONEY;
+    return T ? T.gain(Math.round(p * T.rate("shf"))) : "+" + p + " $";
   };
   const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp");
   const colOf = (t) => TC[t] || "#ffd25a";
@@ -100,8 +154,13 @@
   function startRound(G, ctx) {
     const now = ctx.now();
     G.pl = players(G, ctx);
-    G.slot = shuffle([...Array(ITEMS.length).keys()]).slice(0, SLOTS); /* slot -> item */
-    G.rem = shuffle([...Array(SLOTS).keys()]).slice(0, REM).sort((a, b) => a - b);
+    const K = REMS[Math.min(G.rd, REMS.length - 1)];
+    G.k = K;
+    /* أغراض الجولة اللي قبل تجي آخر شي، عشان كل رف يكون جديد قد ما نقدر */
+    const old = new Set(G.slot || []);
+    const pool = shuffle([...Array(ITEMS.length).keys()]);
+    G.slot = shuffle([...pool.filter((x) => !old.has(x)), ...pool.filter((x) => old.has(x))].slice(0, SLOTS)); /* slot -> item */
+    G.rem = shuffle([...Array(SLOTS).keys()]).slice(0, K).sort((a, b) => a - b);
     G.tray = shuffle(G.rem.map((s) => G.slot[s]));
     G.ans = {};
     G.pl.forEach((p) => (G.ans[p.pid] = { p: {}, rv: 0, lk: 0 }));
@@ -136,7 +195,7 @@
     id: "shf",
     title: "رتّبها صح",
     skin: "gx-shf",
-    how: "رف فيه <b>10 أغراض</b>، معك <b>10 ثواني تحفظ</b> مكان كل غرض. بعدها تنزل الستارة و<b>ينشال 4 أغراض</b>. لما ترتفع رجّعها لخاناتها الأصلية من ذاكرتك خلال <b>20 ثانية</b> (اسحبها أو المس الغرض ثم الخانة). كل غرض بمكانه الصحيح = <b>نقطة</b> ($100). <b>5 جولات</b> والأعلى مجموعًا يفوز. السرعة ما تفرق، المهم الصح.",
+    how: "احفظ مكان كل غرض على الرف. تنزل الستارة و<b>ينشال جزء من الأغراض</b>، ولما ترتفع رجّعها لخاناتها الأصلية (اسحبها أو المس الغرض ثم الخانة). الأغراض تتغير كل جولة، وينشال 4 بالبداية ويزيد شوي شوي. كل غرض بمكانه الصحيح = <b>نقطة</b> ($100)، والأعلى مجموعًا يفوز. السرعة ما تفرق، المهم الصح.",
     defaults: () => ({ rounds: 5, mem: 10, ans: 20 }),
     setupHTML(o) {
       const seg = (k, vals, f) => `<div class="seg2">${vals.map((v) => `<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k]) === String(v)}">${f(v)}</button>`).join("")}</div>`;
@@ -153,7 +212,7 @@
     },
     view(G, who, ctx) {
       const now = ctx.now();
-      const v = { ph: G.ph, gid: G.gid, rd: G.rd, nr: G.o.rounds, t0: G.t0, until: G.until, memS: G.o.mem, ansS: G.o.ans, team: team() ? 1 : 0 };
+      const v = { ph: G.ph, gid: G.gid, rd: G.rd, nr: G.o.rounds, t0: G.t0, until: G.until, memS: G.o.mem, ansS: G.o.ans, k: G.k || REMS[0], team: team() ? 1 : 0 };
       const live = G.ph !== "ready" && G.ph !== "final";
       const R = roster(ctx);
       if (live) {
@@ -270,7 +329,7 @@
         score(G, ctx);
         G.ph = "rev";
         G.revAt = now;
-        G.until = now + 600 + REM * T_REV_STEP + T_REV_TAIL;
+        G.until = now + T_REV_IN + G.rem.length * T_REV_STEP + T_REV_TAIL;
         return true;
       }
       if (G.ph === "rev" && now >= G.until) {
@@ -303,6 +362,7 @@
         if (st.key !== "ready") {
           st.key = "ready";
           el.innerHTML = readyHTML(v);
+          warm();
         }
         return;
       }
@@ -317,6 +377,7 @@
       const key = "live|" + v.gid + "|" + v.rd;
       if (st.key !== key) {
         st.key = key;
+        warm();
         el.innerHTML = liveHTML(v);
         st.p = {};
         st.sel = null;
@@ -324,7 +385,7 @@
         st.cfm = 0;
         st.lk = 0;
         st.ph = "";
-        st.revShown = 0;
+        st.step = null;
       }
       /* استرجاع إجابتي المعتمدة (بعد إعادة اتصال) */
       if (v.me && v.me.p && (v.me.rv || 0) > (st.rv || 0)) {
@@ -357,14 +418,14 @@
   function readyHTML(v) {
     return `<div class="sf sf-ready">${head(v)}
 <div class="sf-cover"><img src="img/g_shf.webp" alt=""></div>
-<ul class="sf-rules"><li>👀 احفظ مكان الـ10 أغراض (${v.memS} ثواني)</li><li>🎭 تنزل الستارة وينشال 4 أغراض</li><li>🧩 رجّعها لخاناتها خلال ${v.ansS} ثانية</li><li>⭐ كل غرض صح = نقطة (${M$(PT)})</li></ul>
+<ul class="sf-rules"><li>👀 احفظ مكان كل غرض</li><li>🎭 تنزل الستارة وينشال جزء منها</li><li>🧩 رجّعها لخاناتها · كل غرض صح ${M$(PT)}</li><li>🎁 كل جولة أغراض جديدة</li></ul>
 ${v.team ? `<p class="sf-muted">بالفرق: كل جولة يلعب لاعب واحد من كل فريق بالتناوب</p>` : ""}
 <div class="sf-ros">${v.ps.map((p) => `<div class="sf-pc" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="sf-muted">بانتظار بداية الهوست…</p></div>`;
   }
   function liveHTML(v) {
-    const cells = [...Array(SLOTS).keys()].map((s) => `<button type="button" class="sf-cell" data-sl="${s}" aria-label="خانة ${s + 1}"><span class="sf-it"></span></button>`).join("");
-    return `<div class="sf sf-live">${head(v)}
+    const cells = shelfHTML((s) => `<button type="button" class="sf-cell" data-sl="${s}" aria-label="خانة ${s + 1}"><span class="sf-it"></span></button>`, `<i class="sf-gap" aria-hidden="true">❖</i>`);
+    return `<div class="sf sf-live" style="--c:${COLS}">${head(v)}
 <div class="sf-stage">
  <i class="sf-ban l" aria-hidden="true"></i><i class="sf-ban r" aria-hidden="true"></i>
  <div class="sf-who" data-sf="who"></div>
@@ -374,7 +435,7 @@ ${v.team ? `<p class="sf-muted">بالفرق: كل جولة يلعب لاعب و
  <div class="sf-tray" data-sf="tray" aria-label="الأغراض المحذوفة"></div>
  <div class="sf-bar" data-sf="bar"></div>
 </div>
-<div class="sf-ov" data-sf="ov" hidden></div>
+<div class="sf-rv" data-sf="rv" hidden></div>
 <div class="sf-ros" data-sf="ros"></div></div>`;
   }
   function finalHTML(v, api) {
@@ -406,13 +467,12 @@ ${v.team ? `<p class="sf-muted">بالفرق: كل جولة يلعب لاعب و
         sfx(api, "open");
       }
     } else if (v.ph === "rev") {
-      cur.classList.remove("down");
       st.sel = null;
       sfx(api, "drum");
     } else if (v.ph === "res") sfx(api, "success");
   }
-  function itemHTML(it, extra) {
-    return `<img src="${IMG(it)}" alt="${NM(it)}" draggable="false">${extra || ""}`;
+  function itemHTML(it) {
+    return `<img src="${IMG(it)}" alt="${NM(it)}" draggable="false">`;
   }
   function paint(el) {
     const st = el._st,
@@ -428,7 +488,7 @@ ${v.team ? `<p class="sf-muted">بالفرق: كل جولة يلعب لاعب و
     const who = q("who");
     if (who) {
       const t = v.me ? v.me.t : null;
-      const h = play ? `<span style="--tc:${colOf(t)}">${v.ph === "mem" ? "👀 احفظ الترتيب!" : v.ph === "reb" ? (st.lk ? "✅ تم التسليم" : "🧩 رجّع الأغراض") : v.ph === "hide" ? "🎭 الستارة…" : "⭐ الكشف"}</span>` : `<span>${v.ph === "mem" ? "👀 اللاعبين يحفظون" : v.ph === "reb" || v.ph === "hide" ? "🎭 اللاعبين يجاوبون… الحل مخفي" : "⭐ الكشف"}</span>`;
+      const h = play ? `<span style="--tc:${colOf(t)}">${v.ph === "mem" ? "👀 احفظ " + v.slots.length + " غرض!" : v.ph === "reb" ? (st.lk ? "✅ تم التسليم" : "🧩 رجّع الأغراض") : v.ph === "hide" ? "🎭 الستارة…" : "⭐ الكشف"}</span>` : `<span>${v.ph === "mem" ? "👀 اللاعبين يحفظون " + v.slots.length + " غرض" : v.ph === "reb" || v.ph === "hide" ? "🎭 اللاعبين يجاوبون… الحل مخفي" : "⭐ الكشف"}</span>`;
       if (who._h !== h) {
         who._h = h;
         who.innerHTML = h;
@@ -436,13 +496,13 @@ ${v.team ? `<p class="sf-muted">بالفرق: كل جولة يلعب لاعب و
     }
     /* الرف */
     const cells = el.querySelectorAll(".sf-cell");
-    const R = v.res;
-    const revK = v.ph === "rev" || v.ph === "res" ? Math.floor((api.now() - (v.revAt || 0) - 600) / T_REV_STEP) : -1;
-    const myRow = R && v.me ? R.rows.find((r) => r.pid === api.me) : null;
-    cells.forEach((c, s) => {
+    const REM = v.k;
+    const rvOn = (v.ph === "rev" || v.ph === "res") && !!v.res;
+    el.querySelector(".sf").classList.toggle("rev", rvOn);
+    if (rvOn) paintReveal(el);
+    else cells.forEach((c, s) => {
       let it = v.slots ? v.slots[s] : -1;
-      let cls = "",
-        extra = "";
+      let cls = "";
       const removed = it === -1;
       if (v.ph === "reb" && removed) {
         cls = "empty";
@@ -454,33 +514,12 @@ ${v.team ? `<p class="sf-muted">بالفرق: كل جولة يلعب لاعب و
           }
         }
       }
-      if ((v.ph === "rev" || v.ph === "res") && R && R.rem.includes(s)) {
-        const idx = R.rem.indexOf(s);
-        const shown = v.ph === "res" || idx <= revK;
-        if (myRow) {
-          const D = myRow.det[idx];
-          if (!shown) {
-            it = D.at;
-            cls = "pend";
-          } else if (D.g) {
-            cls = "ok";
-            extra = '<i class="sf-star">⭐</i>';
-          } else {
-            cls = "bad";
-            extra = D.at >= 0 ? `<i class="sf-mine"><img src="${IMG(D.at)}" alt=""></i>` : "";
-          }
-        } else cls = shown ? "gold" : "pend";
-        if (shown) it = R.slot[s];
-        else if (!myRow) it = -1;
-      }
-      const key = it + "|" + cls + "|" + extra;
+      const key = it + "|" + cls;
       if (c._k !== key) {
         c._k = key;
         c.className = "sf-cell " + cls;
-        c.querySelector(".sf-it").innerHTML = it >= 0 ? itemHTML(it, extra) : extra;
+        c.querySelector(".sf-it").innerHTML = it >= 0 ? itemHTML(it) : "";
         c.dataset.it = it >= 0 ? it : "";
-        if (cls.startsWith("ok")) sfx(api, "sparkle");
-        else if (cls === "bad") sfx(api, "no");
       }
     });
     /* المخزن تحت الرف */
@@ -495,7 +534,7 @@ ${v.team ? `<p class="sf-muted">بالفرق: كل جولة يلعب لاعب و
           })
           .join("");
       } else if (v.ph === "reb" && !play) h = `<p class="sf-muted">الأغراض المحذوفة عند اللاعبين… ما نكشفها لين يخلصون</p>`;
-      else if (v.ph === "mem") h = `<p class="sf-muted">ركّز على مكان كل غرض… بعد شوي بتنشال 4 أغراض</p>`;
+      else if (v.ph === "mem") h = `<p class="sf-muted">بعد الستارة بينشال <b>${REM}</b> أغراض</p>`;
       if (tray._h !== h) {
         tray._h = h;
         tray.innerHTML = h;
@@ -508,40 +547,104 @@ ${v.team ? `<p class="sf-muted">بالفرق: كل جولة يلعب لاعب و
       if (v.ph === "reb" && play) {
         const n = Object.keys(st.p).length;
         h = st.lk ? `<div class="sf-done">✅ تم التسليم — بانتظار الباقين</div>` : `<div class="sf-cnt">عبّأت <b>${n} / ${REM}</b></div><button type="button" class="sf-ok${st.cfm ? " warn" : ""}" data-sf="ok">${st.cfm ? `باقي ${REM - n} فاضية… أكّد؟` : "تأكيد ✓"}</button>`;
-      } else if ((v.ph === "rev" || v.ph === "res") && myRow) h = `<div class="sf-cnt">أصبت <b>${v.ph === "res" ? myRow.ok : Math.min(myRow.det.slice(0, Math.max(0, revK + 1)).filter((d) => d.g).length, REM)} / ${REM}</b></div>`;
+      }
       if (bar._h !== h) {
         bar._h = h;
         bar.innerHTML = h;
       }
     }
-    /* لوحة نتيجة الجولة */
-    const ov = q("ov");
-    if (ov) {
-      let h = "";
-      if (v.ph === "res" && R) {
-        const rows = R.rows
-          .slice()
-          .sort((a, b) => b.ok - a.ok)
-          .map((r) => `<tr class="${r.pid === api.me ? "me" : ""}" style="--tc:${colOf(r.t)}"><td><img src="${av(r.av)}" alt=""> ${esc(r.nm)}</td><td>${"⭐".repeat(r.ok) || "—"}</td><td><b>${r.ok}</b></td><td>${(v.tot || {})[r.t] || 0}</td></tr>`)
-          .join("");
-        h = `<div class="sf-card"><h3>نتيجة الجولة ${R.rd + 1}</h3><table class="sf-tab"><thead><tr><th>اللاعب</th><th></th><th>الجولة</th><th>المجموع</th></tr></thead><tbody>${rows}</tbody></table><p class="sf-muted">${v.rd + 1 < v.nr ? "الجولة الجاية بعد شوي…" : "النتائج النهائية جاية…"}</p></div>`;
-      }
-      if (ov._h !== h) {
-        ov._h = h;
-        ov.innerHTML = h;
-        ov.hidden = !h;
-      }
-    }
     /* حالة المشاركين (بدون أي معلومة عن إجاباتهم) */
     const ros = q("ros");
-    if (ros && v.pl) {
+    if (ros && v.pl && !rvOn) {
       const lab = { mem: "👀 يحفظ", ans: "✍️ يجاوب", lock: "✅ سلّم", off: "📴 انقطع" };
-      const h = v.pl.map((p) => `<div class="sf-pc st-${p.st}${p.pid === api.me ? " me" : ""}" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b><i>${v.ph === "rev" || v.ph === "res" ? `${(v.tot || {})[p.t] || 0} ن` : lab[p.st] || ""}</i></div>`).join("");
+      const h = v.pl.map((p) => `<div class="sf-pc st-${p.st}${p.pid === api.me ? " me" : ""}" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b><i>${lab[p.st] || ""}</i></div>`).join("");
       if (ros._h !== h) {
         ros._h = h;
         ros.innerHTML = h;
       }
     }
+  }
+  /* ---------------- الكشف: الرف الصحيح بالنص وحوله رفوف كل اللاعبين ---------------- */
+  function revealHTML(v, api) {
+    const R = v.res,
+      n = R.rows.length,
+      gone = new Set(R.rem);
+    const cell = (s, it, cls) => `<i class="sf-m ${cls}" data-m="${s}">${it >= 0 ? itemHTML(it) : ""}</i>`;
+    const card = (r) => {
+      const at = {};
+      r.det.forEach((d) => (at[d.s] = d.at));
+      return `<section class="sf-rc${r.pid === api.me ? " me" : ""}" data-pid="${esc(r.pid)}" style="--tc:${colOf(r.t)}"><header><img src="${av(r.av)}" alt=""><b>${esc(r.nm)}</b></header>
+<div class="sf-mini">${shelfHTML((s) => (gone.has(s) ? cell(s, at[s], at[s] >= 0 ? "put" : "put nil") : cell(s, R.slot[s], "fix")), `<i class="sf-mg"></i>`)}</div>
+<footer><b class="sf-n" dir="ltr"><span data-n>0</span><small>/${R.rem.length}</small></b><em data-g></em></footer></section>`;
+    };
+    const h = Math.ceil(n / 2);
+    return `<div class="sf-rg n${n}">
+<div class="sf-side a">${R.rows.slice(0, h).map(card).join("")}</div>
+<section class="sf-true"><h3>✨ الترتيب الصحيح</h3><div class="sf-mini big">${shelfHTML((s) => (gone.has(s) ? cell(s, -1, "sf-ask") : cell(s, R.slot[s], "fix")), `<i class="sf-mg">❖</i>`)}</div><p class="sf-cap" data-sf="cap"></p></section>
+<div class="sf-side b">${R.rows.slice(h).map(card).join("")}</div></div>`;
+  }
+  function paintReveal(el) {
+    const st = el._st,
+      v = st.v,
+      api = st.api,
+      R = v.res;
+    const box = el.querySelector('[data-sf="rv"]');
+    if (!box) return;
+    const K = R.rem.length;
+    /* كم خانة انكشفت (من ساعة الهوست: نفس اللحظة عند الكل، واللي يرجع متأخر يلحق) */
+    const step = v.ph === "res" ? K : Math.max(0, Math.min(K, Math.floor((api.now() - (v.revAt || 0) - T_REV_IN) / T_REV_STEP) + 1));
+    const fresh = st.step == null;
+    if (fresh) {
+      box.innerHTML = revealHTML(v, api);
+      box.hidden = false;
+      st.step = 0;
+      /* الجوال: نرفع الشاشة على الرفوف عشان الكل يبان بدون نزول */
+      if (innerWidth <= 760 && box.getBoundingClientRect().bottom > innerHeight) {
+        const y = box.getBoundingClientRect().top + scrollY - 58;
+        requestAnimationFrame(() => scrollTo({ top: y, behavior: "smooth" }));
+      }
+    }
+    const done = v.ph === "res";
+    if (!fresh && step === st.step && st.done === done) return;
+    const from = st.step;
+    st.step = step;
+    st.done = done;
+    for (let k = from; k < step; k++) {
+      const s = R.rem[k];
+      const t = box.querySelector(`.sf-true [data-m="${s}"]`);
+      t.className = "sf-m gold";
+      t.innerHTML = itemHTML(R.slot[s]);
+    }
+    let any = 0;
+    R.rows.forEach((r) => {
+      const c = [...box.querySelectorAll(".sf-rc")].find((x) => x.dataset.pid === String(r.pid));
+      if (!c) return;
+      for (let k = from; k < step; k++) {
+        const g = r.det[k].g;
+        c.querySelector(`[data-m="${r.det[k].s}"]`).className = "sf-m put " + (g ? "ok" : r.det[k].at >= 0 ? "bad" : "bad nil");
+        if (g && k === step - 1) any = 1;
+      }
+      const n = r.det.slice(0, step).filter((d) => d.g).length,
+        N1 = c.querySelector("[data-n]");
+      if (N1.textContent !== String(n)) {
+        N1.textContent = n;
+        const p = N1.parentElement;
+        p.classList.remove("sf-up");
+        void p.offsetWidth;
+        p.classList.add("sf-up");
+      }
+      if (done) {
+        const best = Math.max(...R.rows.map((x) => x.ok));
+        c.classList.toggle("win", r.ok === best && best > 0);
+        c.querySelector("[data-g]").innerHTML = `<span>${gain$(r.ok * PT)}</span><small>المجموع ${(v.tot || {})[r.t] || 0}</small>`;
+      }
+    });
+    if (step > from) {
+      const mine = R.rows.find((r) => r.pid === api.me);
+      sfx(api, (mine ? mine.det[step - 1].g : any) ? "sparkle" : "pop");
+    }
+    const cap = box.querySelector('[data-sf="cap"]');
+    cap.innerHTML = done ? (v.rd + 1 < v.nr ? "الجولة الجاية بعد شوي…" : "🏆 النتائج النهائية…") : step ? `<b>${step} / ${K}</b>` : "شوفوا وين حط كل واحد أغراضه 👀";
   }
   /* المؤقت والعد التنازلي */
   function loop(el) {
@@ -645,7 +748,7 @@ ${v.team ? `<p class="sf-muted">بالفرق: كل جولة يلعب لاعب و
       if (ok) {
         if (!can()) return;
         const n = Object.keys(st.p).length;
-        if (n < REM && !st.cfm) {
+        if (n < st.v.k && !st.cfm) {
           st.cfm = 1;
           paint(el);
           return;
