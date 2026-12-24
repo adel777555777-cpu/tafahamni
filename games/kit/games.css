@@ -6013,7 +6013,7 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 .rcn.self.ph-play .rcn-tm.t0>.rcn-gauge{grid-column:1;grid-row:1}.rcn.self.ph-play .rcn-tm.t1>.rcn-gauge{grid-column:2;grid-row:1}
 .rcn.self.ph-play .rcn-gs{display:block;height:clamp(58px,11dvh,104px);width:auto;max-width:100%;margin:0 auto}
 .rcn.self.ph-play .rcn-tm.on>.rcn-card{grid-column:1/3;grid-row:2;aspect-ratio:auto;min-height:0;height:clamp(170px,calc(100dvh - 478px),480px)}
-.rcn.self.ph-play .rcn-in{padding:8px;gap:5px}.rcn.self.ph-play .rcn-pic{position:relative;flex:1;min-height:0;width:100%;max-height:none}.rcn.self.ph-play .rcn-pic>img,.rcn.self.ph-play .rcn-pic>svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;background:none;box-shadow:none}
+.rcn.self.ph-play .rcn-in{padding:8px;gap:5px}.rcn.self.ph-play .rcn-pic{position:relative;flex:1;min-height:0;width:100%;max-height:none}.rcn.self.ph-play .rcn-pic>img,.rcn.self.ph-play .rcn-pic>svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;background:none;box-shadow:none;animation:none}
 .rcn.self.ph-play .rcn-hd{gap:0}.rcn.self.ph-play .rcn-bf{padding-block:2px}.rcn.self.ph-play .rcn-bf b{font-size:clamp(19px,4.8vw,26px)}
 .rcn.self.ph-play .rcn-bt+.rcn-who{display:none}
 @media(min-width:900px) and (min-height:481px){.rcn.self.ph-play{max-width:1180px}.rcn.self.ph-play .rcn-g{grid-template-columns:230px minmax(0,1fr) 230px;grid-template-rows:auto;align-items:center}.rcn.self.ph-play .rcn-tm.t1>.rcn-gauge{grid-column:3;grid-row:1}.rcn.self.ph-play .rcn-gs{height:112px}.rcn.self.ph-play .rcn-tm.on>.rcn-card{grid-column:2;grid-row:1;height:clamp(200px,calc(100dvh - 352px),620px)}}
