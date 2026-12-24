@@ -597,6 +597,7 @@ let zt = 0;
       look.set(0, 0, lz);
       camera.position.set(0, Math.sin(camE) * zd, lz + Math.cos(camE) * zd);
       camera.lookAt(look);
+      window.TFM_SHOVE && window.TFM_SHOVE.draw(THREE, scene, (id) => ((ents.get(id) || {}).c || {}).root);
       K.frame(dt);
     }
     return {

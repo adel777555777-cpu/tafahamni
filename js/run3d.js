@@ -1378,6 +1378,7 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
       const zm = 1 - kick * (RM ? 0 : 0.055);
       if (Math.abs(camera.zoom - zm) > 0.0005) (camera.zoom = zm), camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
+      window.TFM_SHOVE && window.TFM_SHOVE.draw(THREE, scene, (id) => ((ents.get(id) || {}).c || {}).root);
       draw(s.near || 0);
       CB.end();
       /* نقيس بالوقت الفعلي: البطيء شوي ينزل درجة، والبطيء جدًا ينزل عدة درجات مرة وحدة */

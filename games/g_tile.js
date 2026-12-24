@@ -20,7 +20,7 @@
     SPD: 4.2, AC: 24, DC: 30, AIR: 0.65, JV: 6.2, G: 18, JT: (2 * 6.2) / 18, CDJ: 0.1, BUF: 160,
     SAFE0: 3, WARN: [2.2, 1.9, 1.6, 1.35], GAP: [4.5, 4.1, 3.7, 3.2], FR: [0.13, 0.13], SEQ: [3, 3], RW: [2.8, 2.5], LAST: 5, /* مراحل الصعوبة، ومدة آخر بلاطة */
     CD: 3600, RRES: 6000, SAME: 60, LATE: 900,
-    HR: 1.4, HCD: 2200, HD: 1.5, HDG: 2.7, HT: 0.2, STUN: 330, HWT: 70, HLK: 800, SAFE: 1100, /* الدفعة: المدى، التبريد، المسافة (والقفاز الكبير)، الاندفاع، الدوخة، الحماية بعدها */
+    HR: 1.4, HCD: 2200, HD: 1.5, HDG: 2.7, HT: 0.2, STUN: 330, HWT: 120, HLK: 800, SAFE: 1100, /* الدفعة: المدى، التبريد، المسافة (والقفاز الكبير)، الاندفاع، الدوخة، الحماية بعدها */
     KOT: 3000, SPK: 1.35, SPT: 5000, ITL: 7, ITR: 0.75,
   };
   /* ---------------- المحاكاة المشتركة (هوست وأجهزة) ---------------- */
@@ -768,7 +768,7 @@
       if (e.k === "g") {
         if (e.a !== me) A.gn = now;
         if (!e.b) return;
-        sfx(api, "lock");
+        TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
         if (e.b === me && L) {
           L.pn = L.kx = L.kz = 0;
           pop(el, `✊ ${nmOf(v, e.a)} مسكك! اضغط بسرعة`, "bad");
@@ -787,7 +787,7 @@
         B.hz = e.dz;
         B.hm = e.m;
         A.gu = e.m ? now : 0;
-        sfx(api, e.m ? "punchBig" : "punch");
+        TFM_SHOVE.show(el, api, v, e.a, e.b, e.th || e.m ? "t" : "h");
         if (e.b === me && L && !L.burn) {
           L.kx = (e.dx * e.D) / C.HT;
           L.kz = (e.dz * e.D) / C.HT;
@@ -795,11 +795,10 @@
           L.pn = 0;
           L.hc = Math.max(L.hc, now + C.HLK);
           L.hw = Math.max(1, L.hc - now);
-          pop(el, e.th ? `🚀 ${nmOf(v, e.a)} رماك!` : `🖐️ ${nmOf(v, e.a)} دفعك!`, "bad");
           try {
             navigator.vibrate && navigator.vibrate(60);
           } catch (_) {}
-        } else if (e.a === me) pop(el, e.th ? "🚀 رميته!" : e.m ? "💥 طيّرته!" : "🖐️ دفعة!", "near");
+        }
       } else if (e.k === "x") {
         /* انضرب قبل ما توصل ضربته: تنلغي */
         if (e.a === me) L && (L.pn = 0), pop(el, `⚡ ${nmOf(v, e.b)} سبقك!`, "bad");
@@ -848,7 +847,6 @@
     if (T) {
       L.h = T.h;
     }
-    sfx(st.api, "swing");
     st.api.send("hit", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
   }
   function doGrab(el) {
@@ -867,7 +865,6 @@
     L.gw = T ? GR.C.CD : GR.C.MISS;
     L.gc = now + L.gw;
     if (T) L.h = T.h;
-    sfx(st.api, "swing");
     st.api.send("grab", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
   }
   function doJump(el) {
@@ -1119,6 +1116,7 @@
       if (e.target.closest('[data-fr="grab"]') || (e.pointerType === "mouse" && e.button === 2 && e.target.closest(".fr-stage"))) {
         e.preventDefault();
         doGrab(el);
+        GR.latch(e, () => { const v = st.v; if (el.isConnected && v && v.ps && GR.me(v, st.api.me, st.api.now()).prey) st.api.send("rel", { r: v.rd }); }, () => doHit(el));
         return;
       }
       if (e.target.closest('[data-fr="hit"]') || (e.pointerType === "mouse" && e.button === 0 && e.target.closest(".fr-stage") && !el.querySelector(".is-touch"))) {

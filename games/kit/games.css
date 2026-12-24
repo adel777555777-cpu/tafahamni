@@ -5970,3 +5970,12 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 .stj-hap{display:flex;align-items:center;gap:12px;padding:9px 24px;border-radius:22px;border:3px solid #fff;background:linear-gradient(#4a5cf0,#2a2aa8);box-shadow:0 6px 0 #0005;text-align:start;animation:stjHap .4s .25s cubic-bezier(.2,1.7,.4,1) backwards}@keyframes stjHap{from{opacity:0;transform:scale(.4)}}
 .stj-hap.good{background:linear-gradient(#2fc46a,#0a8a3e)}.stj-hap.bad{background:linear-gradient(#ff5a4e,#b80a18)}.stj-hap b{display:block;font:400 25px/1.35 Lalezar,Tajawal,sans-serif;text-shadow:0 2px 0 #0006}.stj-hap small{font:700 14px Tajawal,sans-serif}.stj-hap>svg{width:42px;height:42px;flex:none}.stj-hap i{display:grid;place-items:center;flex:none;width:66px;height:66px;border-radius:50%;background:#fff}.stj-hap i svg{width:52px;height:52px}
 @media (max-width:700px){.stj-hap{padding:7px 14px;gap:9px}.stj-hap b{font-size:19px}.stj-hap i{width:50px;height:50px}.stj-hap i svg{width:40px;height:40px}}
+/* مين دفّ مين */
+.shv{position:absolute;left:0;right:0;top:31%;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:6;direction:rtl}
+.shv>div{display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:99px;background:rgba(12,8,24,.86);border:2px solid #fff3;font:800 13.5px Tajawal,sans-serif;color:#fff;animation:shv 1.7s ease both;max-width:94%}
+.shv>div.bad{border-color:#ff5a5a}.shv>div.good{border-color:#5aff9a}
+.shv b{padding:0 9px;border-radius:99px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 35%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+.shv span{white-space:nowrap;color:#ffe38a}
+@keyframes shv{0%{opacity:0;transform:scale(.8) translateY(8px)}12%{opacity:1;transform:scale(1.06)}20%{transform:none}82%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+/* في منصة الألوان الشريط فوق عشان ما يغطي العراك */
+.cp-stage>.shv{top:44px}
