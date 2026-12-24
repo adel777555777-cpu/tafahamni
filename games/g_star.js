@@ -1,6 +1,8 @@
 /* =====================================================================
-   رحلة النجوم (star) — وضع طاولة اختياري، مستقل عن المسابقة الكلاسيكية.
-   الهوست هو الحكم: النرد، الحركة، الخانات، العملات، النجوم، مكان البائع.
+   رحلة النجوم (star) — وضع خريطة لأربعة (الناقص يكمله بوت)، على وزنية ألعاب الحفلات:
+   قرعة ترتيب بمكعب 1–10، دور لكل لاعب، لعبة مصغرة بعد كل جولة، خانات زرقاء/حمراء تتضاعف آخر 5 جولات،
+   بائع نجوم متنقل، متجر وحرامي بالمرور، ونجوم إضافية بالنهاية. الفلوس بالدولار (الوحدة الداخلية = $1,000).
+   الهوست هو الحكم: النرد، الحركة، الخانات، الفلوس، النجوم، مكان البائع.
    الألعاب المصغرة تنطلق عبر platform/js/starmode.js وترجع النتيجة لـ mgDone.
    ===================================================================== */
 (function () {
@@ -8,17 +10,21 @@
   const N = window.NET;
   if (!N) return;
   const { esc, TC } = N;
-  const STEP = 430,
+  const STEP = 380,
     DICE = 2100,
     COINS0 = 10,
     WIN_PTS = 100;
   const T_ROLL = 25000,
     T_PICK = 15000,
-    T_EVENT = 2800,
-    T_MG = 4500,
+    T_EVENT = 2600,
+    T_ORDER = 15000,
+    T_SHOW = 3800,
+    T_ROUL = 4600,
     T_MGRES = 6000,
-    T_INTRO = 4000;
-  const MGR = [10, 6, 3, 1];
+    T_INTRO = 4500,
+    T_FIVE = 4200,
+    T_BONUS = 3000;
+  const money = (c) => "\u2066$" + (c * 1000).toLocaleString("en-US") + "\u2069";
 
   /* ---------------- الخريطة: حلقة كبيرة + جسرين مختصرين ---------------- */
   const NODES = [];
@@ -55,26 +61,42 @@
   branch(5, 20, [1, -1, 3], 5, "جسر القلعة");
   branch(24, 2, [-1, 3, 1.6], 4, "جسر الغابة");
   const TYPES = { 0: "start", 2: "coin", 3: "event", 4: "loss", 6: "luck", 8: "shop", 9: "duel", 11: "event", 13: "loss", 14: "warp", 16: "luck", 17: "loss", 19: "duel", 21: "event", 23: "shop", 26: "loss", 27: "luck", 29: "warp", 30: "event", 32: "loss", 36: "event", 38: "luck", 41: "loss", 42: "event" };
+  Object.assign(TYPES, { 10: "item", 17: "boss", 28: "thief", 33: "boss", 36: "item", 39: "item" });
   NODES.forEach((n, i) => (n.type = TYPES[i] || "coin"));
   const SPOTS = [3, 7, 10, 12, 15, 18, 22, 25, 28, 31, 35, 40];
   const TINFO = {
     start: ["🏁", "ساحة البداية", "#f2f2f2"],
-    coin: ["🪙", "خانة عملات", "#f2b42c"],
-    loss: ["💸", "خانة خسارة", "#e0433c"],
-    event: ["❓", "خانة حدث", "#9b59e0"],
-    luck: ["🍀", "خانة حظ", "#2fbf71"],
-    duel: ["⚔️", "مبارزة نرد", "#ff7a2f"],
-    shop: ["🛒", "المتجر", "#2f8cff"],
+    coin: ["＋", "خانة زرقاء", "#2f7dff"],
+    loss: ["－", "خانة حمراء", "#e0433c"],
+    event: ["❓", "خانة حدث", "#2fbf71"],
+    luck: ["🍀", "خانة حظ", "#f2b42c"],
+    duel: ["⚔️", "التحدي الكبير", "#ff7a2f"],
+    shop: ["🛒", "المتجر", "#8a63ff"],
     warp: ["🌀", "اختصار", "#31d5e0"],
+    item: ["🎁", "خانة أداة", "#d857c9"],
+    boss: ["👹", "خانة الوحش", "#6b1626"],
+    thief: ["🦹", "الحرامي", "#3a3350"],
   };
   const ITEMS = {
-    boots: ["👟", "حذاء السرعة", "يزيد 3 خطوات على نردك", 8],
-    two: ["🎲", "نرد ثاني", "ترمي نردين بدورك", 12],
-    shield: ["🛡️", "درع", "يحميك من خسارة وحدة (تلقائي)", 6],
+    boots: ["👟", "حذاء السرعة", "يزيد 5 خطوات على نردك", 5],
+    two: ["🎲", "مكعب ثاني", "ترمي مكعبين بدورك", 8],
+    shield: ["🛡️", "درع", "يحميك من خسارة وحدة (تلقائي)", 5],
+    portal: ["🚪", "بوابة النجمة", "تنقلك قبل بائع النجوم مباشرة", 25],
   };
-  /* الألعاب المصغرة المسموحة */
-  const MINI = ["tbl", "fire", "cpl", "mng", "tile", "run", "arc", "snb", "hnt"];
-  const SIM = { NODES, SPOTS, TINFO, ITEMS, MINI, STEP, DICE, L };
+  const SHOP_MIN = 5,
+    STEAL = 5;
+  /* باكجات الألعاب المصغرة (كلها تنلعب بأربعة) */
+  const PACKS = {
+    all: ["🎉", "الكل", null],
+    action: ["🏃", "حركة وأكشن", ["tbl", "fire", "tile", "mng", "run", "arc"]],
+    aim: ["🎯", "تصويب ومعارك", ["lzr", "snb", "hnt", "ball", "arc"]],
+    brain: ["🧠", "ذكاء وتركيز", ["cpl", "cut", "diff", "brg", "shf", "jsr"]],
+    talk: ["💬", "أسئلة وكلام", ["trivia", "quiz", "ltr", "stop", "khl"]],
+    mine: ["✅", "من اختياري", []],
+  };
+  const MINI = [...new Set(Object.values(PACKS).flatMap((p) => p[2] || []))];
+  const BONUS = { mg: ["🏅", "نجمة الألعاب", "أكثر فلوس من الألعاب المصغرة"], max: ["💰", "نجمة الغنى", "أكبر رصيد وصل له"], ev: ["❓", "نجمة المغامرة", "أكثر وقوف على خانات الحدث"] };
+  const SIM = { NODES, SPOTS, TINFO, ITEMS, MINI, PACKS, STEP, DICE, L };
   window.TFM_STARSIM = SIM;
 
   /* ---------------- الهوست ---------------- */
@@ -87,6 +109,10 @@
     G.at = ctx.now();
     G.until = G.at + ms;
     ctx.later(ms + 30);
+  }
+  function phase(G, ctx, ph, ms) {
+    G.ph = ph;
+    wait(G, ctx, ph, ms);
   }
   function note(G, ctx, x) {
     G.note = { i: (G.note ? G.note.i : 0) + 1, x };
@@ -117,20 +143,25 @@
     const q = G.S[pid],
       real = v < 0 ? -Math.min(q.c, -v) : v;
     q.c += real;
+    q.max = Math.max(q.max, q.c);
     return real;
   }
+  const by = (G, pid) => G.pl.find((p) => p.pid === pid);
   /* خسارة: الدرع يصدها */
   function lose(G, ctx, pid, v) {
     const q = G.S[pid],
       k = q.items.indexOf("shield");
-    const nm = G.pl.find((p) => p.pid === pid).nm;
     if (k >= 0) {
       q.items.splice(k, 1);
-      note(G, ctx, `🛡️ درع ${nm} صدّ الخسارة`);
+      note(G, ctx, `🛡️ درع ${by(G, pid).nm} صدّ الخسارة`);
       return 0;
     }
     return pay(G, pid, -v);
   }
+  const lastFive = (G) => G.rounds >= 10 && G.round > G.rounds - 5;
+  const starCost = (G) => Math.round(G.price * 2.5);
+  /* بوت: وقته قصير */
+  const T = (G, ms) => (me(G).bot ? 1500 : ms);
   function startTurn(G, ctx) {
     G.ph = "turn";
     G.dice = null;
@@ -140,18 +171,19 @@
     G.two = 0;
     G.used = 0;
     G.fx = null;
-    wait(G, ctx, "roll", T_ROLL);
+    wait(G, ctx, "roll", T(G, T_ROLL));
   }
+  const d10 = () => 1 + rnd(10);
   function roll(G, ctx) {
     if (G.ph !== "turn" || G.sub !== "roll") return 0;
-    const d = [1 + rnd(6)];
-    if (G.two) d.push(1 + rnd(6));
+    const d = [d10()];
+    if (G.two) d.push(d10());
     G.dice = { d, plus: G.boost, n: (G.dice ? G.dice.n : 0) + 1 + G.round * 8 + G.ti };
     G.left = d.reduce((a, b) => a + b, 0) + G.boost;
     wait(G, ctx, "dice", DICE);
     return true;
   }
-  /* نمشي لين أول توقف: تقاطع، بائع، أو نهاية الخطوات */
+  /* نمشي لين أول توقف: تقاطع، بائع، متجر، حرامي، أو نهاية الخطوات */
   function walk(G, ctx, first) {
     const q = S(G);
     const path = [q.n];
@@ -174,16 +206,28 @@
         why = "star";
         break;
       }
+      if (NODES[nx].type === "shop" && q.items.length < 2 && q.c >= SHOP_MIN) {
+        why = "shop";
+        break;
+      }
+      if (NODES[nx].type === "thief" && q.c >= STEAL) {
+        why = "thief";
+        break;
+      }
     }
     G.path = path;
     G.why = why;
     wait(G, ctx, "move", (path.length - 1) * STEP + 150);
   }
   function afterMove(G, ctx) {
-    if (G.why === "fork") return wait(G, ctx, "fork", T_PICK), true;
-    if (G.why === "star") return wait(G, ctx, "star", T_PICK), true;
+    if (G.why === "fork" || G.why === "star" || G.why === "shop" || G.why === "thief") return wait(G, ctx, G.why, T(G, T_PICK)), true;
     if (G.why === "warp") return endTurnSoon(G, ctx), true;
     return tile(G, ctx), true;
+  }
+  /* بعد التوقف: نكمل المشي أو ننفذ الخانة */
+  function resume(G, ctx) {
+    if (G.left > 0) walk(G, ctx);
+    else tile(G, ctx);
   }
   function endTurnSoon(G, ctx) {
     wait(G, ctx, "event", T_EVENT);
@@ -192,27 +236,38 @@
     G.fx = { k, v: v || 0, pid: me(G).pid, i: (G.fxi = (G.fxi || 0) + 1) };
     note(G, ctx, text);
   }
+  function gift(G) {
+    const q = S(G),
+      keys = ["boots", "two", "shield"];
+    if (q.items.length >= 2) return null;
+    const it = keys[rnd(keys.length)];
+    q.items.push(it);
+    return it;
+  }
   function tile(G, ctx) {
     const p = me(G),
       q = S(G),
-      t = NODES[q.n].type;
-    if (t === "shop") {
-      if (q.items.length < 2 && q.c >= 6) return wait(G, ctx, "shop", T_PICK);
-      fx(G, ctx, "shop", 0, `🛒 ${p.nm} مرّ على المتجر`);
-    } else if (t === "coin") {
-      pay(G, p.pid, 3);
-      fx(G, ctx, "coin", 3, `🪙 ${p.nm} +3`);
+      t = NODES[q.n].type,
+      x = lastFive(G) ? 2 : 1;
+    if (t === "coin") {
+      pay(G, p.pid, 3 * x);
+      fx(G, ctx, "coin", 3 * x, `🔵 ${p.nm} +${money(3 * x)}`);
     } else if (t === "loss") {
-      const v = lose(G, ctx, p.pid, 3);
-      fx(G, ctx, "loss", v, `💸 ${p.nm} ${v}`);
+      const v = lose(G, ctx, p.pid, 3 * x);
+      fx(G, ctx, "loss", v, `🔴 ${p.nm} خسر ${money(-v)}`);
     } else if (t === "start") {
       pay(G, p.pid, 5);
-      fx(G, ctx, "coin", 5, `🏁 ${p.nm} +5`);
+      fx(G, ctx, "coin", 5, `🏁 ${p.nm} +${money(5)}`);
     } else if (t === "luck") {
-      const v = rnd(3) ? 1 + rnd(8) : -(1 + rnd(5));
-      const real = v > 0 ? pay(G, p.pid, v) : lose(G, ctx, p.pid, -v);
-      fx(G, ctx, real < 0 ? "loss" : "luck", real, `🍀 حظ ${p.nm}: ${real > 0 ? "+" : ""}${real}`);
-    } else if (t === "event") event(G, ctx);
+      const v = [5, 5, 10, 10, 15][rnd(5)];
+      pay(G, p.pid, v);
+      fx(G, ctx, "luck", v, `🍀 حظ ${p.nm}: +${money(v)}`);
+    } else if (t === "item") {
+      const it = gift(G);
+      if (it) fx(G, ctx, "gift", 0, `🎁 ${p.nm} أخذ ${ITEMS[it][1]}`);
+      else (pay(G, p.pid, 3), fx(G, ctx, "coin", 3, `🎁 ${p.nm} +${money(3)}`));
+    } else if (t === "boss") boss(G, ctx);
+    else if (t === "event") event(G, ctx);
     else if (t === "duel") duel(G, ctx);
     else if (t === "warp") {
       /* اختصار: ينقلك 4 خانات قدام على الحلقة */
@@ -224,94 +279,106 @@
     }
     endTurnSoon(G, ctx);
   }
+  function boss(G, ctx) {
+    const p = me(G),
+      k = rnd(3);
+    if (k === 0) {
+      const v = lose(G, ctx, p.pid, 10);
+      fx(G, ctx, "loss", v, `👹 الوحش أخذ من ${p.nm} ${money(-v)}`);
+    } else if (k === 1) {
+      G.pl.forEach((x) => lose(G, ctx, x.pid, 5));
+      fx(G, ctx, "loss", -5, `👹 غضب الوحش: الكل يدفع ${money(5)}`);
+    } else {
+      const v = lose(G, ctx, p.pid, Math.floor(S(G).c / 2));
+      fx(G, ctx, "loss", v, `👹 الوحش أخذ نص فلوس ${p.nm}: ${money(-v)}`);
+    }
+  }
   function event(G, ctx) {
     const p = me(G),
       others = G.pl.filter((x) => x.pid !== p.pid);
-    const k = rnd(5);
+    S(G).ev++;
+    const k = rnd(4);
     if (k === 0) {
       G.pl.forEach((x) => pay(G, x.pid, 3));
-      fx(G, ctx, "coin", 3, "🌧️ مطر عملات: الكل +3");
+      fx(G, ctx, "coin", 3, `🌧️ مطر فلوس: الكل +${money(3)}`);
     } else if (k === 1) {
       pay(G, p.pid, 10);
-      fx(G, ctx, "coin", 10, `💰 ${p.nm} لقى كنز: +10`);
+      fx(G, ctx, "coin", 10, `💰 ${p.nm} لقى كنز: +${money(10)}`);
     } else if (k === 2) {
       moveStar(G);
       fx(G, ctx, "star", 0, "🌠 بائع النجوم غيّر مكانه!");
-    } else if (k === 3 && others.length) {
+    } else {
       const o = others[rnd(others.length)],
         a = G.S[p.pid].n;
       G.S[p.pid].n = G.S[o.pid].n;
       G.S[o.pid].n = a;
       G.path = null;
       fx(G, ctx, "swap", 0, `🔄 تبديل أماكن: ${p.nm} و ${o.nm}`);
-    } else {
-      const q = G.S[p.pid],
-        keys = Object.keys(ITEMS);
-      if (q.items.length < 2) {
-        const it = keys[rnd(keys.length)];
-        q.items.push(it);
-        fx(G, ctx, "gift", 0, `🎁 ${p.nm} أخذ ${ITEMS[it][1]} هدية`);
-      } else {
-        pay(G, p.pid, 4);
-        fx(G, ctx, "coin", 4, `🎁 ${p.nm} +4`);
-      }
     }
   }
+  /* التحدي الكبير: الكل يحط رهان، والأعلى بالمكعب ياخذ الكل */
   function duel(G, ctx) {
-    const p = me(G),
-      others = G.pl.filter((x) => x.pid !== p.pid);
-    const o = others[rnd(others.length)];
-    let a = 0,
-      b = 0;
-    while (a === b) (a = 1 + rnd(6)), (b = 1 + rnd(6));
-    const [w, l] = a > b ? [p, o] : [o, p];
-    const v = -lose(G, ctx, l.pid, 6);
-    pay(G, w.pid, v);
-    fx(G, ctx, "duel", v, `⚔️ ${p.nm} ${a} × ${b} ${o.nm} · ${w.nm} أخذ ${v}`);
+    const bet = [3, 5, 8, 10][rnd(4)];
+    let pot = 0;
+    G.pl.forEach((x) => (pot -= pay(G, x.pid, -bet)));
+    const w = G.pl[rnd(G.pl.length)];
+    pay(G, w.pid, pot);
+    fx(G, ctx, "duel", pot, `⚔️ التحدي الكبير: الكل دفع ${money(bet)} و ${w.nm} أخذ ${money(pot)}`);
   }
-  function eligible() {
-    return MINI.filter((id) => N.games[id] && (!N.prepLineup || N.prepLineup(id).st !== "lock"));
+  const humans = (G) => G.pl.filter((p) => !p.bot);
+  function eligible(G) {
+    const pk = PACKS[G.pack] || PACKS.all;
+    const ids = G.pack === "mine" ? G.list : pk[2] || MINI;
+    const ok = (id) => N.games[id] && (id !== "arc" || humans(G).length === 4) && (!N.prepLineup || N.prepLineup(id).st !== "lock");
+    const E = ids.filter(ok);
+    return E.length ? E : MINI.filter(ok);
   }
   function endTurn(G, ctx) {
     G.ti++;
     if (G.ti < G.pl.length) return startTurn(G, ctx);
     G.ti = 0;
-    if (G.round >= G.rounds) return finish(G, ctx);
-    const due = G.every && G.round % G.every === 0;
-    G.round++;
-    if (due) {
-      const E = eligible();
+    if (G.every && (G.round % G.every === 0 || G.round === G.rounds)) {
+      const E = eligible(G);
       const fresh = E.filter((id) => !G.played.includes(id));
-      const list = fresh.length ? fresh : E;
+      const list = fresh.length ? fresh : E.filter((id) => id !== (G.mg || {}).id).concat(E.length === 1 ? E : []);
       if (list.length) {
+        if (!fresh.length) G.played = [];
         const id = list[rnd(list.length)];
         G.played.push(id);
-        G.ph = "mg";
-        G.sub = "mg";
-        G.mg = { id, t: (N.games[id] || {}).title || id, n: (G.mg ? G.mg.n : 0) + 1, res: null };
-        G.at = ctx.now();
-        G.until = G.at + T_MG;
-        ctx.later(T_MG + 30);
-        return;
+        /* عجلة اختيار اللعبة: 5 أسماء وتوقف على المختارة */
+        const rest = E.filter((x) => x !== id).sort(() => Math.random() - 0.5).slice(0, 4);
+        const opts = rest.concat(id).sort(() => Math.random() - 0.5);
+        G.mg = { id, t: (N.games[id] || {}).title || id, n: (G.mg ? G.mg.n : 0) + 1, res: null, bot: 0, opts: opts.map((x) => (N.games[x] || {}).title || x), sel: opts.indexOf(id) };
+        return phase(G, ctx, "roul", T_ROUL);
       }
+    }
+    nextRound(G, ctx);
+  }
+  function nextRound(G, ctx) {
+    if (G.round >= G.rounds) return bonus(G, ctx);
+    G.round++;
+    if (G.rounds >= 10 && G.round === G.rounds - 4) {
+      note(G, ctx, "🔥 آخر 5 جولات: الأزرق والأحمر يتضاعف");
+      return phase(G, ctx, "five", T_FIVE);
     }
     startTurn(G, ctx);
   }
-  /* نتيجة اللعبة المصغرة: vals[مقعد] = ترتيب/نقاط (الأكبر أحسن)، أو null لو انلغت */
+  /* نتيجة اللعبة المصغرة: الفائز (أو المتعادلين) ياخذ الجائزة. البوت ما يدخل اللعبة، وله فرصة 20% يفوز بالحظ */
   function mgDone(G, vals, ctx) {
     ctx = ctx || N.ctx;
     const res = [];
     if (vals) {
-      const L2 = G.pl.map((p) => ({ p, v: +vals[p.t] || 0 })).sort((a, b) => b.v - a.v);
-      let rank = 0;
-      const top = L2.length ? L2[0].v : 0;
-      L2.forEach((q, i) => {
-        if (i && q.v < L2[i - 1].v) rank = i;
-        /* لو ما أحد سجّل شي، ما فيه جوائز */
-        const c = top === 0 && L2.every((x) => x.v === 0) ? 0 : MGR[rank] || 0;
-        G.S[q.p.pid].c += c;
-        res.push([q.p.pid, c]);
+      const bots = G.pl.filter((p) => p.bot);
+      const H = humans(G),
+        top = Math.max(0, ...H.map((p) => +vals[p.t] || 0));
+      let win = top > 0 ? H.filter((p) => (+vals[p.t] || 0) === top) : [];
+      if (Math.random() < 0.2 * bots.length) (win = [bots[rnd(bots.length)]]), (G.mg.bot = 1);
+      G.pl.forEach((p) => {
+        const c = win.includes(p) ? G.prize : 0;
+        if (c) pay(G, p.pid, c), (G.S[p.pid].mg += c);
+        res.push([p.pid, c]);
       });
+      res.sort((a, b) => b[1] - a[1]);
     }
     G.ph = "mgres";
     G.sub = "mgres";
@@ -321,64 +388,161 @@
     ctx.later(T_MGRES + 30);
   }
   const order = (G) => G.pl.slice().sort((a, b) => G.S[b.pid].s - G.S[a.pid].s || G.S[b.pid].c - G.S[a.pid].c);
+  /* نجوم إضافية: تنكشف وحدة وحدة، وتنحسب بعد الكشف */
+  function bonus(G, ctx) {
+    const keys = Object.keys(BONUS)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, G.rounds >= 20 ? 3 : 2);
+    G.bonus = keys.map((k) => {
+      const top = Math.max(...G.pl.map((p) => G.S[p.pid][k]));
+      return { k, pids: top > 0 ? G.pl.filter((p) => G.S[p.pid][k] === top).map((p) => p.pid) : [] };
+    });
+    phase(G, ctx, "bonus", T_BONUS * (keys.length + 1));
+  }
   function finish(G, ctx) {
+    if (G.ph === "bonus") G.bonus.forEach((b) => b.pids.forEach((pid) => G.S[pid].s++));
     G.ph = "over";
     G.sub = "over";
     const o = order(G),
       top = G.S[o[0].pid];
     G.win = o.filter((p) => G.S[p.pid].s === top.s && G.S[p.pid].c === top.c).map((p) => p.pid);
-    G.win.forEach((pid) => ctx.add(G.pl.find((p) => p.pid === pid).t, WIN_PTS, "رحلة النجوم: المركز الأول", `star:${G.gid}:${pid}`));
+    G.win.forEach((pid) => {
+      const p = by(G, pid);
+      if (!p.bot) ctx.add(p.t, WIN_PTS, "رحلة النجوم: المركز الأول", `star:${G.gid}:${pid}`);
+    });
     ctx.log(`⭐ رحلة النجوم: ${G.win.length > 1 ? "تعادل" : "فاز " + o[0].nm} (${top.s} نجمة)`, "sys");
+  }
+  /* قرعة الترتيب: كل واحد يضرب المكعب (أرقام ما تتكرر) */
+  function drawNum(G) {
+    const used = Object.values(G.ord);
+    const free = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((n) => !used.includes(n));
+    return free[rnd(free.length)];
+  }
+  function hitBlock(G, ctx, pid) {
+    if (G.ph !== "order" || G.sub !== "order" || G.ord[pid] != null) return 0;
+    G.ord[pid] = drawNum(G);
+    if (G.pl.every((p) => G.ord[p.pid] != null)) wait(G, ctx, "sorted", T_SHOW);
+    return true;
   }
   function advance(G, ctx) {
     if (G.ph === "ready" || G.ph === "over") return false;
     const now = ctx.now();
     if (now < G.until) return false;
-    if (G.ph === "intro") return startTurn(G, ctx), true;
-    if (G.ph === "mg") {
+    if (G.ph === "order") {
+      if (G.sub === "order") G.pl.forEach((p) => hitBlock(G, ctx, p.pid));
+      else {
+        G.pl.sort((a, b) => G.ord[b.pid] - G.ord[a.pid]);
+        note(G, ctx, `🎲 الترتيب: ${G.pl.map((p) => p.nm).join(" ← ")}`);
+        G.pl.forEach((p) => pay(G, p.pid, COINS0));
+        moveStar(G);
+        phase(G, ctx, "intro", T_INTRO);
+      }
+      return true;
+    }
+    if (G.ph === "intro" || G.ph === "five") return startTurn(G, ctx), true;
+    if (G.ph === "bonus") return finish(G, ctx), true;
+    if (G.ph === "roul") {
+      phase(G, ctx, "mg", 60000);
       if (window.TFM_STAR && window.TFM_STAR.launch) {
         const id = G.mg.id;
-        G.until = now + 60000;
         setTimeout(() => window.TFM_STAR.launch(G, id), 0);
       } else mgDone(G, null, ctx);
       return true;
     }
-    if (G.ph === "mgres") return startTurn(G, ctx), true;
-    if (G.sub === "roll") return roll(G, ctx), true;
+    if (G.ph === "mg") return mgDone(G, null, ctx), true;
+    if (G.ph === "mgres") return nextRound(G, ctx), true;
+    const bot = me(G).bot;
+    if (G.sub === "roll") return bot && botPrep(G, ctx), roll(G, ctx), true;
     if (G.sub === "dice") return walk(G, ctx), true;
     if (G.sub === "move") return afterMove(G, ctx);
-    if (G.sub === "fork") return walk(G, ctx, NODES[S(G).n].next[0]), true;
-    if (G.sub === "star") return buy(G, ctx, false), true;
-    if (G.sub === "shop") return shop(G, ctx, null), true;
+    if (G.sub === "fork") return walk(G, ctx, bot ? botFork(G) : NODES[S(G).n].next[0]), true;
+    if (G.sub === "star") return buy(G, ctx, !!bot), true;
+    if (G.sub === "shop") return shop(G, ctx, bot ? botShop(G) : null), true;
+    if (G.sub === "thief") return thief(G, ctx, bot ? botThief(G) : null), true;
     if (G.sub === "event") return endTurn(G, ctx), true;
     return false;
+  }
+  /* ---- البوت ---- */
+  const botFork = (G) =>
+    NODES[S(G).n].next
+      .slice()
+      .sort((a, b) => (a === G.star ? -1 : steps(a)[G.star]) - (b === G.star ? -1 : steps(b)[G.star]))[0];
+  function botPrep(G, ctx) {
+    const q = S(G);
+    const k = q.items.find((x) => x !== "shield" && (x !== "portal" || q.c >= G.price));
+    if (k && Math.random() < 0.7) useItem(G, ctx, k);
+  }
+  function botShop(G) {
+    const q = S(G);
+    const can = Object.keys(ITEMS).filter((k) => k !== "portal" && ITEMS[k][3] <= q.c - (q.c >= G.price ? G.price : 0));
+    return can.length && Math.random() < 0.6 ? can[rnd(can.length)] : null;
+  }
+  function botThief(G) {
+    const q = S(G),
+      o = G.pl.filter((p) => p !== me(G));
+    const st = o.filter((p) => G.S[p.pid].s > 0).sort((a, b) => G.S[b.pid].s - G.S[a.pid].s)[0];
+    if (st && q.c >= starCost(G)) return { k: "star", pid: st.pid };
+    const rich = o.slice().sort((a, b) => G.S[b.pid].c - G.S[a.pid].c)[0];
+    return Math.random() < 0.7 ? { k: "money", pid: rich.pid } : null;
+  }
+  function thief(G, ctx, d) {
+    const p = me(G),
+      q = S(G),
+      o = d && by(G, d.pid);
+    if (o && o !== p && d.k === "money" && q.c >= STEAL && G.S[o.pid].c > 0) {
+      pay(G, p.pid, -STEAL);
+      const v = pay(G, o.pid, -(5 + rnd(11)));
+      pay(G, p.pid, -v);
+      fx(G, ctx, "coin", -v, `🦹 ${p.nm} سرق ${money(-v)} من ${o.nm}`);
+    } else if (o && o !== p && d.k === "star" && q.c >= starCost(G) && G.S[o.pid].s > 0) {
+      pay(G, p.pid, -starCost(G));
+      G.S[o.pid].s--;
+      q.s++;
+      fx(G, ctx, "star", 1, `🦹 ${p.nm} سرق نجمة من ${o.nm}!`);
+    } else note(G, ctx, `🦹 ${p.nm} طنّش الحرامي`);
+    resume(G, ctx);
+  }
+  function useItem(G, ctx, k) {
+    const q = S(G),
+      i = q.items.indexOf(k);
+    if (G.used || i < 0 || k === "shield" || !ITEMS[k]) return 0;
+    q.items.splice(i, 1);
+    G.used = 1;
+    if (k === "boots") G.boost = 5;
+    else if (k === "two") G.two = 1;
+    else {
+      const before = NODES.findIndex((n) => n.next.includes(G.star));
+      q.n = before;
+      G.path = null;
+    }
+    note(G, ctx, `${ITEMS[k][0]} ${me(G).nm} استخدم ${ITEMS[k][1]}`);
+    return true;
   }
   function buy(G, ctx, yes) {
     const p = me(G),
       q = S(G);
     if (yes && q.c >= G.price) {
-      q.c -= G.price;
+      pay(G, p.pid, -G.price);
       q.s++;
       moveStar(G);
       fx(G, ctx, "star", 1, `⭐ ${p.nm} اشترى نجمة! والبائع انتقل`);
-    }
-    if (G.left > 0) walk(G, ctx);
-    else if (yes) endTurnSoon(G, ctx);
-    else tile(G, ctx);
+      if (G.left > 0) walk(G, ctx);
+      else endTurnSoon(G, ctx);
+    } else resume(G, ctx);
   }
   function shop(G, ctx, k) {
     const p = me(G),
       q = S(G),
       it = k && ITEMS[k];
     if (it && q.c >= it[3] && q.items.length < 2) {
-      q.c -= it[3];
+      pay(G, p.pid, -it[3]);
       q.items.push(k);
       fx(G, ctx, "shop", -it[3], `🛒 ${p.nm} اشترى ${it[1]}`);
-    } else fx(G, ctx, "shop", 0, `🛒 ${p.nm} طلع من المتجر`);
-    endTurnSoon(G, ctx);
+    }
+    resume(G, ctx);
   }
   function newGame(G) {
-    Object.assign(G, { ph: "ready", sub: "", gid: N.rid(6), pl: [], S: {}, round: 1, ti: 0, star: SPOTS[rnd(SPOTS.length)], feed: [], note: null, fx: null, fxi: 0, mg: null, played: [], win: null, dice: null, path: null, at: 0, until: 0 });
+    Object.assign(G, { ph: "ready", sub: "", gid: N.rid(6), pl: [], S: {}, ord: {}, bonus: null, round: 1, ti: 0, star: SPOTS[rnd(SPOTS.length)], feed: [], note: null, fx: null, fxi: 0, mg: null, played: [], win: null, dice: null, path: null, at: 0, until: 0 });
   }
 
   const mod = {
@@ -386,54 +550,46 @@
     title: "رحلة النجوم",
     skin: "gx-fire",
     preload: () => load3d().catch(() => {}),
-    how: "ارمِ النرد وامشِ على الخريطة، اجمع العملات واشتر النجوم من البائع المتجول. <b>أكثر نجوم يفوز</b>، والعملات تكسر التعادل.",
-    defaults: () => ({ rounds: 15, price: 20, every: 3 }),
+    how: "خريطة لأربعة: قرعة، نرد، ولعبة مصغرة بعد كل جولة. اجمع الفلوس واشتر النجوم من البائع المتجول. <b>أكثر نجوم يفوز</b>، والفلوس تكسر التعادل.",
+    defaults: () => ({ rounds: 10, price: 20, prize: 10, every: 1, pack: "all", list: [] }),
     check(ctx) {
       const n = roster(ctx).length;
       return n < 2 ? "تحتاج لاعبين اثنين على الأقل" : n > 4 ? "تنلعب حتى 4 لاعبين" : "";
     },
-    live: (G) => G.pl.reduce((o, p) => ((o[p.t] = [G.S[p.pid].s * 1000 + G.S[p.pid].c, `⭐${G.S[p.pid].s} 🪙${G.S[p.pid].c}`]), o), {}),
-    standing: (G) => G.pl.reduce((o, p) => ((o[p.t] = G.S[p.pid].s * 1000 + G.S[p.pid].c), o), {}),
+    live: (G) => humans(G).reduce((o, p) => ((o[p.t] = [G.S[p.pid].s * 1000 + G.S[p.pid].c, `⭐${G.S[p.pid].s} ${money(G.S[p.pid].c)}`]), o), {}),
+    standing: (G) => humans(G).reduce((o, p) => ((o[p.t] = G.S[p.pid].s * 1000 + G.S[p.pid].c), o), {}),
     mgDone,
     init(ctx, o) {
       o = o || {};
-      const G = { rounds: [5, 10, 15, 20].includes(+o.rounds) ? +o.rounds : 15, price: [10, 20, 30].includes(+o.price) ? +o.price : 20, every: [0, 2, 3, 5].includes(+o.every) && o.every != null ? +o.every : 3 };
+      const pick = (v, L2, d) => (v != null && L2.includes(+v) ? +v : d);
+      const G = { rounds: pick(o.rounds, [5, 10, 15, 20], 10), price: pick(o.price, [10, 20, 30], 20), prize: pick(o.prize, [5, 10, 20], 10), every: pick(o.every, [0, 1, 2], 1), pack: PACKS[o.pack] ? o.pack : "all", list: Array.isArray(o.list) ? o.list.filter((id) => MINI.includes(id)) : [] };
       newGame(G);
       return G;
     },
     view(G, who, ctx) {
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
-      const v = { ph: G.ph, sub: G.sub, gid: G.gid, round: G.round, rounds: G.rounds, price: G.price, every: G.every, star: G.star, at: G.at, until: G.until, ti: G.ti, dice: G.dice, path: G.path, left: G.left, two: G.two, boost: G.boost, used: G.used, note: G.note, fx: G.fx, feed: G.feed, mg: G.mg, win: G.win };
+      const v = { ph: G.ph, sub: G.sub, gid: G.gid, round: G.round, rounds: G.rounds, price: G.price, prize: G.prize, x2: lastFive(G), ord: G.ord, bonus: G.bonus, steal: starCost(G), every: G.every, star: G.star, at: G.at, until: G.until, ti: G.ti, dice: G.dice, path: G.path, left: G.left, two: G.two, boost: G.boost, used: G.used, note: G.note, fx: G.fx, feed: G.feed, mg: G.mg, win: G.win };
       v.ps = list.map((p, i) => {
         const q = G.S[p.pid];
-        return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, i, n: q ? q.n : 0, c: q ? q.c : COINS0, s: q ? q.s : 0, items: q ? q.items : [] };
+        return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, bot: p.bot || 0, col: p.col != null ? p.col : i, i, n: q ? q.n : 0, c: q ? q.c : 0, s: q ? q.s : 0, items: q ? q.items : [] };
       });
       if (who.role === "host") {
         /* جاهزية البداية تمشي تلقائي (مهم للهوست اللاعب)، وبعدها الدور يتحكم فيه اللاعبين */
         v.hold = G.ph === "ready" ? 0 : 1;
         v.status = list.map((p) => {
           const q = G.S[p.pid];
-          return { pid: p.pid, sd: p.t, r: "", x: q ? `⭐${q.s} 🪙${q.c}` : "جاهز", ok: true, now: false };
+          return { pid: p.pid, sd: p.t, r: "", x: q ? `⭐${q.s} ${money(q.c)}` : "جاهز", ok: true, now: false };
         });
         v.ctl = G.ph === "ready" ? [{ c: "start", t: "▶ ابدأ الرحلة" }] : G.ph === "turn" ? [{ c: "skip", t: "⏭ تمرير الدور", ghost: true }, { c: "end", t: "⏹ إنهاء الرحلة", ghost: true }] : [];
       }
       return v;
     },
     act(G, who, a, d, ctx) {
+      if (a === "block") return hitBlock(G, ctx, who.pid);
       if (G.ph !== "turn" || !me(G) || who.pid !== me(G).pid) return 0;
       const q = S(G);
       if (a === "roll") return roll(G, ctx);
-      if (a === "use" && G.sub === "roll" && !G.used) {
-        const k = d && d.k,
-          i = q.items.indexOf(k);
-        if (i < 0 || k === "shield") return 0;
-        q.items.splice(i, 1);
-        G.used = 1;
-        if (k === "boots") G.boost = 3;
-        else G.two = 1;
-        note(G, ctx, `${ITEMS[k][0]} ${me(G).nm} استخدم ${ITEMS[k][1]}`);
-        return true;
-      }
+      if (a === "use" && G.sub === "roll") return useItem(G, ctx, d && d.k);
       if (a === "fork" && G.sub === "fork") {
         const nx = d && +d.n;
         if (!NODES[q.n].next.includes(nx)) return 0;
@@ -442,21 +598,22 @@
       }
       if (a === "buy" && G.sub === "star") return buy(G, ctx, !!(d && d.y)), true;
       if (a === "shop" && G.sub === "shop") return shop(G, ctx, d && d.k), true;
+      if (a === "thief" && G.sub === "thief") return thief(G, ctx, d && d.k ? d : null), true;
       return 0;
     },
     ctl(G, c, d, ctx) {
       if (c === "start" && G.ph === "ready") {
         const R = roster(ctx);
-        if (R.length < 2 || R.length > 4) return "تنلعب من 2 إلى 4 لاعبين";
+        if (R.length < 2 || R.length > 4) return "تنلعب بأربعة (من 2 إلى 4 لاعبين والباقي بوت)";
+        for (let k = 1; R.length < 4; k++) R.push({ pid: "bot" + k, t: "bot" + k, nm: "بوت " + k, av: "", bot: 1 });
+        R.forEach((p, i) => (p.col = i));
         G.pl = R;
-        R.forEach((p) => (G.S[p.pid] = { n: 0, c: COINS0, s: 0, items: [] }));
-        moveStar(G);
-        G.ph = "intro";
-        G.sub = "intro";
-        G.at = ctx.now();
-        G.until = G.at + T_INTRO;
-        ctx.later(T_INTRO + 30);
-        ctx.log("⭐ رحلة النجوم: بدأت", "sys");
+        R.forEach((p) => (G.S[p.pid] = { n: 0, c: 0, s: 0, items: [], mg: 0, max: 0, ev: 0 }));
+        G.ph = "order";
+        G.ord = {};
+        wait(G, ctx, "order", T_ORDER);
+        G.pl.filter((p) => p.bot).forEach((p) => hitBlock(G, ctx, p.pid));
+        ctx.log("⭐ رحلة النجوم: قرعة الترتيب", "sys");
         return true;
       }
       if (c === "skip" && G.ph === "turn") return endTurn(G, ctx), true;
@@ -507,6 +664,11 @@
 <div class="stj-load" data-fr="load"><b>جاري تجهيز الخريطة…</b></div></div>
 <div class="stj-panel" data-fr="panel"></div></div>`;
   }
+  const nmOf = (v, pid) => (v.ps.find((p) => p.pid === pid) || {}).nm || "";
+  const places = (v) => {
+    const L2 = v.ps.slice().sort((a, b) => b.s - a.s || b.c - a.c);
+    return v.ps.map((p) => 1 + L2.findIndex((q) => q.s === p.s && q.c === p.c));
+  };
   function hud(el) {
     const st = el._st,
       v = st.v,
@@ -514,32 +676,45 @@
       act = v.ps[v.ti],
       mine = v.ps.find((p) => p.pid === api.me),
       my = act && act.pid === api.me && v.ph === "turn";
-    set(el, "round", v.ph === "ready" ? "⭐ رحلة النجوم" : `الجولة <b>${Math.min(v.round, v.rounds)}</b>/${v.rounds} · ⭐ = 🪙${v.price}`);
-    set(el, "ps", v.ps.map((p) => `<div class="stj-p${v.ph === "turn" && p.i === v.ti ? " now" : ""}${p.pid === api.me ? " me" : ""}" style="--tc:${COL[p.i]}"><b>${esc(p.nm)}</b><span>⭐${p.s} 🪙${p.c}</span><small>${p.items.map((k) => ITEMS[k][0]).join("")}</small></div>`).join(""));
-    set(el, "feed", (v.feed || []).slice(-3).map((x) => `<div>${esc(x)}</div>`).join(""));
+    set(el, "round", v.ph === "ready" ? "⭐ رحلة النجوم" : v.ph === "order" ? "🎲 قرعة الترتيب" : `الجولة <b>${Math.min(v.round, v.rounds)}</b>/${v.rounds}${v.x2 ? " 🔥×2" : ""} · ⭐ = ${money(v.price)}`);
+    const pl = places(v),
+      live = !["ready", "order"].includes(v.ph);
+    set(el, "ps", v.ph === "ready" ? "" : v.ps.map((p, k) => `<div class="stj-p${v.ph === "turn" && p.i === v.ti ? " now" : ""}${p.pid === api.me ? " me" : ""}" style="--tc:${COL[p.col]}">${live ? `<i>${pl[k]}</i>` : ""}<b>${p.bot ? "🤖 " : ""}${esc(p.nm)}</b><span>⭐${p.s}</span><em>${money(p.c)}</em><small>${p.items.map((x) => ITEMS[x][0]).join("")}</small></div>`).join(""));
+    set(el, "feed", ["turn", "intro", "five"].includes(v.ph) ? (v.feed || []).slice(-3).map((x) => `<div>${esc(x)}</div>`).join("") : "");
     let ban = "",
       pan = "";
-    if (v.ph === "ready") ban = "<strong>الهوست يبدأ الرحلة…</strong>";
-    else if (v.ph === "intro") ban = `<strong>⭐ رحلة النجوم</strong><span>اجمع العملات واشتر النجوم من البائع المتجول.<br>أكثر نجوم بعد ${v.rounds} جولة يفوز.</span>`;
-    else if (v.ph === "mg") ban = `<strong>🎮 لعبة مصغرة</strong><span>${esc(v.mg.t)}<br>المركز الأول +10 عملات</span>`;
-    else if (v.ph === "mgres") ban = `<strong>🏅 ${esc(v.mg.t)}</strong><span>${v.mg.res && v.mg.res.length ? v.mg.res.map(([pid, c]) => `${esc((v.ps.find((p) => p.pid === pid) || {}).nm || "")} <b>+${c}🪙</b>`).join("<br>") : "انلغت اللعبة بدون مكافأة"}</span>`;
-    else if (v.ph === "over") ban = `<strong>👑 ${esc((v.win || []).map((id) => (v.ps.find((p) => p.pid === id) || {}).nm).join(" و "))}</strong><ol>${v.ps.slice().sort((a, b) => b.s - a.s || b.c - a.c).map((p, i) => `<li style="--tc:${COL[p.i]}"><i>${i + 1}</i><b>${esc(p.nm)}</b><span>⭐${p.s} · 🪙${p.c}</span></li>`).join("")}</ol>`;
-    else if (act) {
+    if (v.ph === "ready") ban = "<strong>لحظات ونبدأ…</strong>";
+    else if (v.ph === "order") {
+      ban = `<strong>🎲 مين يبدأ؟</strong><div class="stj-blocks">${v.ps.map((p) => `<div style="--tc:${COL[p.col]}"><b class="${v.ord[p.pid] == null ? "spin" : ""}">${v.ord[p.pid] == null ? "؟" : v.ord[p.pid]}</b><span>${p.bot ? "🤖 " : ""}${esc(p.nm)}</span></div>`).join("")}</div><span>${v.sub === "sorted" ? "الأعلى يبدأ: " + v.ps.slice().sort((a, b) => v.ord[b.pid] - v.ord[a.pid]).map((p) => esc(p.nm)).join(" ← ") : "الأعلى رقمًا يلعب أول"}</span>`;
+      pan = mine && !api.ro && v.ord[api.me] == null ? `<button type="button" class="stj-btn stj-go" data-a="block">🎲 اضرب مكعبك</button>` : `<p>ننتظر الباقين…</p>`;
+    } else if (v.ph === "intro") ban = `<strong>⭐ رحلة النجوم</strong><span>كل لاعب أخذ <b>${money(COINS0)}</b><br>النجمة بـ <b>${money(v.price)}</b> · الفائز باللعبة المصغرة <b>+${money(v.prize)}</b><br>أكثر نجوم بعد ${v.rounds} جولات يفوز.</span>`;
+    else if (v.ph === "five") ban = `<strong>🔥 آخر 5 جولات!</strong><span>الخانة الزرقاء والحمراء صارت <b>${money(6)}</b></span>`;
+    else if (v.ph === "mg") ban = `<strong>🎮 ${esc(v.mg.t)}</strong><span>الفائز +${money(v.prize)}</span>`;
+    else if (v.ph === "mgres") {
+      const w = (v.mg.res || []).filter((r) => r[1] > 0);
+      ban = `<strong>🏅 ${esc(v.mg.t)}</strong><span>${w.length ? w.map(([pid, c]) => `${esc(nmOf(v, pid))} <b>+${money(c)}</b>`).join("<br>") + (v.mg.bot ? "<br><small>🤖 البوت فاز بالحظ</small>" : "") : v.mg.res && v.mg.res.length ? "ما أحد فاز بهالمرة" : "انلغت اللعبة بدون مكافأة"}</span>`;
+    } else if (v.ph === "over") ban = `<strong>👑 ${esc((v.win || []).map((id) => nmOf(v, id)).join(" و "))}</strong><ol>${v.ps.slice().sort((a, b) => b.s - a.s || b.c - a.c).map((p, i) => `<li style="--tc:${COL[p.col]}"><i>${i + 1}</i><b>${p.bot ? "🤖 " : ""}${esc(p.nm)}</b><span>⭐${p.s} · ${money(p.c)}</span></li>`).join("")}</ol>`;
+    else if (v.ph === "turn" && act) {
       const who = my ? "دورك" : `دور ${esc(act.nm)}`;
       const can = mine && my && !api.ro;
       if (v.sub === "roll") {
         const items = act.items.filter((k) => k !== "shield");
         pan = can
-          ? `<button type="button" class="stj-btn stj-go" data-a="roll">🎲 ارمِ النرد${v.two ? " (نردين)" : ""}${v.boost ? " +3" : ""}</button>${!v.used && items.length ? `<div class="stj-row">${[...new Set(items)].map((k) => `<button type="button" class="stj-btn" data-a="use" data-k="${k}">${ITEMS[k][0]} ${ITEMS[k][1]}</button>`).join("")}</div>` : ""}`
-          : `<p><b style="color:${COL[act.i]}">${who}</b> · يرمي النرد…</p>`;
+          ? `<button type="button" class="stj-btn stj-go" data-a="roll">🎲 ارمِ النرد${v.two ? " (مكعبين)" : ""}${v.boost ? " +5" : ""}</button>${!v.used && items.length ? `<div class="stj-row">${[...new Set(items)].map((k) => `<button type="button" class="stj-btn" data-a="use" data-k="${k}">${ITEMS[k][0]} ${ITEMS[k][1]}</button>`).join("")}</div>` : ""}`
+          : `<p><b style="color:${COL[act.col]}">${who}</b> · يرمي النرد…</p>`;
       } else if (v.sub === "fork") {
         const nx = NODES[act.n].next;
         pan = can ? `<p>وين تبي تروح؟ باقي <b>${v.left}</b></p><div class="stj-row">${nx.map((n, k) => `<button type="button" class="stj-btn ${k ? "stj-alt" : "stj-go"}" data-a="fork" data-n="${n}">${k ? "🌉 " + (NODES[act.n].br1 || "الجسر") : "➡️ الطريق الرئيسي"}</button>`).join("")}</div>` : `<p>${who} · يختار الطريق…</p>`;
-      } else if (v.sub === "star") pan = can ? `<p>⭐ بائع النجوم! تشتري نجمة بـ <b>${v.price}🪙</b>؟</p><div class="stj-row"><button type="button" class="stj-btn stj-go" data-a="buy" data-y="1">اشترِ النجمة</button><button type="button" class="stj-btn" data-a="buy" data-y="0">لا</button></div>` : `<p>${who} · عند بائع النجوم ⭐</p>`;
-      else if (v.sub === "shop") pan = can ? `<div class="stj-shop">${Object.entries(ITEMS).map(([k, it]) => `<button type="button" class="stj-btn" data-a="shop" data-k="${k}"${act.c < it[3] ? " disabled" : ""}><b>${it[0]} ${it[1]} · ${it[3]}🪙</b><small>${it[2]}</small></button>`).join("")}</div><button type="button" class="stj-btn" data-a="shop">خروج من المتجر</button>` : `<p>${who} · بالمتجر 🛒</p>`;
-      else pan = `<p><b style="color:${COL[act.i]}">${who}</b>${v.sub === "move" ? " · يمشي…" : v.sub === "dice" ? " · النرد يدور…" : ""}</p>`;
+      } else if (v.sub === "star") pan = can ? `<p>⭐ بائع النجوم! تشتري نجمة بـ <b>${money(v.price)}</b>؟</p><div class="stj-row"><button type="button" class="stj-btn stj-go" data-a="buy" data-y="1">اشترِ النجمة</button><button type="button" class="stj-btn" data-a="buy" data-y="0">لا</button></div>` : `<p>${who} · عند بائع النجوم ⭐</p>`;
+      else if (v.sub === "shop") pan = can ? `<div class="stj-shop">${Object.entries(ITEMS).map(([k, it]) => `<button type="button" class="stj-btn" data-a="shop" data-k="${k}"${act.c < it[3] ? " disabled" : ""}><b>${it[0]} ${it[1]} · ${money(it[3])}</b><small>${it[2]}</small></button>`).join("")}</div><button type="button" class="stj-btn" data-a="shop">خروج من المتجر</button>` : `<p>${who} · بالمتجر 🛒</p>`;
+      else if (v.sub === "thief") {
+        const o = v.ps.filter((p) => p.pid !== act.pid);
+        pan = can
+          ? `<p>🦹 الحرامي: تسرق من مين؟</p><div class="stj-shop">${o.map((p) => `<button type="button" class="stj-btn" data-a="thief" data-k="money" data-p="${p.pid}"${p.c ? "" : " disabled"}><b>💸 فلوس ${esc(p.nm)}</b><small>تدفع ${money(STEAL)}</small></button>${p.s ? `<button type="button" class="stj-btn" data-a="thief" data-k="star" data-p="${p.pid}"${act.c < v.steal ? " disabled" : ""}><b>⭐ نجمة ${esc(p.nm)}</b><small>تدفع ${money(v.steal)}</small></button>` : ""}`).join("")}</div><button type="button" class="stj-btn" data-a="thief">لا شكرًا</button>`
+          : `<p>${who} · عند الحرامي 🦹</p>`;
+      } else pan = `<p><b style="color:${COL[act.col]}">${who}</b>${v.sub === "move" ? " · يمشي…" : v.sub === "dice" ? " · النرد يدور…" : ""}</p>`;
     }
-    set(el, "banner", ban);
+    if (v.ph !== "roul" && v.ph !== "bonus") set(el, "banner", ban);
     set(el, "panel", pan);
   }
   function bind(el) {
@@ -562,6 +737,7 @@
       else if (a === "fork") st.api.send("fork", { n: +b.dataset.n });
       else if (a === "buy") st.api.send("buy", { y: +b.dataset.y });
       else if (a === "shop") st.api.send("shop", { k: b.dataset.k || "" });
+      else if (a === "thief") st.api.send("thief", { k: b.dataset.k || "", pid: b.dataset.p || "" });
       else st.api.send(a);
     });
     /* الكاميرا: سحب بإصبع/ماوس للتدوير، قرص أو عجلة للتقريب */
@@ -672,6 +848,21 @@
       if (!rolling && v.sub === "dice" && !st.shown) (st.shown = 1), sfx(api, "pick");
     }
     set(el, "dice", dc);
+    if (v.ph === "roul" && v.mg) {
+      /* عجلة تتباطأ وتوقف على المختارة */
+      const n = v.mg.opts.length,
+        u = Math.min(1, Math.max(0, (now - v.at) / (T_ROUL - 1300))),
+        k = Math.floor((1 - Math.pow(1 - u, 3)) * (n * 4 + v.mg.sel)) % n;
+      if (st.roulK !== k) (st.roulK = k), sfx(api, "tick");
+      set(el, "banner", `<strong>🎡 اللعبة الجاية</strong><div class="stj-roul">${v.mg.opts.map((t, i) => `<div class="${i === k ? "on" : ""}${u >= 1 && i === k ? " win" : ""}">${esc(t)}</div>`).join("")}</div>`);
+    }
+    if (v.ph === "bonus" && v.bonus) {
+      const shown = Math.min(v.bonus.length, Math.floor((now - v.at) / T_BONUS));
+      if (st.bonusN !== shown) (st.bonusN = shown), shown && sfx(api, "fanfare");
+      set(el, "banner", `<strong>🌟 النجوم الإضافية</strong>${v.bonus
+        .map((b, i) => `<div class="stj-bonus${i < shown ? " on" : ""}"><b>${BONUS[b.k][0]} ${BONUS[b.k][1]}</b><small>${BONUS[b.k][2]}</small><span>${i < shown ? (b.pids.length ? b.pids.map((id) => esc(nmOf(v, id))).join(" و ") + " +⭐" : "ما أحد") : "؟"}</span></div>`)
+        .join("")}`);
+    }
     const fxI = v.fx ? v.fx.i : 0;
     if (st.fxI !== fxI) {
       if (st.fxI != null && v.fx) sfx(api, v.fx.k === "star" ? "fanfare" : v.fx.k === "loss" ? "no" : "sparkle");

@@ -221,6 +221,7 @@
     ring.rotation.x = Math.PI / 2;
 
     /* ---------------- النرد ---------------- */
+    /* مكعب من 1 إلى 10: الأرقام تتقلب وهو يدور وتثبت على النتيجة */
     const face = (n) => {
       const c = document.createElement("canvas");
       c.width = c.height = 128;
@@ -228,27 +229,21 @@
       g.fillStyle = "#fff6e0";
       g.fillRect(0, 0, 128, 128);
       g.strokeStyle = "#e0a030";
-      g.lineWidth = 10;
-      g.strokeRect(5, 5, 118, 118);
+      g.lineWidth = 12;
+      g.strokeRect(6, 6, 116, 116);
       g.fillStyle = "#4a1f70";
-      const P = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[n];
-      P.forEach((i) => {
-        g.beginPath();
-        g.arc(32 + (i % 3) * 32, 32 + Math.floor(i / 3) * 32, 12, 0, TAU);
-        g.fill();
-      });
+      g.font = "900 78px Tajawal,sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(String(n), 64, 70);
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
       return t;
     };
-    /* ترتيب الأوجه: +x −x +y −y +z −z */
-    const ORD = [3, 4, 1, 6, 2, 5];
-    const faces = ORD.map((n) => new THREE.MeshStandardMaterial({ map: face(n), emissive: 0x332200, roughness: 0.4 }));
+    const nums = Array.from({ length: 10 }, (_, i) => face(i + 1));
     const dGeo = new THREE.BoxGeometry(1, 1, 1);
-    /* دوران يخلي الوجه المطلوب فوق */
-    const UP = { 1: [0, 0, 0], 6: [Math.PI, 0, 0], 2: [-Math.PI / 2, 0, 0], 5: [Math.PI / 2, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2] };
     const dice = [0, 1].map(() => {
-      const d = mesh(dGeo, faces, 0, 0, 0);
+      const d = mesh(dGeo, new THREE.MeshStandardMaterial({ map: nums[0], emissive: 0x332200, roughness: 0.4 }), 0, 0, 0);
       d.visible = false;
       return d;
     });
@@ -294,7 +289,7 @@
       const moving = v.ph === "turn" && v.sub === "move" && v.path && v.path.length > 1;
       let active = null;
       v.ps.forEach((p) => {
-        const c = getChar(p, s.col[p.i]),
+        const c = getChar(p, s.col[p.col]),
           isAct = v.ph === "turn" && p.i === v.ti;
         let tx,
           ty,
@@ -345,7 +340,7 @@
       });
       const sn = NODES[v.star];
       if (merchant.userData.n !== v.star) (merchant.userData.n = v.star), merchant.position.set(sn.x, sn.y, sn.z);
-      merchant.visible = v.ph !== "ready";
+      merchant.visible = v.ph !== "ready" && v.ph !== "order";
       star.rotation.y = t * 1.6;
       star.position.y = 3.6 + Math.sin(t * 2.5) * 0.2;
       star.scale.setScalar(0.62);
@@ -361,8 +356,8 @@
           f = cl(el / land, 0, 1),
           spin = (1 - f) * (1 - f) * 14;
         d.position.set(active.x + (two ? (i ? 0.7 : -0.7) : 0), active.y + 2.7 + Math.abs(Math.sin(f * Math.PI * 3)) * (1 - f) * 1.4, active.z);
-        const u = UP[v.dice.d[i]];
-        d.rotation.set(u[0] + spin * 1.3, u[1] + (s.rolling ? spin : 0) + (i ? 0.4 : -0.3), u[2] + spin * 0.8);
+        d.material.map = nums[f >= 1 ? v.dice.d[i] - 1 : (Math.floor(el / 90) + i * 3) % 10];
+        d.rotation.set(spin * 1.3, yaw + spin + (f >= 1 ? 0 : i), spin * 0.8);
         d.scale.setScalar(0.85);
       });
       /* الكاميرا: تتابع اللاعب النشط، أو لقطة عامة */
@@ -370,7 +365,7 @@
       const asp = W / H,
         fit = asp < 1 ? 1 / Math.max(0.55, asp) : 1;
       if (follow) lookT.set(active.x * 0.92, active.y + 0.6, active.z * 0.92);
-      else if (!s.over && v.ph === "intro") lookT.set(NODES[0].x, 1, NODES[0].z * 0.5);
+      else if (!s.over && (v.ph === "intro" || v.ph === "order")) lookT.set(NODES[0].x, 1, NODES[0].z * 0.5);
       else lookT.set(0, 0, 0.5);
       look.lerp(lookT, k(3.2));
       /* اللقطة العامة لازم تشيل عرض الخريطة كله على شاشة الجوال */

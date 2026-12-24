@@ -7,16 +7,20 @@
   const ENABLED = true;
   const N = window.NET,
     TF = window.TFM;
+  const esc = (x) => (N ? N.esc(x) : x);
   if (!ENABLED || !N || !N.games.star) return;
   const KEY = "tfm-star";
   const load = () => {
     try {
-      return Object.assign({ on: 0, rounds: 15, price: 20, every: 3 }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+      return Object.assign({ on: 0, rounds: 10, price: 20, prize: 10, every: 1, pack: "all", list: [], bots: 0 }, JSON.parse(localStorage.getItem(KEY) || "{}"));
     } catch (e) {
-      return { on: 0, rounds: 15, price: 20, every: 3 };
+      return { on: 0, rounds: 10, price: 20, prize: 10, every: 1, pack: "all", list: [], bots: 0 };
     }
   };
   const C = load();
+  if (![0, 1, 2].includes(C.every)) C.every = 1;
+  if (!Array.isArray(C.list)) C.list = [];
+  C.bots = 0;
   /* الافتراضي دايمًا كلاسيكي عند فتح الموقع من جديد */
   C.on = 0;
   const save = () => {
@@ -25,7 +29,7 @@
     } catch (e) {}
   };
   /* إعدادات أقصر للألعاب وهي داخل الرحلة */
-  const QUICK = { snb: { kills: 5, min: 3 }, arc: { rounds: 2 } };
+  const QUICK = { snb: { kills: 5, min: 3 }, arc: { rn: 2 }, fire: { rn: 2 }, tile: { rn: 2 }, run: { rn: 2 }, mng: { rn: 3 }, brg: { rn: 3 }, shf: { rounds: 3 }, cpl: { rounds: 2 }, khl: { rounds: 3 }, quiz: { n: 3, T: 7 }, trivia: { n: 1 } };
 
   /* ---------------- الجسر ---------------- */
   function launch(G, id) {
@@ -129,12 +133,22 @@
     }
     const n = (room.ros || []).filter((p) => typeof p.sd === "number" && p.on).length;
     const ind = room.md === "ind";
+    const SIM = window.TFM_STARSIM;
+    const title = (id) => (N.games[id] || {}).title || id;
+    /* عدد البوتات المضافة ما يتعدى الناقص عن 4 */
+    const bots = Math.min(C.bots, Math.max(0, 4 - n));
     let body = "";
     if (C.on) {
-      const why = !ind ? "رحلة النجوم فردية: غيّر «نوع اللعب» إلى فردي" : n > 4 ? "رحلة النجوم حتى 4 لاعبين" : "";
-      body = `<div class="stm-box"><img src="img/g_star.webp" alt=""><p>ارمِ النرد وامشِ على خريطة مجسمة، اجمع العملات واشتر النجوم. من 2 إلى 4 لاعبين.</p>
-<b>عدد الجولات</b>${seg("rounds", [[5, "5 (سريعة)"], [10, "10"], [15, "15"], [20, "20"]])}<b>سعر النجمة</b>${seg("price", [[10, "10"], [20, "20"], [30, "30"]])}<b>لعبة مصغرة</b>${seg("every", [[0, "بدون"], [2, "كل جولتين"], [3, "كل 3"], [5, "كل 5"]])}
-${why ? `<em>${why}</em>` : ""}<button type="button" class="tf-btn tf-go tf-block" data-stm="go"${why || (!api.pickPh && n < 2) ? " disabled" : ""}>${api.pickPh ? "تأكيد رحلة النجوم ✓" : n < 2 ? "بانتظار لاعبين…" : "ابدأ الرحلة ▶"}</button></div>`;
+      const why = !ind ? "رحلة النجوم فردية: غيّر «نوع اللعب» إلى فردي" : n > 4 ? "رحلة النجوم لأربعة بالضبط" : "";
+      const ready = n >= 2 && n + bots === 4;
+      const pk = SIM.PACKS[C.pack] ? C.pack : "all";
+      const games = pk === "mine" ? `<div class="stm-games">${SIM.MINI.map((id) => `<button type="button" data-stm="tog" data-v="${id}" aria-pressed="${C.list.includes(id)}">${esc(title(id))}</button>`).join("")}</div>` : `<div class="stm-games">${(SIM.PACKS[pk][2] || SIM.MINI).map((id) => `<span>${esc(title(id))}</span>`).join("")}</div>`;
+      const label = api.pickPh ? "تأكيد رحلة النجوم ✓" : n < 2 ? "بانتظار لاعبين…" : n + bots < 4 ? `ناقص ${4 - n - bots}: أضف بوت أو انتظر` : "ابدأ الرحلة ▶";
+      body = `<div class="stm-box"><img src="img/g_star.webp" alt=""><p>خريطة لأربعة: قرعة، نرد، لعبة مصغرة بعد كل جولة، ونجوم تشتريها بالفلوس.</p>
+<b>اللاعبين ${Math.min(4, n + bots)}/4</b><div class="stm-bots">${n + bots < 4 ? '<button type="button" class="tf-btn tf-sm" data-stm="bot" data-v="1">🤖 أضف بوت</button>' : ""}${bots ? `<button type="button" class="tf-btn tf-ghost tf-sm" data-stm="bot" data-v="-1">إزالة بوت</button><span>${"🤖".repeat(bots)}</span>` : ""}</div>
+<b>عدد الجولات</b>${seg("rounds", [[5, "5 (سريعة)"], [10, "10"], [15, "15"], [20, "20"]])}<b>سعر النجمة</b>${seg("price", [[10, "$10,000"], [20, "$20,000"], [30, "$30,000"]])}<b>جائزة اللعبة المصغرة</b>${seg("prize", [[5, "$5,000"], [10, "$10,000"], [20, "$20,000"]])}<b>لعبة مصغرة</b>${seg("every", [[1, "كل جولة"], [2, "كل جولتين"], [0, "بدون"]])}
+<b>باكج الألعاب</b>${seg("pack", Object.entries(SIM.PACKS).map(([k, p]) => [k, p[0] + " " + p[1]]))}${games}
+${why ? `<em>${why}</em>` : ""}<button type="button" class="tf-btn tf-go tf-block" data-stm="go"${why || (!api.pickPh && !ready) || (pk === "mine" && !C.list.length && C.every) ? " disabled" : ""}>${label}</button></div>`;
     }
     const html = `<div class="stm-pick"><span>نمط اللعب</span>${seg("on", [[0, "🏆 النظام الكلاسيكي"], [1, "⭐ رحلة النجوم"]])}</div>${body}`;
     if (top._h !== html) (top._h = html), (top.innerHTML = html);
@@ -147,7 +161,7 @@ ${why ? `<em>${why}</em>` : ""}<button type="button" class="tf-btn tf-go tf-bloc
     const r = N.CP.start(["star"], { base: 8000, wheel: false, auto: true, cards: "off" });
     if (r) return api && api.toast(r);
     const cp = TF.sv.cp;
-    cp.opt = Object.assign({}, cp.opt, { star: { rounds: C.rounds, price: C.price, every: C.every } });
+    cp.opt = Object.assign({}, cp.opt, { star: { rounds: C.rounds, price: C.price, prize: C.prize, every: C.every, pack: C.pack, list: C.list.slice() } });
     N.ctx.save();
     if (api) api.after();
   }
@@ -156,7 +170,13 @@ ${why ? `<em>${why}</em>` : ""}<button type="button" class="tf-btn tf-go tf-bloc
     if (!b || !ctxUI) return;
     const k = b.dataset.stm;
     if (k === "go") return start();
-    C[k] = +b.dataset.v;
+    const v = b.dataset.v;
+    if (k === "bot") {
+      const room = ctxUI.room;
+      const n = (room.ros || []).filter((p) => typeof p.sd === "number" && p.on).length;
+      C.bots = Math.max(0, Math.min(4 - n, Math.min(C.bots, Math.max(0, 4 - n)) + +v));
+    } else if (k === "tog") C.list = C.list.includes(v) ? C.list.filter((x) => x !== v) : C.list.concat(v);
+    else C[k] = k === "pack" ? v : +v;
     save();
     if (TF.sv) {
       TF.sv.cfg && (TF.sv.cfg.star = C.on);
