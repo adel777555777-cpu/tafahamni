@@ -58,6 +58,8 @@ const T={
  cpl: {sizes:null,max:2,draw:false,eq:false},
  /* جسر الحمم: 2-4 لاعبين */
  jsr: {sizes:null,max:3,draw:false,eq:false},
+ /* جسر الحظ: أي عدد لين 6 */
+ brg: {sizes:null,max:3,draw:false,eq:false},
  cut: {sizes:null,max:3,draw:false,eq:false},
  diff: {sizes:null,max:2,draw:false,eq:false},
  cook: {sizes:[2],max:2,draw:false,eq:true,exact:true,why:"تحتاج لاعبين اثنين بكل فريق بالضبط (2 ضد 2)"}
@@ -101,6 +103,7 @@ const IND={tob:{on:1,c:[2,3,4,5,6]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:
  shf:{on:1,c:[2,3,4,5,6]},
  cpl:{on:1,c:[2,3,4,5,6]},
  jsr:{on:1,c:[2,3,4]},
+ brg:{on:1,c:[2,3,4,5,6]},
  cut:{on:1,c:[2,3,4,5,6]},
  diff:{on:1,c:[2,3,4]}};
 function evalInd(id,on){const c=IND[id];on=on|0;

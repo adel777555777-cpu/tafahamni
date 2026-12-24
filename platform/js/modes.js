@@ -32,7 +32,7 @@
       g: [
         ["quiz", "duel"], ["pasha", "duel"], ["khl", "duel"], ["ltr", "duel"], ["trivia", "duel"],
         ["race", "duel"], ["memo", "duel"], ["clip", "duel"], ["meme", "duel"], ["glass", "duel"],
-        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"], ["bln", "duel"], ["lzr", "duel"], ["hnt", "duel"], ["shf", "duel"], ["cpl", "duel"], ["jsr", "duel"], ["cut", "duel"], ["diff", "duel"], ["fire", "duel"], ["tile", "duel"], ["tbl", "duel"], ["run", "duel"],
+        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"], ["bln", "duel"], ["lzr", "duel"], ["hnt", "duel"], ["shf", "duel"], ["cpl", "duel"], ["jsr", "duel"], ["brg", "duel"], ["cut", "duel"], ["diff", "duel"], ["fire", "duel"], ["tile", "duel"], ["tbl", "duel"], ["run", "duel"],
       ],
       how: {},
     },
@@ -47,7 +47,7 @@
       g: [
         ["quiz", "solo"], ["pasha", "solo"], ["khl", "solo"], ["ltr", "solo"], ["trivia", "solo"],
         ["race", "draw"], ["memo", "solo"], ["clip", "solo"], ["meme", "solo"], ["glass", "solo"],
-        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["shf", "solo"], ["cpl", "solo"], ["jsr", "solo"], ["cut", "solo"], ["diff", "solo"], ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["run", "solo"],
+        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["shf", "solo"], ["cpl", "solo"], ["jsr", "solo"], ["brg", "solo"], ["cut", "solo"], ["diff", "solo"], ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["run", "solo"],
       ],
       how: {
         race: "قرعة مواجهات: كل لاعب يواجه الاثنين الباقين (مواجهتين لكل واحد).",
@@ -65,7 +65,7 @@
       need: 4,
       g: [
         ["glass", "solo"], ["quiz", "solo"], ["ball", "solo"], ["shf", "solo"], ["cut", "solo"], ["tob", "draw"],
-        ["meme", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["cpl", "solo"],
+        ["meme", "solo"], ["brg", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["cpl", "solo"],
         ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["trivia", "solo"], ["clip", "solo"], ["mng", "solo"],
       ],
       how: {
@@ -88,7 +88,7 @@
         ["race", "rot"], ["memo", "coop"], ["clip", "coop"], ["meme", "coop"], ["glass", "team"],
         ["pen", "turn"], ["thief", "coop"], ["eng", "coop"], ["ball", "team"], ["tob", "vote"], ["bra", "coop"],
         /* ألعاب مصممة أصلًا لـ2 ضد 2 */
-        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"], ["bln", "team"], ["lzr", "team"], ["hnt", "team"], ["shf", "team"], ["cpl", "team"], ["jsr", "team"], ["cut", "team"], ["diff", "team"], ["cook", "coop"], ["mng", "team"], ["fire", "team"], ["tile", "team"], ["tbl", "team"], ["run", "team"],
+        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"], ["bln", "team"], ["lzr", "team"], ["hnt", "team"], ["shf", "team"], ["cpl", "team"], ["jsr", "team"], ["brg", "team"], ["cut", "team"], ["diff", "team"], ["cook", "coop"], ["mng", "team"], ["fire", "team"], ["tile", "team"], ["tbl", "team"], ["run", "team"],
       ],
       how: {
         quiz: "أعضاء الفريق يتعاونون في الإجابة، والنتيجة للفريق.",
@@ -116,6 +116,7 @@
         cook: "لعبة مصممة لزوجين: واحد يختار القالب والثاني يقص، وتتبدّل الأدوار كل جولة.",
         diff: "الأربعة يلعبون كل جولة، ونقاط لاعبَي الفريق تنجمع.",
         cut: "كل فريق بشاشته يقطع ثلاث قطع بأحجام مختلفة، وأدق ثنائي يفوز.",
+        brg: "كل لاعب يختار جسره بالسر (حتى زميلك لو اختار نفس الجسر يطيح معك)، وكوينز الزميلين تنجمع لفريقهم.",
         jsr: "كل لاعب يصوّت لحاله (حتى زميلك لو اختار نفس طريقك يطيح عليكم)، والفوز لفريق أول واصل.",
         cpl: "كل لاعب يتحرك لحاله، والجولة لفريق آخر لاعب باقي على المنصات.",
         shf: "كل جولة يلعب لاعب واحد من كل فريق بالتناوب (يحفظ ويرتّب)، وكل غرض بمكانه الصحيح نقطة لفريقه.",

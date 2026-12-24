@@ -25,7 +25,7 @@
   const G = {
     run: ["move", "p4"], mng: ["move", "p4"], tile: ["move", "p4"], fire: ["move", "p4"], cpl: ["move", "p4"], hnt: ["move", "p4"],
     lzr: ["aim", "p4"], tbl: ["aim", "p4"], stop: ["aim", "p4"],
-    jsr: ["bluff", "p4"], bln: ["bluff", "p4"], mdq: ["bluff", "p4"],
+    jsr: ["bluff", "p4"], brg: ["bluff", "p4"], bln: ["bluff", "p4"], mdq: ["bluff", "p4"],
     bra: ["fun", "p4"], meme: ["fun", "p4"],
     glass: ["bluff", "duel"], pen: ["aim", "duel"], ball: ["aim", "duel"], cut: ["aim", "duel"],
     khl: ["quiz", "duel"], ltr: ["quiz", "duel"], pasha: ["quiz", "duel"], quiz: ["quiz", "duel"],
