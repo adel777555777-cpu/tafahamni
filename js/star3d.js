@@ -12,7 +12,7 @@
     sm = (a, b, x) => ((x = cl((x - a) / (b - a), 0, 1)), x * x * (3 - 2 * x)),
     mix = (a, b, k) => a + (b - a) * k,
     back = (u) => 1 + 2.7 * Math.pow(u - 1, 3) + 1.7 * Math.pow(u - 1, 2); /* وصول مع تجاوز بسيط */
-  const HIT = 620; /* لحظة ضرب المكعب من بداية الرمية */
+  const HIT = 160; /* انطلاق المكعب من بداية الرمية */
   const YK = 1.7,
     WL = -1.35,
     CS = 2.2; /* مقاس الشخصيات */
@@ -370,7 +370,7 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
     /* كشك عند كل خانة متجر، ورا الخانة بالنسبة للكاميرا */
     const kiosks = [];
     NODES.forEach((n, i) => {
-      if (n.type !== "shop") return;
+      if (!S.SHOPS.includes(i)) return;
       const q = O(i, 1, 0);
       let dx = q[0] - n.x, dz = q[1] - n.z;
       if (dz > 0.3) (dx = -dx), (dz = -dz);
@@ -840,21 +840,13 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(1.,.98,.92),vec3(.92,.8
     }
 
     /* ---------------- الخانات: أقراص مجسمة بأيقونات مرسومة ---------------- */
-    /* فاتح، أساسي، حد الأيقونة */
-    const TCOL = { start: ["#ffffff", "#c9c4ff", "#ffffff"], coin: ["#3fa0ff", "#0a56f0", "#052a86"], loss: ["#ff5a4e", "#e01020", "#6a0410"], event: ["#3fe07e", "#00a84a", "#00501f"], luck: ["#ffd83a", "#ff9c00", "#8a4200"], duel: ["#ff8a3a", "#f04a00", "#701c00"], shop: ["#a884ff", "#6a2af0", "#2c0a80"], warp: ["#3ff0f0", "#00a4cc", "#004a66"], item: ["#ff7ad8", "#e01ca8", "#6a0450"], boss: ["#b02a5a", "#5a0a30", "#20000e"], thief: ["#6a5cb0", "#2c2258", "#0e0828"] },
-      ISZ = { start: 1.5, coin: 1.42, loss: 1.42, event: 1.4, luck: 1.3, duel: 1.3, shop: 1.4, warp: 1.36, item: 1.34, boss: 1.32, thief: 1.36 };
+    /* فاتح، أساسي، حد الأيقونة. الأزرق والأحمر لون كامل بدون أي رسمة */
+    const TCOL = { coin: ["#2f8cff", "#0a56f5", ""], loss: ["#ff4038", "#e00c1c", ""], event: ["#3fe07e", "#00a84a", "#00501f"], item: ["#ff7ad8", "#e01ca8", "#6a0450"] },
+      ISZ = { event: 1.5, item: 1.42 };
     const ICON = {
-      start: (g) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect(-44 + i * 22, -44 + j * 22, 22, 22); },
-      coin: (g) => (rr(g, -46, -13, 92, 26, 10), rr(g, -13, -46, 26, 92, 10)),
-      loss: (g) => rr(g, -48, -14, 96, 28, 12),
       event: (g) => ((g.font = "900 118px Tajawal,Arial,sans-serif"), g.fillText("?", 0, 8)),
-      luck: (g) => { for (let i = 0; i < 4; i++) { g.save(); g.rotate((i * Math.PI) / 2 + Math.PI / 4); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-42, -18, -34, -58, 0, -42); g.bezierCurveTo(34, -58, 42, -18, 0, 0); g.fill(); g.restore(); } g.lineWidth = 9; g.beginPath(); g.moveTo(0, 4); g.quadraticCurveTo(8, 34, 26, 52); g.stroke(); },
-      duel: (g) => [-1, 1].forEach((s) => { g.save(); g.scale(s, 1); g.rotate(0.78); rr(g, -8, -58, 16, 76, 7); rr(g, -24, 16, 48, 12, 5); rr(g, -6, 26, 12, 28, 5); g.restore(); }),
       shop: (g) => { rr(g, -40, -16, 80, 62, 12); g.lineWidth = 10; g.beginPath(); g.arc(0, -18, 22, Math.PI, 0); g.stroke(); },
-      warp: (g) => { g.lineWidth = 12; g.lineCap = "round"; g.beginPath(); for (let a = 0; a < 15; a += 0.2) g.lineTo(Math.cos(a) * (4 + a * 3.1), Math.sin(a) * (4 + a * 3.1)); g.stroke(); },
       item: (g) => { rr(g, -40, -10, 80, 54, 8); rr(g, -48, -32, 96, 22, 7); g.lineWidth = 9; [-1, 1].forEach((s) => { g.beginPath(); g.ellipse(s * 16, -44, 15, 10, s * 0.5, 0, TAU); g.stroke(); }); g.globalCompositeOperation = "destination-out"; g.fillRect(-6, -32, 12, 76); g.globalCompositeOperation = "source-over"; },
-      boss: (g) => { g.beginPath(); g.moveTo(-40, -52); g.quadraticCurveTo(-34, -28, -22, -26); g.quadraticCurveTo(0, -36, 22, -26); g.quadraticCurveTo(34, -28, 40, -52); g.quadraticCurveTo(58, -10, 36, 22); g.quadraticCurveTo(0, 64, -36, 22); g.quadraticCurveTo(-58, -10, -40, -52); g.fill(); g.globalCompositeOperation = "destination-out"; [-1, 1].forEach((s) => { g.beginPath(); g.moveTo(s * 6, 2); g.lineTo(s * 32, -12); g.lineTo(s * 26, 10); g.fill(); }); g.beginPath(); g.moveTo(-22, 22); for (let i = 0; i <= 6; i++) g.lineTo(-22 + i * 7.3, i % 2 ? 34 : 22); g.lineTo(0, 44); g.fill(); g.globalCompositeOperation = "source-over"; },
-      thief: (g) => { g.beginPath(); g.ellipse(0, -2, 54, 24, 0, 0, TAU); g.fill(); g.globalCompositeOperation = "destination-out"; [-1, 1].forEach((s) => { g.beginPath(); g.ellipse(s * 21, -2, 13, 9, s * 0.25, 0, TAU); g.fill(); }); g.globalCompositeOperation = "source-over"; },
     };
     function rr(g, x, y, w, h, r) {
       g.beginPath();
@@ -863,17 +855,18 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(1.,.98,.92),vec3(.92,.8
     }
     const TKEY = Object.keys(TCOL);
     {
-      const Q = 384, U = Q / 256;
-      const at = ctex(Q * 4, Q * 4, (g) => {
+      const Q = 512, U = Q / 256;
+      const at = ctex(Q * 2, Q * 2, (g) => {
         TKEY.forEach((k, i) => {
           g.save();
-          g.translate((i % 4) * Q + Q / 2, Math.floor(i / 4) * Q + Q / 2);
+          g.translate((i % 2) * Q + Q / 2, Math.floor(i / 2) * Q + Q / 2);
           g.scale(U, U);
           const [a, b] = TCOL[k], gr = g.createRadialGradient(-20, -34, 10, 0, 0, 128);
           gr.addColorStop(0, a);
           gr.addColorStop(1, b);
           g.fillStyle = gr;
           g.fillRect(-128, -128, 256, 256);
+          if (!ICON[k]) return g.restore();
           g.lineWidth = 11;
           g.strokeStyle = "#fff";
           g.beginPath();
@@ -886,7 +879,7 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(1.,.98,.92),vec3(.92,.8
           const q = c.getContext("2d");
           q.translate(Q / 2, Q / 2);
           q.scale(ISZ[k] * U, ISZ[k] * U);
-          q.fillStyle = q.strokeStyle = k === "start" ? "#3a2f9a" : "#fff";
+          q.fillStyle = q.strokeStyle = "#fff";
           q.textAlign = "center";
           q.textBaseline = "middle";
           ICON[k](q);
@@ -896,9 +889,9 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(1.,.98,.92),vec3(.92,.8
           const w = dk.getContext("2d");
           w.drawImage(c, 0, 0);
           w.globalCompositeOperation = "source-in";
-          w.fillStyle = k === "start" ? "#ffffff" : TCOL[k][2];
+          w.fillStyle = TCOL[k][2];
           w.fillRect(0, 0, Q, Q);
-          const ox = (i % 4) * Q, oy = Math.floor(i / 4) * Q;
+          const ox = (i % 2) * Q, oy = Math.floor(i / 2) * Q;
           for (let a = 0; a < 20; a++) g.drawImage(dk, ox + Math.cos((a / 20) * TAU) * 7 * U, oy + Math.sin((a / 20) * TAU) * 7 * U);
           g.drawImage(dk, ox, oy + 11 * U);
           g.drawImage(c, ox, oy);
@@ -914,7 +907,7 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(1.,.98,.92),vec3(.92,.8
         D.position.set(n.x, n.y + 0.04, n.z);
         D.updateMatrix();
         im.setMatrixAt(i, D.matrix);
-        const k = TKEY.indexOf(n.type), u0 = (k % 4) / 4 + 0.125, v0 = 1 - (Math.floor(k / 4) / 4 + 0.125), o = pos.length / 3;
+        const k = TKEY.indexOf(n.type), u0 = (k % 2) / 2 + 0.25, v0 = 1 - (Math.floor(k / 2) / 2 + 0.25), o = pos.length / 3;
         pos.push(n.x, n.y + 0.235, n.z);
         nor.push(0, 1, 0);
         uv.push(u0, v0);
@@ -922,7 +915,7 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(1.,.98,.92),vec3(.92,.8
           const a = (q / 36) * TAU, c = Math.cos(a), s = Math.sin(a);
           pos.push(n.x + c * 1.4, n.y + 0.2, n.z + s * 1.4);
           nor.push(c * 0.2, 0.98, s * 0.2);
-          uv.push(u0 + c * 0.108, v0 - s * 0.108);
+          uv.push(u0 + c * 0.216, v0 - s * 0.216);
           if (q < 36) idx.push(o, o + q + 2, o + q + 1);
         }
       });
@@ -1546,13 +1539,9 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
         K.spark(x, y, z, Math.cos(a) * v, 1 + Math.random() * 5, Math.sin(a) * v, 0.4 + Math.random() * 0.5, 0.35 + q.r * 0.65, 0.35 + q.g * 0.65, 0.25 + q.b * 0.65);
       }
     }
-    /* وضعيات القفزة لضرب المكعب */
-    const CROUCH = { A: [[0.5, 0.5, -0.9], [0.5, 0.5, -0.9]], L: [[-0.85, 1.55, -0.7], [-0.85, 1.55, -0.7]], T: [0.32, 0, 0], h: -0.115, K: 420, C: 26 },
-      UPP = { A: [[-0.3, 0.7, -0.9], [-3.05, 0.1, -0.05, 1.35]], L: [[0.25, 0.35, 0.6], [-0.9, 1.5, 0.3]], T: [-0.12, 0, 0], K: 620, C: 30 };
     const WAVEP = (t) => ({ A: [[0.1, 0.35, -0.4], [-2.6, 0.45 + Math.sin(t * 9) * 0.35, -0.4]], K: 300, C: 20 });
     const SAD = { A: [[-0.25, 0.12, -0.15], [-0.25, 0.12, -0.15]], T: [0.42, 0, 0], h: -0.02, K: 160, C: 18 };
     const STARP = { A: [[-3.0, 0.32, -0.12, 1.15], [-3.0, 0.32, -0.12, 1.15]], T: [-0.12, 0, 0], K: 420, C: 22 };
-    const THINK = { A: [[-0.55, 0.05, -2.1], [-0.15, 0.2, -0.5]], T: [0.03, 0, 0], K: 240, C: 20 };
 
     /* مكعب فوق راس شخصية. e = ملي ثانية من الضربة (سالب = ينتظر):
        0–900 يطير ويلف ويتباطأ ← يوقف ووجهه للكاميرا بالرقم ← 1450 يتحول لرقم ذهبي. يرجع مقدار ظهور الرقم */
@@ -1746,20 +1735,11 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
             if (spd) face = Math.atan2(tx - c.x, tz - c.z);
           }
         }
-        /* الرمية: استعداد ← قفزة ← لكمة للمكعب ← هبوط */
+        /* الرمية: المكعب يطير لحاله، واللاعب واقف طبيعي */
         const headY = 4.5;
         if (isAct && (v.sub === "roll" || v.sub === "dice")) {
           c.die = c.die || [mkDie(), mkDie()];
           const two = v.sub === "dice" ? v.dice.d.length > 1 : !!v.two, e = v.sub === "dice" ? el - HIT : -1e4;
-          const J = v.sub === "dice" ? el : -1;
-          if (J >= 0 && J < HIT - 260) ov = CROUCH;
-          else if (J >= HIT - 260 && J < HIT + 330) {
-            const u = (J - (HIT - 260)) / 590;
-            hop = 4 * u * (1 - u) * 1.15;
-            air = 1;
-            vy = u < 0.45 ? 3 : -2;
-            ov = u < 0.62 ? UPP : null;
-          } else if (J >= HIT + SPIN) win = 1;
           const val = v.dice ? v.dice.d : [1, 1];
           c.die.forEach((d, i) => (i && !two ? (d.g.visible = false) : dieFx(d, c.x, c.y + headY, c.z, Math.max(-1, e) < 0 ? -1 : e, val[i] || 1, t, i, two)));
           if (v.sub === "dice") dieMark(c, v.dice.n, e, c.y + headY, 0xffffff);
@@ -1785,34 +1765,24 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
           if (val == null) c.ordT = null;
           const e = c.ordT == null ? -1e4 : (t - c.ordT) * 1000 - 330;
           if (c.ordT != null) dieMark(c, "o" + v.at0, e, c.y + headY, s.col[p.col]);
-          if (c.ordT != null && e < 260) {
-            const u = cl((e + 330) / 590, 0, 1);
-            hop = 4 * u * (1 - u) * 1.15;
-            air = 1;
-            vy = u < 0.5 ? 3 : -2;
-            ov = u < 0.62 ? UPP : null;
-          }
           dieFx(c.die[0], c.x, c.y + headY, c.z, e < 0 ? -1 : e, val || 1, t, pi, 0);
           if (e >= HOLDT) {
             c.num = c.num || mkNum();
             showNum(c.num, val, c.x, c.y + headY - 0.45, c.z, 0.88, "gold");
-            const best = Math.max(...Object.values(v.ord));
-            if (v.sub === "sorted") val === best ? (win = 1) : null;
           }
         } else if (c.die) c.die.forEach((d) => (d.g.visible = false));
         if (c.num && v.ph !== "order") c.num.visible = false;
 
         if (isAct) {
           (active = c), (actP = p);
-          if (v.sub === "fork" || v.sub === "shop" || v.sub === "thief") ov = THINK;
-          const ks = v.sub === "shop" && keepers.find((q) => q.i === p.n);
+                    const ks = v.sub === "shop" && keepers.find((q) => q.i === p.n);
           if (ks) (face = Math.atan2(ks.g.position.x - c.x, ks.g.position.z - c.z)), (ov = null);
-          if (v.sub === "star" || 0) (face = Math.atan2(merchant.g.position.x - c.x, merchant.g.position.z - c.z)), (ov = WAVEP(t));
+          if (v.sub === "star" || 0) (face = Math.atan2(merchant.g.position.x - c.x, merchant.g.position.z - c.z));
           if (got && el < 2600) (face = cur.y), (ov = el > 700 ? STARP : null), (hop = el > 700 && el < 1100 ? Math.sin(((el - 700) / 400) * Math.PI) * 0.7 : 0);
-        } else if (fx && (fx.k === "coin" || fx.k === "luck") && fx.x === "rain") win = 1;
+        }
         if (fx && fx.pid === p.pid) {
           if (fx.k === "loss") fx.v ? (el < 700 ? (hit = 1 - el / 900) : (ov = SAD)) : null;
-          else if (fx.k !== "swap") win = 1;
+          
         } else if (fx && fx.x === "all") ov = SAD;
         if (STAGE && !air) {
           const rk = RANK.indexOf(p.pid), first = v.ph === "over" ? (v.win || []).includes(p.pid) : v.mg.res[rk] && v.mg.res[rk][2] === 1;
@@ -1836,7 +1806,7 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
           const f = v.fx, c = chars.get(f.pid), nd = c && NODES[(v.ps.find((p) => p.pid === f.pid) || {}).n];
           if (c) {
             if (f.x === "rain") for (let i = 0; i < 40; i++) coin("rain", c.x, c.y, c.z, Math.random() * 0.9);
-            else if (f.k === "coin" || f.k === "luck" || f.k === "duel") for (let i = 0, n = cl(Math.round((f.v || 3) * 1.1), 4, 16); i < n; i++) coin("in", c.x, c.y, c.z, i * 0.055);
+            else if (f.k === "coin") for (let i = 0, n = cl(Math.round((f.v || 3) * 1.1), 4, 16); i < n; i++) coin("in", c.x, c.y, c.z, i * 0.055);
             else if (f.k === "loss" && f.v) {
               for (let i = 0, n = cl(-f.v, 3, 12); i < n; i++) coin("out", c.x, c.y, c.z, (f.boss ? 1.5 : 0) + i * 0.03);
               K.shake(0.22);

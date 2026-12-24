@@ -11,8 +11,8 @@
   if (!N) return;
   const { esc, TC } = N;
   const STEP = 540,
-    DICE = 3000,
-    HIT = 620 /* لحظة ضرب المكعب */,
+    DICE = 2540,
+    HIT = 160 /* المكعب ينطلق فور الضغطة */,
     T_GOT = 4400 /* مشهد أخذ النجمة وانتقال البائع */,
     COINS0 = 10,
     WIN_PTS = 100;
@@ -92,33 +92,22 @@
     SIMLEN.push(+(len / (n + 1)).toFixed(2));
   }
   const SIMLEN = [];
-  const TYPES = { 0: "start", 2: "coin", 3: "event", 4: "loss", 6: "luck", 8: "shop", 9: "duel", 10: "item", 11: "event", 13: "loss", 14: "warp", 16: "luck", 17: "boss", 19: "duel", 21: "event", 23: "shop", 26: "loss", 27: "luck", 28: "thief", 29: "warp", 30: "event", 32: "loss", 33: "boss" };
+  /* أربع خانات بس: أزرق = فلوس، أحمر = خصم، ؟ = مفاجأة، هدية = أداة عشوائية من المتجر */
+  const TYPES = { 3: "event", 4: "loss", 6: "item", 9: "loss", 10: "item", 11: "event", 13: "loss", 16: "event", 18: "item", 19: "loss", 21: "event", 25: "loss", 26: "item", 28: "event", 30: "loss", 32: "event" };
+  /* خانات زرقاء عندها كشك المتجر: يفتح لأي أحد يمر */
+  const SHOPS = [8, 23];
   NODES.forEach((n, i) => (n.type = TYPES[i] || "coin"));
-  branch(6, 19, [-1, -3, 2.6], "جسر القلعة", ["coin", "event", "item", "coin", "luck", "coin", "loss", "luck", "coin"]);
-  branch(24, 3, [2, 5, 1.6], "جسر الغابة", ["item", "coin", "luck", "loss", "coin", "event", "luck", "coin", "item"]);
+  branch(6, 19, [-1, -3, 2.6], "جسر القلعة", ["coin", "event", "item", "coin", "loss", "coin", "event", "loss", "coin"]);
+  branch(24, 3, [2, 5, 1.6], "جسر الغابة", ["item", "coin", "event", "loss", "coin", "event", "coin", "loss", "item"]);
   /* أماكن بائع النجوم (منها وحدة بنص كل جسر) */
   const SPOTS = [4, 7, 10, 12, 15, 18, 22, 25, 28, 31, BR[0][5], BR[1][5]];
-  const TINFO = {
-    start: ["🏁", "ساحة البداية", "#f2f2f2"],
-    coin: ["＋", "خانة زرقاء", "#2f7dff"],
-    loss: ["－", "خانة حمراء", "#e0433c"],
-    event: ["❓", "خانة حدث", "#2fbf71"],
-    luck: ["🍀", "خانة حظ", "#f2b42c"],
-    duel: ["⚔️", "التحدي الكبير", "#ff7a2f"],
-    shop: ["🛒", "المتجر", "#8a63ff"],
-    warp: ["🌀", "اختصار", "#31d5e0"],
-    item: ["🎁", "خانة أداة", "#d857c9"],
-    boss: ["👹", "خانة الوحش", "#6b1626"],
-    thief: ["🦹", "الحرامي", "#3a3350"],
-  };
   const ITEMS = {
     boots: ["👟", "حذاء السرعة", "يزيد 5 خطوات على نردك", 5],
     two: ["🎲", "مكعب ثاني", "ترمي مكعبين بدورك", 8],
     shield: ["🛡️", "درع", "يحميك من خسارة وحدة (تلقائي)", 5],
     portal: ["🚪", "بوابة النجمة", "تنقلك قبل بائع النجوم مباشرة", 15],
   };
-  const SHOP_MIN = 5,
-    STEAL = 5;
+  const SHOP_MIN = 5;
   /* باكجات الألعاب المصغرة (كلها تنلعب بأربعة) */
   const PACKS = {
     all: ["🎉", "الكل", null],
@@ -129,12 +118,12 @@
     mine: ["✅", "من اختياري", []],
   };
   const MINI = [...new Set(Object.values(PACKS).flatMap((p) => p[2] || []))];
-  const BONUS = { mg: ["🏅", "نجمة الألعاب", "أكثر فلوس من الألعاب المصغرة"], max: ["💰", "نجمة الغنى", "أكبر رصيد وصل له"], ev: ["❓", "نجمة المغامرة", "أكثر وقوف على خانات الحدث"] };
+  const BONUS = { mg: ["🏅", "نجمة الألعاب", "أكثر فلوس من الألعاب المصغرة"], max: ["💰", "نجمة الغنى", "أكبر رصيد وصل له"], ev: ["❓", "نجمة المغامرة", "أكثر وقوف على علامة الاستفهام"] };
   /* جوائز اللعبة المصغرة حسب المركز (نسبة من جائزة الأول) */
   const SHARE = [1, 0.5, 0.3, 0.1];
   /* لحظة كشف كل مركز على المنصة (الأول آخر واحد) */
   const REV = { mgres: [3900, 2700, 1800, 900], over: [5400, 3800, 2500, 1200] };
-  const SIM = { REV, NODES, SPOTS, BR, RX, RZ, GAP, SIMLEN, TINFO, ITEMS, MINI, PACKS, STEP, DICE, L };
+  const SIM = { REV, NODES, SPOTS, BR, RX, RZ, GAP, SIMLEN, SHOPS, ITEMS, MINI, PACKS, STEP, DICE, L };
   window.TFM_STARSIM = SIM;
 
   /* ---------------- الهوست ---------------- */
@@ -197,7 +186,6 @@
     return pay(G, pid, -v);
   }
   const lastFive = (G) => G.rounds >= 10 && G.round > G.rounds - 5;
-  const starCost = (G) => Math.round(G.price * 2.5);
   /* بوت: وقته قصير */
   const T = (G, ms) => (me(G).bot ? 1500 : ms);
   function startTurn(G, ctx) {
@@ -244,12 +232,8 @@
         why = "star";
         break;
       }
-      if (NODES[nx].type === "shop" && (G.left === 0 || (q.items.length < 2 && q.c >= SHOP_MIN))) {
+      if (SHOPS.includes(nx) && (G.left === 0 || (q.items.length < 2 && q.c >= SHOP_MIN))) {
         why = "shop";
-        break;
-      }
-      if (NODES[nx].type === "thief" && q.c >= STEAL) {
-        why = "thief";
         break;
       }
     }
@@ -260,8 +244,7 @@
   function afterMove(G, ctx) {
     /* ما يكفي فلوسه: يوقف لحظة عند البائع ويشوف كم ناقصه ويكمل */
     if (G.why === "star" && S(G).c < G.price) return wait(G, ctx, "star", T_POOR), true;
-    if (G.why === "fork" || G.why === "star" || G.why === "shop" || G.why === "thief") return wait(G, ctx, G.why, T(G, T_PICK)), true;
-    if (G.why === "warp") return endTurnSoon(G, ctx), true;
+    if (G.why === "fork" || G.why === "star" || G.why === "shop") return wait(G, ctx, G.why, T(G, T_PICK)), true;
     return tile(G, ctx), true;
   }
   /* بعد التوقف: نكمل المشي أو ننفذ الخانة */
@@ -273,12 +256,12 @@
     wait(G, ctx, "event", T_EVENT);
   }
   function fx(G, ctx, k, v, text) {
-    G.fx = { k, v: v || 0, pid: me(G).pid, i: (G.fxi = (G.fxi || 0) + 1) };
+    G.fx = { k, v: v || 0, pid: me(G).pid, i: (G.fxi = (G.fxi || 0) + 1), tx: text.replace(/^[^\u0600-\u06ff]+/, "") };
     note(G, ctx, text);
   }
   function gift(G) {
     const q = S(G),
-      keys = ["boots", "two", "shield"];
+      keys = Object.keys(ITEMS);
     if (q.items.length >= 2) return null;
     const it = keys[rnd(keys.length)];
     q.items.push(it);
@@ -295,28 +278,11 @@
     } else if (t === "loss") {
       const v = lose(G, ctx, p.pid, 3 * x);
       fx(G, ctx, "loss", v, `🔴 ${p.nm} خسر ${money(-v)}`);
-    } else if (t === "start") {
-      pay(G, p.pid, 5);
-      fx(G, ctx, "coin", 5, `🏁 ${p.nm} +${money(5)}`);
-    } else if (t === "luck") {
-      const v = [5, 5, 10, 10, 15][rnd(5)];
-      pay(G, p.pid, v);
-      fx(G, ctx, "luck", v, `🍀 حظ ${p.nm}: +${money(v)}`);
     } else if (t === "item") {
       const it = gift(G);
-      if (it) fx(G, ctx, "gift", 0, `🎁 ${p.nm} أخذ ${ITEMS[it][1]}`);
-      else (pay(G, p.pid, 3), fx(G, ctx, "coin", 3, `🎁 ${p.nm} +${money(3)}`));
-    } else if (t === "boss") boss(G, ctx);
-    else if (t === "event") event(G, ctx);
-    else if (t === "duel") duel(G, ctx);
-    else if (t === "warp") {
-      /* اختصار: ينقلك 4 خانات قدام على الحلقة */
-      G.left = 4;
-      note(G, ctx, `🌀 ${p.nm} دخل الاختصار: 4 خانات قدام`);
-      walk(G, ctx, NODES[q.n].next[0]);
-      if (G.why === "land") G.why = "warp";
-      return;
-    }
+      if (it) fx(G, ctx, "gift", 0, `🎁 هدية ${p.nm}: ${ITEMS[it][1]}`), (G.fx.it = it);
+      else (pay(G, p.pid, 5), fx(G, ctx, "coin", 5, `🎁 حقيبة ${p.nm} مليانة: +${money(5)}`));
+    } else event(G, ctx);
     endTurnSoon(G, ctx);
   }
   function boss(G, ctx) {
@@ -339,12 +305,18 @@
     const p = me(G),
       others = G.pl.filter((x) => x.pid !== p.pid);
     S(G).ev++;
-    const k = rnd(4);
-    if (k === 0) {
+    /* هدية، فلوس، خصم من الوحش، أو تغيير بالخريطة */
+    const k = rnd(7);
+    if (k > 4) return boss(G, ctx);
+    const it = k === 4 && gift(G);
+    if (it) {
+      fx(G, ctx, "gift", 0, `🎁 مفاجأة ${p.nm}: ${ITEMS[it][1]}`);
+      G.fx.it = it;
+    } else if (k === 0) {
       G.pl.forEach((x) => pay(G, x.pid, 3));
       fx(G, ctx, "coin", 3, `🌧️ مطر فلوس: الكل +${money(3)}`);
       G.fx.x = "rain";
-    } else if (k === 1) {
+    } else if (k === 1 || k === 4) {
       pay(G, p.pid, 10);
       fx(G, ctx, "coin", 10, `💰 ${p.nm} لقى كنز: +${money(10)}`);
     } else if (k === 2) {
@@ -358,15 +330,6 @@
       G.path = null;
       fx(G, ctx, "swap", 0, `🔄 تبديل أماكن: ${p.nm} و ${o.nm}`);
     }
-  }
-  /* التحدي الكبير: الكل يحط رهان، والأعلى بالمكعب ياخذ الكل */
-  function duel(G, ctx) {
-    const bet = [3, 5, 8, 10][rnd(4)];
-    let pot = 0;
-    G.pl.forEach((x) => (pot -= pay(G, x.pid, -bet)));
-    const w = G.pl[rnd(G.pl.length)];
-    pay(G, w.pid, pot);
-    fx(G, ctx, "duel", pot, `⚔️ التحدي الكبير: الكل دفع ${money(bet)} و ${w.nm} أخذ ${money(pot)}`);
   }
   const humans = (G) => G.pl.filter((p) => !p.bot);
   function eligible(G) {
@@ -524,7 +487,6 @@
     if (G.sub === "fork") return walk(G, ctx, bot ? botFork(G) : NODES[S(G).n].next[0]), true;
     if (G.sub === "star") return buy(G, ctx, !!bot), true;
     if (G.sub === "shop") return shop(G, ctx, bot ? botShop(G) : null), true;
-    if (G.sub === "thief") return thief(G, ctx, bot ? botThief(G) : null), true;
     if (G.sub === "got") return G.left > 0 ? walk(G, ctx) : endTurn(G, ctx), true;
     if (G.sub === "event") return endTurn(G, ctx), true;
     return false;
@@ -543,31 +505,6 @@
     const q = S(G);
     const can = Object.keys(ITEMS).filter((k) => k !== "portal" && ITEMS[k][3] <= q.c - (q.c >= G.price ? G.price : 0));
     return can.length && Math.random() < 0.6 ? can[rnd(can.length)] : null;
-  }
-  function botThief(G) {
-    const q = S(G),
-      o = G.pl.filter((p) => p !== me(G));
-    const st = o.filter((p) => G.S[p.pid].s > 0).sort((a, b) => G.S[b.pid].s - G.S[a.pid].s)[0];
-    if (st && q.c >= starCost(G)) return { k: "star", pid: st.pid };
-    const rich = o.slice().sort((a, b) => G.S[b.pid].c - G.S[a.pid].c)[0];
-    return Math.random() < 0.7 ? { k: "money", pid: rich.pid } : null;
-  }
-  function thief(G, ctx, d) {
-    const p = me(G),
-      q = S(G),
-      o = d && by(G, d.pid);
-    if (o && o !== p && d.k === "money" && q.c >= STEAL && G.S[o.pid].c > 0) {
-      pay(G, p.pid, -STEAL);
-      const v = pay(G, o.pid, -(5 + rnd(11)));
-      pay(G, p.pid, -v);
-      fx(G, ctx, "coin", -v, `🦹 ${p.nm} سرق ${money(-v)} من ${o.nm}`);
-    } else if (o && o !== p && d.k === "star" && q.c >= starCost(G) && G.S[o.pid].s > 0) {
-      pay(G, p.pid, -starCost(G));
-      G.S[o.pid].s--;
-      q.s++;
-      fx(G, ctx, "star", 1, `🦹 ${p.nm} سرق نجمة من ${o.nm}!`);
-    } else note(G, ctx, `🦹 ${p.nm} طنّش الحرامي`);
-    resume(G, ctx);
   }
   function useItem(G, ctx, k) {
     const q = S(G),
@@ -635,7 +572,7 @@
     },
     view(G, who, ctx) {
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
-      const v = { ph: G.ph, sub: G.sub, gid: G.gid, round: G.round, rounds: G.rounds, price: G.price, prize: G.prize, x2: lastFive(G), ord: G.ord, bonus: G.bonus, steal: starCost(G), every: G.every, star: G.star, at: G.at, until: G.until, ti: G.ti, dice: G.dice, path: G.path, left: G.left, two: G.two, boost: G.boost, used: G.used, note: G.note, fx: G.fx, feed: G.feed, mg: G.mg, win: G.win, prz: G.ph === "over" ? G.prz : null, got: G.sub === "got" ? G.got : null };
+      const v = { ph: G.ph, sub: G.sub, gid: G.gid, round: G.round, rounds: G.rounds, price: G.price, prize: G.prize, x2: lastFive(G), ord: G.ord, bonus: G.bonus, every: G.every, star: G.star, at: G.at, until: G.until, ti: G.ti, dice: G.dice, path: G.path, left: G.left, two: G.two, boost: G.boost, used: G.used, note: G.note, fx: G.fx, feed: G.feed, mg: G.mg, win: G.win, prz: G.ph === "over" ? G.prz : null, got: G.sub === "got" ? G.got : null };
       v.ps = list.map((p, i) => {
         const q = G.S[p.pid];
         return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, bot: p.bot || 0, col: p.col != null ? p.col : i, i, n: q ? q.n : 0, c: q ? q.c : 0, s: q ? q.s : 0, items: q ? q.items : [] };
@@ -666,7 +603,6 @@
       }
       if (a === "buy" && G.sub === "star") return buy(G, ctx, !!(d && d.y)), true;
       if (a === "shop" && G.sub === "shop") return shop(G, ctx, d && d.k), true;
-      if (a === "thief" && G.sub === "thief") return thief(G, ctx, d && d.k ? d : null), true;
       return 0;
     },
     ctl(G, c, d, ctx) {
@@ -808,11 +744,11 @@
               .join("")}</div><button type="button" class="stj-btn stj-no" data-a="shop">خروج بدون شراء</button></div>`
           : `<p>${who} · يتسوق بالمتجر</p>`;
       }
-      else if (v.sub === "thief") {
-        const o = v.ps.filter((p) => p.pid !== act.pid);
-        pan = can
-          ? `<p>🦹 الحرامي: تسرق من مين؟</p><div class="stj-shop">${o.map((p) => `<button type="button" class="stj-btn" data-a="thief" data-k="money" data-p="${p.pid}"${p.c ? "" : " disabled"}><b>💸 فلوس ${esc(p.nm)}</b><small>تدفع ${money(STEAL)}</small></button>${p.s ? `<button type="button" class="stj-btn" data-a="thief" data-k="star" data-p="${p.pid}"${act.c < v.steal ? " disabled" : ""}><b>⭐ نجمة ${esc(p.nm)}</b><small>تدفع ${money(v.steal)}</small></button>` : ""}`).join("")}</div><button type="button" class="stj-btn" data-a="thief">لا شكرًا</button>`
-          : `<p>${who} · عند الحرامي 🦹</p>`;
+      else if (v.sub === "event" && v.fx && v.fx.tx) {
+        /* وش طلع لك: بطاقة وحدة واضحة */
+        const f = v.fx,
+          up = f.v > 0 || f.k === "gift" || f.k === "star";
+        pan = `<div class="stj-hap ${f.k === "loss" ? "bad" : up ? "good" : ""}">${f.it ? `<i>${ITIC[f.it]}</i>` : f.k === "coin" || f.k === "loss" ? IC.coin : f.k === "star" ? IC.star : ""}<div><b>${esc(f.tx)}</b>${f.it ? `<small>${ITEMS[f.it][2]}</small>` : ""}</div></div>`;
       }
     }
     if (v.ph !== "roul" && v.ph !== "bonus") set(el, "banner", ban);
@@ -856,7 +792,6 @@
       else if (a === "fork") st.api.send("fork", { n: +b.dataset.n });
       else if (a === "buy") st.api.send("buy", { y: +b.dataset.y });
       else if (a === "shop") st.api.send("shop", { k: b.dataset.k || "" });
-      else if (a === "thief") st.api.send("thief", { k: b.dataset.k || "", pid: b.dataset.p || "" });
       else st.api.send(a);
     });
     /* الكاميرا: سحب بإصبع/ماوس للتدوير، قرص أو عجلة للتقريب */
@@ -1020,7 +955,7 @@
     }
     const fxI = v.fx ? v.fx.i : 0;
     if (st.fxI !== fxI) {
-      if (st.fxI != null && v.fx) sfx(api, v.fx.boss ? "rockRoar" : v.fx.k === "star" ? "sparkle" : v.fx.k === "loss" ? "no" : v.fx.k === "coin" || v.fx.k === "luck" || v.fx.k === "duel" ? "coin" : "sparkle");
+      if (st.fxI != null && v.fx) sfx(api, v.fx.boss ? "rockRoar" : v.fx.k === "star" ? "sparkle" : v.fx.k === "loss" ? "no" : v.fx.k === "coin" ? "coin" : "sparkle");
       st.fxI = fxI;
     }
     reveal(el, now);
