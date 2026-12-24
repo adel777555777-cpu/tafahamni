@@ -210,6 +210,10 @@
     creak: () => (tone(520, 0.14, { type: "sawtooth", vol: 0.05, to: 760, lp: 1800 }), tone(610, 0.12, { type: "sawtooth", vol: 0.05, to: 480, lp: 1700, at: 0.1 })),
     popBal: () => (noise(0.09, { f: 2600, q: 0.3, vol: 1.2, ft: "highpass", att: 0.0006 }), noise(0.28, { f: 900, f2: 180, q: 0.5, vol: 0.9, ft: "lowpass", att: 0.001 }), tone(260, 0.16, { type: "triangle", vol: 0.5, to: 60, att: 0.001 })),
     swing: () => noise(0.16, { f: 700, f2: 2400, q: 0.9, vol: 0.28 }),
+    /* الدف: ناعم وواضح — أنت دفيت (صاعد)، أنت اندفيت (بوينغ نازل)، غيرك (خفيف) */
+    shoveGot: () => (tone(520, 0.09, { type: "sine", vol: 0.34, to: 780, att: 0.008 }), tone(1040, 0.14, { type: "sine", vol: 0.2, at: 0.08, att: 0.008 })),
+    shoveMe: () => (tone(420, 0.24, { type: "sine", vol: 0.5, to: 150, att: 0.01 }), tone(210, 0.2, { type: "triangle", vol: 0.18, to: 110, at: 0.04, att: 0.02 })),
+    shoveFar: () => tone(330, 0.1, { type: "sine", vol: 0.18, to: 220, att: 0.01 }),
     punch: () => (noise(0.07, { f: 1300, q: 0.6, vol: 0.8, att: 0.001 }), tone(190, 0.16, { type: "sine", vol: 0.7, to: 60, att: 0.002 })),
     punchBig: () => (noise(0.12, { f: 900, q: 0.5, vol: 1, att: 0.001 }), tone(150, 0.4, { type: "sine", vol: 0.85, to: 38, att: 0.002 }), tone(300, 0.45, { type: "triangle", vol: 0.25, to: 1300, at: 0.05 })),
     shieldUp: () => run("harp", [72, 76, 79, 84], 0.05, 0.3),

@@ -918,6 +918,7 @@
       });
       aimCam(me, dt, t);
       seeThrough(me);
+      window.TFM_SHOVE && window.TFM_SHOVE.draw(THREE, scene, (id) => ((ents.get(id) || {}).c || {}).root);
       K.frame(dt);
     }
     return {

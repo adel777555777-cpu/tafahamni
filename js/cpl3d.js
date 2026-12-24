@@ -528,6 +528,7 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
           chars.delete(pid);
         }
       });
+      window.TFM_SHOVE && window.TFM_SHOVE.draw(THREE, scene, (id) => (chars.get(id) || {}).root);
       K.frame(dt);
     }
     return {

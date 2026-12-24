@@ -382,7 +382,7 @@
   function push(G, who, d, ctx) {
     const now = ctx.now(),
       S = G.S[who.pid];
-    if (G.ph !== "run" || !S || !d || d.r !== G.rd || now < G.t0 + 800 || GR.held(S, now)) return 0;
+    if (G.ph !== "run" || !S || !d || d.r !== G.rd || now < G.t0 + 800 || GR.held(S, now) || now < (S.nop || 0)) return 0;
     const pv = GR.prey(G.S, who.pid, now);
     if (!pv && now - S.pc < C.PCD - 250) return 0;
     S.pc = now;
@@ -399,6 +399,7 @@
     });
     if (!B) return event(G, ctx, { k: "p", a: who.pid }), true;
     B.Q.safe = now + C.SAFE;
+    B.Q.nop = now + 800; /* الأفضلية للي ضغط أول */
     GR.free(G.S, B.p.pid, now);
     if (GR.held(B.Q, now)) B.Q.gu = Math.round(now);
     const KB = C.PKB * (pv ? 1.25 : 1);
@@ -748,9 +749,8 @@
       if (e.k === "g") {
         fx(e.a).gn = now;
         if (!e.b) return;
-        sfx(api, "lock");
-        if (e.b === me) pop(el, `✊ ${nmOf(v, e.a)} مسكك! اضغط بسرعة`, "bad"), buzz(60);
-        else if (e.a === me) pop(el, `✊ مسكت ${nmOf(v, e.b)}! ارمِه`, "near");
+        TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
+        if (e.b === me) pop(el, "اضغط بسرعة عشان تفلت!", "bad"), buzz(60);
         return;
       }
       if (e.k === "h" || e.k === "p") {
@@ -762,7 +762,7 @@
         if (!e.b) return;
         fx(e.b).ht = now;
         fx(e.b).hs = (e.kx || 0) >= 0 ? 1 : -1;
-        sfx(api, e.k === "h" ? "punchBig" : "punch");
+        e.k === "h" ? sfx(api, "punchBig") : TFM_SHOVE.show(el, api, v, e.a, e.b, e.th ? "t" : "h");
         if (e.b === me && L) {
           const ts = (now - v.t0) / 1000;
           L.kx += e.kx;
@@ -770,9 +770,9 @@
           L.stun = ts + 0.25;
           L.safe = ts + 1;
           if (e.k === "h") (L.vy = Math.max(L.vy, 2.6)), (L.gr = Math.max(0.001, Math.min(L.gr, 0.99)));
-          pop(el, e.k === "h" ? "🏹 انصبت! عاكس واقفز" : e.th ? `🚀 ${nmOf(v, e.a)} رماك!` : `🖐️ ${nmOf(v, e.a)} دفعك!`, "bad");
+          if (e.k === "h") pop(el, "🏹 انصبت! عاكس واقفز", "bad");
           buzz(e.k === "h" ? 130 : 60);
-        } else if (e.a === me) pop(el, e.k === "h" ? `🎯 أصبت ${nmOf(v, e.b)}!` : e.th ? "🚀 رميته!" : `🖐️ دفعت ${nmOf(v, e.b)}!`, "near");
+        } else if (e.a === me && e.k === "h") pop(el, `🎯 أصبت ${nmOf(v, e.b)}!`, "near");
       } else if (e.k === "f") {
         if (e.a !== me) pop(el, `🏁 ${nmOf(v, e.a)} وصل`, "near"), sfx(api, "success");
       } else if (e.k === "o" && e.a !== me) pop(el, `🔥 ${nmOf(v, e.a)} طاح بالحمم`, "near"), sfx(api, "burn");
@@ -843,7 +843,6 @@
     if (!H.prey && now < (L.pc || 0)) return;
     L.pc = now + C.PCD;
     (st.sm[st.api.me] = st.sm[st.api.me] || {}).pn = now;
-    sfx(st.api, "swing");
     st.api.send("push", { r: v.rd, to: H.prey || nearest(st, C.PR2) });
   }
   function nearest(st, R) {
@@ -1141,7 +1140,7 @@
     el.addEventListener("pointerdown", (e) => {
       const t = e.target;
       if (t.closest('[data-fr="jump"]')) return e.preventDefault(), doJump(el);
-      if (st.role === "runner" && (t.closest('[data-fr="grab"]') || (e.pointerType === "mouse" && e.button === 2 && t.closest(".fr-stage")))) return e.preventDefault(), doGrab(el);
+      if (st.role === "runner" && (t.closest('[data-fr="grab"]') || (e.pointerType === "mouse" && e.button === 2 && t.closest(".fr-stage")))) return e.preventDefault(), doGrab(el), GR.latch(e, () => { const v = st.v; if (el.isConnected && v && v.ps && GR.me(v, st.api.me, st.api.now()).prey) st.api.send("rel", { r: v.rd }); }, () => doPush(el));
       if (t.closest('[data-fr="dash"]')) return e.preventDefault(), dash(el);
       if (t.closest('[data-fr="push"]')) return e.preventDefault(), doPush(el);
       const cb = t.closest("[data-cam]");

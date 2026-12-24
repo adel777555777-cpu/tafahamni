@@ -386,6 +386,7 @@
       const S = G.S[b];
       S.kt = now + 900;
       S.st = now + C.STUN;
+      S.nop = now + 800; /* الأفضلية للي ضغط أول */
     }
     event(G, ctx, { k: "h", a, b, dx: +dx.toFixed(3), dz: +dz.toFixed(3) });
   }
@@ -425,7 +426,7 @@
     if (!(G.ph === "rush" || G.ph === "spin") || !A || !d || d.r !== G.rd || (G.ph === "rush" && now >= G.tE)) return 0;
     const M = bodies(G),
       pv = GR.prey(M, who.pid, now);
-    if (GR.held(A, now) || (!pv && now - A.hc < C.HCD - 250) || now < A.st) return 0;
+    if (GR.held(A, now) || (!pv && now - A.hc < C.HCD - 250) || now < A.st || now < (A.nop || 0)) return 0;
     if (pv) d.to = pv;
     const [ax, az] = humanPos(G, who.pid, now);
     A.hc = now;
@@ -869,7 +870,7 @@
       if (e.k === "g") {
         if (e.a !== me) A.gn = now;
         if (!e.b) return;
-        sfx(api, "lock");
+        TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
         if (e.b === me && L) (L.kx = L.kz = 0), pop(el, `✊ ${nmOf(v, e.a)} مسكك! اضغط بسرعة`, "bad");
         else if (e.a === me) pop(el, "✊ مسكته! ارمِه", "near");
         return;
@@ -880,7 +881,7 @@
       B.ht = now + 40;
       B.hx = e.dx;
       B.hz = e.dz;
-      sfx(api, "punch");
+      TFM_SHOVE.show(el, api, v, e.a, e.b, "h");
       if (e.b === me && L) {
         const h = el.querySelector('[data-fr="hurt"]');
         h.className = "mg-hurt";
@@ -889,11 +890,10 @@
         L.kx = (e.dx * C.HD) / C.HT;
         L.kz = (e.dz * C.HD) / C.HT;
         L.st = now + C.STUN;
-        pop(el, v.ps.some((p) => p.pid === e.a) ? `🖐️ ${nmOf(v, e.a)} دفعك!` : "🖐️ انْدَفَعت!", "bad");
         try {
           navigator.vibrate && navigator.vibrate(60);
         } catch (_) {}
-      } else if (e.a === me) pop(el, "🖐️ دفعة!", "near");
+      }
     });
   }
   /* أقرب شخص حولي (اللي قدامي أولى)، وما يعبر الجدار */
@@ -934,7 +934,6 @@
     L.hw = C.HCD;
     L.hc = now + L.hw;
     if (T) L.h = T.h;
-    sfx(st.api, "swing");
     st.api.send("hit", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
   }
   function doGrab(el) {
@@ -1300,12 +1299,19 @@
         doDoor(el);
         return;
       }
-      if (e.target.closest('[data-fr="grab"]')) {
+      /* كليك يمين (أو زر امسك) = امسك وابقَ ماسك طول الضغط · كليك يسار سريع = دفعة */
+      if (e.target.closest('[data-fr="grab"]') || (e.pointerType === "mouse" && e.button === 2 && e.target.closest(".fr-stage"))) {
         e.preventDefault();
         doGrab(el);
+        GR.latch(e, () => { const v = st.v; if (el.isConnected && v && v.ps && GR.me(v, st.api.me, st.api.now()).prey) st.api.send("rel", { r: v.rd }); }, () => doHit(el));
         return;
       }
-      if (e.target.closest('[data-fr="hit"]') || (e.pointerType === "mouse" && e.button === 2 && e.target.closest(".fr-stage"))) {
+      if (e.pointerType === "mouse" && e.button === 0 && e.target.closest(".fr-stage") && !e.target.closest("button") && !el.querySelector(".is-touch")) {
+        const x0 = e.clientX,
+          t0 = performance.now();
+        window.addEventListener("pointerup", (u) => Math.abs(u.clientX - x0) < 6 && performance.now() - t0 < 260 && el.isConnected && doHit(el), { once: true });
+      }
+      if (e.target.closest('[data-fr="hit"]')) {
         e.preventDefault();
         doHit(el);
         return;

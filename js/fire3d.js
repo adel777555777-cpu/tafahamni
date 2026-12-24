@@ -691,6 +691,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       dust.step(dt);
       if (shake) K.shake(shake * 0.7), (shake = 0);
       camera.position.copy(cam0);
+      window.TFM_SHOVE && window.TFM_SHOVE.draw(THREE, scene, (id) => ((ents.get(id) || {}).c || {}).root);
       K.frame(dt);
     }
     return {

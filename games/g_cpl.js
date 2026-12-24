@@ -7,7 +7,7 @@
    • المهلة تقصر مع كل موجة (3.8 ثانية لين 1.5).
    • خدعة: يطلع لون، وقبل ما يخلص الوقت بلحظة يتغير للون ثاني قريب منه (ومع الوقت خدعتين ورا بعض).
    • من الموجة السادسة المنصة الرمادية بالوسط تغرق وما ترجع.
-   والدف والمسك شغالين طول المهلة.
+   والدف والمسك شغالين طول المهلة، وبعد ما تنزل المنصات تكمل المضاربة فوق المنصة الباقية.
 
    التحكيم (جهاز الهوست هو المرجع):
    • كل جهاز يرسل موقعه مع وقته (بساعة الهوست المتزامنة). عند الحسم يحسب الهوست موقع كل لاعب
@@ -15,7 +15,8 @@
      عشان النت البطيء ما يظلم أحد. بعد انتهاء المهلة يتجمد التحكم عند الكل.
    • القاعدة المعلنة: تنجو بس إذا كنت «واقف على الأرض» فوق منصة اللون الصحيح لحظة انتهاء الوقت
      (اللي بالهوا ما ينجو)، والحكم على مركز القدم داخل شكل المنصة — مو على لون الصورة.
-   • الهوست يتحقق من السرعة (ما فيه انتقال فوري) ومن عدم الحركة بعد القفل.
+     وبعدها اللي يندف بالماء قبل ما ترجع المنصات يطلع.
+   • الهوست يتحقق من السرعة (ما فيه انتقال فوري).
    • إذا طاح الكل بنفس الموجة: ما ينقصى أحد وتنعاد الموجة (بحد 3 مرات، بعدها تعادل).
    • في الفرق: كل لاعب يتحرك لحاله، والجولة لفريق آخر لاعب باقي.
    ===================================================================== */
@@ -39,7 +40,7 @@
     WARN = 700,
     LAG = 450,
     DROP = 450,
-    HOLD = 1100,
+    HOLD = 3000 /* مدة المضاربة فوق المنصة الباقية */,
     RAISE = 500,
     GAP = 900,
     RRES = 5000;
@@ -50,7 +51,10 @@
     HT = 0.2,
     STUN = 320,
     HSAFE = 1000,
-    HWT = 70;
+    HWT = 120,
+    /* بالمضاربة: تبريد أقصر ودفعة أخف */
+    BCD = 900,
+    BD = 1.15;
   const SPD = 5.0;
   const R = 2.0; /* نصف قطر المنصة (من المركز للرأس) */
   const RI = (R * Math.sqrt(3)) / 2; /* نصف القطر الداخلي */
@@ -181,7 +185,7 @@
     G.A = A;
     G.W = W;
     G.E = A + W; /* نهاية المهلة */
-    G.D = G.E + LAG; /* بداية النزول */
+    G.D = G.E; /* بداية النزول (الحكم يوصل بعده بلحظة) */
     G.U = G.D + DROP + HOLD; /* بداية الصعود */
     G.N = G.U + RAISE + GAP; /* الإعلان الجاي */
   }
@@ -200,6 +204,7 @@
       const s = G.st[p.pid];
       const H = HIST.get(G.gid + G.rd + p.pid) || [{ t: s.t, x: s.x, z: s.z, g: s.g }];
       const q = posAt(H, G.E + 40);
+      s.ff = 0;
       const off = ctx.online(p.pid) === false && ctx.now() - (s.t || 0) > 6000;
       const ok = !off && !q.f && q.g && hexAt(q.x, q.z) === G.col;
       if (!ok) fail.push(p);
@@ -246,6 +251,26 @@
     const sides = new Set(left.map((p) => p.t));
     if (left.length <= 1 || (team() && sides.size === 1)) G.endPend = 1;
   }
+  /* بعد الحكم: اللي يندف بالماء قبل ما ترجع المنصات يطلع */
+  function brawlOut(G, ctx) {
+    const now = ctx.now();
+    const out = G.pl.filter((p) => {
+      const s = G.st[p.pid];
+      return !s.dead && s.ff && !(G.lastFail || []).includes(p.pid);
+    });
+    if (!out.length) return false;
+    out.forEach((p) => {
+      const s = G.st[p.pid];
+      s.dead = now;
+      s.dw = G.wave + 1;
+      s.sw = G.wave;
+    });
+    ctx.log(`💦 اندف بالماء: ${out.map((p) => p.nm).join("، ")}`, "act");
+    const left = G.pl.filter((p) => !G.st[p.pid].dead);
+    if (!left.length) G.lastStand = out;
+    if (left.length <= 1 || (team() && new Set(left.map((p) => p.t)).size === 1)) G.endPend = 1;
+    return true;
+  }
   /* الدف والمسك: الهوست يحكم، والأولوية للي ضغط أول */
   const event = (G, ctx, o) => {
     G.ev.push(Object.assign({ i: ++G.evi, t: Math.round(ctx.now()) }, o));
@@ -260,7 +285,9 @@
     Q.sort((a, b) => a.t - b.t).forEach((h) => {
       const S = G.st[h.p];
       /* بعد نهاية المهلة كل شي متجمد */
-      if (!S || S.dead || now < G.A - GAP || now >= G.E || GR.held(S, now) || now < (S.sn || 0)) return;
+      if (!S || S.dead || now < G.A - GAP || now >= G.U || GR.held(S, now) || now < (S.sn || 0) || now < (S.nop || 0)) return;
+      const brawl = now >= G.E,
+        cd = brawl ? BCD : HCD;
       const pv = GR.prey(G.st, h.p, now),
         me = G.pl.find((p) => p.pid === h.p),
         T = G.pl.find((p) => p.pid === (h.g ? h.to : pv || h.to)),
@@ -273,16 +300,17 @@
         event(G, ctx, { k: "g", a: h.p, b: r === 2 ? T.pid : 0 });
         return (ch = true);
       }
-      if (!pv && now - (S.hc || 0) < HCD - 250) return;
+      if (!pv && now - (S.hc || 0) < cd - 250) return;
       if (!B || l > HR + (pv ? 1.8 : 0.9) || (!pv && now < (B.sf || 0))) return event(G, ctx, { k: "w", a: h.p }), (ch = true);
       S.hc = now;
-      B.sf = now + HSAFE;
+      B.sf = now + (brawl ? 600 : HSAFE);
       B.sn = now + STUN;
+      B.nop = now + 700; /* الأفضلية للي ضغط أول: المدفوع ما يرد فورًا */
       B.kt = now + 900;
       GR.free(G.st, T.pid, now);
       if (GR.held(B, now)) B.gu = Math.round(now);
       const q = l > 0.05 ? [(B.x - S.x) / l, (B.z - S.z) / l] : [1, 0];
-      event(G, ctx, { k: "h", a: h.p, b: T.pid, dx: +q[0].toFixed(3), dz: +q[1].toFixed(3), D: HD * (pv ? 1.3 : 1), th: pv ? 1 : 0 });
+      event(G, ctx, { k: "h", a: h.p, b: T.pid, dx: +q[0].toFixed(3), dz: +q[1].toFixed(3), D: (brawl ? BD : HD) * (pv ? 1.3 : 1), th: pv ? 1 : 0 });
       ch = true;
     });
     return ch;
@@ -321,7 +349,7 @@
     id: "cpl",
     title: "منصة الألوان",
     skin: "gx-cpl",
-    how: "سبع منصات فوق الماء: ست ملونة ومركز رمادي. كل موجة <b>تتلوّن القطعة المعزولة يسار الشاشة</b> (بدون أي كتابة)، وخلال مهلة قصيرة <b>انتقل للمنصة بنفس لونها</b>. باقي المنصات (حتى المركز) <b>تنزل بالماء</b> واللي فوقها يطيح. المهلة تقصر كل موجة، و<b>أحيانًا اللون يتبدل بآخر لحظة</b>، وبعد كم موجة <b>الوسط يغرق</b>. تقدر <b>تدف وتمسك</b> خصومك. <b>تنجو بس إذا كنت واقف على المنصة الصحيحة لحظة انتهاء الوقت — اللي بالهوا ما ينجو.</b> آخر ناجي يفوز بالجولة (" +
+    how: "سبع منصات فوق الماء: ست ملونة ومركز رمادي. كل موجة <b>تتلوّن القطعة المعزولة يسار الشاشة</b> (بدون أي كتابة)، وخلال مهلة قصيرة <b>انتقل للمنصة بنفس لونها</b>. باقي المنصات (حتى المركز) <b>تنزل بالماء</b> واللي فوقها يطيح. المهلة تقصر كل موجة، و<b>أحيانًا اللون يتبدل بآخر لحظة</b>، وبعد كم موجة <b>الوسط يغرق</b>. تقدر <b>تدف وتمسك</b> خصومك، و<b>بعد ما تنزل المنصات تكمل المضاربة</b>: اللي يندف بالماء يطلع. <b>تنجو بس إذا كنت واقف على المنصة الصحيحة لحظة انتهاء الوقت — اللي بالهوا ما ينجو.</b> آخر ناجي يفوز بالجولة (" +
       "$300). إذا طاح الكل بنفس الموجة تنعاد بدون إقصاء.",
     defaults: () => ({ rounds: 3 }),
     setupHTML(o) {
@@ -403,13 +431,6 @@
       let t = Math.round(+d.t || now);
       t = Math.max(now - 900, Math.min(now + 60, t));
       if (t <= s.t) t = s.t + 1;
-      /* بعد انتهاء المهلة وقبل ما ترجع المنصات: الموقع ما يتغير */
-      if (G.ph === "play" && t > G.E && t < G.U + RAISE) {
-        if (Math.hypot(x - s.x, z - s.z) > 0.05) {
-          x = s.x;
-          z = s.z;
-        }
-      }
       const dt = Math.max(0.03, (t - s.t) / 1000);
       const maxd = (SPD * 1.3 + (t < (s.kt || 0) ? (HD * 1.4) / HT : 0)) * dt + 0.35;
       const dd = Math.hypot(x - s.x, z - s.z);
@@ -430,9 +451,7 @@
       while (H.length > 110) H.shift();
       HIST.set(G.gid + G.rd + who.pid, H);
       /* طاح بالماء بنفسه أثناء المهلة (طلع برا المنصات) */
-      if (d.f && G.ph === "play" && hexAt(x, z) === -1 && t < G.E) {
-        s.ff = 1;
-      }
+      if (d.f && G.ph === "play" && t > G.E && t < G.U) s.ff = 1; /* طاح بالمضاربة */
       return 2;
     },
     ctl(G, c, d, ctx) {
@@ -472,17 +491,20 @@
       }
       const jd = G.ph === "play" && judge(G, ctx);
       if (G.ph === "play") {
-        if (!G.resolved && now >= G.D) {
+        if (!G.resolved && now >= G.E + LAG) {
           G.resolved = 1;
+          G.lastStand = null;
           resolve(G, ctx);
           return true;
         }
+        const bo = G.resolved && !G.allFail && now < G.U && brawlOut(G, ctx);
         if (G.resolved && now >= G.U + RAISE) {
           G.resolved = 0;
           if (G.endPend) {
             G.endPend = 0;
             const left = G.pl.filter((p) => !G.st[p.pid].dead);
-            endRound(G, ctx, left, left.length ? `${left.map((p) => p.nm).join(" و")} آخر ${left.length > 1 ? "الناجين" : "ناجي"}!` : "ما نجا أحد");
+            const W = left.length ? left : G.lastStand || [];
+            endRound(G, ctx, W, W.length ? `${W.map((p) => p.nm).join(" و")} آخر ${W.length > 1 ? "الناجين" : "ناجي"}!` : "ما نجا أحد");
             return true;
           }
           if (!G.allFail) G.wave++;
@@ -503,7 +525,7 @@
           const left = G.pl.filter((p) => !G.st[p.pid].dead);
           if (left.length <= 1 || (team() && new Set(left.map((p) => p.t)).size === 1)) endRound(G, ctx, left, "انقطع الباقين");
         }
-        return ch || jd;
+        return ch || jd || bo;
       }
       if (G.ph === "rres" && now > G.resAt + RRES) {
         G.rd++;
@@ -668,9 +690,8 @@
       if (e.k === "g") {
         A.gn = now;
         if (!e.b) return;
-        sfx(api, "lock");
-        if (e.b === me) pop(el, `✊ ${nmOf(v, e.a)} مسكك! اضغط بسرعة`, "bad");
-        else if (e.a === me) pop(el, `✊ مسكت ${nmOf(v, e.b)}! ارمِه`, "near");
+        TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
+        if (e.b === me) pop(el, "اضغط بسرعة عشان تفلت!", "bad");
         return;
       }
       if (e.a !== me) A.pn = now - (e.k === "h" ? 90 : 0);
@@ -678,20 +699,19 @@
       B.ht = now + 50;
       B.hx = e.dx;
       B.hz = e.dz;
-      sfx(api, e.th ? "punchBig" : "punch");
+      TFM_SHOVE.show(el, api, v, e.a, e.b, e.th ? "t" : "h");
       if (e.b === me && L && !L.f) {
         L.kx = (e.dx * e.D) / HT;
         L.kz = (e.dz * e.D) / HT;
         L.sn = now + STUN;
         L.hc = Math.max(L.hc || 0, now + 700);
-        pop(el, e.th ? `🚀 ${nmOf(v, e.a)} رماك!` : `🖐️ ${nmOf(v, e.a)} دفعك!`, "bad");
         try {
           navigator.vibrate && navigator.vibrate(60);
         } catch (_) {}
-      } else if (e.a === me) pop(el, e.th ? "🚀 رميته!" : "🖐️ دفعة!", "near");
+      }
     });
   }
-  const open = (v, now) => v.ph === "play" && now < v.E;
+  const open = (v, now) => v.ph === "play" && now < v.U;
   function nearest(st, R) {
     const L = st.loc,
       v = st.v,
@@ -725,9 +745,8 @@
     const pq = H.prey && (st.P || []).find((o) => o.id === H.prey),
       T = pq ? { id: pq.id, h: Math.atan2(pq.x - L.x, pq.z - L.z) } : nearest(st, g ? GR.C.R : HR);
     if (g) (L.gn = now), (L.gw = T ? GR.C.CD : GR.C.MISS), (L.gc = now + L.gw);
-    else (L.pn = now), (L.hw = T ? HCD : 600), (L.hc = now + L.hw);
+    else (L.pn = now), (L.hw = T ? (now >= v.E ? BCD : HCD) : 600), (L.hc = now + L.hw);
     if (T) L.h = T.h;
-    sfx(st.api, "swing");
     st.api.send(g ? "grab" : "hit", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
   }
   /* مواقع الكل للعب والرسم (نفس تنعيم الباقين) */
@@ -798,7 +817,7 @@
       }
     } else if (v.ph === "play") {
       ttx = "⏱ 0.0";
-      hx = now < v.D ? "🔒 انتهى الوقت!" : now < v.U ? "🌊 المنصات تنزل…" : "⬆️ المنصات ترجع";
+      hx = now < v.U ? "👊 دفّهم بالماء!" : "⬆️ المنصات ترجع";
       if (now >= v.D && !ev["d" + wk]) {
         ev["d" + wk] = 1;
         sfx(api, "drop");
@@ -957,7 +976,7 @@
       L.y = Math.max(-6, L.y + L.vy * dt);
       return;
     }
-    const locked = v.ph === "play" && now >= v.E && now < v.U + RAISE;
+    const locked = false; /* ما أحد يتجمد: المضاربة تكمل */
     const H = GR.me(v, api.me, now);
     const canMove = !me.dead && (v.ph === "play" || v.ph === "count") && !locked && !H.by && now >= (L.sn || 0);
     if (st.jumpReq && H.by) (st.jumpReq = 0), GR.wiggle(L, api, v.rd);
@@ -1100,6 +1119,15 @@
     const jump = () => {
       st.jumpReq = st.api ? st.api.now() : Date.now();
     };
+    const hold = (e) =>
+      GR.latch(
+        e,
+        () => {
+          const v = st.v;
+          if (el.isConnected && v && v.ps && GR.me(v, st.api.me, st.api.now()).prey) st.api.send("rel", { r: v.rd });
+        },
+        () => strike(el, 0),
+      );
     let jp = null;
     el.addEventListener("pointerdown", (e) => {
       const joy = e.target.closest('[data-cp="joy"]');
@@ -1118,7 +1146,7 @@
         return;
       }
       const ms = e.pointerType === "mouse" && e.target.closest(".cp-stage");
-      if (e.target.closest('[data-fr="grab"]') || (ms && e.button === 2)) return e.preventDefault(), strike(el, 1);
+      if (e.target.closest('[data-fr="grab"]') || (ms && e.button === 2)) return e.preventDefault(), strike(el, 1), hold(e);
       if (e.target.closest('[data-fr="hit"]') || (ms && e.button === 0)) return e.preventDefault(), strike(el, 0);
     });
     const mv = (e) => {
@@ -1165,7 +1193,7 @@
         if (!e.repeat) jump();
       } else if (e.code === "KeyF" || e.code === "KeyJ" || e.code === "KeyE" || e.code === "KeyG") {
         e.preventDefault();
-        if (!e.repeat) strike(el, e.code === "KeyG" ? 1 : 0);
+        if (!e.repeat) strike(el, e.code === "KeyG" ? 1 : 0), e.code === "KeyG" && hold(e);
       }
     };
     const ku = (e) => {

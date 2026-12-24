@@ -513,6 +513,7 @@
       const fz = s.role === "runner" && s.me ? s.me.d + 6 : s.focus;
       sun.position.set(8, 18, -(fz - 7));
       sun.target.position.set(0, 0, -fz);
+      window.TFM_SHOVE && window.TFM_SHOVE.draw(THREE, scene, (id) => ((chars.get(id) || {}).c || {}).root);
       K.frame(dt);
     }
     function burst(kind, x, d, y) {

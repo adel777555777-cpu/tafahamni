@@ -6,7 +6,7 @@
    ===================================================================== */
 window.TFM_GRAB = (function () {
   "use strict";
-  const C = { R: 1.25, HOLD: 1100, MIN: 450, CD: 5500, MISS: 1500, IMM: 2600, ESC: 130, D: 0.78, SPD: 0.5, TH: 1.35 };
+  const C = { R: 1.25, HOLD: 2400, MIN: 450, CD: 5500, MISS: 1500, IMM: 2600, ESC: 130, D: 0.78, SPD: 0.5, TH: 1.35 };
   const held = (S, now) => !!(S && S.gb && now < S.gu);
   /* مين ماسكه a الحين؟ */
   const prey = (M, a, now) => Object.keys(M).find((k) => M[k].gb === a && now < M[k].gu) || "";
@@ -119,5 +119,43 @@ window.TFM_GRAB = (function () {
     } catch (e) {}
     api.send("esc", { r });
   }
-  return { C, held, prey, free, grab, esc, out, shift, me, drag, pose, html, button, wiggle };
+  /* ضغطة مطولة = يبقى ماسك لين تفلت الزر. ضغطة سريعة = مسكة قصيرة (ثانية).
+     release يفلت الممسوك، hit ترمي (كليك يسار وأنت ماسك باليمين). */
+  function latch(ev, release, hit) {
+    const t0 = performance.now(),
+      key = ev.type === "keydown",
+      right = !key && ev.button === 2;
+    let done = 0,
+      L = (ev.buttons || 0) & 1;
+    const off = () => {
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointermove", mv);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", end);
+    };
+    const end = () => {
+      if (done) return;
+      done = 1;
+      off();
+      const d = performance.now() - t0;
+      if (d >= 350) release();
+      else setTimeout(release, 1100 - d);
+    };
+    const up = (e) => {
+      if (key ? e.type === "keyup" && e.code === ev.code : e.pointerId === ev.pointerId) end();
+    };
+    /* زر ثاني أثناء الضغط يجي كحركة مؤشر مو ضغطة جديدة */
+    const mv = (e) => {
+      if (!right || e.pointerId !== ev.pointerId) return;
+      const l = e.buttons & 1;
+      if (l && !L && hit) hit();
+      L = l;
+      if (!(e.buttons & 2)) end();
+    };
+    if (key) window.addEventListener("keyup", up);
+    else window.addEventListener("pointerup", up), window.addEventListener("pointercancel", up), window.addEventListener("pointermove", mv);
+    window.addEventListener("blur", end);
+  }
+  return { latch, C, held, prey, free, grab, esc, out, shift, me, drag, pose, html, button, wiggle };
 })();

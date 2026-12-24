@@ -19,7 +19,7 @@
     CMP: 1.12, BST: 1.62, BT: 0.95, STM: 0.42, STT: 0.7, /* التسريع ومدته، والتعثر */
     RH: 0.6, RR: 0.42, BH: 1.15, BD: 0.62, /* الأسطوانة: ارتفاع اللمس ونصف العمق، الصندوق: الارتفاع ونصف العمق */
     K0: -7, KD: 1.2, KV: 5.1, KA: 0.03, KR: 0.4, /* الصخرة: البداية، التأخير، السرعة، التسارع، مقدمتها */
-    HR: 1.5, HCD: 3000, WU: 0.2, SLW: 0.65, SLT: 0.45, HWT: 70, HLK: 800, SAFE: 2200, KOT: 2500, /* الضربة */
+    HR: 1.5, HCD: 3000, WU: 0.2, SLW: 0.65, SLT: 0.45, HWT: 120, HLK: 800, SAFE: 2200, KOT: 2500, /* الضربة */
     CD: 3600, RRES: 7000, LATE: 900,
   };
   function rng(s) {
@@ -681,7 +681,7 @@
         if (e.a === me && e.b && L) (L.gw = GR.C.CD), (L.gc = e.t + L.gw), (L.pt = e.b);
         if (e.a !== me) (A.gn = now), (A.pt = e.b || A.pt);
         if (!e.b) return;
-        sfx(api, "lock");
+        TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
         if (e.b === me) {
           pop(el, `✊ ${nmOf(v, e.a)} مسكك! اضغط بسرعة`, "bad");
           try {
@@ -699,17 +699,16 @@
         B.ht = now + 60;
         B.pn = 0;
         B.hb = e.a;
-        sfx(api, "punch");
+        TFM_SHOVE.show(el, api, v, e.a, e.b, e.th ? "t" : "h");
         if (e.b === me && L && !L.dead) {
           /* إبطاء قصير بس، والقفز يبقى شغال */
           L.sl = (now - v.t0) / 1000 + C.SLT * (e.th ? 1.5 : 1);
           L.pn = 0;
           L.hc = Math.max(L.hc, now + C.HLK);
-          pop(el, e.th ? `🚀 ${nmOf(v, e.a)} رماك!` : `🖐️ ${nmOf(v, e.a)} دفعك!`, "bad");
           try {
             navigator.vibrate && navigator.vibrate(60);
           } catch (_) {}
-        } else if (e.a === me) pop(el, e.th ? "🚀 رميته!" : `🖐️ دفعت ${nmOf(v, e.b)}!`, "near");
+        }
       } else if (e.k === "ko") pop(el, `💥 ${nmOf(v, e.a)} تسبب بخروج ${nmOf(v, e.b)}!`, e.b === me ? "bad" : "near");
     });
   }
@@ -742,7 +741,6 @@
     L.pt = b;
     L.gw = b ? GR.C.CD : GR.C.MISS;
     L.gc = now + L.gw;
-    sfx(st.api, "swing");
     st.api.send("grab", { r: v.rd, to: b, t: Math.round(now) });
   }
   function doHit(el) {
@@ -1001,7 +999,7 @@
     };
     el.addEventListener("pointerdown", (e) => {
       if (e.target.closest('[data-fr="jump"]')) return e.preventDefault(), doJump(el);
-      if (e.target.closest('[data-fr="grab"]') || (e.pointerType === "mouse" && e.button === 2 && e.target.closest(".fr-stage"))) return e.preventDefault(), doGrab(el);
+      if (e.target.closest('[data-fr="grab"]') || (e.pointerType === "mouse" && e.button === 2 && e.target.closest(".fr-stage"))) return e.preventDefault(), doGrab(el), GR.latch(e, () => { const v = st.v; if (el.isConnected && v && v.ps && GR.me(v, st.api.me, st.api.now()).prey) st.api.send("rel", { r: v.rd }); }, () => doHit(el));
       if (e.target.closest('[data-fr="hit"]') || (e.pointerType === "mouse" && e.button === 0 && e.target.closest(".fr-stage") && !el.querySelector(".is-touch"))) return e.preventDefault(), doHit(el);
       if (jp || !e.target.closest('[data-fr="jz"],[data-fr="joy"]')) return;
       e.preventDefault();
