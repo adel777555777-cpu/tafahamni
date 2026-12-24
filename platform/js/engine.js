@@ -793,7 +793,7 @@
      مكان اللاعب يروح للهوست برسالة صغيرة لحالها، والهوست يوزع المكان بس على الباقين
      (بدل ما يعيد إرسال شاشة اللعبة كاملة لكل جهاز مع كل خطوة).
      اللعبة تعرّف: fast:{ a:{mv:1}, get(G,pid)→رقعة, ap(v,رقعة) } و act ترجع 2 لو الرسالة حركة بس */
-  const FQ = { m: new Map(), t: 0, at: 0, full: 0, n: 0 };
+  const FQ = { m: new Map(), pend: new Map(), t: 0, at: 0, full: 0, n: 0 };
   async function onMove(d) {
     const sv = H.sv;
     if (!sv || !d) return;
@@ -825,36 +825,55 @@
     FQ.m.set(p.pid, cid);
     fastSoon();
   }
-  function fastSoon() {
+  /* لكل لاعب سرعته: المباشر كل 30ms، واللي يمر على الخادم العام كل 100ms (أكثر من كذا تتكدّس الرسائل ويصير لاق) */
+  const GAP_DC = 30,
+    GAP_RELAY = 100;
+  const directTo = (cid) => !!(H.g && H.g.fastTo && H.g.fastTo(cid));
+  function fastSoon(wait) {
     if (FQ.t) return;
-    const gap = H.g && H.g.direct && H.g.direct() ? 30 : 75;
+    const gap = H.g && H.g.direct && H.g.direct() ? GAP_DC : GAP_RELAY;
     FQ.t = setTimeout(async () => {
       FQ.t = 0;
       FQ.at = Date.now();
       const sv = H.sv,
         mod = curMod();
-      if (!sv || !sv.game || !mod || !mod.fast || !H.g) return FQ.m.clear();
-      const L = [];
-      FQ.m.forEach((cid, pid) => {
-        const q = mod.fast.get(sv.game, pid);
-        if (q) L.push([cid, q]);
-      });
+      if (!sv || !sv.game || !mod || !mod.fast || !H.g) return FQ.m.clear(), FQ.pend.clear();
+      const changed = [];
+      FQ.m.forEach((cid, pid) => changed.push([pid, cid]));
       FQ.m.clear();
-      if (!L.length) return;
-      fastApply(mod, L.map((x) => x[1]));
+      const own = changed.map((x) => mod.fast.get(sv.game, x[0])).filter(Boolean);
+      if (own.length) fastApply(mod, own);
       const n = ++FQ.n,
         gk = sv.game._k,
-        t = now();
+        t = now(),
+        at = Date.now();
+      let left = 0;
       for (const cid in sv.cids) {
         const c = sv.cids[cid];
-        if (t - (c.seen || 0) > ONLINE_MS) continue;
-        const q = L.filter((x) => x[0] !== cid).map((x) => x[1]);
+        if (t - (c.seen || 0) > ONLINE_MS) {
+          FQ.pend.delete(cid);
+          continue;
+        }
+        let P = FQ.pend.get(cid);
+        if (!P) FQ.pend.set(cid, (P = { ids: new Set(), at: 0 }));
+        changed.forEach(([pid, from]) => from !== cid && P.ids.add(pid));
+        if (!P.ids.size) continue;
+        /* ما جاء دوره: نحتفظ بالأسماء ونرسل أحدث مكان لهم بعدين */
+        const w = (directTo(cid) ? GAP_DC : GAP_RELAY) - (at - P.at);
+        if (w > 4) {
+          left = left ? Math.min(left, w) : w;
+          continue;
+        }
+        const q = [...P.ids].map((pid) => mod.fast.get(sv.game, pid)).filter(Boolean);
+        P.ids.clear();
+        P.at = at;
         if (!q.length) continue;
         try {
           H.g.emit("nf", { c: cid, hs: sv.hs, b: await seal(await keyOf(cid), { n, gk, q, now: t }) }).catch(() => {});
         } catch (e) {}
       }
-    }, Math.max(4, gap - (Date.now() - FQ.at)));
+      if (left) fastSoon(left);
+    }, Math.max(4, wait || gap - (Date.now() - FQ.at)));
   }
   /* نركّب الأماكن الجديدة على شاشة اللعبة المفتوحة مباشرة */
   function fastApply(mod, q) {
@@ -884,14 +903,66 @@
   /* رسالة حركة: ما تنعاد وما تنتظر دور، والجديدة تلغي اللي قبلها */
   const FK = rid(6);
   let fnum = 0;
-  async function sendFast(a, d) {
+  const linkDirect = () => !!(C.g && C.g.direct && C.g.direct());
+  async function emitFast(a, d) {
     if (!C.key || !C.g) return;
     const n = ++fnum,
       g = C.g;
     const b = await seal(C.key, { k: FK, n, a, d });
     g.emit("nm", { cid: C.cid, b }).catch(() => {});
   }
-  const fastMs = () => (C.g && C.g.direct && C.g.direct() ? 50 : 90);
+  /* على الخادم العام: رسالة وحدة كل 100ms بالكثير، ودايمًا بأحدث مكان (القديم يتساقط بدل ما يتكدّس) */
+  const SF = new Map();
+  function sendFast(a, d) {
+    let s = SF.get(a);
+    if (!s) SF.set(a, (s = { at: 0, t: 0, d: null }));
+    s.d = d;
+    if (s.t) return;
+    const w = linkDirect() ? 0 : 100 - (Date.now() - s.at);
+    const go = () => {
+      s.t = 0;
+      s.at = Date.now();
+      emitFast(a, s.d);
+    };
+    if (w <= 0) go();
+    else s.t = setTimeout(go, w);
+  }
+  const fastMs = () => (linkDirect() ? 50 : 100);
+  /* شارة صغيرة وقت ألعاب الحركة: نعرف منها اتصال كل جهاز مباشر ولا عن طريق خادم */
+  let badgeKey = "",
+    badgeTill = 0;
+  function netBadge() {
+    let h = "",
+      bad = 0;
+    try {
+      if (H.g && H.sv) {
+        const gm = H.sv.game && curMod();
+        if (gm && gm.fast) {
+          const t = now(),
+            L = Object.keys(H.sv.cids).filter((c) => !(T.self && c === C.cid) && t - (H.sv.cids[c].seen || 0) <= ONLINE_MS),
+            k = L.filter(directTo).length;
+          if (L.length) (bad = k < L.length), (h = `${bad ? "🐢" : "⚡"} مباشر مع ${k} من ${L.length}`);
+        }
+      } else if (C.g && C.view && C.view.room) {
+        const gm = NET.games[C.view.room.gid];
+        if (gm && gm.fast) (bad = !linkDirect()), (h = bad ? "🐢 اتصالك عن طريق خادم" : "⚡ اتصالك مباشر");
+      }
+    } catch (e) {}
+    let el = document.getElementById("netBadge");
+    /* تطلع 8 ثواني بأول اللعبة أو لما يتغيّر الاتصال، وبعدها تختفي عشان ما تغطي شاشة اللعب */
+    const key = h && h + Math.floor(Date.now() / 40000); /* وتنعاد كل 40 ثانية عشان تلحقون تشوفونها */
+    if (key !== badgeKey) (badgeKey = key), (badgeTill = Date.now() + 8000);
+    if (!h || Date.now() > badgeTill) return el && el.remove();
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "netBadge";
+      el.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 1px);z-index:99999;pointer-events:none;font:800 10px/1.5 Tajawal,sans-serif;padding:0 8px;border-radius:8px;color:#fff;white-space:nowrap;direction:rtl";
+      document.body.appendChild(el);
+    }
+    el.style.background = bad ? "#8a3b0ce6" : "#0d6b35d9";
+    if (el.textContent !== h) el.textContent = h;
+  }
+  setInterval(netBadge, 1500);
   async function emitPieces(cid, p) {
     const g = H.g;
     if (!g) return;
@@ -3315,6 +3386,9 @@
   const queue = (f) => (sq = sq.then(f, f).catch(() => {}));
   async function send(a, d) {
     if (!C.code) return;
+    /* حركة قديمة تنتظر دورها ما تنرسل بعد رسالة أحدث منها */
+    const p = SF.get(a);
+    if (p && p.t) clearTimeout(p.t), (p.t = 0);
     const m = { s: ++C.seq, a, d };
     LS.set("tfm-seq-" + C.code, C.seq);
     C.pend.push(m);

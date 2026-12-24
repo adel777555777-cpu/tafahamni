@@ -252,6 +252,8 @@ window.TFHRelay = (function () {
     };
     return link;
   }
+  /* «هوست ولاعب»: اللاعب والهوست بنفس الجهاز ← نوصلهم داخل الصفحة، بدون ما تطلع رسائلهم للإنترنت */
+  const LOCAL = {};
   async function join(code, asHub) {
     const HUB = "tafahamni-r2-" + code;
     const myId = asHub ? HUB : "tfh-p-" + rid();
@@ -453,6 +455,34 @@ window.TFHRelay = (function () {
         sendPeers();
       }, 60);
     };
+    const copy = (o) => JSON.parse(JSON.stringify(o));
+    /* الهوست يسجّل نفسه، ولاعب نفس الصفحة يتصل فيه مباشرة */
+    const loopAccept = (pid, toPlayer) => {
+      const back = { kind: "dc" };
+      const down = (o) => {
+        const c = copy(o);
+        queueMicrotask(() => toPlayer(c));
+        return true;
+      };
+      const D = { open: true, dead: false, loop: true, link: { kind: "dc", toHub: down, toPeers: down, fast: down } };
+      D.end = () => {
+        if (D.dead) return;
+        D.dead = true;
+        D.open = false;
+        if (dcs.get(pid) === D) dcs.delete(pid);
+      };
+      back.toPeers = down;
+      dcs.set(pid, D);
+      return {
+        up: (o) => {
+          if (D.dead || dead) return false;
+          const c = copy(o);
+          queueMicrotask(() => onMsg(c, pid, D.link));
+          return true;
+        },
+        end: D.end,
+      };
+    };
     const onMsg = (m, from, link) => {
       if (!m || typeof m !== "object" || dead) return;
       if (asHub) {
@@ -476,7 +506,7 @@ window.TFHRelay = (function () {
           }
           if (D && D.key === m.k) D.signal(m);
         } else if (m.t === "pr") {
-          peers.set(id, { presence: m.p && typeof m.p === "object" ? m.p : {}, at: Date.now(), link: link.kind === "dc" ? known && known.link : link });
+          peers.set(id, { presence: m.p && typeof m.p === "object" ? m.p : {}, at: Date.now(), link: (known && known.link) || (link.kind === "dc" ? undefined : link) });
           if (!known) link.toPeers({ t: "peers", list: list(), hi: HI }, [id]);
           peersSoon();
           fire();
@@ -488,6 +518,8 @@ window.TFHRelay = (function () {
         } else if (m.t === "ev") {
           if (known) {
             known.at = Date.now();
+            /* نرد على اللاعب من نفس الخط اللي هو مختاره (أحداثه تطلع على أسرع خط عنده) */
+            if (link.kind !== "dc") known.link = link;
           }
           /* r136: أحداث اللاعب للهوست بس: ما تنعاد للاعبين الباقين (ما أحد ينتحل الهوست) */ deliver(m.topic, m.data, id);
         } else if (m.t === "bye") {
@@ -511,7 +543,7 @@ window.TFHRelay = (function () {
           if (link.kind !== "dc") best = link;
           if (was) {
             links.forEach((l) => l.toHub({ t: "pr", p: pres }));
-            dcl && link.kind !== "dc" && dcl.end();
+            dcl && !dcl.loop && link.kind !== "dc" && dcl.end();
           }
           dcTry = 0;
           dcSoon(was ? 900 : 300);
@@ -555,6 +587,7 @@ window.TFHRelay = (function () {
     if (asHub) {
       await Promise.race([mqP, new Promise((r) => setTimeout(r, 2500))]);
       setOk(true);
+      LOCAL[code] = { accept: loopAccept, owner: myId + HI };
       tick = (window.TFM_BG || window).setInterval(() => {
         const now = Date.now();
         let ch = false;
@@ -568,6 +601,27 @@ window.TFHRelay = (function () {
         sendPeers();
       }, 5000);
     } else {
+      const H0 = LOCAL[code];
+      if (H0) {
+        const L = { kind: "dc" };
+        const C0 = H0.accept(myId, (o) => onMsg(o, HUB, L));
+        L.toHub = L.toPeers = L.fast = C0.up;
+        dcl = {
+          open: true,
+          dead: false,
+          loop: true,
+          link: L,
+          signal() {},
+          end() {
+            if (this.dead) return;
+            this.dead = true;
+            this.open = false;
+            C0.end();
+            if (dcl === this) dcl = null;
+          },
+        };
+        window.TFHNet.dc = 1;
+      }
       toHub({ t: "pr", p: pres });
       tick = (window.TFM_BG || window).setInterval(() => {
         if (dead) return;
@@ -610,6 +664,17 @@ window.TFHRelay = (function () {
       name: code,
       /* كم جهاز على الخط المباشر (الهوست)، وهل أنا عليه (اللاعب) */
       direct: () => (asHub ? [...dcs.values()].filter((D) => D.open).length : dcl && dcl.open ? 1 : 0),
+      /* الهوست: هل هذا اللاعب بالذات على الخط المباشر؟ */
+      fastTo: (cid) => {
+        for (const [id, v] of peers) {
+          const h = v.presence && v.presence.nx && v.presence.nx.h;
+          if (h && h.cid === cid) {
+            const D = dcs.get(id);
+            if (D && D.open) return true;
+          }
+        }
+        return false;
+      },
       emit: async (topic, data) => {
         deliver(topic, data, myId);
         const fast = topic === "nm" || topic === "nf";
@@ -669,6 +734,7 @@ window.TFHRelay = (function () {
       leave: async () => {
         dead = true;
         (window.TFM_BG || window).clearInterval(tick);
+        if (asHub && LOCAL[code] && LOCAL[code].owner === myId + HI) delete LOCAL[code];
         bye();
         clearTimeout(dcT);
         dcl && dcl.end();
@@ -953,6 +1019,7 @@ window.TFHmerge = function (rs) {
       return () => u.forEach((x) => x());
     },
     direct: () => rs.reduce((n, r) => n + (r.direct ? r.direct() : 0), 0),
+    fastTo: (c) => rs.some((r) => r.fastTo && r.fastTo(c)),
     connected: () => rs.some((r) => r.connected()),
     onConnection: (f) => {
       const u = rs.map((r) => r.onConnection(() => f(rs.some((r) => r.connected()))));
