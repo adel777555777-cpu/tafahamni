@@ -1483,6 +1483,19 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
       chars.set(p.pid, c);
       return c;
     }
+    /* تاج المتصدر */
+    const crown = (() => {
+      const g = new THREE.Group(), gold = std({ color: 0xffc21c, metalness: 0.65, roughness: 0.22, emissive: 0x8a4a00, emissiveIntensity: 0.35 });
+      mesh(new THREE.CylinderGeometry(0.175, 0.165, 0.085, 28, 1, true), Object.assign(gold.clone(), { side: THREE.DoubleSide }), 0, 0, 0, g);
+      mesh(new THREE.TorusGeometry(0.168, 0.02, 8, 28).rotateX(Math.PI / 2), gold, 0, -0.04, 0, g);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * TAU + Math.PI / 2, x = Math.cos(a) * 0.172, z = Math.sin(a) * 0.172;
+        mesh(new THREE.ConeGeometry(0.052, 0.13, 10), gold, x, 0.095, z, g);
+        mesh(new THREE.SphereGeometry(0.026, 10, 8), std({ color: [0xff3a5a, 0x3a9aff, 0x3ad86a, 0xffffff, 0xb06aff][i], roughness: 0.15 }), x, 0.17, z, g);
+      }
+      return g;
+    })();
+    let crownOf = "";
     /* منصة التتويج */
     const podium = group(0, -99, 0);
     const POD = [[0, 1.9], [-2.45, 1.3], [2.45, 0.85], [4.9, 0.4]];
@@ -1658,6 +1671,16 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
       const same = {};
       /* مشهد المنصة: بعد كل لعبة مصغرة وبنهاية الرحلة */
       const STAGE = (v.ph === "over" || (v.ph === "mgres" && v.sub === "show")) && S.REV[v.ph], HIDE = v.ph === "mgres";
+      const VS = turn && (v.sub === "vs" || v.sub === "vsr") ? v.vs : null;
+      if (VS && v.sub === "vsr" && VS.w && el > 160 && update.vk !== v.at) {
+        update.vk = v.at;
+        const w = chars.get(VS.w), l = chars.get(VS.w === VS.a ? VS.b : VS.a);
+        if (w && l && el < 1200) {
+          K.shake(0.3);
+          K.pow((w.x + l.x) / 2, w.y + 2, w.z + 0.6, 1.5);
+          for (let i = 0, n = Math.min(12, VS.got || 0); i < n; i++) coin("out", l.x, l.y, l.z, i * 0.03), coin("in", w.x, w.y, w.z, 0.5 + i * 0.05);
+        }
+      }
       const RANK = v.ph === "over" ? v.ps.slice().sort((a, b) => b.s - a.s || b.c - a.c).map((p) => p.pid) : HIDE && v.mg && v.mg.res ? v.mg.res.map((r) => r[0]) : [];
       v.ps.forEach((p) => (same[p.n] = same[p.n] || []).push(p));
       const hitE = turn && v.sub === "dice" ? el - HIT : null;
@@ -1665,7 +1688,7 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
 
       v.ps.forEach((p, pi) => {
         const c = getChar(p, s.col[p.col]), isAct = turn && p.i === v.ti, n = NODES[p.n];
-        let tx = c.x, ty = c.y, tz = c.z, spd = 0, hop = 0, face = cur.y, ov = null, air = 0, vy = 0, win = 0, hit = 0, lk = null;
+        let tx = c.x, ty = c.y, tz = c.z, spd = 0, hop = 0, face = cur.y, ov = null, air = 0, vy = 0, win = 0, hit = 0, lk = null, punch = 0;
         if (isAct && moving) {
           /* جري متواصل على منحنى الطريق: انطلاق ووصول ناعم، ونطة خفيفة على كل خانة */
           const N1 = v.path.length - 1, raw = cl(el / S.STEP, 0, N1), u = raw, i = Math.min(N1 - 1, Math.floor(u)), f = u - i;
@@ -1697,9 +1720,14 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
           if (v.ph === "order" || v.ph === "ready") q = [(pi - (v.ps.length - 1) / 2) * 2.45, 0.25];
           /* غير صاحب الدور يوقف على طرف الخانة، فما يغطي على اللي يمشي */
           else if (!isAct || !alone) q = isAct ? [0, 0] : SIDE[p.col % 4];
+          /* المواجهة: يقرّبون من بعض على طرفي الدائرة */
+          if (VS && (p.pid === VS.a || p.pid === VS.b)) {
+            const m = NODES[(v.ps[v.ti] || p).n], k0 = p.pid === VS.a ? -1 : 1;
+            q = [m.x - n.x + k0 * 1.05, m.z - n.z];
+          }
           tx = n.x + q[0];
           tz = n.z + q[1];
-          ty = n.y + (Math.hypot(q[0], q[1]) > 1.6 ? 0.08 : TOP);
+          ty = VS && (p.pid === VS.a || p.pid === VS.b) ? NODES[(v.ps[v.ti] || p).n].y + TOP : n.y + (Math.hypot(q[0], q[1]) > 1.6 ? 0.08 : TOP);
           if (STAGE) {
             /* المنصة: كل لاعب ينزل على درجته بلحظة كشفه */
             const rk = RANK.indexOf(p.pid), P = POD[rk] || POD[3], e2 = el - S.REV[v.ph][Math.max(0, rk)], [hh, inAir] = landing(e2);
@@ -1784,6 +1812,16 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
           if (fx.k === "loss") fx.v ? (el < 700 ? (hit = 1 - el / 900) : (ov = SAD)) : null;
           
         } else if (fx && fx.x === "all") ov = SAD;
+        /* المواجهة: وجه لوجه، والأسرع يدف الثاني */
+        if (VS && (p.pid === VS.a || p.pid === VS.b)) {
+          const o = chars.get(p.pid === VS.a ? VS.b : VS.a);
+          if (o) face = Math.atan2(o.x - c.x, o.z - c.z);
+          if (v.sub === "vsr" && VS.w) {
+            if (VS.w === p.pid) hit = 0;
+            if (VS.w === p.pid && el < 620) punch = Math.sin(cl(el / 420, 0, 1) * Math.PI);
+            if (VS.w !== p.pid && el > 180) el < 900 ? (hit = 1 - (el - 180) / 900) : (ov = SAD);
+          }
+        }
         if (STAGE && !air) {
           const rk = RANK.indexOf(p.pid), first = v.ph === "over" ? (v.win || []).includes(p.pid) : v.mg.res[rk] && v.mg.res[rk][2] === 1;
           if (first) (win = 1), (hop = Math.abs(Math.sin(t * 4.4)) * 0.4);
@@ -1796,13 +1834,28 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
         if (c.c.ring) c.c.ring.visible = c.c.disc.visible = hop < 0.3;
         c.sh.position.set(c.x, c.y + 0.03, c.z);
         c.sh.scale.setScalar(cl(1 - hop * 0.25, 0.4, 1));
-        CH.drive(THREE, c.c, { v: spd, air: air || (hop > 0.32 && !moving && !win ? 1 : 0), vy, win, hit, ov, look: lk }, dt);
+        CH.drive(THREE, c.c, { v: spd, air: air || (hop > 0.32 && !moving && !win ? 1 : 0), vy, win, hit, ov, look: lk, punch }, dt);
       });
 
+      if (crownOf !== (v.ld || "")) {
+        crownOf = v.ld || "";
+        const c = chars.get(crownOf);
+        c ? c.c.up.add(crown) : crown.parent && crown.parent.remove(crown);
+        if (c) burst(c.x, c.y + 3, c.z, 0xffd23a, 26), (crown.userData.t = t);
+      }
+      if (crownOf) {
+        const q = cl((t - (crown.userData.t || 0)) / 0.5, 0, 1);
+        crown.position.set(0, 1.2 + (1 - back(q)) * 0.9, 0);
+        crown.rotation.set(-0.06, 0, 0.05);
+      }
       /* لحظات الأحداث: مرة وحدة لكل حدث */
       const fi = v.fx ? v.fx.i : 0;
       if (fxI !== fi) {
         if (fxI != null && v.fx) {
+          if (v.fx.from && chars.get(v.fx.from)) {
+            const q = chars.get(v.fx.from);
+            for (let i = 0; i < Math.min(10, v.fx.v); i++) coin("out", q.x, q.y, q.z, i * 0.04);
+          }
           const f = v.fx, c = chars.get(f.pid), nd = c && NODES[(v.ps.find((p) => p.pid === f.pid) || {}).n];
           if (c) {
             if (f.x === "rain") for (let i = 0; i < 40; i++) coin("rain", c.x, c.y, c.z, Math.random() * 0.9);
@@ -1906,6 +1959,7 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
           const d = (hitE != null && hitE > 0 ? 10.8 : 11.3) * tall;
           shot(active.x, active.y + 3.3, active.z, d * 1.16, 0.16, fl(n, 12, 0.2, "r"), 4);
         } else if (v.sub === "fork") shot(active.x, active.y + 1, active.z, 19 * tall, 0.8, fl(n, 19, 0.8, "f"), 3.5);
+        else if (VS) shot(NODES[n].x, NODES[n].y + (asp < 1 ? 0.9 : 0.75), NODES[n].z, (v.sub === "vsr" ? 13 : 14) * tall, 0.16, fl(n, 12, 0.2, "r"), 4);
         else if (v.sub === "star" || v.sub === "got") shot(mix(active.x, merchant.g.position.x, 0.5), active.y + (v.sub === "star" ? 0.9 : 2.3), mix(active.z, merchant.g.position.z, 0.5), 13.5 * tall, 0.24, fl(n, 12, 0.22, "b"), 4);
         else if (v.sub === "shop" && kiosks.some((q) => q.i === n)) {
           const q = kiosks.find((o) => o.i === n), y0 = Math.atan2(NODES[n].x - q.x, NODES[n].z - q.z) + (asp > 1.1 ? 0.85 : 0.72), my = act_(v);
