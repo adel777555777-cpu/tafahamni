@@ -81,7 +81,7 @@
     const rim = new THREE.DirectionalLight(0x8a7cff, 0.9);
     rim.position.set(-20, 14, -24);
     scene.add(rim);
-    const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM, sun, exposure: 0.96, bloom: 0.26, env: [0xc8d0ff, 3, 0xff9a6a, 1.8, 0x5a4a9a, 1, 0x2a2350] });
+    const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM, sun, exposure: 0.96, bloom: 0.19, env: [0xc8d0ff, 3, 0xff9a6a, 1.8, 0x5a4a9a, 1, 0x2a2350] });
     const GL = K.glowC;
     const std = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.7, envMapIntensity: 0.7 }, o));
     const glow = (c, i, o) => new THREE.MeshBasicMaterial(Object.assign({ color: GL(c, i || 1.6), toneMapped: false }, o));
@@ -805,7 +805,7 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(.98,.86,.62),vec3(.86,.
         s.vertexShader = "varying vec3 vWp;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvWp=position;");
         s.fragmentShader = "uniform float t;varying vec3 vWp;\n" + NZ + s.fragmentShader.replace("#include <emissivemap_fragment>", `
 float an=atan(vWp.z,vWp.x)*3.;float cr=fb(vec2(an+fb(vWp.xz*.9)*1.6,vWp.y*.18));float lv=smoothstep(.055,.0,abs(cr-.5))*smoothstep(1.,9.,vWp.y)+smoothstep(10.6,11.2,vWp.y);
-float fl=.6+.6*fb(vec2(an*3.,vWp.y*1.4+t*1.1));totalEmissiveRadiance+=mix(vec3(1.,.18,.02),vec3(1.,.72,.2),lv*fl)*lv*fl*3.2;diffuseColor.rgb*=.6+.7*fb(vec2(an*2.,vWp.y));`);
+float fl=.6+.6*fb(vec2(an*3.,vWp.y*1.4+t*1.1));totalEmissiveRadiance+=mix(vec3(1.,.16,.02),vec3(1.,.66,.16),lv*fl)*lv*fl*2.1;diffuseColor.rgb*=.6+.7*fb(vec2(an*2.,vWp.y));`);
       };
       const y0 = 0.4;
       mesh(g, m, VOLC.x, y0, VOLC.z);
@@ -906,7 +906,7 @@ float fl=.6+.6*fb(vec2(an*3.,vWp.y*1.4+t*1.1));totalEmissiveRadiance+=mix(vec3(1
       [-0.95, 0, 0.95].forEach((x) => mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 24).rotateX(Math.PI / 2), gold, x, 0.46, 1.14, st));
       /* مظلة مخططة بأطراف مموجة */
       {
-        const n = 64, m = 14, pos = [], col = [], idx = [], c1 = new THREE.Color(0xd8213c), c2 = new THREE.Color(0xfff0dc);
+        const n = 64, m = 14, pos = [], col = [], idx = [], c1 = new THREE.Color(0xb81a30), c2 = new THREE.Color(0xd9c6aa);
         for (let j = 0; j <= m; j++)
           for (let i = 0; i <= n; i++) {
             const a = (i / n) * TAU, u = j / m, c = Math.cos(a), s = Math.sin(a), sq = 1 / Math.pow(Math.pow(Math.abs(c), 5) + Math.pow(Math.abs(s), 5), 0.2);
@@ -953,6 +953,7 @@ float fl=.6+.6*fb(vec2(an*3.,vWp.y*1.4+t*1.1));totalEmissiveRadiance+=mix(vec3(1
         });
       const s = mkStar(st, 0.52);
       s.g.position.set(0.72, 1.72, 0.95);
+      s.r.material.opacity = 0.2;
       who.scale.setScalar(1.16);
       /* فانوسين على الأعمدة وعمود ضوء ينشاف من بعيد */
       [-1.35, 1.35].forEach((x) => {
