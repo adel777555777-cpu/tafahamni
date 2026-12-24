@@ -91,7 +91,7 @@
   }
   /* ---------- الأطراف المرنة: أنبوب واحد ينحني بنعومة عند المفصل (مو قطعتين صلبة) ---------- */
   const RINGS = 13, SEG = 12;
-  const jn = (u) => ((u = Math.max(0, Math.min(1, (u - 0.14) / 0.72))), u * u * (3 - 2 * u)); /* توزيع الانحناء حول المفصل */
+  const JN = (u) => ((u = Math.max(0, Math.min(1, (u - 0.14) / 0.72))), u * u * (3 - 2 * u)); /* توزيع الانحناء حول المفصل */
   /* جدول: كم يقصر الطرف (وتر/طول) مع كل زاوية انحناء */
   const CH = (() => {
     const T = [];
@@ -99,7 +99,7 @@
       const th = (i / 60) * 2.7;
       let y = 0, z = 0;
       for (let k = 0; k < 40; k++) {
-        const a = th * jn((k + 0.5) / 40);
+        const a = th * JN((k + 0.5) / 40);
         y += Math.cos(a) / 40;
         z += Math.sin(a) / 40;
       }
@@ -128,8 +128,10 @@
   }
   /* يرسم الأنبوب نازل لتحت بطول len وانحناء b (موجب = لقدام) ويرجع مكان وزاوية طرفه */
   const END = { y: 0, z: 0 };
+  /* ركبة بمفصل واضح: الفخذ والساق مستقيمين والثني بالنص */
+  const jk = (u) => ((u = Math.max(0, Math.min(1, (u - 0.42) / 0.16))), u * u * (3 - 2 * u));
   function setTube(g, len, b) {
-    const U = g.userData, P = g.attributes.position.array, N = g.attributes.normal.array;
+    const U = g.userData, jn = U.j ? jk : JN, P = g.attributes.position.array, N = g.attributes.normal.array;
     const same = Math.abs(U.b - b) < 0.002 && Math.abs(U.l - len) < 0.0005;
     let y = 0, z = 0, o = 0;
     const ring = (y, z, a, rr, ny) => {
@@ -217,16 +219,21 @@
     };
     const root = new THREE.Group(), rig = G(root, 0, 0, 0);
     const hips = G(rig, 0, HIP, 0);
+    /* knee: ساقين أطول بركبة مفصلية (LG طول الفخذ والساق) */
+    const LG = o.knee ? 0.205 : LEG;
     const legs = [-1, 1].map((s) => {
       const hip = G(hips, 0.092 * s, 0, 0);
-      const tb = tube(THREE, 0.039, 0.033);
+      const tb = tube(THREE, o.knee ? 0.05 : 0.039, o.knee ? 0.037 : 0.033);
+      tb.userData.j = o.knee ? 1 : 0;
       mesh(tb, M.body, hip).frustumCulled = false;
-      const foot = G(hip, 0, -LEG * 2, 0);
+      const foot = G(hip, 0, -LG * 2, 0);
+      let kn = null;
+      if (o.knee) (kn = mesh(new THREE.SphereGeometry(0.052, 16, 12), M.body, hip)), kn.scale.set(0.94, 1.05, 1);
       foot.rotation.order = "XYZ";
       foot.rotation.y = 0.16 * s;
       mesh(S.shoeC, M.body, foot);
       mesh(S.shoeW, M.white, foot);
-      return { hip, tb, foot, s, a: [0, 0, 0], v: [0, 0, 0] };
+      return { hip, tb, foot, kn, s, a: [0, 0, 0], v: [0, 0, 0] };
     });
     /* الجذع يلف ويميل من الحوض */
     const torso = G(rig, 0, HIP, 0), up = G(torso, 0, -HIP, 0);
@@ -245,7 +252,7 @@
       const gl = mesh(S.glove, M.white, hand);
       return { sh, tb, hand, gl, s, x: 0.05, z: 0.3 * s, e: -0.25, k: 1, vx: 0, vz: 0, ve: 0 };
     });
-    const c = { root, rig, hips, torso, up, face, fx, body: bodyM, b0: { p: S.body.attributes.position.array, n: S.body.attributes.normal.array }, legs, arms, mats: M, a: { ph: 0, am: 0, run: 0, air: 0, sq: 0, blink: 2 + Math.random() * 3, id: Math.random() * 9 }, size: 1.2 };
+    const c = { knee: o.knee ? 1 : 0, LG, H: o.knee ? 0.522 : HIP, root, rig, hips, torso, up, face, fx, body: bodyM, b0: { p: S.body.attributes.position.array, n: S.body.attributes.normal.array }, legs, arms, mats: M, a: { ph: 0, am: 0, run: 0, air: 0, sq: 0, blink: 2 + Math.random() * 3, id: Math.random() * 9 }, size: 1.2 };
     /* القفاز الأحمر الكبير (قوة) */
     if (o.boxing) {
       const r = (M.box = new THREE.MeshStandardMaterial({ color: 0xe8222c, roughness: 0.3, emissive: 0x4a0206 }));
@@ -312,6 +319,27 @@
     const kn = Math.max(0.1, bendFor(D / (2 * LEG))), th = Math.atan2(z, dn) + kn / 2;
     return [-th, kn, th - kn + toe];
   }
+  /* مشية بركبة: كعب يلمس أول ← قدم ثابتة ← دفعة بأطراف الأصابع ← رفعة ركبة */
+  const S3 = (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
+  function gait(h, p, st, stride, lift, LG, am) {
+    p -= Math.floor(p);
+    const FT = 0.1, off = 0.85 * am;
+    let z, y, toe;
+    if (p < st) {
+      const u = p / st;
+      z = stride * (0.5 - u);
+      toe = -0.38 * am * (1 - S3(0, 0.2, u)) + off * S3(0.58, 1, u);
+      y = Math.max(0, Math.sin(toe)) * FT + 0.02 * am * (1 - S3(0, 0.2, u));
+    } else {
+      const u = (p - st) / (1 - st);
+      z = stride * (S3(0, 0.96, u) - 0.5);
+      toe = off * (1 - S3(0, 0.42, u)) - 0.38 * am * S3(0.55, 1, u);
+      y = Math.sin(off) * FT * (1 - S3(0, 0.6, u)) + lift * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.82)), 1.15) + 0.02 * am * u;
+    }
+    const dn = Math.max(0.05, h - ANK - y), D = Math.hypot(z, dn), q = D / (2 * LG);
+    const kn = Math.max(0.07, q >= 1 ? 0 : 2 * Math.acos(q)), th = Math.atan2(z, dn) + kn / 2;
+    return [-th, kn, th - kn + toe];
+  }
   /* نابض مخمّد: يوصل للهدف مع تجاوز بسيط (هذي الليونة) */
   function spring(p, v, k, to, K, C, dt) {
     for (let n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; n--; ) {
@@ -331,7 +359,7 @@
     a.am += ((s.air ? 0 : Math.max(Math.min(1, v / 0.35), s.turn ? 0.4 : 0)) - a.am) * K(16);
     a.run += (Math.max(0, Math.min(1, (v - 0.9) / 0.9)) - a.run) * K(10);
     /* الركض: ارتكاز أقصر وخطوة أوسع وفترة طيران */
-    const st = 0.56 - 0.2 * a.run, stride = 0.2 + 0.17 * Math.min(1, v / 1.7), lift = 0.055 + 0.05 * a.run;
+    const kj = c.knee, st = 0.56 - 0.2 * a.run, stride = kj ? 0.25 + 0.3 * Math.min(1, v / 2.4) : 0.2 + 0.17 * Math.min(1, v / 1.7), lift = kj ? 0.06 + 0.13 * a.run : 0.055 + 0.05 * a.run;
     a.ph += ((dt * st * Math.max(v, s.turn ? 0.35 : 0)) / stride) * (s.back ? -1 : 1);
     const ph = a.ph, am = a.am;
     /* هبوط: ثني ركب وارتداد خفيف */
@@ -342,20 +370,24 @@
     const br = Math.sin(t * 2.3) * (1 - am);
     const bob = (Math.cos(ph * TAU * 2) * (0.01 + 0.012 * a.run) - 0.012) * am - a.sq * 0.05 - 0.006;
     const ov = s.ov || null,
-      h = HIP + bob + (ov && ov.h ? ov.h : 0);
+      R1 = 2 * c.LG * 0.993,
+      /* الحوض ينزل بقدر ما تفتح الرجلين، ويرتفع وقت الطيران بالركض */
+      h = kj ? ANK + Math.sqrt(R1 * R1 - Math.pow(stride * 0.5 * am, 2) * 0.5) - 0.006 - a.sq * 0.09 + Math.cos((ph * 2 - st) * TAU) * -0.026 * a.run * am + (ov && ov.h ? ov.h : 0) : HIP + bob + (ov && ov.h ? ov.h : 0);
     c.hips.position.y = h;
+    if (kj) c.hips.rotation.set(0, Math.sin(ph * TAU) * 0.2 * am, Math.cos(ph * TAU) * 0.06 * am);
     c.legs.forEach((L, i) => {
       let r;
       /* بالهوا: ركبة مضمومة وركبة ممدودة وقت الطلوع، وتتمدد للأرض وقت النزول */
       if (s.air) r = s.vy > 0 ? (i ? [-1.05, 1.5, 0.35] : [0.3, 0.95, 0.5]) : i ? [-0.75, 1.0, -0.1] : [-0.2, 0.55, 0.15];
-      else r = leg(L, h, ph + i * 0.5, st, stride * am, lift * am);
+      else r = kj ? gait(h, ph + i * 0.5, st, stride * am, lift * am, c.LG, am) : leg(L, h, ph + i * 0.5, st, stride * am, lift * am);
       if (ov && ov.L && ov.L[i]) r = ov.L[i];
       const soft = s.air || (ov && ov.L && ov.L[i]) || (a.lb = (a.lb || 0) * Math.exp(-dt * 7)) > 0.06;
       if (s.air) a.lb = 1;
       for (let k = 0; k < 3; k++) soft ? spring(L.a, L.v, k, r[k], ov && ov.L ? 620 : 420, ov && ov.L ? 34 : 26, dt) : ((L.a[k] = r[k]), (L.v[k] = 0));
       const kn = Math.max(0, L.a[1]);
       L.hip.rotation.x = L.a[0];
-      const E = setTube(L.tb, LEG * 2, -kn);
+      const E = setTube(L.tb, c.LG * 2, -kn);
+      if (L.kn) L.kn.position.set(0, -c.LG, 0.004 + kn * 0.006);
       L.foot.position.set(0, E.y, E.z);
       L.foot.rotation.x = kn + L.a[2];
     });
@@ -379,7 +411,7 @@
     spring(Q.p, Q.v, 1, -Q.ac * 0.035 + (s.air ? (s.vy || 0) * -0.05 : 0) - pk * 0.14 - ht * 0.3 + a.sq * 0.12, 120, 9, dt);
     spring(Q.p, Q.v, 2, Q.w * -0.045 * Math.min(1, v), 120, 10, dt);
     const sway = Math.sin(ph * TAU) * am;
-    T.rotation.set(Q.p[0], (s.yaw || 0) + (s.aim ? 0 : sway * -0.17) + pk * 0.6 + (Q.oy ? Q.op[0] : 0), (Q.oy ? Q.op[1] : 0) + sway * 0.035 + Q.p[2] * 0.7 + Math.sin(t * 0.9) * 0.018 * (1 - am) + (cel ? Math.sin(t * 7) * 0.07 : 0));
+    T.rotation.set(Q.p[0], (s.yaw || 0) + (s.aim ? 0 : sway * (kj ? -0.26 : -0.17)) + pk * 0.6 + (Q.oy ? Q.op[0] : 0), (Q.oy ? Q.op[1] : 0) + sway * 0.035 + Q.p[2] * 0.7 + Math.sin(t * 0.9) * 0.018 * (1 - am) + (cel ? Math.sin(t * 7) * 0.07 : 0));
     flex(c, Math.max(-0.5, Math.min(0.5, Q.p[1])), Math.max(-0.4, Math.min(0.4, Q.p[2] - sway * 0.05)));
     const sy = 1 + br * 0.012 - a.sq * 0.05 + (s.air ? Math.max(-0.04, Math.min(0.055, (s.vy || 0) * 0.014)) : 0);
     T.scale.set(2 - sy > 1 ? 1 + (1 - sy) * 0.5 : 1 - (sy - 1) * 0.5, sy, 1 + (1 - sy) * 0.5);

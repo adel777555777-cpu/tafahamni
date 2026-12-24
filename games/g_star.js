@@ -10,7 +10,7 @@
   const N = window.NET;
   if (!N) return;
   const { esc, TC } = N;
-  const STEP = 440,
+  const STEP = 540,
     DICE = 2300,
     HIT = 620 /* لحظة ضرب المكعب */,
     T_GOT = 4400 /* مشهد أخذ النجمة وانتقال البائع */,
@@ -33,39 +33,69 @@
   const L = 34;
   const zoneAt = (i) => ["start", "forest", "forest", "castle", "castle", "ice", "ice", "market", "market", "volcano", "volcano", "forest"][Math.floor((i / L) * 12) % 12];
   const HGT = { start: 0, forest: 0.5, castle: 1.9, ice: 1.1, market: 0.3, volcano: 0.9 };
-  for (let i = 0; i < L; i++) {
-    /* مربع مدوّر حتى ما تتقارب الخانات عند الأطراف */
-    const a = Math.PI / 2 + (i / L) * Math.PI * 2,
-      c = Math.cos(a),
-      s = Math.sin(a),
-      p = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.75);
-    NODES.push({ x: +(p(c) * 17).toFixed(2), z: +(p(s) * 13.5).toFixed(2), y: HGT[zoneAt(i)], zone: zoneAt(i), next: [(i + 1) % L], type: "coin" });
+  /* حلقة مربعة مدوّرة، والخانات عليها بمسافة وحدة بالضبط (نقيس طول المنحنى ونقسمه) */
+  const RX = 27,
+    RZ = 20;
+  let GAP = 0;
+  {
+    const P = [],
+      N0 = 4000;
+    let len = 0;
+    for (let i = 0; i <= N0; i++) {
+      const a = Math.PI / 2 + (i / N0) * Math.PI * 2,
+        p = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.75),
+        q = [p(Math.cos(a)) * RX, p(Math.sin(a)) * RZ];
+      if (i) len += Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1]);
+      P.push([q[0], q[1], len]);
+    }
+    GAP = len / L;
+    for (let i = 0, k = 0; i < L; i++) {
+      while (P[k][2] < i * GAP - 1e-6) k++;
+      const z = zoneAt(i);
+      NODES.push({ x: +P[k][0].toFixed(2), z: +P[k][1].toFixed(2), y: HGT[z], zone: z, next: [(i + 1) % L], type: "coin" });
+    }
   }
   /* تنعيم الارتفاعات عشان تصير درج ومنحدرات */
   {
     const h = NODES.map((n) => n.y);
     NODES.forEach((n, i) => (n.y = +((h[(i + L - 1) % L] + h[i] * 2 + h[(i + 1) % L]) / 4).toFixed(2)));
   }
-  function branch(from, to, mid, n, name) {
+  /* الجسر: نفس مسافة الحلقة بين كل خانتين، وعدد خاناته يطلع من طوله */
+  const BR = [];
+  function branch(from, to, mid, name, types) {
     const A = NODES[from],
-      B = NODES[to];
+      B = NODES[to],
+      q = (u, a, m, b) => (1 - u) * (1 - u) * a + 2 * u * (1 - u) * m + u * u * b,
+      T = [[0, 0]],
+      ids = [from];
+    let len = 0;
+    for (let k = 1; k <= 600; k++) {
+      const u = k / 600,
+        v = (k - 1) / 600;
+      len += Math.hypot(q(u, A.x, mid[0], B.x) - q(v, A.x, mid[0], B.x), q(u, A.z, mid[1], B.z) - q(v, A.z, mid[1], B.z));
+      T.push([u, len]);
+    }
+    const n = types.length;
     let prev = from;
     for (let k = 1; k <= n; k++) {
-      const u = k / (n + 1),
-        q = (a, m, b) => (1 - u) * (1 - u) * a + 2 * u * (1 - u) * m + u * u * b,
+      const u = T.find((e) => e[1] >= (len * k) / (n + 1))[0],
         id = NODES.length;
-      NODES.push({ x: +q(A.x, mid[0], B.x).toFixed(2), z: +q(A.z, mid[1], B.z).toFixed(2), y: +(q(A.y, mid[2], B.y)).toFixed(2), zone: "bridge", next: [to], type: "coin", br: name });
+      NODES.push({ x: +q(u, A.x, mid[0], B.x).toFixed(2), z: +q(u, A.z, mid[1], B.z).toFixed(2), y: +q(u, A.y, mid[2], B.y).toFixed(2), zone: "bridge", next: [to], type: types[k - 1], br: name });
       if (prev === from) A.next.push(id), (A.br1 = name);
       else NODES[prev].next = [id];
       prev = id;
+      ids.push(id);
     }
+    BR.push(ids.concat(to));
+    SIMLEN.push(+(len / (n + 1)).toFixed(2));
   }
-  branch(5, 20, [1, -1, 3], 5, "جسر القلعة");
-  branch(24, 2, [-1, 3, 1.6], 4, "جسر الغابة");
-  const TYPES = { 0: "start", 2: "coin", 3: "event", 4: "loss", 6: "luck", 8: "shop", 9: "duel", 11: "event", 13: "loss", 14: "warp", 16: "luck", 17: "loss", 19: "duel", 21: "event", 23: "shop", 26: "loss", 27: "luck", 29: "warp", 30: "event", 32: "loss", 36: "event", 38: "luck", 41: "loss", 42: "event" };
-  Object.assign(TYPES, { 10: "item", 17: "boss", 28: "thief", 33: "boss", 36: "item", 39: "item" });
+  const SIMLEN = [];
+  const TYPES = { 0: "start", 2: "coin", 3: "event", 4: "loss", 6: "luck", 8: "shop", 9: "duel", 10: "item", 11: "event", 13: "loss", 14: "warp", 16: "luck", 17: "boss", 19: "duel", 21: "event", 23: "shop", 26: "loss", 27: "luck", 28: "thief", 29: "warp", 30: "event", 32: "loss", 33: "boss" };
   NODES.forEach((n, i) => (n.type = TYPES[i] || "coin"));
-  const SPOTS = [3, 7, 10, 12, 15, 18, 22, 25, 28, 31, 35, 40];
+  branch(6, 19, [-1, -3, 2.6], "جسر القلعة", ["coin", "event", "item", "coin", "luck", "coin", "loss", "luck", "coin"]);
+  branch(24, 3, [2, 5, 1.6], "جسر الغابة", ["item", "coin", "luck", "loss", "coin", "event", "luck", "coin", "item"]);
+  /* أماكن بائع النجوم (منها وحدة بنص كل جسر) */
+  const SPOTS = [4, 7, 10, 12, 15, 18, 22, 25, 28, 31, BR[0][5], BR[1][5]];
   const TINFO = {
     start: ["🏁", "ساحة البداية", "#f2f2f2"],
     coin: ["＋", "خانة زرقاء", "#2f7dff"],
@@ -98,7 +128,7 @@
   };
   const MINI = [...new Set(Object.values(PACKS).flatMap((p) => p[2] || []))];
   const BONUS = { mg: ["🏅", "نجمة الألعاب", "أكثر فلوس من الألعاب المصغرة"], max: ["💰", "نجمة الغنى", "أكبر رصيد وصل له"], ev: ["❓", "نجمة المغامرة", "أكثر وقوف على خانات الحدث"] };
-  const SIM = { NODES, SPOTS, TINFO, ITEMS, MINI, PACKS, STEP, DICE, L };
+  const SIM = { NODES, SPOTS, BR, RX, RZ, GAP, SIMLEN, TINFO, ITEMS, MINI, PACKS, STEP, DICE, L };
   window.TFM_STARSIM = SIM;
 
   /* ---------------- الهوست ---------------- */
