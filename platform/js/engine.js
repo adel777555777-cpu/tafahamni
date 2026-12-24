@@ -2772,7 +2772,7 @@
       (g.ph === "end" && !(Array.isArray(g.rounds) && typeof g.r === "number" && g.r < g.rounds.length - 1) && !(g.res && g.res.more));
     if (over) {
       if (!AP.overAt) AP.overAt = now();
-      if (now() - AP.overAt > (g.ph === "final" ? 9000 : 5000)) {
+      if (now() - AP.overAt > (g.ph === "final" || g.id === "star" ? 9000 : 5000)) {
         AP.overAt = 0;
         A.approve();
       }

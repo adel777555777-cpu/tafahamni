@@ -10,13 +10,15 @@
   const N = window.NET;
   if (!N) return;
   const { esc, TC } = N;
-  const STEP = 380,
-    DICE = 2100,
+  const STEP = 440,
+    DICE = 2300,
+    HIT = 620 /* لحظة ضرب المكعب */,
+    T_GOT = 4400 /* مشهد أخذ النجمة وانتقال البائع */,
     COINS0 = 10,
     WIN_PTS = 100;
   const T_ROLL = 25000,
     T_PICK = 15000,
-    T_EVENT = 2600,
+    T_EVENT = 2900,
     T_ORDER = 15000,
     T_SHOW = 3800,
     T_ROUL = 4600,
@@ -288,10 +290,12 @@
     } else if (k === 1) {
       G.pl.forEach((x) => lose(G, ctx, x.pid, 5));
       fx(G, ctx, "loss", -5, `👹 غضب الوحش: الكل يدفع ${money(5)}`);
+      G.fx.x = "all";
     } else {
       const v = lose(G, ctx, p.pid, Math.floor(S(G).c / 2));
       fx(G, ctx, "loss", v, `👹 الوحش أخذ نص فلوس ${p.nm}: ${money(-v)}`);
     }
+    G.fx.boss = 1;
   }
   function event(G, ctx) {
     const p = me(G),
@@ -301,6 +305,7 @@
     if (k === 0) {
       G.pl.forEach((x) => pay(G, x.pid, 3));
       fx(G, ctx, "coin", 3, `🌧️ مطر فلوس: الكل +${money(3)}`);
+      G.fx.x = "rain";
     } else if (k === 1) {
       pay(G, p.pid, 10);
       fx(G, ctx, "coin", 10, `💰 ${p.nm} لقى كنز: +${money(10)}`);
@@ -459,6 +464,7 @@
     if (G.sub === "star") return buy(G, ctx, !!bot), true;
     if (G.sub === "shop") return shop(G, ctx, bot ? botShop(G) : null), true;
     if (G.sub === "thief") return thief(G, ctx, bot ? botThief(G) : null), true;
+    if (G.sub === "got") return G.left > 0 ? walk(G, ctx) : endTurn(G, ctx), true;
     if (G.sub === "event") return endTurn(G, ctx), true;
     return false;
   }
@@ -524,10 +530,10 @@
     if (yes && q.c >= G.price) {
       pay(G, p.pid, -G.price);
       q.s++;
+      G.got = { from: G.star };
       moveStar(G);
       fx(G, ctx, "star", 1, `⭐ ${p.nm} اشترى نجمة! والبائع انتقل`);
-      if (G.left > 0) walk(G, ctx);
-      else endTurnSoon(G, ctx);
+      wait(G, ctx, "got", T_GOT);
     } else resume(G, ctx);
   }
   function shop(G, ctx, k) {
@@ -568,7 +574,7 @@
     },
     view(G, who, ctx) {
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
-      const v = { ph: G.ph, sub: G.sub, gid: G.gid, round: G.round, rounds: G.rounds, price: G.price, prize: G.prize, x2: lastFive(G), ord: G.ord, bonus: G.bonus, steal: starCost(G), every: G.every, star: G.star, at: G.at, until: G.until, ti: G.ti, dice: G.dice, path: G.path, left: G.left, two: G.two, boost: G.boost, used: G.used, note: G.note, fx: G.fx, feed: G.feed, mg: G.mg, win: G.win };
+      const v = { ph: G.ph, sub: G.sub, gid: G.gid, round: G.round, rounds: G.rounds, price: G.price, prize: G.prize, x2: lastFive(G), ord: G.ord, bonus: G.bonus, steal: starCost(G), every: G.every, star: G.star, at: G.at, until: G.until, ti: G.ti, dice: G.dice, path: G.path, left: G.left, two: G.two, boost: G.boost, used: G.used, note: G.note, fx: G.fx, feed: G.feed, mg: G.mg, win: G.win, got: G.sub === "got" ? G.got : null };
       v.ps = list.map((p, i) => {
         const q = G.S[p.pid];
         return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, bot: p.bot || 0, col: p.col != null ? p.col : i, i, n: q ? q.n : 0, c: q ? q.c : 0, s: q ? q.s : 0, items: q ? q.items : [] };
@@ -656,14 +662,23 @@
     return e;
   };
   function shell() {
-    return `<div class="frx stj"><div class="stj-stage" data-fr="stage"><canvas class="stj-cv" aria-label="خريطة رحلة النجوم"></canvas>
-<div class="stj-top"><div class="stj-round" data-fr="round"></div><div class="stj-ps" data-fr="ps"></div></div>
-<button type="button" class="stj-map" data-a="map" aria-pressed="false">🗺️</button>
-<div class="stj-feed" data-fr="feed"></div><div class="stj-banner" data-fr="banner" aria-live="polite"></div>
-<div class="stj-dice" data-fr="dice" aria-live="polite"></div>
-<div class="stj-load" data-fr="load"><b>جاري تجهيز الخريطة…</b></div></div>
-<div class="stj-panel" data-fr="panel"></div></div>`;
+    return `<div class="frx stj"><div class="stj-stage" data-fr="stage"><canvas class="stj-cv" aria-label="خريطة رحلة النجوم"></canvas><div class="stj-vig"></div>
+<div class="stj-ps" data-fr="ps"></div><div class="stj-round" data-fr="round"></div>
+<button type="button" class="stj-map" data-a="map" aria-pressed="false" aria-label="الخريطة كاملة">${IC.map}</button>
+<div class="stj-feed" data-fr="feed"></div><div class="stj-turn" data-fr="turn" aria-live="polite"></div>
+<div class="stj-banner" data-fr="banner" aria-live="polite"></div>
+<div class="stj-panel" data-fr="panel"></div>
+<div class="stj-load" data-fr="load"><div><i></i><b>جاري بناء الجزيرة…</b></div></div></div></div>`;
   }
+  /* أيقونات مرسومة بدل الإيموجي */
+  const IC = {
+    star: '<svg viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9z" fill="#ffc928" stroke="#a85a00" stroke-width="1.400" stroke-linejoin="round"/></svg>',
+    coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc21c" stroke="#a85a00" stroke-width="1.400"/><circle cx="12" cy="12" r="6.800" fill="none" stroke="#fff3b0" stroke-width="1.300"/><path d="M14.800 9.300c-.6-1-1.600-1.300-2.800-1.300-1.500 0-2.600.7-2.600 1.900 0 2.700 5.300 1.300 5.300 4.100 0 1.300-1.200 2-2.700 2-1.300 0-2.400-.5-2.900-1.500M12 6.600v10.800" fill="none" stroke="#8a4700" stroke-width="1.500" stroke-linecap="round"/></svg>',
+    map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2.500 6 2.500 6-2.500V18l-6 2.500L9 18l-6 2.500zM9 3.500V18M15 6v14.500"/></svg>',
+    die: '<svg viewBox="0 0 24 24"><rect x="2.500" y="2.500" width="19" height="19" rx="5" fill="#fff" stroke="#7a3d00" stroke-width="1.500"/><g fill="#7a1fb0"><circle cx="8" cy="8" r="1.900"/><circle cx="16" cy="8" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="8" cy="16" r="1.900"/><circle cx="16" cy="16" r="1.900"/></g></svg>',
+    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 8V4.500M9 13v1M15 13v1"/><circle cx="12" cy="3.600" r="1.200" fill="#fff"/></svg>',
+  };
+  const avOf = (p) => (p.bot ? `<span class="stj-av">${IC.bot}</span>` : `<span class="stj-av"><img src="${p.av ? "img/ui/av_" + String(p.av).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp"}" alt=""></span>`);
   const nmOf = (v, pid) => (v.ps.find((p) => p.pid === pid) || {}).nm || "";
   const places = (v) => {
     const L2 = v.ps.slice().sort((a, b) => b.s - a.s || b.c - a.c);
@@ -676,32 +691,38 @@
       act = v.ps[v.ti],
       mine = v.ps.find((p) => p.pid === api.me),
       my = act && act.pid === api.me && v.ph === "turn";
-    set(el, "round", v.ph === "ready" ? "⭐ رحلة النجوم" : v.ph === "order" ? "🎲 قرعة الترتيب" : `الجولة <b>${Math.min(v.round, v.rounds)}</b>/${v.rounds}${v.x2 ? " 🔥×2" : ""} · ⭐ = ${money(v.price)}`);
+    const stg = el.querySelector(".stj-stage"),
+      cls = "stj-stage ph-" + v.ph + " sb-" + (v.sub || "x") + (my ? " mine" : "");
+    if (stg._c !== cls) (stg._c = cls), (stg.className = cls);
+    set(el, "round", v.ph === "ready" || v.ph === "over" ? "" : v.ph === "order" ? "<b>قرعة الترتيب</b>" : `<small>الجولة</small><b>${Math.min(v.round, v.rounds)}<i>/${v.rounds}</i></b>${v.x2 ? "<em>×2</em>" : ""}`);
     const pl = places(v),
       live = !["ready", "order"].includes(v.ph);
-    set(el, "ps", v.ph === "ready" ? "" : v.ps.map((p, k) => `<div class="stj-p${v.ph === "turn" && p.i === v.ti ? " now" : ""}${p.pid === api.me ? " me" : ""}" style="--tc:${COL[p.col]}">${live ? `<i>${pl[k]}</i>` : ""}<b>${p.bot ? "🤖 " : ""}${esc(p.nm)}</b><span>⭐${p.s}</span><em>${money(p.c)}</em><small>${p.items.map((x) => ITEMS[x][0]).join("")}</small></div>`).join(""));
-    set(el, "feed", ["turn", "intro", "five"].includes(v.ph) ? (v.feed || []).slice(-3).map((x) => `<div>${esc(x)}</div>`).join("") : "");
+    /* الفلوس تنعد وحدها لين توصل */
+    set(el, "ps", v.ph === "ready" || v.ph === "over" ? "" : v.ps.map((p, k) => `<div class="stj-p${v.ph === "turn" && p.i === v.ti ? " now" : ""}${p.pid === api.me ? " me" : ""} r${live ? pl[k] : 0}" style="--tc:${COL[p.col]}">${avOf(p)}<div class="stj-in"><b>${esc(p.nm)}</b><p><span>${IC.star}<u>${p.s}</u></span><span class="c">${IC.coin}<u>${money(p.c)}</u></span></p></div>${live ? `<i>${pl[k]}</i>` : ""}${p.items.length ? `<small>${p.items.map((x) => `<s>${ITEMS[x][0]}</s>`).join("")}</small>` : ""}</div>`).join(""));
+    set(el, "feed", ["turn", "intro", "five"].includes(v.ph) ? (v.feed || []).slice(-2).map((x) => `<div>${esc(x)}</div>`).join("") : "");
+    /* لافتة بداية الدور */
+    set(el, "turn", v.ph === "turn" && v.sub === "roll" && act && !v.used ? `<div style="--tc:${COL[act.col]}">${avOf(act)}<b>${my ? "دورك!" : "دور " + esc(act.nm)}</b></div>` : "");
     let ban = "",
       pan = "";
     if (v.ph === "ready") ban = "<strong>لحظات ونبدأ…</strong>";
     else if (v.ph === "order") {
-      ban = `<strong>🎲 مين يبدأ؟</strong><div class="stj-blocks">${v.ps.map((p) => `<div style="--tc:${COL[p.col]}"><b class="${v.ord[p.pid] == null ? "spin" : ""}">${v.ord[p.pid] == null ? "؟" : v.ord[p.pid]}</b><span>${p.bot ? "🤖 " : ""}${esc(p.nm)}</span></div>`).join("")}</div><span>${v.sub === "sorted" ? "الأعلى يبدأ: " + v.ps.slice().sort((a, b) => v.ord[b.pid] - v.ord[a.pid]).map((p) => esc(p.nm)).join(" ← ") : "الأعلى رقمًا يلعب أول"}</span>`;
-      pan = mine && !api.ro && v.ord[api.me] == null ? `<button type="button" class="stj-btn stj-go" data-a="block">🎲 اضرب مكعبك</button>` : `<p>ننتظر الباقين…</p>`;
+      ban = `<span>${v.sub === "sorted" ? "الأعلى يبدأ: " + v.ps.slice().sort((a, b) => v.ord[b.pid] - v.ord[a.pid]).map((p) => esc(p.nm)).join(" ← ") : "الأعلى رقمًا يلعب أول"}</span>`;
+      pan = mine && !api.ro && v.ord[api.me] == null ? `<button type="button" class="stj-btn stj-go" data-a="block">${IC.die} اضرب مكعبك</button>` : v.sub === "sorted" ? "" : `<p>ننتظر الباقين…</p>`;
     } else if (v.ph === "intro") ban = `<strong>⭐ رحلة النجوم</strong><span>كل لاعب أخذ <b>${money(COINS0)}</b><br>النجمة بـ <b>${money(v.price)}</b> · الفائز باللعبة المصغرة <b>+${money(v.prize)}</b><br>أكثر نجوم بعد ${v.rounds} جولات يفوز.</span>`;
     else if (v.ph === "five") ban = `<strong>🔥 آخر 5 جولات!</strong><span>الخانة الزرقاء والحمراء صارت <b>${money(6)}</b></span>`;
     else if (v.ph === "mg") ban = `<strong>🎮 ${esc(v.mg.t)}</strong><span>الفائز +${money(v.prize)}</span>`;
     else if (v.ph === "mgres") {
       const w = (v.mg.res || []).filter((r) => r[1] > 0);
       ban = `<strong>🏅 ${esc(v.mg.t)}</strong><span>${w.length ? w.map(([pid, c]) => `${esc(nmOf(v, pid))} <b>+${money(c)}</b>`).join("<br>") + (v.mg.bot ? "<br><small>🤖 البوت فاز بالحظ</small>" : "") : v.mg.res && v.mg.res.length ? "ما أحد فاز بهالمرة" : "انلغت اللعبة بدون مكافأة"}</span>`;
-    } else if (v.ph === "over") ban = `<strong>👑 ${esc((v.win || []).map((id) => nmOf(v, id)).join(" و "))}</strong><ol>${v.ps.slice().sort((a, b) => b.s - a.s || b.c - a.c).map((p, i) => `<li style="--tc:${COL[p.col]}"><i>${i + 1}</i><b>${p.bot ? "🤖 " : ""}${esc(p.nm)}</b><span>⭐${p.s} · ${money(p.c)}</span></li>`).join("")}</ol>`;
+    } else if (v.ph === "over") ban = `<strong>👑 ${esc((v.win || []).map((id) => nmOf(v, id)).join(" و "))}</strong><ol>${v.ps.slice().sort((a, b) => b.s - a.s || b.c - a.c).map((p, i) => `<li style="--tc:${COL[p.col]}"><i>${i + 1}</i>${avOf(p)}<b>${esc(p.nm)}</b><span>${IC.star}${p.s}</span><span>${IC.coin}${money(p.c)}</span></li>`).join("")}</ol>`;
     else if (v.ph === "turn" && act) {
-      const who = my ? "دورك" : `دور ${esc(act.nm)}`;
+      const who = my ? "دورك" : `<b style="color:${COL[act.col]}">${esc(act.nm)}</b>`;
       const can = mine && my && !api.ro;
       if (v.sub === "roll") {
         const items = act.items.filter((k) => k !== "shield");
         pan = can
-          ? `<button type="button" class="stj-btn stj-go" data-a="roll">🎲 ارمِ النرد${v.two ? " (مكعبين)" : ""}${v.boost ? " +5" : ""}</button>${!v.used && items.length ? `<div class="stj-row">${[...new Set(items)].map((k) => `<button type="button" class="stj-btn" data-a="use" data-k="${k}">${ITEMS[k][0]} ${ITEMS[k][1]}</button>`).join("")}</div>` : ""}`
-          : `<p><b style="color:${COL[act.col]}">${who}</b> · يرمي النرد…</p>`;
+          ? `<button type="button" class="stj-btn stj-go" data-a="roll">${IC.die} ارمِ النرد${v.two ? " (مكعبين)" : ""}${v.boost ? " +5" : ""}</button>${!v.used && items.length ? `<div class="stj-row">${[...new Set(items)].map((k) => `<button type="button" class="stj-btn" data-a="use" data-k="${k}">${ITEMS[k][0]} ${ITEMS[k][1]}</button>`).join("")}</div>` : ""}`
+          : "";
       } else if (v.sub === "fork") {
         const nx = NODES[act.n].next;
         pan = can ? `<p>وين تبي تروح؟ باقي <b>${v.left}</b></p><div class="stj-row">${nx.map((n, k) => `<button type="button" class="stj-btn ${k ? "stj-alt" : "stj-go"}" data-a="fork" data-n="${n}">${k ? "🌉 " + (NODES[act.n].br1 || "الجسر") : "➡️ الطريق الرئيسي"}</button>`).join("")}</div>` : `<p>${who} · يختار الطريق…</p>`;
@@ -712,7 +733,7 @@
         pan = can
           ? `<p>🦹 الحرامي: تسرق من مين؟</p><div class="stj-shop">${o.map((p) => `<button type="button" class="stj-btn" data-a="thief" data-k="money" data-p="${p.pid}"${p.c ? "" : " disabled"}><b>💸 فلوس ${esc(p.nm)}</b><small>تدفع ${money(STEAL)}</small></button>${p.s ? `<button type="button" class="stj-btn" data-a="thief" data-k="star" data-p="${p.pid}"${act.c < v.steal ? " disabled" : ""}><b>⭐ نجمة ${esc(p.nm)}</b><small>تدفع ${money(v.steal)}</small></button>` : ""}`).join("")}</div><button type="button" class="stj-btn" data-a="thief">لا شكرًا</button>`
           : `<p>${who} · عند الحرامي 🦹</p>`;
-      } else pan = `<p><b style="color:${COL[act.col]}">${who}</b>${v.sub === "move" ? " · يمشي…" : v.sub === "dice" ? " · النرد يدور…" : ""}</p>`;
+      }
     }
     if (v.ph !== "roul" && v.ph !== "bonus") set(el, "banner", ban);
     set(el, "panel", pan);
@@ -794,6 +815,7 @@
     if (!window.TFM_CHAR) await loadScript("js/char3d.js" + b);
     if (!window.TFM_CINE) await loadScript("js/cine3d.js" + b);
     if (!window.STAR3D) await loadScript("js/star3d.js" + b);
+    return window.STAR3D.load();
   }
   function drop(st) {
     st.dead = 1;
@@ -806,9 +828,13 @@
     const st = el._st,
       ld = el.querySelector('[data-fr="load"]');
     try {
-      await load3d();
+      const kit = await load3d();
+      /* خط الأرقام لازم يكون جاهز قبل ما نرسمها على المكعب */
+      try {
+        await Promise.race([document.fonts.load("400 60px Lalezar", "0123456789+"), new Promise((r) => setTimeout(r, 1500))]);
+      } catch (e) {}
       if (st.dead || !el.isConnected) return;
-      st.g3 = window.STAR3D.create(window.THREE, el.querySelector(".stj-cv"), SIM);
+      st.g3 = window.STAR3D.create(window.THREE, el.querySelector(".stj-cv"), SIM, kit);
       ld.hidden = true;
     } catch (e) {
       console.warn("star3d", e);
@@ -836,18 +862,19 @@
       api = st.api,
       now = api.now();
     /* النرد: ما ينكشف الرقم إلا بعد ما يوقف */
-    const rolling = v.ph === "turn" && v.sub === "dice" && now - v.at < DICE - 500;
-    let dc = "";
-    if (v.ph === "turn" && v.dice && (v.sub === "dice" || v.sub === "move" || v.sub === "fork" || v.sub === "star")) {
-      const total = v.dice.d.reduce((a, b) => a + b, 0) + v.dice.plus;
-      if (!rolling) {
-        const steps = v.sub === "move" && v.path ? v.left + Math.max(0, v.path.length - 1 - Math.floor((now - v.at) / STEP)) : v.sub === "dice" ? total : v.left;
-        dc = v.sub === "dice" ? `<b>${total}</b>` : `<small>باقي</small><b>${steps}</b>`;
-      }
-      if (st.diceN !== v.dice.n) (st.diceN = v.dice.n), sfx(api, "tick"), (st.shown = 0);
-      if (!rolling && v.sub === "dice" && !st.shown) (st.shown = 1), sfx(api, "pick");
+    const rolling = v.ph === "turn" && v.sub === "dice" && now - v.at < HIT;
+    /* أصوات الرمية والخطوات والمشاهد */
+    const once = (k, f) => st.once !== k && ((st.once = k), f());
+    if (v.ph === "turn" && v.dice && v.sub === "dice" && !rolling) once("hit" + v.dice.n, () => (sfx(api, "bump"), sfx(api, "pick")));
+    if (v.ph === "turn" && v.sub === "move" && v.path) {
+      const q = Math.floor(Math.min(v.path.length - 1, Math.max(0, (now - v.at) / STEP)));
+      if (q > 0) once("st" + v.at + q, () => sfx(api, "tap"));
     }
-    set(el, "dice", dc);
+    if (v.ph === "turn" && v.sub === "got" && now - v.at > 1150) once("got" + v.at, () => sfx(api, "fanfare"));
+    if (v.ph === "order") {
+      const q = Object.keys(v.ord).length;
+      if (st.ordN !== q) (st.ordN = q), q && sfx(api, "bump");
+    }
     if (v.ph === "roul" && v.mg) {
       /* عجلة تتباطأ وتوقف على المختارة */
       const n = v.mg.opts.length,
@@ -865,7 +892,7 @@
     }
     const fxI = v.fx ? v.fx.i : 0;
     if (st.fxI !== fxI) {
-      if (st.fxI != null && v.fx) sfx(api, v.fx.k === "star" ? "fanfare" : v.fx.k === "loss" ? "no" : "sparkle");
+      if (st.fxI != null && v.fx) sfx(api, v.fx.boss ? "rockRoar" : v.fx.k === "star" ? "sparkle" : v.fx.k === "loss" ? "no" : v.fx.k === "coin" || v.fx.k === "luck" || v.fx.k === "duel" ? "coin" : "sparkle");
       st.fxI = fxI;
     }
     if (v.ph === "over" && !st.won) (st.won = 1), sfx(api, "win");

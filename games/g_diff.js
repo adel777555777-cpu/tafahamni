@@ -1,6 +1,6 @@
 /* =====================================================================
    اكتشف المختلف 🔍 — أربع خانات: ثلاث متطابقة وواحدة مختلفة
-   كل جولة: الألواح ترتفع 3 ثواني، تنزل، وبعدها 5 ثواني للاختيار. اختيار واحد لكل لاعب.
+   كل جولة: الألواح تتخيّش (نص كشفة، خدعة، ثم كاملة) على دفعات مو كلها مع بعض، وبعدها 5 ثواني للاختيار. اختيار واحد لكل لاعب.
    • النقاط حسب ترتيب وصول الإجابة الصحيحة للهوست: 5 ثم 3 ثم 2 ثم 1. الغلط أو المتأخر = 0.
      فرق أقل من 50ms = نفس المركز.
    • رقم الخانة المختلفة ما ينرسل لأي جهاز قبل النتيجة، واختيارات الباقين ما تنكشف قبلها.
@@ -18,11 +18,8 @@
     MAXTB = 3,
     PTS = [5, 3, 2, 1],
     T_INTRO = 3000,
-    T_UP = 2000, /* تجهيز */
+    T_UP = 1400, /* تجهيز */
     T_MOVE = 500,
-    T_SEE = 3000,
-    T_HIDE = T_UP + T_MOVE + T_SEE,
-    T_ANS_AT = T_HIDE + T_MOVE,
     T_ANS = 5000,
     GRACE = 300,
     T_RES = 4000,
@@ -77,7 +74,66 @@
     const slots = [0, 1, 2, 3].map((i) => (i === ok ? [ID(s.b), s.fl ? 1 : 0] : [ID(s.a), 0]));
     return { slots, ok, type: s.type };
   }
-  window.DIFF_LOGIC = { SETS, NAMES, question };
+  /* ---------------- سيناريو الكشف ----------------
+     كل خانة لها مقاطع: [بداية، نهاية، ارتفاع 0..1، اتجاه (1 تنكشف من تحت، -1 من فوق)، سرعة الفتح].
+     الأنماط: 2+2 · وحدة ثم ثلاث · ثلاث ووحدة تتأخر وتطلع فجأة · وحدة وحدة · فوضى.
+     التقسيم عشوائي وما له علاقة بمكان المختلف، عشان ما يصير تلميح. */
+  const PATS = ["22", "13", "31", "1111", "mix"];
+  function script(rd, pat) {
+    const o = shuffle([0, 1, 2, 3]),
+      W = { 22: [2, 2], 13: [1, 3], 31: [3, 1], 1111: [1, 1, 1, 1], mix: [1, 2, 1] }[pat],
+      hard = Math.min(1, Math.max(0, (rd - 1) / 4)),
+      hold = 1250 - hard * 300,
+      S = [[], [], [], []],
+      r = (a, b) => a + rint(Math.round(b - a) + 1);
+    const grp = [];
+    W.forEach((n, i) => grp.push(o.slice(W.slice(0, i).reduce((x, y) => x + y, 0)).slice(0, n)));
+    let t = 0;
+    const seg = (i, a, len, h, d, u) => S[i].push([Math.round(a), Math.round(a + len), h, d, u]);
+    const half = (g, len) => {
+      const d = rint(2) ? 1 : -1;
+      g.forEach((i) => seg(i, t, len, r(38, 54) / 100, d, 190));
+    };
+    /* 1) نص كشفة لكل مجموعة لحالها. بنمط «ثلاث ووحدة»: الأخيرة تتحرك شوي بس وما تبان */
+    grp.forEach((g, k) => {
+      if (pat === "31" && k === 1) seg(g[0], t, 340, 0.12, 1, 120), (t += 420);
+      else half(g, r(560, 760)), (t += r(760, 940));
+    });
+    /* 2) خدعة: لوح يهتز كأنه بيفتح ويرجع */
+    shuffle(o.slice()).slice(0, 1 + rint(2)).forEach((i, k) => seg(i, t + k * 190, 300, 0.13, rint(2) ? 1 : -1, 100));
+    t += 620;
+    /* 3) الكشف الكامل على دفعات متداخلة، بترتيب جديد */
+    const full = pat === "31" ? grp : shuffle(grp.slice());
+    full.forEach((g, k) => {
+      const last = k === full.length - 1,
+        pop = pat === "31" && last;
+      /* المتأخرة تطلع فجأة */
+      if (pop) t += r(350, 700);
+      g.forEach((i) => seg(i, t, hold + (pop ? 150 : 0), 1, rint(2) ? 1 : -1, pop ? 110 : 260));
+      t += last ? hold + 200 : hold * (W.length > 3 ? 0.62 : 0.8);
+    });
+    t += 150;
+    /* 4) نظرة أخيرة مكسورة: نص لخانتين من مجموعتين مختلفتين، وحدة بعد الثانية */
+    const e = shuffle(o.slice()).slice(0, 2);
+    e.forEach((i, k) => seg(i, t + k * 260, 620, r(42, 56) / 100, rint(2) ? 1 : -1, 180));
+    t += 260 + 620;
+    return { S, len: Math.round(t + 80) };
+  }
+  /* كم مفتوح لوح الخانة عند اللحظة t: [ارتفاع، اتجاه، اهتزاز] */
+  function openAt(L, t) {
+    let h = 0,
+      d = 1,
+      j = 0;
+    const e = (x) => ((x = Math.min(1, Math.max(0, x))), x * x * (3 - 2 * x));
+    for (const [a, b, H, D, u] of L) {
+      if (t > a - 170 && t < a) j = 1;
+      if (t < a || t > b) continue;
+      const v = H * Math.min(e((t - a) / u), e((b - t) / Math.min(230, u + 40)));
+      if (v > h) (h = v), (d = D);
+    }
+    return [h, d, j];
+  }
+  window.DIFF_LOGIC = { SETS, NAMES, question, script, openAt, PATS };
 
   const M$ = (p) => {
     const T = window.TFH_MONEY;
@@ -105,7 +161,9 @@
     if (!G.bag.length) G.bag = shuffle([0, 1, 2, 3]);
     G.q = question(lv, G.used, G.bag.pop());
     G.T0 = now;
-    G.A = now + T_ANS_AT;
+    if (!G.pats || !G.pats.length) G.pats = shuffle(PATS.slice());
+    G.sc = script(G.rd, G.pats.pop());
+    G.A = now + T_UP + G.sc.len + T_MOVE;
     G.E = G.A + T_ANS;
     G.pick = {};
     G.got = {};
@@ -167,7 +225,7 @@
     id: "diff",
     title: "اكتشف المختلف",
     skin: "gx-diff",
-    how: "أربع خانات: <b>ثلاث متطابقة وواحدة مختلفة</b>. الألواح ترتفع 3 ثواني وتنزل، وبعدها عندك 5 ثواني تختار <b>رقم الخانة المختلفة</b> (اختيار واحد). الأسرع الصح ياخذ 5 نقاط ثم 3 ثم 2 ثم 1. 5 جولات، والأعلى نقاط يفوز بـ$300.",
+    how: "أربع خانات: <b>ثلاث متطابقة وواحدة مختلفة</b>. الألواح تتخيّش: نص كشفة، خدعة، ثم كشف كامل على دفعات، فركّز. بعدها عندك 5 ثواني تختار <b>رقم الخانة المختلفة</b> (اختيار واحد). الأسرع الصح ياخذ 5 نقاط ثم 3 ثم 2 ثم 1. 5 جولات، والأعلى نقاط يفوز بـ$300.",
     defaults: () => ({}),
     setupHTML() {
       return "";
@@ -197,6 +255,7 @@
       if (G.pl && G.q && G.ph !== "intro") {
         Object.assign(v, { T0: G.T0, A: G.A, E: G.E, tb: G.rd > ROUNDS ? 1 : 0 });
         if (G.ph === "show" || G.ph === "res") v.slots = G.q.slots;
+        if (G.ph === "show") v.sc = G.sc;
         if (G.ph === "res") Object.assign(v, { okc: G.q.ok, why: WHY[G.q.type], R: G.R });
       }
       if (G.ph === "intro") v.t0 = G.t0;
@@ -331,7 +390,7 @@
   function readyHTML(v) {
     return `<div class="df df-ready"><div class="df-pill">تفهمني</div><h2 class="df-title">🔍 اكتشف المختلف</h2>
 <div class="df-cover"><img src="img/g_diff.webp" alt=""></div>
-<ul class="df-rules"><li>🖼 أربع خانات: ثلاث متطابقة وواحدة مختلفة</li><li>👀 3 ثواني تشوف… وبعدها 5 ثواني تختار رقم الخانة</li><li>⚡ الأسرع الصح: 5 نقاط ثم 3 ثم 2 ثم 1</li><li>🏆 5 جولات · الأعلى يفوز ${M$(PRIZE)}</li></ul>
+<ul class="df-rules"><li>🖼 أربع خانات: ثلاث متطابقة وواحدة مختلفة</li><li>👀 الألواح تتخيّش: نص كشفة وخدع، وما تنكشف كلها مع بعض</li><li>⏱ بعدها 5 ثواني تختار رقم الخانة</li><li>⚡ الأسرع الصح: 5 نقاط ثم 3 ثم 2 ثم 1</li><li>🏆 5 جولات · الأعلى يفوز ${M$(PRIZE)}</li></ul>
 <div class="df-ros">${v.pl.map((p) => `<div class="df-p" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="df-muted">بانتظار بداية الهوست…</p></div>`;
   }
@@ -420,6 +479,7 @@
       m = "",
       big = "",
       open = 0,
+      sc = null,
       warn = false;
     if (v.ph === "intro") {
       const s = Math.ceil((v.t0 - now) / 1000);
@@ -430,13 +490,17 @@
       const d = now - v.T0;
       if (d < T_UP) {
         m = v.tb ? "⚔️ جولة فاصلة!" : "👀 جهّز عيونك…";
-      } else if (d < T_HIDE) {
-        open = Math.min(1, (d - T_UP) / T_MOVE);
-        t = (Math.min(T_SEE, T_HIDE - d) / 1000).toFixed(1);
-        m = "وين المختلف؟";
-        once("u" + v.T0, () => sfx(api, "reveal"));
+      } else if (v.sc && d < T_UP + v.sc.len) {
+        sc = d - T_UP;
+        m = "وين المختلف؟ لا ترمش…";
+        /* صوت لكل حركة: كشف كامل، نص، أو خدعة */
+        v.sc.S.forEach((L, i) =>
+          L.forEach((g, k) => {
+            if (sc >= g[0] && sc < g[0] + 250) once("s" + v.T0 + "_" + Math.round(g[0] / 60), () => sfx(api, g[2] === 1 ? (g[4] < 150 ? "reveal" : "open") : g[2] < 0.2 ? "tick" : "whoosh"));
+          }),
+        );
       } else if (now < v.A) {
-        open = Math.max(0, 1 - (d - T_HIDE) / T_MOVE);
+        m = "🚪 خلص… جهّز إجابتك";
         once("d" + v.T0, () => sfx(api, "land"));
       } else {
         const left = Math.max(0, v.E - now);
@@ -463,8 +527,16 @@
     }
     /* تسارع وتباطؤ */
     const k = open * open * (3 - 2 * open);
-    el.querySelectorAll(".df-door").forEach((d) => {
-      const tr = `translateY(${-k * 101}%)`;
+    el.querySelectorAll(".df-door").forEach((d, i) => {
+      let y = -k * 101,
+        x = 0;
+      if (sc != null) {
+        const [h, dir, j] = openAt(v.sc.S[i], sc);
+        y = -h * 101 * dir;
+        /* رجفة قبل ما يتحرك */
+        if (j) x = Math.sin(now / 11) * 1.3;
+      }
+      const tr = `translate(${x.toFixed(2)}%,${y.toFixed(2)}%)`;
       if (d.style.transform !== tr) d.style.transform = tr;
     });
     const tm = q("time"),
