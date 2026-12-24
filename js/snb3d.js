@@ -361,7 +361,7 @@
           r = [Math.cos(me.yaw), 0, -Math.sin(me.yaw)];
         const back = sc ? 0 : 3.0 - 1.35 * aimK,
           side = sc ? 0 : 0.72 + 0.08 * aimK,
-          up = sc ? 0 : 0.3 + 0.05 * aimK;
+          up = sc ? 0 : 0.3 + 0.28 * aimK;
         const narrow = W / H < 0.9 ? 0.7 : 1;
         const want = [head[0] - f[0] * back + r[0] * side * narrow, head[1] - f[1] * back + up, head[2] - f[2] * back + r[2] * side * narrow];
         const d = [want[0] - head[0], want[1] - head[1], want[2] - head[2]],
