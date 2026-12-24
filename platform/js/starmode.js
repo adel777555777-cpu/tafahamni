@@ -1,0 +1,168 @@
+/* =====================================================================
+   رحلة النجوم: اختيار «نمط اللعب» بغرفة الهوست + جسر الألعاب المصغرة.
+   المسابقة الكلاسيكية ما تتغير. لإخفاء الوضع كله: ENABLED = false.
+   ===================================================================== */
+(function () {
+  "use strict";
+  const ENABLED = true;
+  const N = window.NET,
+    TF = window.TFM;
+  if (!ENABLED || !N || !N.games.star) return;
+  const KEY = "tfm-star";
+  const load = () => {
+    try {
+      return Object.assign({ on: 0, rounds: 15, price: 20, every: 3 }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+    } catch (e) {
+      return { on: 0, rounds: 15, price: 20, every: 3 };
+    }
+  };
+  const C = load();
+  /* الافتراضي دايمًا كلاسيكي عند فتح الموقع من جديد */
+  C.on = 0;
+  const save = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(C));
+    } catch (e) {}
+  };
+  /* إعدادات أقصر للألعاب وهي داخل الرحلة */
+  const QUICK = { snb: { kills: 5, min: 3 }, arc: { rounds: 2 } };
+
+  /* ---------------- الجسر ---------------- */
+  function launch(G, id) {
+    const sv = TF.sv;
+    if (!sv || sv.game !== G || sv.starHold) return;
+    const m = N.games[id];
+    const hold = { game: G, lu: sv.lu, score: sv.score.slice(), gn: sv.gn, id };
+    sv.game = null;
+    sv.lu = null;
+    let r = "";
+    try {
+      r = N.A.startGame(id, Object.assign({ id }, m.defaults ? m.defaults(N.ctx) : {}, QUICK[id] || {}));
+    } catch (e) {
+      console.error(e);
+      r = "تعذّر تشغيل اللعبة";
+    }
+    if (typeof r === "string" && r) {
+      restore(sv, hold);
+      N.ctx.log(`رحلة النجوم: ما اشتغلت «${m.title}» (${r}) وتخطيناها`, "sys");
+      N.games.star.mgDone(G, null);
+      N.ctx.save();
+      return;
+    }
+    sv.starHold = hold;
+    N.ctx.save();
+  }
+  function restore(sv, h) {
+    sv.game = h.game;
+    sv.lu = h.lu;
+    sv.score = h.score;
+    sv.gn = h.gn;
+    sv.paused = false;
+  }
+  function finishMg(cancel) {
+    const sv = TF.sv,
+      h = sv && sv.starHold;
+    if (!h) return;
+    let vals = null;
+    if (!cancel && sv.game) {
+      try {
+        const m = N.games[sv.game.id];
+        vals = (m.standing && m.standing(sv.game)) || sv.score.slice();
+      } catch (e) {
+        console.error(e);
+        vals = sv.score.slice();
+      }
+    }
+    if (sv.game) N.A.endGame();
+    delete sv.starHold;
+    restore(sv, h);
+    N.games.star.mgDone(h.game, vals);
+    N.ctx.save();
+  }
+  /* أثناء اللعبة المصغرة: «اعتماد/تخطي/إعادة» تخص اللعبة المصغرة بس، واللوحة محفوظة */
+  const A0 = N.A.approve;
+  N.A.approve = function () {
+    if (TF.sv && TF.sv.starHold) return finishMg(false);
+    return A0.apply(this, arguments);
+  };
+  const wrap = (k, fn) => {
+    const f = N.CP[k];
+    if (f) N.CP[k] = fn(f);
+  };
+  wrap("skip", (f) => function () {
+    if (TF.sv && TF.sv.starHold) return finishMg(true);
+    return f.apply(this, arguments);
+  });
+  wrap("redo", (f) => function () {
+    const sv = TF.sv;
+    if (sv && sv.starHold) {
+      const h = sv.starHold;
+      N.A.endGame();
+      delete sv.starHold;
+      restore(sv, h);
+      launch(h.game, h.id);
+      return "";
+    }
+    return f.apply(this, arguments);
+  });
+  ["start", "finish", "reset"].forEach((k) =>
+    wrap(k, (f) => function () {
+      if (TF.sv) delete TF.sv.starHold;
+      return f.apply(this, arguments);
+    }),
+  );
+  window.TFM_STAR = { launch, finishMg, cfg: C };
+
+  /* ---------------- غرفة الهوست ---------------- */
+  const seg = (k, L) => `<div class="stm-seg">${L.map(([v, t]) => `<button type="button" data-stm="${k}" data-v="${v}" aria-pressed="${String(C[k]) === String(v)}">${t}</button>`).join("")}</div>`;
+  let ctxUI = null;
+  function lobby(el, room, api) {
+    ctxUI = { el, room, api };
+    const go = el.querySelector("#go");
+    if (!go) return;
+    let top = el.querySelector("#stmode");
+    if (!top) {
+      top = document.createElement("div");
+      top.id = "stmode";
+      const flt = el.querySelector("#flt");
+      flt.parentNode.insertBefore(top, flt);
+    }
+    const n = (room.ros || []).filter((p) => typeof p.sd === "number" && p.on).length;
+    const ind = room.md === "ind";
+    let body = "";
+    if (C.on) {
+      const why = !ind ? "رحلة النجوم فردية: غيّر «نوع اللعب» إلى فردي" : n > 4 ? "رحلة النجوم حتى 4 لاعبين" : "";
+      body = `<div class="stm-box"><img src="img/g_star.webp" alt=""><p>ارمِ النرد وامشِ على خريطة مجسمة، اجمع العملات واشتر النجوم. من 2 إلى 4 لاعبين.</p>
+<b>عدد الجولات</b>${seg("rounds", [[5, "5 (سريعة)"], [10, "10"], [15, "15"], [20, "20"]])}<b>سعر النجمة</b>${seg("price", [[10, "10"], [20, "20"], [30, "30"]])}<b>لعبة مصغرة</b>${seg("every", [[0, "بدون"], [2, "كل جولتين"], [3, "كل 3"], [5, "كل 5"]])}
+${why ? `<em>${why}</em>` : ""}<button type="button" class="tf-btn tf-go tf-block" data-stm="go"${why || (!api.pickPh && n < 2) ? " disabled" : ""}>${api.pickPh ? "تأكيد رحلة النجوم ✓" : n < 2 ? "بانتظار لاعبين…" : "ابدأ الرحلة ▶"}</button></div>`;
+    }
+    const html = `<div class="stm-pick"><span>نمط اللعب</span>${seg("on", [[0, "🏆 النظام الكلاسيكي"], [1, "⭐ رحلة النجوم"]])}</div>${body}`;
+    if (top._h !== html) (top._h = html), (top.innerHTML = html);
+    /* بنمط الرحلة نخفي اختيار الألعاب (ترجع لحالها لما تختار الكلاسيكي) */
+    el.classList.toggle("stm-on", !!C.on);
+  }
+  function start() {
+    const api = ctxUI && ctxUI.api;
+    if (api && api.pickPh) return api.confirm();
+    const r = N.CP.start(["star"], { base: 8000, wheel: false, auto: true, cards: "off" });
+    if (r) return api && api.toast(r);
+    const cp = TF.sv.cp;
+    cp.opt = Object.assign({}, cp.opt, { star: { rounds: C.rounds, price: C.price, every: C.every } });
+    N.ctx.save();
+    if (api) api.after();
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-stm]");
+    if (!b || !ctxUI) return;
+    const k = b.dataset.stm;
+    if (k === "go") return start();
+    C[k] = +b.dataset.v;
+    save();
+    if (TF.sv) {
+      TF.sv.cfg && (TF.sv.cfg.star = C.on);
+      N.ctx.save();
+    }
+    ctxUI.api.redraw();
+  });
+  window.TFM_STAR.lobby = lobby;
+})();

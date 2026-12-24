@@ -978,6 +978,8 @@ ${U.custom ? customHTML(c, nums) : ""}
           `<h2 class="tf-hpw-t">${have >= 2 ? "✅ جاهزين! ابدأ وقت ما تبي" : "⏳ بانتظار اللاعبين"}</h2><p class="tf-hpw-n"><b class="tf-num">${have}</b> <span>${have === 1 ? "لاعب" : "لاعبين"} بالغرفة</span></p><p class="tf-hpw-s">${have < 2 ? "شارك الكود. ما تبدأ المسابقة إلا إذا ضغطت أنت" : have < need ? `هالنوع يناسبه ${need} لاعبين أو أكثر، وتقدر تبدأ بالموجودين` : "تقدر تنتظر زيادة، ما تبدأ إلا إذا ضغطت أنت"}</p><button class="tf-btn tf-go tf-xl tf-hpgo" type="button" data-hp="now"${have < 2 ? " disabled" : ""}>▶ ابدأ اللعب</button><ol class="tf-hpw-g">${roundList().map((id, i) => `<li><em class="tf-num">${i + 1}</em>${esc(gTitle(id))}</li>`).join("")}</ol><div class="tf-row tf-center"><button class="tf-btn tf-ghost" type="button" data-hp="edit">✏️ تعديل الألعاب</button></div>`,
         );
       }
+      /* نمط اللعب (رحلة النجوم): إضافة مستقلة، ما تغيّر شي إذا النمط كلاسيكي */
+      if (window.TFM_STAR) TFM_STAR.lobby(el, room, { pickPh, waitPh, toast, confirm: () => (hpSet(true), play("lock"), render()), after: () => (play("fanfare"), hp && TF.uiAs("player"), render()), redraw: () => this.update(el) });
     },
   };
   /* ===== هوست ولاعب: البدء بيد الهوست ===== */
@@ -2031,7 +2033,7 @@ ${q("tf-cdkq1")}
   };
   /* كل شي بصفحة وحدة: لو المحتوى أطول من الشاشة نصغّره شوي بدل النزول.
      ألعاب الرسم واللمس المباشر على اللوحة مستثناة (عشان ما تختلف نقطة اللمس) */
-  const NOFIT = new Set(["snb", "arc", "brg", "mng", "glass", "bra", "eng", "pen", "ball", "run", "tbl", "tile", "fire", "lzr", "hnt", "bln", "stop"]);
+  const NOFIT = new Set(["star", "snb", "arc", "brg", "mng", "glass", "bra", "eng", "pen", "ball", "run", "tbl", "tile", "fire", "lzr", "hnt", "bln", "stop"]);
   function fitOne(e, lo) {
     const r = e.getBoundingClientRect(),
       z = e._z || 1,

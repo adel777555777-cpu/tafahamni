@@ -48,6 +48,8 @@ const T={
  /* تحدي الرامي: أربعة بالضبط (3 عدّائين ورامي) */
  /* معركة القناصين: كل لاعب لنفسه (فردي 2-4، أو 1 ضد 1) */
  snb: {sizes:[1],max:1,draw:false,eq:true,exact:true,why:"كل لاعب لنفسه: العبوها فردي (2 إلى 4) أو 1 ضد 1"},
+ /* رحلة النجوم: وضع فردي */
+ star: {sizes:[1],max:1,draw:false,eq:true,exact:true,why:"رحلة النجوم فردية (2 إلى 4)"},
  arc: {sizes:[2],max:2,draw:true,eq:true,exact:true,why:"تنلعب بأربعة لاعبين بالضبط (2 ضد 2)"},
  fire: {sizes:null,max:3,draw:false,eq:false},
  tile: {sizes:null,max:3,draw:false,eq:false},
@@ -102,7 +104,7 @@ const IND={tob:{on:1,c:[2,3,4,5,6]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:
  tile:{on:1,c:[2,3,4,5,6]},
  mng:{on:1,c:[4,5,6]},
  tbl:{on:1,c:[2,3,4,5,6]},
- run:{on:1,c:[2,3,4]},arc:{on:1,c:[4]},snb:{on:1,c:[2,3,4]},
+ run:{on:1,c:[2,3,4]},arc:{on:1,c:[4]},star:{on:1,c:[2,3,4]},snb:{on:1,c:[2,3,4]},
  hnt:{on:1,c:[2,3,4,5,6]},
  shf:{on:1,c:[2,3,4,5,6]},
  cpl:{on:1,c:[2,3,4,5,6]},
