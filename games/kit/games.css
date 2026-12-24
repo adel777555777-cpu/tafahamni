@@ -5930,3 +5930,8 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 }
 @media (max-width:600px){.stj-stage{height:min(72dvh,680px);min-height:430px;border-radius:14px}}
 @media (max-height:480px){.stj-stage{height:calc(100dvh - 16px);min-height:300px}}
+
+/* p95: أطراف السكوب ضباب خفيف بدل السواد */
+.sn-blur{--r:min(47cqw,47cqh);position:absolute;inset:0;background:#0a06141f;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask:radial-gradient(circle at 50% 50%,transparent calc(var(--r) - 1px),#000 calc(var(--r) + 5px));mask:radial-gradient(circle at 50% 50%,transparent calc(var(--r) - 1px),#000 calc(var(--r) + 5px))}
+.snb .sn-scope{container-type:size}
+.df-slot.live .df-in{border-color:#ffe9a0}

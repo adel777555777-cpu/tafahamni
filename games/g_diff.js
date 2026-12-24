@@ -1,8 +1,8 @@
 /* =====================================================================
    اكتشف المختلف 🔍 — أربع خانات: ثلاث متطابقة وواحدة مختلفة
-   كل جولة: الألواح تتخيّش (نص كشفة، خدعة، ثم كاملة) على دفعات مو كلها مع بعض، وبعدها 5 ثواني للاختيار. اختيار واحد لكل لاعب.
-   • النقاط حسب ترتيب وصول الإجابة الصحيحة للهوست: 5 ثم 3 ثم 2 ثم 1. الغلط أو المتأخر = 0.
-     فرق أقل من 50ms = نفس المركز.
+   كل جولة: كل لوح له وقته (بدري، نص، كامل، أو مقفل لين الأخير). الاختيار مفتوح من أول كشفة: ماوس أو لمس، مرة وحدة لكل لاعب.
+   • النقاط حسب سرعة الاختيار الصحيح: الأول 5 ثم 3 ثم 2 ثم 1. الغلط أو المتأخر = 0.
+     الوقت لحظة الضغطة نفسها (بحد 350ms تعويض للنت)، مو وقت وصولها.
    • رقم الخانة المختلفة ما ينرسل لأي جهاز قبل النتيجة، واختيارات الباقين ما تنكشف قبلها.
    • الصور ملف واحد img/diff_atlas.webp (مجسمات أصلية)، فالثلاث المتشابهة نفس الصورة بالضبط.
    • 5 جولات تتصعّب: نوع مختلف ← تفصيلة (ورقة/لون/قطعة) ← عدد (موز متصل…). تعادل = جولة فاصلة (لين 3).
@@ -23,7 +23,8 @@
     T_ANS = 5000,
     GRACE = 300,
     T_RES = 4000,
-    SAME = 50;
+    LAG = 350,
+    T_FIRST = 450; /* بعد أول فتحة: ينفتح الاختيار */
 
   /* أسماء الصور بالترتيب داخل الأطلس 8×8 */
   const NAMES = ["banana2","banana3","banana4","banana5","apple","apple_noleaf","apple_green","apple_nostem","orange","orange_noleaf","pear","pear_noleaf","pear_yellow","lemon","lemon_noleaf","lemon_lime","strawberry","strawberry_noseeds","cherry1","cherry2","cherry3","cherry4","grapes","grapes_green","grapes_less","carrot2","carrot3","carrot4","carrot5","mush2","mush3","mush4","mush5","mush4_blue","donut","donut_blue","donut_plain","donut_choc","cupcake","cupcake_nocherry","cupcake_red","gift","gift_bluebow","gift_nobow","gift_green","balloon2","balloon3","balloon4","balloon5","crown3","crown4","crown5","crown4_bluegem","crown4_nogem","melon2","melon3","melon4","melon5","ball","ball_green","ice1","ice2","ice3","ice2_mint"];
@@ -76,48 +77,57 @@
   }
   /* ---------------- سيناريو الكشف ----------------
      كل خانة لها مقاطع: [بداية، نهاية، ارتفاع 0..1، اتجاه (1 تنكشف من تحت، -1 من فوق)، سرعة الفتح].
-     الأنماط: 2+2 · وحدة ثم ثلاث · ثلاث ووحدة تتأخر وتطلع فجأة · وحدة وحدة · فوضى.
-     التقسيم عشوائي وما له علاقة بمكان المختلف، عشان ما يصير تلميح. */
-  const PATS = ["22", "13", "31", "1111", "mix"];
+     كل خانة لها دور لحالها بالجولة:
+       E بدري: تنفتح كاملة من البداية وتتقفل · H نص: تنفتح نص وتتقفل، وبعدين كاملة · F كاملة بالنص · L مقفلة لين الأخير.
+     ما فيه خانتين تنفتح أو تتقفل بنفس اللحظة، والأربع ما تنكشف سوا أبدًا.
+     الأدوار عشوائية وما لها علاقة بمكان المختلف، عشان ما يصير تلميح. */
+  const PATS = ["EHFL", "EEHL", "HHFL", "EHLL", "EFHL"];
   function script(rd, pat) {
-    const o = shuffle([0, 1, 2, 3]),
-      W = { 22: [2, 2], 13: [1, 3], 31: [3, 1], 1111: [1, 1, 1, 1], mix: [1, 2, 1] }[pat],
-      hard = Math.min(1, Math.max(0, (rd - 1) / 4)),
-      hold = 1250 - hard * 300,
-      S = [[], [], [], []],
+    const hard = Math.min(1, Math.max(0, (rd - 1) / 4)),
+      hold = 1300 - hard * 250,
       r = (a, b) => a + rint(Math.round(b - a) + 1);
-    const grp = [];
-    W.forEach((n, i) => grp.push(o.slice(W.slice(0, i).reduce((x, y) => x + y, 0)).slice(0, n)));
-    let t = 0;
-    const seg = (i, a, len, h, d, u) => S[i].push([Math.round(a), Math.round(a + len), h, d, u]);
-    const half = (g, len) => {
-      const d = rint(2) ? 1 : -1;
-      g.forEach((i) => seg(i, t, len, r(38, 54) / 100, d, 190));
+    const make = () => {
+      const o = shuffle([0, 1, 2, 3]),
+        S = [[], [], [], []],
+        dir = () => (rint(2) ? 1 : -1),
+        full = (i, a, l) => S[i].push([Math.round(a), Math.round(a + l), 1, dir(), r(170, 280)]),
+        half = (i, a, l) => S[i].push([Math.round(a), Math.round(a + l), r(38, 58) / 100, dir(), 180]);
+      let e = 0,
+        h = 0,
+        l = 0;
+      [...pat].forEach((k, n) => {
+        const i = o[n];
+        if (k === "E") {
+          const a = e++ * r(650, 950) + r(0, 120);
+          full(i, a, hold + r(-120, 150));
+          /* نظرة ثانية ناقصة لبعضها، والباقي يبقى مقفل */
+          if (rint(3)) half(i, a + hold + r(1100, 2100), r(480, 700));
+        } else if (k === "H") {
+          const a = r(350, 800) + h++ * r(550, 800);
+          half(i, a, r(520, 760));
+          full(i, a + r(1750, 2350), hold + r(-150, 100));
+        } else if (k === "F") full(i, r(1500, 2100), hold + r(-100, 200));
+        else full(i, r(3700, 4100) + l++ * r(750, 1000), hold + r(0, 200));
+      });
+      return S;
     };
-    /* 1) نص كشفة لكل مجموعة لحالها. بنمط «ثلاث ووحدة»: الأخيرة تتحرك شوي بس وما تبان */
-    grp.forEach((g, k) => {
-      if (pat === "31" && k === 1) seg(g[0], t, 340, 0.12, 1, 120), (t += 420);
-      else half(g, r(560, 760)), (t += r(760, 940));
-    });
-    /* 2) خدعة: لوح يهتز كأنه بيفتح ويرجع */
-    shuffle(o.slice()).slice(0, 1 + rint(2)).forEach((i, k) => seg(i, t + k * 190, 300, 0.13, rint(2) ? 1 : -1, 100));
-    t += 620;
-    /* 3) الكشف الكامل على دفعات متداخلة، بترتيب جديد */
-    const full = pat === "31" ? grp : shuffle(grp.slice());
-    full.forEach((g, k) => {
-      const last = k === full.length - 1,
-        pop = pat === "31" && last;
-      /* المتأخرة تطلع فجأة */
-      if (pop) t += r(350, 700);
-      g.forEach((i) => seg(i, t, hold + (pop ? 150 : 0), 1, rint(2) ? 1 : -1, pop ? 110 : 260));
-      t += last ? hold + 200 : hold * (W.length > 3 ? 0.62 : 0.8);
-    });
-    t += 150;
-    /* 4) نظرة أخيرة مكسورة: نص لخانتين من مجموعتين مختلفتين، وحدة بعد الثانية */
-    const e = shuffle(o.slice()).slice(0, 2);
-    e.forEach((i, k) => seg(i, t + k * 260, 620, r(42, 56) / 100, rint(2) ? 1 : -1, 180));
-    t += 260 + 620;
-    return { S, len: Math.round(t + 80) };
+    /* نعيد لين تنضبط: فرق واضح بين كل فتحة وفتحة وكل تقفيلة وتقفيلة */
+    const apart = (L, g) => L.sort((a, b) => a - b).every((x, k) => !k || x - L[k - 1] >= g);
+    let S = null;
+    for (let n = 0; n < 400; n++) {
+      const Q = make(),
+        A = Q.flat(),
+        own = Q.every((L) => L.every((g, k) => !k || g[0] - L[k - 1][1] >= 250));
+      S = S || Q;
+      if (!own) continue;
+      const end = Math.max(...A.map((g) => g[1]));
+      let all = 0;
+      for (let t = 0; t < end; t += 60) if (Q.every((L) => openAt(L, t)[0] > 0.15)) all++;
+      if (all) continue;
+      S = Q;
+      if (apart(A.map((g) => g[0]), 170) && apart(A.map((g) => g[1]), 170)) break;
+    }
+    return { S, len: Math.max(...S.flat().map((g) => g[1])) + 80 };
   }
   /* كم مفتوح لوح الخانة عند اللحظة t: [ارتفاع، اتجاه، اهتزاز] */
   function openAt(L, t) {
@@ -155,8 +165,10 @@
     G.applied = [];
     G.res = null;
   }
+  const openPick = (G) => G.T0 + T_UP + Math.min(...G.sc.S.flat().map((g) => g[0])) + T_FIRST;
   function startRound(G, now) {
     G.rd++;
+    G.all = 0;
     const lv = G.rd === 1 ? 1 : G.rd <= 3 ? 2 : 3;
     if (!G.bag.length) G.bag = shuffle([0, 1, 2, 3]);
     G.q = question(lv, G.used, G.bag.pop());
@@ -173,12 +185,7 @@
     const good = Object.entries(G.pick)
       .filter(([, p]) => p.i === G.q.ok)
       .sort((a, b) => a[1].at - b[1].at);
-    let rank = 0,
-      first = 0;
-    good.forEach(([pid, p], k) => {
-      if (k === 0 || p.at - first >= SAME) (rank = k), (first = p.at);
-      G.got[pid] = { rank, pts: PTS[Math.min(rank, PTS.length - 1)] };
-    });
+    good.forEach(([pid], k) => (G.got[pid] = { rank: k, pts: PTS[Math.min(k, PTS.length - 1)] }));
     G.rpts = {};
     G.pl.forEach((p) => {
       const n = (G.got[p.pid] || {}).pts || 0;
@@ -225,7 +232,7 @@
     id: "diff",
     title: "اكتشف المختلف",
     skin: "gx-diff",
-    how: "أربع خانات: <b>ثلاث متطابقة وواحدة مختلفة</b>. الألواح تتخيّش: نص كشفة، خدعة، ثم كشف كامل على دفعات، فركّز. بعدها عندك 5 ثواني تختار <b>رقم الخانة المختلفة</b> (اختيار واحد). الأسرع الصح ياخذ 5 نقاط ثم 3 ثم 2 ثم 1. 5 جولات، والأعلى نقاط يفوز بـ$300.",
+    how: "أربع خانات: <b>ثلاث متطابقة وواحدة مختلفة</b>. كل لوح ينفتح بوقته: بدري، نص، كامل، أو بالأخير. <b>اضغط الخانة متى ما عرفتها</b>، حتى والألواح تتحرك (اختيار واحد). الأول الصح ياخذ 5 نقاط ثم 3 ثم 2 ثم 1، والغلط صفر. 5 جولات، والأعلى نقاط يفوز بـ$300.",
     defaults: () => ({}),
     setupHTML() {
       return "";
@@ -244,7 +251,7 @@
         const o = { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid) };
         if (G.pl) {
           o.tot = G.tot[p.pid] || 0;
-          if (G.ph === "ans") o.ch = G.pick[p.pid] ? 1 : 0;
+          if (G.ph === "ans" || G.ph === "show") o.ch = G.pick[p.pid] ? 1 + Object.values(G.pick).filter((q) => q.at < G.pick[p.pid].at).length : 0;
           if (G.ph === "res") {
             o.pk = G.pick[p.pid] ? G.pick[p.pid].i : -1;
             o.got = G.got[p.pid] || null;
@@ -255,17 +262,17 @@
       if (G.pl && G.q && G.ph !== "intro") {
         Object.assign(v, { T0: G.T0, A: G.A, E: G.E, tb: G.rd > ROUNDS ? 1 : 0 });
         if (G.ph === "show" || G.ph === "res") v.slots = G.q.slots;
-        if (G.ph === "show") v.sc = G.sc;
+        if (G.ph === "show") (v.sc = G.sc), (v.O = openPick(G));
         if (G.ph === "res") Object.assign(v, { okc: G.q.ok, why: WHY[G.q.type], R: G.R });
       }
       if (G.ph === "intro") v.t0 = G.t0;
       if (who.role === "player" && N.isSeat(who.side)) {
         v.me = { t: who.side };
-        if (G.ph === "ans") v.me.pk = G.pick[who.pid] ? G.pick[who.pid].i : -1;
+        if (G.ph === "ans" || G.ph === "show") v.me.pk = G.pick[who.pid] ? G.pick[who.pid].i : -1;
       }
       if (G.ph === "final") v.res = G.res;
       if (who.role === "host") {
-        v.status = v.pl.map((p) => ({ pid: p.pid, sd: p.t, r: "", x: !G.pl ? "جاهز" : G.ph === "ans" ? (p.ch ? "✅ اختار" : "🤔 يفكر") : `${p.tot || 0} نقطة`, ok: true, now: false }));
+        v.status = v.pl.map((p) => ({ pid: p.pid, sd: p.t, r: "", x: !G.pl ? "جاهز" : G.ph === "ans" || G.ph === "show" ? (p.ch ? "✅ اختار" : "🤔 يفكر") : `${p.tot || 0} نقطة`, ok: true, now: false }));
         v.ctl = G.ph === "ready" ? [{ c: "start", t: "▶ ابدأ" }] : G.ph === "final" ? [{ c: "redo", t: "🔁 إعادة اللعبة (تنسحب المكاسب)", ghost: true }] : [{ c: "force", t: "⏭ أنهِ اللعبة", ghost: true }];
       }
       return v;
@@ -273,12 +280,15 @@
     act(G, who, a, d, ctx) {
       if (a !== "pick") return "";
       if (!N.isSeat(who.side)) return 0;
-      if (G.ph !== "ans" || !G.pl.some((p) => p.pid === who.pid) || G.pick[who.pid]) return 0;
+      if ((G.ph !== "ans" && G.ph !== "show") || !G.pl.some((p) => p.pid === who.pid) || G.pick[who.pid]) return 0;
       const now = ctx.now();
       if (now > G.E + GRACE) return "انتهى الوقت";
+      if (now < openPick(G)) return 0;
       const i = d && d.i;
       if (!(i === 0 || i === 1 || i === 2 || i === 3)) return 0;
-      G.pick[who.pid] = { i, at: now };
+      /* لحظة الضغطة من جهازه (نفس ساعة الهوست)، والنت البطيء ما يظلمه */
+      const at = Number(d.at);
+      G.pick[who.pid] = { i, at: at > 0 ? Math.max(now - LAG, openPick(G), Math.min(now, at)) : now };
       return true;
     },
     ctl(G, c, d, ctx) {
@@ -315,9 +325,9 @@
         G.ph = "ans";
         return true;
       }
-      if (G.ph === "ans") {
+      if (G.ph === "ans" || G.ph === "show") {
         const all = G.pl.every((p) => G.pick[p.pid] || !ctx.online(p.pid));
-        if (all && !G.all) G.all = now + 350;
+        if (all && !G.all) G.all = now + LAG + 50;
         if (now >= G.E + GRACE || (G.all && now >= G.all)) {
           G.all = 0;
           score(G, ctx, now);
@@ -390,7 +400,7 @@
   function readyHTML(v) {
     return `<div class="df df-ready"><div class="df-pill">تفهمني</div><h2 class="df-title">🔍 اكتشف المختلف</h2>
 <div class="df-cover"><img src="img/g_diff.webp" alt=""></div>
-<ul class="df-rules"><li>🖼 أربع خانات: ثلاث متطابقة وواحدة مختلفة</li><li>👀 الألواح تتخيّش: نص كشفة وخدع، وما تنكشف كلها مع بعض</li><li>⏱ بعدها 5 ثواني تختار رقم الخانة</li><li>⚡ الأسرع الصح: 5 نقاط ثم 3 ثم 2 ثم 1</li><li>🏆 5 جولات · الأعلى يفوز ${M$(PRIZE)}</li></ul>
+<ul class="df-rules"><li>🖼 أربع خانات: ثلاث متطابقة وواحدة مختلفة</li><li>👀 كل لوح له وقته: بدري، نص، كامل، أو بالأخير</li><li>👆 اضغط الخانة متى ما عرفتها، ما يحتاج تنتظر</li><li>⚡ الأول الصح: 5 نقاط ثم 3 ثم 2 ثم 1 · الغلط صفر</li><li>🏆 5 جولات · الأعلى يفوز ${M$(PRIZE)}</li></ul>
 <div class="df-ros">${v.pl.map((p) => `<div class="df-p" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="df-muted">بانتظار بداية الهوست…</p></div>`;
   }
@@ -424,17 +434,19 @@
       st.rd = v.rd;
       st.mine = -1;
     }
-    if (v.ph === "ans" && v.me && v.me.pk >= 0) st.mine = v.me.pk;
+    const live = v.ph === "ans" || (v.ph === "show" && api.now() >= v.O);
+    if ((v.ph === "ans" || v.ph === "show") && v.me && v.me.pk >= 0) st.mine = v.me.pk;
     const me = v.pl.find((p) => p.pid === api.me);
     el.querySelectorAll(".df-slot").forEach((b, i) => {
       const pic = b.querySelector(".df-pic");
       set(pic, v.slots ? art(v.slots[i]) : "");
       const res = v.ph === "res" || v.ph === "final";
-      const mine = v.ph === "ans" ? st.mine : res && me && me.pk != null ? me.pk : -1;
+      const mine = v.ph === "ans" || v.ph === "show" ? st.mine : res && me && me.pk != null ? me.pk : -1;
       b.classList.toggle("on", mine === i);
       b.classList.toggle("good", res && v.okc === i);
       b.classList.toggle("bad", res && v.okc != null && v.okc !== i);
-      b.disabled = !(v.ph === "ans" && v.me && st.mine < 0);
+      b.disabled = !(live && v.me && st.mine < 0);
+      b.classList.toggle("live", !b.disabled);
       set(b.querySelector(".df-who"), v.ph === "res" ? v.pl.filter((p) => p.pk === i).map((p) => `<img src="${av(p.av)}" alt="" style="--tc:${colOf(p.t)}">`).join("") : "");
     });
     const h = q("heroes");
@@ -443,8 +455,8 @@
       v.pl
         .map((p) => {
           let tag = `${p.tot || 0} نقطة`;
-          if (v.ph === "ans") tag = p.ch || (p.pid === api.me && st.mine >= 0) ? "✅ اختار" : "🤔";
-          if (v.ph === "res") tag = p.got ? `✅ #${p.got.rank + 1} <em>+${p.got.pts}</em>` : p.pk >= 0 ? "❌" : "⌛";
+          if (v.ph === "ans" || v.ph === "show") tag = p.ch ? `⚡ اختار <bdi dir="ltr">#${p.ch}</bdi>` : p.pid === api.me && st.mine >= 0 ? "⚡ اختار" : "🤔";
+          if (v.ph === "res") tag = p.got ? `✅ <bdi dir="ltr">#${p.got.rank + 1}</bdi> <em dir="ltr">+${p.got.pts}</em>` : p.pk >= 0 ? "❌" : "⌛";
           return `<div class="df-h${p.pid === api.me ? " me" : ""}${p.on === false ? " off" : ""}" style="--tc:${colOf(p.t)}">${hero(p.t, heroIx(p.t))}<b dir="rtl">${esc(p.nm)}</b><span dir="rtl">${tag}</span></div>`;
         })
         .join("")
@@ -492,7 +504,9 @@
         m = v.tb ? "⚔️ جولة فاصلة!" : "👀 جهّز عيونك…";
       } else if (v.sc && d < T_UP + v.sc.len) {
         sc = d - T_UP;
-        m = "وين المختلف؟ لا ترمش…";
+        const can = now >= v.O;
+        m = !v.me ? "👀 وين المختلف؟" : st.mine >= 0 ? "🔒 تم اختيارك… ننتظر الباقين" : can ? "👆 عرفتها؟ اضغط الخانة الحين!" : "وين المختلف؟ لا ترمش…";
+        if (can) once("p" + v.T0, () => paint(el));
         /* صوت لكل حركة: كشف كامل، نص، أو خدعة */
         v.sc.S.forEach((L, i) =>
           L.forEach((g, k) => {
@@ -500,7 +514,7 @@
           }),
         );
       } else if (now < v.A) {
-        m = "🚪 خلص… جهّز إجابتك";
+        m = st.mine >= 0 ? "🔒 تم اختيارك… ننتظر الباقين" : "🚪 آخر فرصة… اختر!";
         once("d" + v.T0, () => sfx(api, "land"));
       } else {
         const left = Math.max(0, v.E - now);
@@ -516,7 +530,7 @@
       }
     } else if (v.ph === "res" || v.ph === "final") {
       t = "0.0";
-      open = v.R ? Math.min(1, (now - v.R) / T_MOVE) : 1;
+      open = v.R ? (now - v.R) / T_MOVE : 9;
       if (v.ph === "res") {
         m = "✨ الخانة " + (v.okc + 1) + " · " + v.why;
         once("r" + v.R, () => {
@@ -526,13 +540,18 @@
       }
     }
     /* تسارع وتباطؤ */
-    const k = open * open * (3 - 2 * open);
     el.querySelectorAll(".df-door").forEach((d, i) => {
-      let y = -k * 101,
+      /* النتيجة: وحدة ورا الثانية، والمختلفة آخر وحدة */
+      const nth = v.okc == null ? i : i === v.okc ? 3 : i > v.okc ? i - 1 : i,
+        w = Math.min(1, Math.max(0, open - nth * 0.42)),
+        k = w * w * (3 - 2 * w);
+      const keep = v.ph === "res" && st.dy ? st.dy[i] : 0;
+      let y = Math.abs(keep) > k * 101 ? keep : -k * 101,
         x = 0;
       if (sc != null) {
         const [h, dir, j] = openAt(v.sc.S[i], sc);
         y = -h * 101 * dir;
+        (st.dy = st.dy || [0, 0, 0, 0])[i] = y;
         /* رجفة قبل ما يتحرك */
         if (j) x = Math.sin(now / 11) * 1.3;
       }
@@ -565,15 +584,21 @@
   function choose(el, i) {
     const st = el._st,
       v = st.v;
-    if (!v || v.ph !== "ans" || !v.me || st.mine >= 0 || st.api.now() > v.E) return;
+    const now = st.api.now();
+    if (!v || !(v.ph === "ans" || (v.ph === "show" && now >= v.O)) || !v.me || st.mine >= 0 || now > v.E) return;
     st.mine = i;
-    st.api.send("pick", { i });
+    st.api.send("pick", { i, at: Math.round(now) });
     sfx(st.api, "pick");
     paint(el);
   }
   function bind(el) {
     if (el._dfB) return;
     el._dfB = 1;
+    /* بأول لمسة أو ضغطة، ما ننتظر رفع الإصبع */
+    el.addEventListener("pointerdown", (e) => {
+      const b = e.button ? null : e.target.closest(".df-slot");
+      if (b) choose(el, +b.dataset.i);
+    });
     el.addEventListener("click", (e) => {
       const b = e.target.closest(".df-slot");
       if (b) choose(el, +b.dataset.i);

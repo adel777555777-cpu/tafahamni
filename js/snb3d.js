@@ -575,7 +575,7 @@
         fwd.set(f[0], f[1], f[2]);
         camera.lookAt(tmp.copy(camera.position).add(fwd));
         fovK += ((me.sprint && sp > 5 ? 69 : 62) - 16 * aimK - fovK) * K1(9);
-        fov = sc ? (s.zoom ? 9 : 18) : fovK;
+        fov = sc ? (s.zoom ? 12 : 24) : fovK;
       } else {
         /* المتفرج والهوست: دوران هادي حول الساحة */
         spin += dt * 0.08;

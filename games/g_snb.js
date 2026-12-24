@@ -492,11 +492,11 @@
     SCP = svg('<circle cx="12" cy="12" r="7.500"/><path d="M12 1.500v6M12 16.500v6M1.500 12h6M16.500 12h6"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>');
   const BTNS = [["fire", FIRE, "إطلاق"], ["fire2", FIRE, "إطلاق"], ["aim", SCP, "سكوب"], ["jump", svg('<path d="M5 13l7-7 7 7M12 6v14"/>'), "قفز"], ["crouch", svg('<path d="M5 11l7 7 7-7M12 18V4"/>'), "انحناء"], ["reload", svg('<path d="M20 11a8 8 0 1 0-2.300 6.500M20 4v7h-7"/>'), "تلقيم"]];
   /* عدسة السكوب */
-  const LENS = `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="snL"><stop offset="0.8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></radialGradient></defs><path fill="#050308" fill-rule="evenodd" d="M-400-400h900v900h-900zM50 3a47 47 0 1 0 .01 0z"/><circle cx="50" cy="50" r="47" fill="url(#snL)"/><circle cx="50" cy="50" r="47" fill="none" stroke="#2b2733" stroke-width="1.600"/><g stroke="#0a0610" stroke-width=".32"><path d="M50 3v42M50 55v42M3 50h42M55 50h42"/><path stroke-width="1.300" d="M50 3v20M50 77v20M3 50h20M77 50h20"/>${[29, 34, 39, 61, 66, 71].map((k) => `<path d="M${k} 48.700v2.600M48.700 ${k}h2.600"/>`).join("")}</g><path stroke="#ff2a2a" stroke-width=".45" d="M50 46.500v7M46.500 50h7"/><circle cx="50" cy="50" r=".7" fill="#ff2a2a"/></svg>`;
+  const LENS = `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="snL"><stop offset="0.86" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient></defs><circle cx="50" cy="50" r="47" fill="url(#snL)"/><circle cx="50" cy="50" r="47" fill="none" stroke="#2b2733" stroke-width="1.600"/><g stroke="#0a0610" stroke-width=".32"><path d="M50 3v42M50 55v42M3 50h42M55 50h42"/><path stroke-width="1.300" d="M50 3v20M50 77v20M3 50h20M77 50h20"/>${[29, 34, 39, 61, 66, 71].map((k) => `<path d="M${k} 48.700v2.600M48.700 ${k}h2.600"/>`).join("")}</g><path stroke="#ff2a2a" stroke-width=".45" d="M50 46.500v7M46.500 50h7"/><circle cx="50" cy="50" r=".7" fill="#ff2a2a"/></svg>`;
   function shell() {
     return `<div class="frx rn snb${isTouch() ? " is-touch" : ""}">
 <div class="fr-stage" data-fr="stage"><canvas class="fr-cv" aria-label="معركة القناصين"></canvas>
-<div class="sn-scope" data-fr="scope">${LENS}<em data-fr="zm"></em></div><div class="sn-x" data-fr="x"><i></i><i></i><i></i><i></i><b></b></div>
+<div class="sn-scope" data-fr="scope"><i class="sn-blur"></i>${LENS}<em data-fr="zm"></em></div><div class="sn-x" data-fr="x"><i></i><i></i><i></i><i></i><b></b></div>
 <div class="sn-hurt" data-fr="hurt"></div>
 <div class="fr-top"><div class="fr-chip" data-fr="score"></div><div class="sn-feed" data-fr="feed"></div><div class="fr-chip" data-fr="tm"></div></div>
 <div class="sn-tip" data-fr="tip" hidden></div><div class="sn-rot">📱 لف جوالك بالعرض، الرؤية أوسع</div>
@@ -918,7 +918,7 @@ ${
     /* الواجهة */
     const F = el.querySelector(".snb");
     const scope = !!(me && !me.dead && st.loc.aim && now - st.loc.aimAt > C.SCOPE);
-    if (scope) set(el, "zm", st.loc.zoom ? "×8" : "×4");
+    if (scope) set(el, "zm", st.loc.zoom ? "×6" : "×3");
     F.classList.toggle("scoped", scope);
     F.classList.toggle("aim", !!(me && st.loc.aim));
     F.classList.toggle("dead", !!(mine && mine.dead));
@@ -1156,7 +1156,7 @@ ${
       (e) => {
         if (!on() || !st.loc || !e.target.closest(".fr-stage") || e.target.closest(".sn-set")) return;
         e.preventDefault();
-        if (st.loc.aim) st.loc.zoom = e.deltaY < 0 ? 1 : 0; /* ×4 / ×8 */
+        if (st.loc.aim) st.loc.zoom = e.deltaY < 0 ? 1 : 0; /* ×3 / ×6 */
       },
       { passive: false },
     );

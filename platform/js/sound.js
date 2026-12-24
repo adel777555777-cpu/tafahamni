@@ -4,7 +4,8 @@
      طبقة هادئة دائمًا، وطبقة حماس تدخل وتطلع حسب اللي يصير باللعبة.
    - المؤثرات الموسيقية معزوفة بنفس آلة لحن اللعبة وعلى نفس مقامه (snd/fx.mp3)،
      والمؤثرات الواقعية (ضرب، نار، طلقة…) مولّدة هنا.
-   - القوائم والواجهة بدون موسيقى خلفية.
+   - القوائم والواجهة بدون موسيقى خلفية، ولها عائلة أصوات وحدة هادية (snd/ui.mp3): نقرات ونفَس هوا ونغمات لبّاد قصيرة.
+     ما فيه صوتين نغميين فوق بعض: الأهم يمشي والثاني يسكت.
    - زرّين مستقلين: المؤثرات والموسيقى (يتذكرهم المتصفح)
    ===================================================================== */
 (function () {
@@ -57,6 +58,7 @@
     if (c && c.state !== "running") c.resume().catch(() => {});
     prep();
     Smp.load();
+    Ui.load();
     Music.sync();
   };
   ["pointerdown", "keydown", "touchstart"].forEach((e) => addEventListener(e, unlock, { passive: true }));
@@ -548,6 +550,59 @@
     };
   })();
 
+  /* ---------- أصوات الواجهة ---------- */
+  const Ui = (function () {
+    /* [بداية، طول] بالثواني */
+    const E = {"tap":[0.1505,0.23],"key":[0.4401,0.165],"tick":[0.6649,0.194],"pick":[0.9186,0.542],"lock":[1.5208,0.318],"open":[1.8993,0.505],"close":[2.4643,0.462],"whoosh":[2.9861,0.733],"card":[3.7795,0.343],"shuffle":[4.1822,0.585],"ok":[4.8275,0.81],"join":[5.6971,0.843],"ready":[6.6,0.716],"no":[7.3756,0.629],"count":[8.0649,0.63],"start":[8.7549,0.998],"success":[9.8131,1.107],"cash":[10.9801,0.757],"reveal":[11.7967,1.397],"drum":[13.2541,1.216],"suspense":[14.5302,1.874],"boom":[16.4639,0.618],"fanfare":[17.1416,2.053],"pop":[19.2546,0.494],"coin":[19.8086,0.676]};
+    /* الأهمية: 0 نقرات وهوا (ما تقاطع شي)، والباقي نغمات: الأعلى يسكّت الأقل */
+    const P = { pick: 1, pop: 1, coin: 1, join: 1, cash: 1, ok: 2, ready: 2, count: 2, no: 3, success: 3, reveal: 3, drum: 3, suspense: 3, boom: 3, start: 4, fanfare: 5 };
+    const AS = { hide: "close", lockIn: "lock", sparkle: "coin", click: "tap", win: "fanfare", go: "start" };
+    const last = {};
+    let b = null,
+      off = 0,
+      st = 0,
+      cur = null;
+    function load() {
+      if (st || !ctx()) return;
+      st = 1;
+      grab("snd/ui.mp3")
+        .then((x) => {
+          /* علامة البداية تعوّض فرق فك الضغط بين المتصفحات */
+          const d = x.getChannelData(0);
+          let i = 0;
+          while (i < d.length / 20 && Math.abs(d[i]) < 0.2) i++;
+          off = i / x.sampleRate - 0.05;
+          b = x;
+        })
+        .catch(() => setTimeout(() => (st = 0), 8000));
+    }
+    function play(k) {
+      k = AS[k] || k;
+      if (!E[k]) return false;
+      const c = ctx();
+      if (!c || !ST.fx) return true;
+      if (!b) return load(), true;
+      const t = c.currentTime,
+        p = P[k] || 0;
+      if (t - (last[k] || -9) < (p ? 0.16 : 0.05)) return true;
+      if (p && cur && t < cur.end) {
+        if (p < cur.p) return true;
+        cur.g.gain.setTargetAtTime(0.0001, t, 0.03);
+        cur.s.stop(t + 0.2);
+      }
+      last[k] = t;
+      const s = c.createBufferSource(),
+        g = c.createGain();
+      s.buffer = b;
+      s.connect(g);
+      g.connect(FXG);
+      s.start(t, Math.max(0, E[k][0] + off), E[k][1]);
+      if (p) cur = { p, g, s, k, end: t + E[k][1] * 0.6 };
+      return true;
+    }
+    return { play, load, dbg: () => ({ on: !!b, off, cur: cur && cur.k }) };
+  })();
+
   /* صوت مستمر لحلقة النار: همهمة العمود + أزيز النار، يعلى ويحتدّ مع السرعة */
   function fireHum() {
     const c = ctx();
@@ -601,9 +656,10 @@
     sfx,
     play: (k) => {
       try {
-        sfx[k]();
+        Ui.play(k) || sfx[k]();
       } catch (e) {}
     },
+    uidbg: Ui.dbg,
     muted: () => !ST.fx,
     fxOn: () => ST.fx,
     musOn: () => ST.mus,
