@@ -716,8 +716,7 @@
       e.sp += (Math.min(5, v) - e.sp) * Math.min(1, dt * 12);
       if (p.h != null) e.h = lerpA(e.h, p.h, 1 - Math.exp(-dt * 14));
       /* الدفعة: ميلان للأمام للدافع، ولورا للمدفوع */
-      const push = p.pn >= 0 && p.pn < 0.35 ? Math.sin((p.pn / 0.35) * Math.PI) : 0,
-        hit = p.ht >= 0 && p.ht < 0.6 ? Math.sin((p.ht / 0.6) * Math.PI) : 0;
+      const hit = p.ht >= 0 && p.ht < 0.6 ? Math.sin((p.ht / 0.6) * Math.PI) : 0;
       if (p.ht >= 0 && p.ht < 0.2) {
         if (!e.hz) {
           e.hz = 1;
@@ -726,17 +725,15 @@
           if (!RM && p.me) K.shake(0.16);
         }
       } else e.hz = 0;
-      if (push && !e.pz) {
-        e.pz = 1;
-        K.wave(e.x + Math.sin(e.h) * 0.6, e.z + Math.cos(e.h) * 0.6, 0xbfe4ff, 0.8);
-      } else if (!push) e.pz = 0;
+      if (p.gh != null) e.h = lerpA(e.h, p.gh, 1 - Math.exp(-dt * 26));
       if (hit) e.h = Math.atan2(-p.hx, -p.hz);
       const jump = p.v > 0 ? Math.abs(Math.sin(t * 6 + e.x)) * 0.35 : 0;
-      c.root.position.set(e.x + Math.sin(e.h) * push * 0.22, jump + hit * 0.25, e.z + Math.cos(e.h) * push * 0.22);
-      c.root.rotation.set(push * 0.4 - hit * 0.75 + (p.v < 0 ? 0.3 : 0), e.h, 0, "YXZ");
-      CH.drive(THREE, c, { v: e.sp / e.s, punch: push, hit: hit * 0.3, win: p.v > 0 }, dt);
-      if (push) c.arms.forEach((a) => a.hand.scale.setScalar(1 + push * 0.5));
-      else c.arms.forEach((a) => a.hand.scale.setScalar(1));
+      c.root.position.set(e.x + Math.sin(e.h) * (e.lun || 0) * 0.8, jump + hit * 0.25, e.z + Math.cos(e.h) * (e.lun || 0) * 0.8);
+      c.root.rotation.set(-hit * 0.75 + (p.v < 0 ? 0.3 : 0), e.h, 0, "YXZ");
+      const ov = K.act(e, { p, air: false, ju: 0, pn: p.pn, ht: -1 });
+      K.contact(e, p, e.x, 0, e.z, e.h, e.s, dt);
+      CH.drive(THREE, c, { v: e.sp / e.s, ov, hit: hit * 0.3, win: p.v > 0 }, dt);
+      c.arms.forEach((a) => a.hand.scale.setScalar(e.gl || 1));
       if (e.mk) e.mk.position.set(e.x, 2.45 + jump + (p.me ? Math.sin(t * 5) * 0.05 : 0), e.z), (e.mk.visible = !p.quiet);
       e.ri.visible = !!p.v && (p.human || p.v < 0);
       if (e.ri.visible) {

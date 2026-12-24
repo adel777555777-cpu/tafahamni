@@ -11,6 +11,7 @@
   if (!N) return;
   const { esc, TC } = N;
   const TAU = Math.PI * 2;
+  const GR = window.TFM_GRAB;
   const C = {
     ND: 10, R: 7, D: 2.3, W: 1.45, DW: 1.0, PR: 0.34,
     SPD: 4.5, AC: 26, DC: 32,
@@ -364,11 +365,44 @@
     }
     event(G, ctx, { k: "h", a, b, dx: +dx.toFixed(3), dz: +dz.toFixed(3) });
   }
+  /* كل اللي ينمسكون: لاعبين وشخصيات آلية */
+  const bodies = (G) => G.npc.reduce((o, b) => ((o[b.id] = b), o), Object.assign({}, G.S));
+  function grabIt(G, who, d, ctx) {
+    const now = ctx.now(),
+      A = G.S[who.pid],
+      M = bodies(G);
+    if (!(G.ph === "rush" || G.ph === "spin") || !A || !d || d.r !== G.rd || (G.ph === "rush" && now >= G.tE) || now < A.st) return 0;
+    const bn = G.npc.find((b) => b.id === d.to),
+      B = bn || (d.to !== who.pid && G.S[d.to]);
+    let l = 99;
+    const [ax, az] = humanPos(G, who.pid, now);
+    if (B) {
+      const [bx, bz] = posAt(bn ? bn.p : B.s, now),
+        ra = roomOf(ax, az),
+        rb = roomOf(bx, bz);
+      if (!(ra !== rb && ((ra >= 0 && G.shut[ra]) || (rb >= 0 && G.shut[rb])))) l = Math.hypot(bx - ax, bz - az);
+      if (l < C.HR + 0.8 && bn && !GR.held(bn, now) && now >= (bn.gi || 0)) d.at = [bx, bz];
+    }
+    const r = GR.grab(M, who.pid, B ? d.to : "", now, l);
+    if (!r) return 0;
+    if (r === 2 && bn) {
+      /* الشخصية الآلية توقف مكانها لين تفلت */
+      bn.p = [[Math.round(now), r2(d.at[0]), r2(d.at[1])]];
+      bn.st = bn.react = bn.gu + 150;
+      bn.tg = -1;
+      bn.hv = 0;
+    } else if (r === 2) B.kt = now + GR.C.HOLD + 400;
+    event(G, ctx, { k: "g", a: who.pid, b: r === 2 ? d.to : 0 });
+    return true;
+  }
   function hit(G, who, d, ctx) {
     const now = ctx.now(),
       A = G.S[who.pid];
     if (!(G.ph === "rush" || G.ph === "spin") || !A || !d || d.r !== G.rd || (G.ph === "rush" && now >= G.tE)) return 0;
-    if (now - A.hc < C.HCD - 250 || now < A.st) return 0;
+    const M = bodies(G),
+      pv = GR.prey(M, who.pid, now);
+    if (GR.held(A, now) || (!pv && now - A.hc < C.HCD - 250) || now < A.st) return 0;
+    if (pv) d.to = pv;
     const [ax, az] = humanPos(G, who.pid, now);
     A.hc = now;
     const bn = G.npc.find((b) => b.id === d.to),
@@ -379,8 +413,10 @@
     const ra = roomOf(ax, az),
       rb = roomOf(bx, bz),
       wall = ra !== rb && ((ra >= 0 && G.shut[ra]) || (rb >= 0 && G.shut[rb]));
-    if (wall || Math.hypot(bx - ax, bz - az) > C.HR + 0.8 || now < B.imm) return event(G, ctx, { k: "w", a: who.pid }), true;
+    if (wall || Math.hypot(bx - ax, bz - az) > C.HR + (pv ? 1.8 : 0.8) || (!pv && now < B.imm)) return event(G, ctx, { k: "w", a: who.pid }), true;
     B.imm = now + C.SAFE;
+    GR.free(M, d.to, now);
+    if (GR.held(B, now)) B.gu = Math.round(now);
     land(G, ctx, who.pid, d.to, bx - ax, bz - az, bn);
     return true;
   }
@@ -502,10 +538,10 @@
       v.ps = list.map((p) => {
         const S = G.S[p.pid],
           o = { pid: p.pid, t: p.t, nm: p.nm, av: p.av, pts: G.pts[p.t] || 0 };
-        if (S) o.s = S.s[S.s.length - 1];
+        if (S) (o.s = S.s[S.s.length - 1]), GR.out(S, o, ctx.now());
         return o;
       });
-      v.np = G.npc.map((b) => ({ id: b.id, c: b.c, p: b.p }));
+      v.np = G.npc.map((b) => GR.out(b, { id: b.id, c: b.c, p: b.p }, ctx.now()));
       if (G.ph === "res" || G.ph === "final") v.res = G.res;
       if (G.ph === "final") v.final = G.final;
       if (who.role === "host") {
@@ -516,6 +552,9 @@
     },
     act(G, who, a, d, ctx) {
       if (a === "hit") return hit(G, who, d, ctx);
+      if (a === "grab") return grabIt(G, who, d, ctx);
+      if (a === "esc") return GR.esc(G.S, who.pid, ctx.now());
+      if (a === "rel") return GR.free(bodies(G), who.pid, ctx.now()) ? true : 0;
       if (a === "door") return door(G, who, d, ctx);
       if (a !== "mv") return "";
       const S = G.S[who.pid];
@@ -565,10 +604,11 @@
       if (gap > 2500 && ["intro", "spin", "rush", "lock"].includes(G.ph)) {
         const g = Math.round(gap);
         ["t0", "tS", "tE", "lockAt", "aiAt", "npAt"].forEach((k) => G[k] && (G[k] += g));
-        G.pl.forEach((p) => G.S[p.pid] && G.S[p.pid].s.forEach((q) => (q[0] += g)));
+        G.pl.forEach((p) => G.S[p.pid] && (G.S[p.pid].s.forEach((q) => (q[0] += g)), GR.shift(G.S[p.pid], g)));
         G.npc.forEach((b) => {
           b.p.forEach((q) => (q[0] += g));
           ["react", "st", "at"].forEach((k) => b[k] && (b[k] += g));
+          GR.shift(b, g);
         });
         return true;
       }
@@ -661,10 +701,10 @@
 <div class="fr-top"><div class="fr-chip" data-fr="rd"></div><div class="mg-clk" data-fr="clk" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" class="p" pathLength="100"/></svg><b></b></div><div class="mg-ph" data-fr="ph" hidden></div></div>
 <div class="fr-ros" data-fr="ros"></div>
 <div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div>
-<canvas class="mg-map" data-fr="map" width="340" height="340" aria-label="خريطة الأبواب"></canvas><div class="mg-hurt" data-fr="hurt"></div><div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-hit" data-fr="hit" aria-label="ادفع"><span>${IC.push}</span><b>ادفع</b><kbd>E</kbd></button>
+<canvas class="mg-map" data-fr="map" width="340" height="340" aria-label="خريطة الأبواب"></canvas><div class="mg-hurt" data-fr="hurt"></div><div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-hit" data-fr="hit" aria-label="ادفع"><span>${IC.push}</span><b>ادفع</b><kbd>E</kbd></button>${GR.html()}
 <div class="mg-card" data-fr="card" hidden><div class="mg-ci"><b></b><span></span></div><p></p><button type="button" class="mg-door" data-fr="door"></button></div>
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
-<p class="fr-help">المشي: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · الالتفات: اسحب بالماوس أو <kbd>←</kbd><kbd>→</kbd> · الدفع: <kbd>E</kbd> · الباب: <kbd>Q</kbd></p></div>`;
+<p class="fr-help">المشي: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · الالتفات: اسحب بالماوس أو <kbd>←</kbd><kbd>→</kbd> · الدفع: <kbd>E</kbd> أو كليك يمين · المسك: <kbd>G</kbd> · الباب: <kbd>Q</kbd></p></div>`;
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');
@@ -802,6 +842,14 @@
         return;
       }
       const A = (st.fx[e.a] = st.fx[e.a] || {});
+      if (e.k === "g") {
+        if (e.a !== me) A.gn = now;
+        if (!e.b) return;
+        sfx(api, "lock");
+        if (e.b === me && L) (L.kx = L.kz = 0), pop(el, `✊ ${nmOf(v, e.a)} مسكك! اضغط بسرعة`, "bad");
+        else if (e.a === me) pop(el, "✊ مسكته! ارمِه", "near");
+        return;
+      }
       if (e.a !== me) A.pn = now - 60;
       if (e.k !== "h") return;
       const B = (st.fx[e.b] = st.fx[e.b] || {});
@@ -825,7 +873,7 @@
     });
   }
   /* أقرب شخص حولي (اللي قدامي أولى)، وما يعبر الجدار */
-  function aim(st) {
+  function aim(st, R) {
     const L = st.loc;
     if (!L) return null;
     const shut = st.v.shut || [],
@@ -839,7 +887,7 @@
       const dx = o.x - L.x,
         dz = o.z - L.z,
         d = Math.hypot(dx, dz);
-      if (d > C.HR) return;
+      if (d > (R || C.HR)) return;
       const f = (dx * Math.sin(L.h) + dz * Math.cos(L.h)) / (d || 1),
         sc = d + (1 - f) * 0.5;
       if (sc < bs) (bs = sc), (b = { id: o.id, h: Math.atan2(dx, dz) });
@@ -852,14 +900,36 @@
       L = st.loc,
       v = st.v,
       now = st.api.now();
-    if (!canHit(v, now) || !L || now < L.hc || now < L.st) return;
-    const T = aim(st);
+    if (!canHit(v, now) || !L) return;
+    const H = GR.me(v, st.api.me, now);
+    if (H.by) return GR.wiggle(L, st.api, v.rd);
+    if (!H.prey && (now < L.hc || now < L.st)) return;
+    const pq = H.prey && (st.P || []).find((o) => o.id === H.prey),
+      T = pq ? { id: pq.id, h: Math.atan2(pq.x - L.x, pq.z - L.z) } : aim(st);
     L.pn = now;
     L.hw = C.HCD;
     L.hc = now + L.hw;
     if (T) L.h = T.h;
     sfx(st.api, "swing");
     st.api.send("hit", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
+  }
+  function doGrab(el) {
+    const st = el._st,
+      L = st.loc,
+      v = st.v,
+      now = st.api.now();
+    if (!canHit(v, now) || !L) return;
+    const H = GR.me(v, st.api.me, now);
+    if (H.by) return GR.wiggle(L, st.api, v.rd);
+    if (H.prey) return st.api.send("rel", { r: v.rd });
+    if (now < (L.gc || 0) || now < L.st) return;
+    const T = aim(st, GR.C.R);
+    L.gn = now;
+    L.gw = T ? GR.C.CD : GR.C.MISS;
+    L.gc = now + L.gw;
+    if (T) L.h = T.h;
+    sfx(st.api, "swing");
+    st.api.send("grab", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
   }
   function doDoor(el) {
     const st = el._st,
@@ -920,9 +990,12 @@
         cs = Math.cos(st.yaw);
       let mx = fw * sn - sx * cs,
         mz = fw * cs + sx * sn;
-      if (now < L.st) mx = mz = 0;
-      const gx = mx * C.SPD - L.vx,
-        gz = mz * C.SPD - L.vz,
+      /* ممسوك: ما يمشي. ماسك لاعب: يمشي ببطء ويسحبه. ماسك شخصية آلية: يثبت مكانه */
+      const H = GR.me(v, api.me, now),
+        SP = C.SPD * (H.prey ? (v.ps.some((p) => p.pid === H.prey) ? GR.C.SPD : 0) : 1);
+      if (now < L.st || H.by) mx = mz = 0;
+      const gx = mx * SP - L.vx,
+        gz = mz * SP - L.vz,
         gd = Math.hypot(gx, gz),
         acc = (m > 0.05 ? C.AC : C.DC) * dt;
       if (gd > 1e-4) {
@@ -939,16 +1012,17 @@
       L.kz *= kd;
       /* الأجسام ما تتداخل */
       (st.P || []).forEach((o) => {
-        if (o.me) return;
+        if (o.me || o.id === H.by || o.id === H.prey) return;
         const ox = L.x - o.x,
           oz = L.z - o.z,
           d = Math.hypot(ox, oz);
         if (d < 2 * C.PR && d > 0.01) (ax += (ox / d) * (2 * C.PR - d) * Math.min(1, dt * 7)), (az += (oz / d) * (2 * C.PR - d) * Math.min(1, dt * 7));
       });
+      if (H.by) ([ax, az] = GR.drag(L, st.P, H.by, dt)), (L.vx = L.vz = L.kx = L.kz = 0);
       [L.x, L.z] = collide(px, pz, px + ax, pz + az, open);
       const rvx = (L.x - px) / Math.max(dt, 1e-3),
         rvz = (L.z - pz) / Math.max(dt, 1e-3);
-      if (m > 0.1 && now - L.pn > 260) L.h = Math.atan2(mx, mz);
+      if (m > 0.1 && now - L.pn > 260 && !H.by && !H.prey) L.h = Math.atan2(mx, mz);
       const pn = performance.now(),
         mvg = Math.hypot(rvx, rvz) > 0.05,
         last = v.ph === "rush" && v.tE - now < 120 && !L.fin;
@@ -966,6 +1040,7 @@
     if (L) {
       if (!move) st.yaw += ((st.keys.l ? 1 : 0) - (st.keys.r ? 1 : 0)) * 2.6 * dt;
     }
+    if (L) GR.button(el, L, GR.me(v, api.me, now), now, canHit(v, now) && !!aim(st, GR.C.R), canHit(v, now));
     /* زر الدفع */
     const hb = el.querySelector('[data-fr="hit"]');
     if (hb && L) {
@@ -981,13 +1056,13 @@
     const res = v.ph === "res" ? v.res : null;
     const extra = (id) => {
       const F = st.fx[id] || {};
-      return { pn: (now - (F.pn || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hx: F.hx, hz: F.hz };
+      return { pn: (now - (F.pn || 0)) / 1000, gn: (now - (F.gn || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hx: F.hx, hz: F.hz };
     };
     const verdict = (x, z) => (res ? (res.ok.includes(roomOf(x, z)) ? 1 : -1) : 0);
     const P = v.ps.map((p) => {
       const o = Object.assign({ id: p.pid, nm: p.nm, col: colOf(v, p), me: p.pid === api.me, human: 1 }, extra(p.pid));
       if (o.me && L) {
-        Object.assign(o, { x: L.x, z: L.z, h: L.h, yaw: st.yaw, pn: (now - L.pn) / 1000 });
+        Object.assign(o, { x: L.x, z: L.z, h: L.h, yaw: st.yaw, pn: (now - L.pn) / 1000, gn: (now - (L.gn || 0)) / 1000 });
       } else if (p.s) {
         const m = window.TFM_MV.at((st.mv = st.mv || {}), p.pid, p.s, now, { ex: 0.25 });
         [o.x, o.z] = move ? collide(p.s[1], p.s[2], m[0], m[1], open) : [p.s[1], p.s[2]];
@@ -1010,6 +1085,7 @@
       o.v = verdict(x, z);
       P.push(o);
     });
+    GR.pose(v, P, now);
     st.P = P;
     const cnt = {};
     P.forEach((o) => {
@@ -1172,6 +1248,9 @@
       } else if (e.code === "KeyE" || e.code === "KeyF" || e.code === "Space") {
         e.preventDefault();
         if (!e.repeat) doHit(el);
+      } else if (e.code === "KeyG") {
+        e.preventDefault();
+        if (!e.repeat) doGrab(el);
       } else if (KM[e.code]) {
         e.preventDefault();
         st.keys[KM[e.code]] = 1;
@@ -1195,6 +1274,11 @@
       if (e.target.closest('[data-fr="door"]')) {
         e.preventDefault();
         doDoor(el);
+        return;
+      }
+      if (e.target.closest('[data-fr="grab"]')) {
+        e.preventDefault();
+        doGrab(el);
         return;
       }
       if (e.target.closest('[data-fr="hit"]') || (e.pointerType === "mouse" && e.button === 2 && e.target.closest(".fr-stage"))) {

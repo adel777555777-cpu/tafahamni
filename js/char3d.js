@@ -249,11 +249,14 @@
     /* القفاز الأحمر الكبير (قوة) */
     if (o.boxing) {
       const r = (M.box = new THREE.MeshStandardMaterial({ color: 0xe8222c, roughness: 0.3, emissive: 0x4a0206 }));
-      const b = G(arms[1].hand, 0, 0, 0);
-      mesh(S.boxing, r, b);
-      mesh(S.bcuff, M.white, b);
-      b.visible = false;
-      c.boxing = b;
+      /* قفازين كبار: الدف باليدين */
+      c.boxing = arms.map((a) => {
+        const b = G(a.hand, 0, 0, 0);
+        mesh(S.boxing, r, b);
+        mesh(S.bcuff, M.white, b);
+        b.visible = false;
+        return b;
+      });
     }
     if (o.gun) addGun(THREE, c, o.ring || col.getHex());
     if (o.ring != null) {
@@ -414,7 +417,7 @@
       if (s.carry) (x = -1.15), (z = 0.05), (e = -0.35);
       if (pk > 0 && i) (x = -1.5), (z = -0.1), (e = -0.05 - (1 - pk) * 1.5), (k = 1 + pk * 0.55), (S1 = 1400), (D1 = 60);
       else if (pk > 0) (x = 0.45), (e = -1.7);
-      else if (s.gl && i) (x = -0.8), (e = -1.5), (z = 0.3);
+      else if (s.gl) (x = -0.8), (e = -1.5), (z = 0.3);
       if (ov && ov.A && ov.A[i]) (x = ov.A[i][0]), (z = ov.A[i][1]), (e = ov.A[i][2]), (k = ov.A[i][3] || 1), (S1 = ov.K || 320), (D1 = ov.C || 22);
       A.p = A.p || [A.x, A.z, A.e];
       A.v = A.v || [0, 0, 0];
@@ -426,13 +429,12 @@
       A.k += (k - A.k) * K(45);
       const E = setTube(A.tb, (UP + LO) * A.k, Math.max(-0.2, Math.min(2.4, -A.e)));
       A.hand.position.set(0, E.y, E.z);
-      A.hand.rotation.x = Math.min(0.2, A.e) - Math.max(-0.5, Math.min(0.5, A.v[2] * 0.035));
+      A.hand.rotation.x = Math.min(0.2, A.e) - Math.max(-0.5, Math.min(0.5, A.v[2] * 0.035)) + (A.w = (A.w || 0) + (((ov && ov.W) || 0) - (A.w || 0)) * K(26));
       A.sh.rotation.set(A.x, 0, A.z, "ZXY");
       A.hand.scale.setScalar(1 + (A.k - 1) * 0.6);
     });
     if (c.boxing) {
-      c.boxing.visible = !!s.gl;
-      c.arms[1].gl.visible = !s.gl;
+      c.boxing.forEach((b, i) => ((b.visible = !!s.gl), (c.arms[i].gl.visible = !s.gl)));
     }
   }
   /* نسخة الحشد (InstancedMesh): نفس الأجزاء بألوان رؤوس، بمقاس K، على هيكل ستة أجزاء */
@@ -489,5 +491,127 @@ else{float u=clamp(-p.y/uL,0.,1.),a=k*u,e=p.y+u*uL;vec2 o=rx(vec2(e,p.z),-a);p.y
     m.customProgramCacheKey = () => "hose";
     return m;
   }
-  window.TFM_CHAR = { build, drive, crowd, soft, tone, PAL, HIP, GUN, size: 1.2 };
+  /* ---------- الدف باليدين والمسك: وضعيات ومؤثرات واحدة لكل الألعاب ---------- */
+  function combat(THREE, O) {
+    const { scene, camera, mob, uL, wave, cloud, spark, rnd } = O;
+    const cl = (v, a, b) => Math.max(a, Math.min(b, v)),
+      sm = (a, b, v) => ((v = cl((v - a) / (b - a), 0, 1)), v * v * (3 - 2 * v)),
+      key = (K, u) => {
+        let i = 0;
+        while (i < K.length - 2 && K[i + 1][0] <= u) i++;
+        const a = K[i], b = K[i + 1], k = sm(a[0], b[0], u);
+        return a[1].map((v, j) => v + (b[1][j] - v) * k);
+      };
+    /* الدفة باليدين: سحب للصدر ← دفع بالكفين ← ثبات ← رجوع ليّن. [رفع، فتح، كوع، طول] ثم [ميل، معصم] */
+    const PB = [[0, [0.05, 0.3, -0.9, 1]], [0.09, [0.55, 0.42, -2.25, 0.86]], [0.155, [-1.52, -0.06, 0.05, 2.0]], [0.3, [-1.5, -0.04, 0, 1.9]], [0.42, [-1.4, 0.1, -0.25, 1.45]], [0.7, [-0.35, 0.32, -0.9, 1]]],
+      PW = [[0, [0, 0]], [0.09, [-0.36, -0.5]], [0.155, [0.52, -1.35]], [0.36, [0.46, -1.3]], [0.7, [0, 0]]],
+      /* مدة اليد للمسك: فتحة ← قفلة ← رجوع */
+      GA = [[0, [-0.5, 0.5, -0.8, 1]], [0.1, [-1.45, 0.6, -0.1, 1.7]], [0.2, [-1.45, -0.22, -0.35, 1.75]], [0.34, [-1.2, -0.1, -0.7, 1.3]], [0.52, [-0.3, 0.3, -0.7, 1]]];
+    /* دف ومسك وممسوك: ينركب فوق أي وضعية. p: {pn, gn, gr, hd}، tw لفة الجذع لجهة الخصم */
+    function touch(e, ov, p, o) {
+      const t = performance.now() / 1000, tw = (o && o.tw) || 0, air = o && o.air, base = (ov && ov.T) || [0, 0, 0];
+      const pn = p.pn >= 0 && p.pn < 0.72 ? p.pn : -1, gn = p.gn >= 0 && p.gn < 0.52 ? p.gn : -1;
+      e.pn = pn;
+      e.lun = 0;
+      e.gl = 1;
+      if (p.hd) {
+        /* ممسوك: يرفس ويتلوى، ويهدأ لما يقرب يفلت */
+        const w = t * 21, k = 0.75 + 0.25 * Math.sin(t * 5);
+        ov = ov || {};
+        ov.A = [[-1.9 + Math.sin(w) * 0.75 * k, 0.85, -0.7, 1.1], [-1.9 - Math.sin(w * 1.07) * 0.75 * k, 0.85, -0.7, 1.1]];
+        if (!air) ov.L = [[-0.25 + Math.sin(w * 0.8) * 0.42, 0.55, 0.1], [-0.25 - Math.sin(w * 0.8) * 0.42, 0.55, 0.1]];
+        ov.T = [-0.2 + Math.sin(w * 0.5) * 0.07, Math.sin(w * 0.62) * 0.34, Math.sin(w * 0.55) * 0.2];
+        ov.h = 0.02;
+        ov.K = 420;
+        ov.C = 20;
+        return ov;
+      }
+      if (pn >= 0) {
+        const a = key(PB, pn), q = key(PW, pn), f = sm(0.08, 0.155, pn) * sm(0.62, 0.36, pn);
+        ov = ov || {};
+        ov.A = [a, a];
+        ov.W = q[1];
+        ov.T = [base[0] + q[0], base[1] + tw * sm(0, 0.12, pn) * sm(0.7, 0.45, pn), base[2]];
+        /* وقفة ثابتة: رجل قدام ورجل ورا */
+        if (!air && !(e.sp > 2.4) && pn > 0.05 && pn < 0.46) ov.L = [[-0.8, 0.85, -0.05], [0.62, 0.22, -0.55]];
+        ov.h = (ov.h || 0) - 0.055 * f;
+        ov.K = pn < 0.3 ? 1700 : 520;
+        ov.C = pn < 0.3 ? 58 : 25;
+        e.lun = sm(0.08, 0.16, pn) * sm(0.7, 0.4, pn) * 0.46 - sm(0, 0.08, pn) * sm(0.14, 0.09, pn) * 0.16;
+        e.gl = 1 + 0.55 * sm(0.07, 0.155, pn) * sm(0.66, 0.4, pn);
+        return ov;
+      }
+      if (p.gr) {
+        const w = t * 17;
+        ov = ov || {};
+        ov.A = [[-1.38 + Math.sin(w) * 0.06, 0.02, -0.32, 1.62], [-1.38 + Math.cos(w * 1.1) * 0.06, 0.02, -0.32, 1.62]];
+        ov.T = [0.2 + Math.sin(w * 0.5) * 0.03, tw + Math.sin(w * 0.37) * 0.08, base[2]];
+        ov.h = (ov.h || 0) - 0.035;
+        ov.K = 620;
+        ov.C = 30;
+        e.gl = 1.18;
+        return ov;
+      }
+      if (gn >= 0) {
+        const a = key(GA, gn), f = sm(0, 0.1, gn) * sm(0.5, 0.26, gn);
+        ov = ov || {};
+        ov.A = [a, a];
+        ov.T = [base[0] + 0.4 * f, base[1] + tw * f, base[2]];
+        ov.K = 1300;
+        ov.C = 52;
+        e.lun = 0.3 * f;
+        e.gl = 1 + 0.3 * f;
+      }
+      return ov;
+    }
+    /* مؤثرات اللمس: هبّة الدفة، غبار المقاومة، وحلقة وقت المسكة فوق الممسوك */
+    const gripM = [0, 1, 2].map(() => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.ShaderMaterial({
+          transparent: true,
+          depthTest: false,
+          depthWrite: false,
+          uniforms: { k: { value: 1 }, uL },
+          vertexShader: "varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+          fragmentShader: `uniform float k,uL;varying vec2 v;void main(){float r=length(v),b=smoothstep(.56,.61,r)*smoothstep(.98,.93,r);float g=fract(atan(v.x,v.y)/6.28318+1.);float on=step(g,k)*smoothstep(.62,.67,r)*smoothstep(.92,.87,r);vec3 c=mix(vec3(.05,.03,.07),mix(vec3(1.,.25,.16),vec3(1.,.84,.25),k),on);float a=b*mix(.72,1.,on);if(a<.01)discard;gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.5:c,a);}`,
+        }),
+      );
+      m.material.userData.raw = 1;
+      m.renderOrder = 14;
+      m.visible = false;
+      scene.add(m);
+      return m;
+    });
+    let gripN = 0;
+    function contact(e, p, x, y, z, h, cs, dt) {
+      if (e.pn >= 0.13 && !e.pf) {
+        e.pf = 1;
+        const sx = Math.sin(h), sz = Math.cos(h);
+        wave(x + sx * 0.95, z + sz * 0.95, 0xffffff, 0.75, 0.72 * cs);
+        for (let i = 0; i < (mob ? 6 : 11); i++) cloud(x + sx * 0.9 + rnd(0.22), y + 0.72 * cs + rnd(0.2), z + sz * 0.9 + rnd(0.22), sx * (2.4 + Math.random() * 2.6) + rnd(0.9), rnd(0.7), sz * (2.4 + Math.random() * 2.6) + rnd(0.9), 0.24, 0.34, { a: 0.34, b: 1.4 });
+      } else if (e.pn < 0) e.pf = 0;
+      if (p.gr && !e.gf) {
+        e.gf = 1;
+        wave(x + Math.sin(h) * 0.4, z + Math.cos(h) * 0.4, 0xffd84a, 1.2);
+      } else if (!p.gr) e.gf = 0;
+      if (!p.hd) return;
+      const m = gripM[gripN++];
+      if (m) {
+        m.visible = true;
+        m.material.uniforms.k.value = cl(p.hd, 0, 1);
+        m.position.set(x, y + 1.62 * cs, z);
+        m.quaternion.copy(camera.quaternion);
+        m.scale.setScalar(p.me ? 0.62 : 0.5);
+      }
+      if (Math.random() < dt * 16) cloud(x + rnd(0.3), y + 0.08, z + rnd(0.3), rnd(1.2), 0.4, rnd(1.2), 0.2, 0.4, { a: 0.4 });
+      if (Math.random() < dt * 9) spark(x + rnd(0.25), y + 1.05 * cs, z + rnd(0.25), rnd(1.8), 1.8, rnd(1.8), 0.4, 0.6, 0.85, 1);
+    }
+    const end = () => {
+      gripM.forEach((m) => (m.visible = false));
+      gripN = 0;
+    };
+    return { touch, contact, end };
+  }
+  window.TFM_CHAR = { combat, build, drive, crowd, soft, tone, PAL, HIP, GUN, size: 1.2 };
 })();

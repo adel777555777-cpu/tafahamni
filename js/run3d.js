@@ -889,8 +889,7 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
       JA = [[0, [-0.5, 2.3, -0.15, 1.2]], [0.3, [-0.35, 2.05, -0.2, 1.25]], [0.6, [-0.2, 1.6, -0.2, 1.2]], [1, [-0.1, 1.15, -0.4, 1.05]]],
       JT = [[0, [0.3, 0, 0]], [0.35, [0.22, 0, 0]], [0.65, [-0.02, 0, 0]], [1, [0.16, 0, 0]]];
     /* الضربة (ثواني): سحب ← انطلاق ← ثبات ← رجوع */
-    const PA = [[0, [0.3, 0.35, -1.4, 1]], [0.09, [1.7, 0.75, -2.1, 0.9]], [0.15, [-1.6, 0.02, 0, 2.75]], [0.42, [-1.55, 0.02, -0.02, 2.55]], [0.7, [-0.3, 0.3, -1.3, 1]]],
-      PT = [[0, [0, 0, 0]], [0.09, [-0.28, -1.35, 0]], [0.15, [0.5, 0.75, 0]], [0.42, [0.44, 0.62, 0]], [0.7, [0, 0, 0]]];
+    const CB = CH.combat(THREE, { scene, camera, mob, uL, wave, cloud, spark, rnd });
     const HV = new THREE.Vector3();
     let shake = 0,
       kick = 0;
@@ -1020,30 +1019,16 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
         ov.K = 420;
         ov.C = 22;
       }
-      if (pn >= 0) {
-        const a = key(PA, pn),
-          T = key(PT, pn),
-          B = (ov && ov.A) || A;
-        ov = ov || {};
-        const N2 = [B[0], B[1]];
-        N2[sd] = a;
-        N2[1 - sd] = B[1 - sd] || [0.35, 0.4, -1.7, 1];
-        ov.A = N2;
-        /* الجذع يلف لجهة الخصم وقت الانطلاق */
-        const f = sm(0.05, 0.14, pn) * sm(0.74, 0.44, pn);
-        const bt = ov.T || [0, 0, 0];
-        ov.T = [bt[0] + T[0], bt[1] + T[1] * (sd ? 1 : -1) * 0.7 + tw * f, bt[2] - (sd ? 1 : -1) * 0.12 * f];
-        ov.h = (ov.h || 0) - 0.03 * f;
-        ov.K = 2600;
-        ov.C = 84;
-      }
+      e.sp = p.v;
+      ov = CB.touch(e, ov, { pn: p.pn, gn: p.gn, gr: p.gr, hd: p.hd ? 1 : 0 }, { air, tw: p.gr || p.gn < 0.5 || pn >= 0 ? tw : 0 });
+      CB.contact(e, p, e.x, y, e.d, tw, CS, dt);
       const tgH = run ? Math.atan2(e.vx * 0.75, Math.max(2, p.v)) : 0;
       e.h += (tgH - e.h) * (1 - Math.exp(-dt * 11));
       e.bank += (cl(e.vx * -0.052, -0.24, 0.24) - e.bank) * (1 - Math.exp(-dt * 9));
       const wj = p.win ? Math.abs(Math.sin(t * 5.4)) * 0.5 : 0,
-        lun = pn >= 0 ? sm(0.08, 0.16, pn) * sm(0.72, 0.42, pn) * 0.45 : 0,
+        lun = e.lun || 0,
         hx = hit ? e.hs * Math.sin(Math.min(1, p.ht / 0.55) * Math.PI) * 0.5 : 0;
-      c.root.position.set(e.x + hx + (pn >= 0 ? Math.sin(tw) * lun : 0), y + wj, e.d + lun * Math.cos(tw));
+      c.root.position.set(e.x + hx + Math.sin(tw) * lun, y + wj, e.d + lun * Math.cos(tw));
       c.root.rotation.set((p.bst ? 0.13 : 0.035) * (run ? 1 : 0), e.h, e.bank, "YXZ");
       c.root.scale.set(CS * (1 + e.sq * 0.55), CS * (1 - e.sq), CS * (1 + e.sq * 0.55));
       CH.drive(THREE, c, { v: Math.min(p.bst ? 3.1 : 2.55, p.v / CS), air, vy: vy / CS, hit: hit ? 0.35 * (1 - p.ht / 0.75) : 0, win: p.win || (p.fin && p.v < 1) ? 1 : 0, look: pn >= 0 ? tw * 0.4 : hit ? e.hs * 0.5 : cl(e.vx * 0.09, -0.35, 0.35), ov }, dt);
@@ -1060,23 +1045,7 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
         e.mk.position.set(e.x, y + wj + CS * 1.2 + 0.42 + Math.sin(t * 4) * 0.06, e.d);
         e.mk.rotation.y = t * 1.8;
       }
-      c.arms.forEach((a, i) => a.hand.scale.setScalar(1.12 + (pn >= 0 && i === sd ? 0.85 * sm(0.02, 0.1, pn) * sm(0.5, 0.32, pn) : 0)));
-      /* شريط القفاز */
-      const S = e.sw;
-      if (pn >= 0.05 && pn < 0.36) {
-        c.root.updateMatrixWorld(true);
-        c.arms[sd].hand.localToWorld(HV.set(0, -0.06, 0));
-        S.L.unshift([HV.x, HV.y, HV.z]);
-        S.L.length = Math.min(S.L.length, SWN);
-        const P = S.m.geometry.attributes.position.array;
-        for (let i = 0; i < SWN; i++) {
-          const q = S.L[Math.min(i, S.L.length - 1)], h = 0.15 * (1 - i / SWN);
-          P.set([q[0], q[1] + h, q[2], q[0], q[1] - h, q[2]], i * 6);
-        }
-        S.m.geometry.attributes.position.needsUpdate = true;
-        S.m.material.uniforms.k.value = sm(0.4, 0.2, pn);
-        S.m.visible = S.L.length > 1;
-      } else if (S.m.visible || S.L.length) (S.m.visible = false), (S.L.length = 0);
+      c.arms.forEach((a) => a.hand.scale.setScalar(1.12 * e.gl));
     }
     /* ---- بناء المسار ---- */
     let sd = -1,
@@ -1410,6 +1379,7 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
       if (Math.abs(camera.zoom - zm) > 0.0005) (camera.zoom = zm), camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
       draw(s.near || 0);
+      CB.end();
       /* نقيس بالوقت الفعلي: البطيء شوي ينزل درجة، والبطيء جدًا ينزل عدة درجات مرة وحدة */
       const nw = performance.now();
       if (!Q.at || nw - Q.pv > 3000) (Q.at = nw), (Q.n = 0);

@@ -430,15 +430,15 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
       e.sv = (e.sv || 0) + (Math.max(-0.07, Math.min(0.13, vy * 0.016)) - (e.sv || 0)) * Math.min(1, dt * 14);
       /* الضربة: القفاز ينطلق ويرجع */
       e.at = air ? (e.at || 0) + dt : 0;
-      const ov = K.act(e, { air, ju: e.at / C.JT, pn: p.pn, ht: p.ht >= 0 && p.ht < 0.75 ? p.ht : -1, hs: 1 });
-      c.arms.forEach((a, i) => a.hand.scale.setScalar((p.gl ? 1.5 : 1.08) * (i === (e.sd ? 1 : 0) ? e.gl : 1)));
+      const ov = K.act(e, { p, air, ju: e.at / C.JT, pn: p.pn, ht: p.ht >= 0 && p.ht < 0.75 ? p.ht : -1, hs: 1 });
+      c.arms.forEach((a) => a.hand.scale.setScalar((p.gl ? 1.5 : 1.08) * e.gl));
       /* المضروب: وميض، يميل لورا، ونجوم */
       const hit = p.ht >= 0 && p.ht < 0.9;
       if (p.ht >= 0 && p.ht < 0.3 && !e.hz) {
         e.hz = 1;
         for (let i = 0; i < (p.hm ? 26 : 14); i++) sparks.put(e.x, 0.9, e.z, p.hx * 3 + rnd(3.4), 1 + Math.random() * 3.5, p.hz * 3 + rnd(3.4), 0.4 + Math.random() * 0.3, 1, 0.9, 0.35, 9);
         wave(e.x, e.z, 0xffffff, p.hm ? 2.2 : 1.5);
-        K.pow(e.x - p.hx * 0.1, 1.5, e.z - p.hz * 0.1, p.hm ? 1.35 : 0.85);
+        K.pow(e.x - p.hx * 0.1, 1.5, e.z - p.hz * 0.1, p.hm ? 1.1 : 0.5);
         if (!RM) shake = Math.max(shake, p.me ? 0.3 : p.hm ? 0.2 : 0.08);
       } else if (p.ht > 0.4) e.hz = 0;
       if (hit && p.ht < 0.45 && Math.random() < 0.6) dust.put(e.x + rnd(0.2), 0.1, e.z + rnd(0.2), rnd(0.5), 0.6, rnd(0.5), 0.4, 0.9, 0.82, 0.72, 0);
@@ -451,10 +451,12 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
         tl = hu < 1 ? Math.sin(Math.pow(hu, 0.62) * Math.PI) * (p.hm ? 1.25 : 0.95) : 0,
         hp = hu < 1 ? Math.sin(Math.min(1, hu / 0.75) * Math.PI) * (p.hm ? 0.95 : 0.55) : 0;
       c.ring.visible = c.disc.visible = tl < 0.1;
+      if (p.gh != null) e.h = lerpA(e.h, p.gh, 1 - Math.exp(-dt * 26));
       if (tl) e.h = Math.atan2(-p.hx, -p.hz); /* وجهه لليم اللي ضربه */
       c.root.position.set(e.x + Math.sin(e.h) * e.lun, y + w + hp, e.z + Math.cos(e.h) * e.lun);
       c.root.rotation.set(-tl, p.win ? t * 3 : e.h, 0, "YXZ");
       c.root.scale.set(CS * (1 + (e.sq - e.sv) * 0.6), CS * (1 - e.sq + e.sv), CS * (1 + (e.sq - e.sv) * 0.6));
+      K.contact(e, p, e.x, y, e.z, e.h, CS, dt);
       /* الجري والقفز */
       CH.drive(THREE, c, { v: e.sp / CS, air, vy: vy / CS, hit: hit ? 0.3 * Math.max(0, 1 - p.ht / 0.7) : 0, win: p.win, gl: p.gl || p.gu < 0.4, ov }, dt);
       c.ring.position.y = (0.02 - y) / CS + 0.014;

@@ -75,6 +75,7 @@
     return u > 1.8 && u < 2.6;
   };
   const tipX = (o, t) => 3 - pistU(o, t) * 3.6;
+  const GR = window.TFM_GRAB;
   const fresh = (x) => ({ d: 1, x, y: 0, vd: 0, vx: 0, vy: 0, kx: 0, kd: 0, gr: 1, air: 0, dash: -9, stun: -9, safe: -9, cp: 0 });
   /* خطوة محاكاة وحدة. mx يمين/يسار، mz لقدام. ts ثواني الجولة */
   function step(P, mx, mz, jump, dt, ts, seed, ev) {
@@ -311,6 +312,7 @@
     Object.values(G.S).forEach((S) => {
       S.s.forEach((q) => (q[0] += gap));
       S.fin && (S.fin += gap);
+      GR.shift(S, gap);
     });
     return true;
   }
@@ -363,29 +365,48 @@
     return true;
   }
   /* الدفع: الحكم للهوست (المدى والتبريد والحماية) */
+  function grabIt(G, who, d, ctx) {
+    const now = ctx.now(),
+      S = G.S[who.pid];
+    if (G.ph !== "run" || !S || S.fin || !d || d.r !== G.rd || now < G.t0 + 800) return 0;
+    const me = G.pl.find((p) => p.pid === who.pid),
+      T = runners(G).find((p) => p.pid === d.to),
+      B = T && T.t !== me.t && !G.S[T.pid].fin ? G.S[T.pid] : null,
+      a = S.s[S.s.length - 1],
+      b = B && B.s[B.s.length - 1],
+      r = GR.grab(G.S, who.pid, B ? T.pid : "", now, b && Math.abs(b[5] - a[5]) < 0.9 ? Math.hypot(b[1] - a[1], b[2] - a[2]) : 99);
+    if (!r) return 0;
+    event(G, ctx, { k: "g", a: who.pid, b: r === 2 ? T.pid : 0 });
+    return true;
+  }
   function push(G, who, d, ctx) {
     const now = ctx.now(),
       S = G.S[who.pid];
-    if (G.ph !== "run" || !S || !d || d.r !== G.rd || now < G.t0 + 800 || now - S.pc < C.PCD - 250) return 0;
+    if (G.ph !== "run" || !S || !d || d.r !== G.rd || now < G.t0 + 800 || GR.held(S, now)) return 0;
+    const pv = GR.prey(G.S, who.pid, now);
+    if (!pv && now - S.pc < C.PCD - 250) return 0;
     S.pc = now;
     const me = G.pl.find((p) => p.pid === who.pid),
       a = S.s[S.s.length - 1];
     let B = null,
-      bd = C.PR2 + 0.6;
+      bd = C.PR2 + (pv ? 1.6 : 0.6);
     runners(G).forEach((p) => {
       const Q = G.S[p.pid];
-      if (p.pid === who.pid || p.t === me.t || Q.fin || now < Q.safe) return;
+      if (p.pid === who.pid || p.t === me.t || Q.fin || (pv ? p.pid !== pv : now < Q.safe)) return;
       const b = Q.s[Q.s.length - 1],
         l = Math.hypot(b[1] - a[1], b[2] - a[2]) + (p.pid === d.to ? -0.3 : 0);
       if (l < bd && Math.abs(b[5] - a[5]) < 0.9) (bd = l), (B = { p, Q, b });
     });
     if (!B) return event(G, ctx, { k: "p", a: who.pid }), true;
     B.Q.safe = now + C.SAFE;
+    GR.free(G.S, B.p.pid, now);
+    if (GR.held(B.Q, now)) B.Q.gu = Math.round(now);
+    const KB = C.PKB * (pv ? 1.25 : 1);
     let dx = B.b[1] - a[1],
       dd = B.b[2] - a[2];
     const l = Math.hypot(dx, dd) || 1;
     stat(G, who.pid).push++;
-    event(G, ctx, { k: "p", a: who.pid, b: B.p.pid, kx: +((dx / l) * C.PKB).toFixed(2), kd: +((dd / l) * C.PKB).toFixed(2) });
+    event(G, ctx, { k: "p", a: who.pid, b: B.p.pid, kx: +((dx / l) * KB).toFixed(2), kd: +((dd / l) * KB).toFixed(2), th: pv ? 1 : 0 });
     return true;
   }
 
@@ -435,7 +456,7 @@
       v.ps = list.map((p) => {
         const S = G.S[p.pid],
           o = { pid: p.pid, t: p.t, nm: p.nm, av: p.av, pts: G.pts[p.t] || 0 };
-        if (S) Object.assign(o, { x0: S.x0, i: S.i, s: S.s[S.s.length - 1], fin: S.fin, falls: S.falls });
+        if (S) Object.assign(o, { x0: S.x0, i: S.i, s: S.s[S.s.length - 1], fin: S.fin, falls: S.falls }), GR.out(S, o, ctx.now());
         return o;
       });
       if (G.ph === "run") {
@@ -460,6 +481,9 @@
       if (thaw(G, ctx.now())) return true;
       if (a === "shot") return shoot(G, who, d, ctx);
       if (a === "push") return push(G, who, d, ctx);
+      if (a === "grab") return grabIt(G, who, d, ctx);
+      if (a === "esc") return GR.esc(G.S, who.pid, ctx.now());
+      if (a === "rel") return GR.free(G.S, who.pid, ctx.now()) ? true : 0;
       if (a === "am") {
         if (G.ph !== "run" || who.pid !== G.who || !d || d.r !== G.rd || !Array.isArray(d.am) || !d.am.every(num)) return 0;
         Object.assign(G.A, { ad: d.am[0], td: d.am[1], ty: d.am[2], c: d.am[3] });
@@ -574,7 +598,8 @@
 <div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div>
 <button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button>
 <button type="button" class="ar-b ar-dash" data-fr="dash"><span>💨</span><b>اندفع</b></button>
-<button type="button" class="ar-b ar-push" data-fr="push"><span>👊</span><b>ادفع</b></button>
+<button type="button" class="ar-b ar-push" data-fr="push"><span>🖐️</span><b>ادفع</b></button>
+<button type="button" class="ar-b ar-grab" data-fr="grab"><span>✊</span><b>امسك</b></button>
 <div class="ar-ammo" data-fr="ammo"></div>
 <div class="ar-cam" data-fr="cam"><button type="button" data-cam="l" aria-label="الكاميرا للخلف">◀</button><button type="button" data-cam="z" aria-label="تقريب">🔍</button><button type="button" data-cam="r" aria-label="الكاميرا لقدام">▶</button></div>
 <button type="button" class="ar-fire" data-fr="fire"><b>🏹 ارمِ</b><small>اضغط مطوّل للقوة</small></button>
@@ -612,7 +637,7 @@
     q.dataset.role = st.role;
     if (st.role === "archer" && matchMedia("(pointer:coarse) and (orientation:portrait)").matches) setTimeout(() => el.isConnected && pop(el, "📱 بالعرض تشوف أوسع", "near"), 6500);
     el.querySelector('[data-fr="help"]').innerHTML =
-      st.role === "archer" ? "صوّب بالماوس · اضغط مطوّل للقوة وأفلت للرمي · <kbd>A</kbd><kbd>D</kbd> تحريك الكاميرا" : st.role === "runner" ? "الحركة <kbd>WASD</kbd> · القفز <kbd>مسافة</kbd> · الاندفاع <kbd>Shift</kbd> · الدفع <kbd>J</kbd> أو كليك" : "أنت تتفرج على الساحة";
+      st.role === "archer" ? "صوّب بالماوس · اضغط مطوّل للقوة وأفلت للرمي · <kbd>A</kbd><kbd>D</kbd> تحريك الكاميرا" : st.role === "runner" ? "الحركة <kbd>WASD</kbd> · القفز <kbd>مسافة</kbd> · الاندفاع <kbd>Shift</kbd> · الدفع <kbd>J</kbd> أو كليك · المسك <kbd>G</kbd> أو كليك يمين" : "أنت تتفرج على الساحة";
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');
@@ -720,6 +745,14 @@
       st.evk = e.i;
       if (now - e.t > 2000) return;
       const fx = (id) => (st.sm[id] = st.sm[id] || {});
+      if (e.k === "g") {
+        fx(e.a).gn = now;
+        if (!e.b) return;
+        sfx(api, "lock");
+        if (e.b === me) pop(el, `✊ ${nmOf(v, e.a)} مسكك! اضغط بسرعة`, "bad"), buzz(60);
+        else if (e.a === me) pop(el, `✊ مسكت ${nmOf(v, e.b)}! ارمِه`, "near");
+        return;
+      }
       if (e.k === "h" || e.k === "p") {
         if (e.k === "p") fx(e.a).pn = now;
         if (e.k === "h") {
@@ -737,9 +770,9 @@
           L.stun = ts + 0.25;
           L.safe = ts + 1;
           if (e.k === "h") (L.vy = Math.max(L.vy, 2.6)), (L.gr = Math.max(0.001, Math.min(L.gr, 0.99)));
-          pop(el, e.k === "h" ? "🏹 انصبت! عاكس واقفز" : `👊 ${nmOf(v, e.a)} دفعك!`, "bad");
+          pop(el, e.k === "h" ? "🏹 انصبت! عاكس واقفز" : e.th ? `🚀 ${nmOf(v, e.a)} رماك!` : `🖐️ ${nmOf(v, e.a)} دفعك!`, "bad");
           buzz(e.k === "h" ? 130 : 60);
-        } else if (e.a === me) pop(el, e.k === "h" ? `🎯 أصبت ${nmOf(v, e.b)}!` : `👊 دفعت ${nmOf(v, e.b)}!`, "near");
+        } else if (e.a === me) pop(el, e.k === "h" ? `🎯 أصبت ${nmOf(v, e.b)}!` : e.th ? "🚀 رميته!" : `🖐️ دفعت ${nmOf(v, e.b)}!`, "near");
       } else if (e.k === "f") {
         if (e.a !== me) pop(el, `🏁 ${nmOf(v, e.a)} وصل`, "near"), sfx(api, "success");
       } else if (e.k === "o" && e.a !== me) pop(el, `🔥 ${nmOf(v, e.a)} طاح بالحمم`, "near"), sfx(api, "burn");
@@ -789,6 +822,9 @@
       now = st.api.now(),
       ts = (now - v.t0) / 1000;
     if (!L || v.ph !== "run" || ts < 0 || L.fin || now < (L.dc || 0)) return;
+    const H = GR.me(v, st.api.me, now);
+    if (H.by) return GR.wiggle(L, st.api, v.rd);
+    if (H.prey) return;
     L.dc = now + C.DCD;
     L.dash = ts;
     const [mx, mz] = input(st);
@@ -801,18 +837,50 @@
       L = st.loc,
       v = st.v,
       now = st.api.now();
-    if (!L || v.ph !== "run" || L.fin || now < v.t0 + 800 || now < (L.pc || 0)) return;
+    if (!L || v.ph !== "run" || L.fin || now < v.t0 + 800) return;
+    const H = GR.me(v, st.api.me, now);
+    if (H.by) return GR.wiggle(L, st.api, v.rd);
+    if (!H.prey && now < (L.pc || 0)) return;
     L.pc = now + C.PCD;
     (st.sm[st.api.me] = st.sm[st.api.me] || {}).pn = now;
     sfx(st.api, "swing");
+    st.api.send("push", { r: v.rd, to: H.prey || nearest(st, C.PR2) });
+  }
+  function nearest(st, R) {
+    const L = st.loc;
     let to = 0,
-      bd = C.PR2;
+      bd = R;
     (st.P || []).forEach((o) => {
       if (o.me || o.fin || o.role !== "runner") return;
       const l = Math.hypot(o.d - L.d, o.x - L.x);
       if (l < bd) (bd = l), (to = o.id);
     });
-    st.api.send("push", { r: v.rd, to });
+    return to;
+  }
+  function doGrab(el) {
+    const st = el._st,
+      L = st.loc,
+      v = st.v,
+      now = st.api.now();
+    if (!L || v.ph !== "run" || L.fin || L.dead || now < v.t0 + 800) return;
+    const H = GR.me(v, st.api.me, now);
+    if (H.by) return GR.wiggle(L, st.api, v.rd);
+    if (H.prey) return st.api.send("rel", { r: v.rd });
+    if (now < (L.gc || 0)) return;
+    const to = nearest(st, GR.C.R + 0.1);
+    L.gw = to ? GR.C.CD : GR.C.MISS;
+    L.gc = now + L.gw;
+    (st.sm[st.api.me] = st.sm[st.api.me] || {}).gn = now;
+    sfx(st.api, "swing");
+    st.api.send("grab", { r: v.rd, to });
+  }
+  function doJump(el) {
+    const st = el._st,
+      L = st.loc;
+    if (!L) return;
+    const H = GR.me(st.v, st.api.me, st.api.now());
+    if (H.by) return GR.wiggle(L, st.api, st.v.rd);
+    if (!H.prey) L.want = st.api.now();
   }
   function input(st) {
     const K = st.keys;
@@ -832,7 +900,17 @@
         Object.assign(L, fresh(0), { d, cp: L.cp, safe: ts + 1.5, t: ts, dead: 0, falls: L.falls, q: L.q, sent: 0, fx: L.fx, fin: 0, dc: L.dc, pc: L.pc, now: 1 });
       }
     } else if (ts >= 0 && !L.fin) {
-      const [mx, mz] = input(st);
+      let [mx, mz] = input(st);
+      const H = GR.me(v, api.me, now);
+      if (H.prey) (mx *= GR.C.SPD), (mz *= GR.C.SPD);
+      if (H.by) {
+        /* الممسوك ينسحب لماسكه بسرعة محسوبة، فالجدران والحفر تشتغل طبيعي */
+        const [ax, ad] = GR.drag(L, st.P, H.by, dt, "d");
+        mx = mz = L.vx = L.vd = 0;
+        L.dash = -9;
+        L.kx = ax / Math.max(dt, 1e-3);
+        L.kd = ad / Math.max(dt, 1e-3);
+      }
       if (!L.t) L.t = ts;
       if (ts - L.t > 0.6 || ts < L.t - 0.3) L.t = ts - 0.05;
       const ev = (k) => {
@@ -865,7 +943,7 @@
       }
       /* الأجسام ما تتداخل */
       (st.P || []).forEach((o) => {
-        if (o.me || o.fin || o.role !== "runner" || Math.abs(o.d - L.d) > 0.5 || Math.abs(o.y - L.y) > 0.8) return;
+        if (o.me || o.fin || o.role !== "runner" || o.id === H.by || o.id === H.prey || Math.abs(o.d - L.d) > 0.5 || Math.abs(o.y - L.y) > 0.8) return;
         const ox = L.x - o.x;
         if (Math.abs(ox) < 0.55) L.x += Math.sign(ox || (api.me > o.id ? 1 : -1)) * (0.55 - Math.abs(ox)) * Math.min(1, dt * 6);
       });
@@ -914,7 +992,7 @@
     const P = v.ps.map((p) => {
       const F = st.sm[p.pid] || (st.sm[p.pid] = {}),
         mine = p.pid === api.me,
-        o = { id: p.pid, me: mine ? 1 : 0, role: p.pid === v.who ? "archer" : "runner", col: RC[p.i || 0], nm: p.nm, pn: (now - (F.pn || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hs: F.hs || 1, x: p.x0 || 0, d: 1, y: 0, vx: 0, vd: 0, fin: p.fin ? 1 : 0, falls: p.falls || 0 };
+        o = { id: p.pid, me: mine ? 1 : 0, role: p.pid === v.who ? "archer" : "runner", col: RC[p.i || 0], nm: p.nm, pn: (now - (F.pn || 0)) / 1000, gn: (now - (F.gn || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hs: F.hs || 1, x: p.x0 || 0, d: 1, y: 0, vx: 0, vd: 0, fin: p.fin ? 1 : 0, falls: p.falls || 0 };
       if (o.role === "archer") return o;
       if (mine && L) Object.assign(o, { x: L.x, d: L.d, y: L.y, vx: L.dead ? 0 : L.vx, vd: L.dead ? 0 : L.vd, air: L.gr < 0.99, fin: L.fin, dash: ts - L.dash < C.DT ? 1 : 0, safe: ts < L.safe ? 1 : 0 });
       else if (p.s) {
@@ -927,6 +1005,7 @@
       return o;
     });
     if (lagN) st.lag += (lagS / lagN - st.lag) * Math.min(1, dt * 3);
+    if (run) GR.pose(v, P, now, "d", -1);
     st.P = P;
     /* الكاميرا */
     const R = P.filter((o) => o.role === "runner"),
@@ -976,6 +1055,7 @@
       b.style.setProperty("--cd", Math.round(cool * 360) + "deg");
       b.classList.toggle("block", !!(aim && aim.blocked));
     } else if (L) {
+      GR.button(el, L, GR.me(v, api.me, now), now, live && !!nearest(st, GR.C.R + 0.1), live && !L.fin && !L.dead);
       for (const [k, t, max] of [["dash", L.dc, C.DCD], ["push", L.pc, C.PCD]]) {
         const b = el.querySelector(`[data-fr="${k}"]`),
           q = Math.round(cl(((t || 0) - now) / max, 0, 1) * 36);
@@ -1024,9 +1104,10 @@
         e.preventDefault();
         if (e.repeat) return;
         if (st.role === "archer") st.ch = performance.now();
-        else if (st.loc) st.loc.want = st.api.now();
+        else doJump(el);
       } else if (e.code === "ShiftLeft" || e.code === "ShiftRight") e.preventDefault(), !e.repeat && dash(el);
       else if (e.code === "KeyJ" || e.code === "KeyF" || e.code === "KeyE") e.preventDefault(), !e.repeat && doPush(el);
+      else if (e.code === "KeyG") e.preventDefault(), !e.repeat && doGrab(el);
     };
     const ku = (e) => {
       if (KM[e.code]) st.keys[KM[e.code]] = 0;
@@ -1059,7 +1140,8 @@
     };
     el.addEventListener("pointerdown", (e) => {
       const t = e.target;
-      if (t.closest('[data-fr="jump"]')) return e.preventDefault(), void (st.loc && (st.loc.want = st.api.now()));
+      if (t.closest('[data-fr="jump"]')) return e.preventDefault(), doJump(el);
+      if (st.role === "runner" && (t.closest('[data-fr="grab"]') || (e.pointerType === "mouse" && e.button === 2 && t.closest(".fr-stage")))) return e.preventDefault(), doGrab(el);
       if (t.closest('[data-fr="dash"]')) return e.preventDefault(), dash(el);
       if (t.closest('[data-fr="push"]')) return e.preventDefault(), doPush(el);
       const cb = t.closest("[data-cam]");

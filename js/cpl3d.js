@@ -323,9 +323,10 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
     }
     scene.add(camera);
     camera.add(call);
+    const topPx = 56;
     let callCol = -2,
       callAt = 0;
-    function placeCall(col, tt) {
+    function placeCall(col, tt, swap) {
       if (col !== callCol) {
         callCol = col;
         callAt = tt;
@@ -340,14 +341,15 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
         hh = Math.tan((camera.fov * Math.PI) / 360) * D,
         hw = hh * camera.aspect,
         tall = camera.aspect < 1.05,
-        r = Math.min(hw * (tall ? 0.21 : 0.12), hh * 0.17),
+        /* كبيرة وواضحة: بالعرض تملا الفراغ يسار الساحة، وبالطول فوق يسار */
+        r = tall ? Math.min(hw * 0.38, hh * 0.24) : Math.min(hh * 0.4, Math.max(hh * 0.24, (hw - hh * 0.98) * 0.5)),
         u = Math.min(1, (tt - callAt) / 0.35);
-      call.position.set(-hw + r * 1.22, hh * (tall ? 0.46 : 0.08), -D);
+      call.position.set(-hw + r * 1.12, tall ? hh * (1 - (2 * topPx) / (canvas.clientHeight || 600)) - r * 0.95 : hh * 0.06, -D);
       call.rotation.x = (57 * Math.PI) / 180;
       call.scale.setScalar(r / R);
       /* قلبة سريعة لما يتغير اللون */
       callIn.rotation.y = (1 - u) * (1 - u) * Math.PI * 2;
-      callIn.scale.setScalar(1 + Math.sin(u * Math.PI) * 0.18);
+      callIn.scale.setScalar(1 + Math.sin(u * Math.PI) * (swap ? 0.3 : 0.18));
     }
 
     /* ---------------- الشخصيات ---------------- */
@@ -378,10 +380,13 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
       const d = Math.max((fitR * Math.sin(el) + 0.9) / Math.tan(vf / 2), (fitR + 0.3) / Math.tan(hf / 2));
       camera.position.set(0, Math.sin(el) * d, Math.cos(el) * d);
       camera.lookAt(0, -0.2, 0.35);
+      if (camera.aspect < 1.05) camera.setViewOffset(w, h, 0, -h * 0.012, w, h);
+      else camera.view && camera.clearViewOffset();
       camera.updateProjectionMatrix();
     }
 
-    const t0p = performance.now();
+    const t0p = performance.now(),
+      C0 = { k: "" };
     function update(v, c) {
       placeCam();
       const now = c.now,
@@ -406,7 +411,8 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
         P.py = y;
         /* ما فيه أي تلميح على المنصة المطلوبة: اللون يبان على القطعة المعزولة بس */
       });
-      placeCall(v && v.ph === "play" && now >= v.A && now < v.U ? v.col : -1, tt);
+      placeCall(v && v.ph === "play" && now >= v.A && now < v.U ? c.col.c : -1, tt, c.col.sw);
+      if (c.col.sw && now < v.E && C0.k !== v.A + "|" + c.col.i) (C0.k = v.A + "|" + c.col.i), K.shake(0.12);
       /* الشخصيات */
       const keep = new Set();
       (v.ps || []).forEach((p) => {
@@ -494,8 +500,23 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
         C.air = air;
         C.at = (C.at || 0) + dt;
         C.sq = (C.sq || 0) * Math.exp(-dt * 11);
-        const ov = K.act(C.e, { air, ju: C.at / 0.7, pn: -1, ht: -1 });
-        C.root.position.set(x, y + (win ? Math.abs(Math.sin(tt * 5.4)) * 0.45 : 0), z);
+        const q = (c.P || []).find((o) => o.id === p.pid) || {};
+        C.e.sp = C.sp;
+        const hit = q.ht >= 0 && q.ht < 0.75;
+        if (q.gh != null) C.hh = q.gh;
+        if (hit) C.hh = Math.atan2(-q.hx, -q.hz);
+        if (hit && q.ht < 0.25 && !C.hz) {
+          C.hz = 1;
+          K.pow(x - q.hx * 0.1, y + 1.05 * CS, z - q.hz * 0.1, 0.62);
+          K.wave(x, z, 0xffffff, 1.1, null, y + 0.05);
+          for (let i = 0; i < 12; i++) K.spark(x, y + 0.7, z, q.hx * 3 + K.rnd(3), 1 + Math.random() * 3, q.hz * 3 + K.rnd(3), 0.4, 1, 0.9, 0.4);
+          if (mine) K.shake(0.2);
+        } else if (!hit) C.hz = 0;
+        const ov = K.act(C.e, { p: q, air, ju: C.at / 0.7, pn: q.pn, ht: hit ? q.ht : -1, hs: 1 });
+        K.contact(C.e, q, x, y, z, C.hh, CS, dt);
+        const lu = C.e.lun || 0;
+        C.c.arms.forEach((a) => a.hand.scale.setScalar(C.e.gl || 1));
+        C.root.position.set(x + Math.sin(C.hh) * lu, y + (win ? Math.abs(Math.sin(tt * 5.4)) * 0.45 : 0), z + Math.cos(C.hh) * lu);
         C.root.rotation.set(Math.min(0.1, C.sp * 0.018), C.hh, Math.max(-0.2, Math.min(0.2, dh * -0.25)), "YXZ");
         C.root.scale.set(CS * (1 + C.sq * 0.5), CS * (1 - C.sq), CS * (1 + C.sq * 0.5));
         window.TFM_CHAR.drive(THREE, C.c, { v: Math.min(2.6, C.sp / CS), air, vy: vy / CS, win, ov }, dt);

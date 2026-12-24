@@ -479,8 +479,10 @@ vRoughnessMapUv=wU;
       JA = [[0, [-0.5, 2.3, -0.15, 1.2]], [0.3, [-0.35, 2.05, -0.2, 1.25]], [0.6, [-0.2, 1.6, -0.2, 1.2]], [1, [-0.1, 1.15, -0.4, 1.05]]],
       JT = [[0, [0.3, 0, 0]], [0.35, [0.22, 0, 0]], [0.65, [-0.02, 0, 0]], [1, [0.16, 0, 0]]];
     /* الضربة (ثواني): سحب ← انطلاق ← ثبات ← رجوع */
-    const PA = [[0, [0.3, 0.35, -1.4, 1]], [0.09, [1.7, 0.75, -2.1, 0.9]], [0.15, [-1.6, 0.02, 0, 2.75]], [0.42, [-1.55, 0.02, -0.02, 2.55]], [0.7, [-0.3, 0.3, -1.3, 1]]],
-      PT = [[0, [0, 0, 0]], [0.09, [-0.28, -1.35, 0]], [0.15, [0.5, 0.75, 0]], [0.42, [0.44, 0.62, 0]], [0.7, [0, 0, 0]]];
+    /* الدف والمسك (مشترك مع كل المحركات، بملف الشخصية) */
+    const CB = window.TFM_CHAR && window.TFM_CHAR.combat ? window.TFM_CHAR.combat(THREE, { scene, camera, mob, uL, wave, cloud, spark, rnd }) : null,
+      touch = (e, ov, p, o) => (CB ? CB.touch(e, ov, p, o) : ov),
+      contact = (...a) => CB && CB.contact(...a);
     /* وضعية الجسم فوق الحركة الأساسية. o: {air, ju 0..1, pn ثواني الضربة أو -1, ht ثواني من تلقي ضربة أو -1, hs جهة، tw زاوية الخصم، run} */
     function act(e, o) {
       let ov = null;
@@ -503,21 +505,7 @@ vRoughnessMapUv=wU;
         ov.K = 460;
         ov.C = 24;
       }
-      e.pn = o.pn >= 0 && o.pn < 0.76 ? o.pn : -1;
-      if (e.pn >= 0) {
-        if (!e.pz) (e.pz = 1), (e.sd = e.sd ? 0 : 1);
-        const pn = e.pn, sd = e.sd ? 1 : 0, T = key(PT, pn), B = (ov && ov.A) || A, N2 = [B[0], B[1]], bt = (ov && ov.T) || [0, 0, 0], f = sm(0.05, 0.14, pn) * sm(0.74, 0.44, pn);
-        ov = ov || {};
-        N2[sd] = key(PA, pn);
-        N2[1 - sd] = B[1 - sd] || [0.35, 0.4, -1.7, 1];
-        ov.A = N2;
-        ov.T = [bt[0] + T[0], bt[1] + T[1] * (sd ? 1 : -1) * 0.7, bt[2] - (sd ? 1 : -1) * 0.12 * f];
-        ov.h = (ov.h || 0) - 0.03 * f;
-        ov.K = 2600;
-        ov.C = 84;
-        e.lun = sm(0.08, 0.16, pn) * sm(0.72, 0.42, pn) * 0.6 - sm(0, 0.08, pn) * sm(0.14, 0.09, pn) * 0.18;
-        e.gl = 1 + 1.35 * sm(0.04, 0.14, pn) * sm(0.7, 0.44, pn);
-      } else (e.pz = 0), (e.lun = 0), (e.gl = 1);
+      ov = touch(e, ov, o.p || o, o);
       return ov;
     }
     /* ---- مشهد الإقصاء ----
@@ -797,7 +785,7 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
     }
     let warm = 0;
     return {
-      THREE, uT, uL, world, stone, act, lib, maps, orb, crack, f2, f3, n3, sm, glowC, cloud, spark, wave, pow, splash, hero, reset, die, tune, rnd,
+      THREE, uT, uL, world, stone, act, touch, contact, lib, maps, orb, crack, f2, f3, n3, sm, glowC, cloud, spark, wave, pow, splash, hero, reset, die, tune, rnd,
       get post() { return post; },
       quality: Q,
       shake: (v) => (shake = Math.max(shake, RM ? 0 : v)),
@@ -867,6 +855,7 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
             draw(near || 0);
           }
         }
+        CB && CB.end();
       },
       redraw: () => draw(0),
       dispose() {

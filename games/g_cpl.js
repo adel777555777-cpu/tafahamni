@@ -2,7 +2,12 @@
    منصة الألوان 🟨🟥🟩 — لعبة بقاء ثلاثية الأبعاد
    سبع منصات سداسية فوق الماء: ست ملونة حول مركز رمادي. كل موجة ينعلن لون، وخلال مهلة قصيرة
    لازم تكون واقف على المنصة بنفس اللون. باقي المنصات (والمركز) تنزل بالماء، واللي فوقها يطيح.
-   آخر ناجي يفوز بالجولة. المهلة تقصر مع كل موجة (4 ثواني لين 1.8).
+   آخر ناجي يفوز بالجولة.
+   الصعوبة تزيد كل ما طالت الجولة:
+   • المهلة تقصر مع كل موجة (3.8 ثانية لين 1.5).
+   • خدعة: يطلع لون، وقبل ما يخلص الوقت بلحظة يتغير للون ثاني قريب منه (ومع الوقت خدعتين ورا بعض).
+   • من الموجة السادسة المنصة الرمادية بالوسط تغرق وما ترجع.
+   والدف والمسك شغالين طول المهلة.
 
    التحكيم (جهاز الهوست هو المرجع):
    • كل جهاز يرسل موقعه مع وقته (بساعة الهوست المتزامنة). عند الحسم يحسب الهوست موقع كل لاعب
@@ -19,13 +24,18 @@
   const N = window.NET;
   if (!N) return;
   const { esc, TC } = N;
+  const GR = window.TFM_GRAB;
 
   /* ---------------- الإعدادات ---------------- */
   const PRIZE = 300; /* جائزة الفائز بكل جولة */
   const COUNT = 3000,
-    W0 = 4000,
-    WMIN = 1800,
-    WSTEP = 250,
+    W0 = 3800,
+    WMIN = 1500,
+    WSTEP = 260,
+    FAKE1 = 2 /* أول موجة فيها خدعة (الثالثة) */,
+    FAKE2 = 7 /* من هنا ممكن خدعتين */,
+    CGONE = 5 /* من هنا الوسط يغرق */,
+    CWARN = 900,
     WARN = 700,
     LAG = 450,
     DROP = 450,
@@ -33,6 +43,14 @@
     RAISE = 500,
     GAP = 900,
     RRES = 5000;
+  /* الدفة: المدى، التبريد، المسافة، الاندفاع، الدوخة، الحماية */
+  const HR = 1.35,
+    HCD = 2200,
+    HD = 1.6,
+    HT = 0.2,
+    STUN = 320,
+    HSAFE = 1000,
+    HWT = 70;
   const SPD = 5.0;
   const R = 2.0; /* نصف قطر المنصة (من المركز للرأس) */
   const RI = (R * Math.sqrt(3)) / 2; /* نصف القطر الداخلي */
@@ -115,6 +133,11 @@
     G.redo = 0;
     G.last = -1;
     G.used = [0, 0, 0, 0, 0, 0];
+    G.ev = [];
+    G.evi = G.evi || 0;
+    G.hq = [];
+    G.cg = 0;
+    G.fakes = 0;
     G.ph = "count";
     G.A = now + COUNT; /* أول إعلان */
     setWave(G, G.A);
@@ -124,12 +147,37 @@
   function setWave(G, A) {
     /* لون عشوائي بدون تكرار مباشر، مع موازنة التكرار عبر الجولة */
     const min = Math.min(...G.used.filter((_, i) => i !== G.last));
-    const C = [0, 1, 2, 3, 4, 5].filter((i) => i !== G.last && G.used[i] <= min + 1);
+    /* الوسط غارق؟ (1 = يغرق بهالموجة بعد إنذار، 2 = غرقان من قبل) */
+    G.cg = G.wave >= CGONE && !G.allFail ? (G.cg ? 2 : 1) : 0;
+    const hop = (a, b) => Math.min((a - b + 6) % 6, (b - a + 6) % 6);
+    const C0 = [0, 1, 2, 3, 4, 5].filter((i) => i !== G.last && G.used[i] <= min + 1);
+    /* بدون وسط: اللون الجاي ما يكون بالجهة المقابلة بالضبط (الطريق حوله أطول من المهلة) */
+    const C1 = G.cg && G.last >= 0 ? C0.filter((i) => hop(i, G.last) < 3) : C0;
+    const C = C1.length ? C1 : [0, 1, 2, 3, 4, 5].filter((i) => i !== G.last && hop(i, G.last) < 3);
     const c = C[rint(C.length)];
     G.col = c;
     G.used[c]++;
     G.last = c;
-    const W = Math.max(WMIN, W0 - WSTEP * G.wave);
+    let W = Math.max(WMIN, W0 - WSTEP * G.wave);
+    /* الخدعة: لون كاذب أول، ثم يتبدل بآخر المهلة. الصحيح دايمًا قريب منه وفيه وقت توصل */
+    G.fk = [];
+    if (G.wave >= FAKE1 && !G.allFail && (!G.fakes || rint(100) < Math.min(70, 30 + 6 * G.wave))) {
+      const near = (x, not) => {
+        const L = [0, 1, 2, 3, 4, 5].filter((i) => i !== x && !not.includes(i) && hop(i, x) < 3);
+        return L[rint(L.length)];
+      };
+      const last = (a, b) => (hop(a, b) < 2 ? 1050 : 1400);
+      const f1 = near(c, []),
+        two = G.wave >= FAKE2 && rint(100) < 45,
+        f0 = two ? near(f1, [c]) : -1,
+        end = last(f1, c);
+      /* قبل التبديل: يكفي يشوفونه ويتحركون له */
+      const s1 = Math.max(two ? 1500 : 850, W - end);
+      W = s1 + end;
+      if (two) G.fk.push([f0, A], [f1, A + Math.round(s1 * 0.5)], [c, A + s1]);
+      else G.fk.push([f1, A], [c, A + s1]);
+      G.fakes++;
+    }
     G.A = A;
     G.W = W;
     G.E = A + W; /* نهاية المهلة */
@@ -198,6 +246,47 @@
     const sides = new Set(left.map((p) => p.t));
     if (left.length <= 1 || (team() && sides.size === 1)) G.endPend = 1;
   }
+  /* الدف والمسك: الهوست يحكم، والأولوية للي ضغط أول */
+  const event = (G, ctx, o) => {
+    G.ev.push(Object.assign({ i: ++G.evi, t: Math.round(ctx.now()) }, o));
+    if (G.ev.length > 6) G.ev.shift();
+  };
+  function judge(G, ctx) {
+    const now = ctx.now(),
+      Q = G.hq || [];
+    if (!Q.length || now - Q[0].at < HWT) return false;
+    G.hq = [];
+    let ch = false;
+    Q.sort((a, b) => a.t - b.t).forEach((h) => {
+      const S = G.st[h.p];
+      /* بعد نهاية المهلة كل شي متجمد */
+      if (!S || S.dead || now < G.A - GAP || now >= G.E || GR.held(S, now) || now < (S.sn || 0)) return;
+      const pv = GR.prey(G.st, h.p, now),
+        me = G.pl.find((p) => p.pid === h.p),
+        T = G.pl.find((p) => p.pid === (h.g ? h.to : pv || h.to)),
+        B = T && T.t !== me.t && !G.st[T.pid].dead ? G.st[T.pid] : null,
+        l = B ? Math.hypot(B.x - S.x, B.z - S.z) : 99;
+      if (h.g) {
+        const r = GR.grab(G.st, h.p, B ? T.pid : "", now, l);
+        if (!r) return;
+        if (r === 2) B.kt = now + GR.C.HOLD + 400;
+        event(G, ctx, { k: "g", a: h.p, b: r === 2 ? T.pid : 0 });
+        return (ch = true);
+      }
+      if (!pv && now - (S.hc || 0) < HCD - 250) return;
+      if (!B || l > HR + (pv ? 1.8 : 0.9) || (!pv && now < (B.sf || 0))) return event(G, ctx, { k: "w", a: h.p }), (ch = true);
+      S.hc = now;
+      B.sf = now + HSAFE;
+      B.sn = now + STUN;
+      B.kt = now + 900;
+      GR.free(G.st, T.pid, now);
+      if (GR.held(B, now)) B.gu = Math.round(now);
+      const q = l > 0.05 ? [(B.x - S.x) / l, (B.z - S.z) / l] : [1, 0];
+      event(G, ctx, { k: "h", a: h.p, b: T.pid, dx: +q[0].toFixed(3), dz: +q[1].toFixed(3), D: HD * (pv ? 1.3 : 1), th: pv ? 1 : 0 });
+      ch = true;
+    });
+    return ch;
+  }
   function endRound(G, ctx, winners, why) {
     G.ph = "rres";
     G.resAt = ctx.now();
@@ -232,7 +321,7 @@
     id: "cpl",
     title: "منصة الألوان",
     skin: "gx-cpl",
-    how: "سبع منصات فوق الماء: ست ملونة ومركز رمادي. كل موجة <b>تتلوّن القطعة المعزولة يسار الشاشة</b> (بدون أي كتابة)، وخلال مهلة قصيرة <b>انتقل للمنصة بنفس لونها</b>. باقي المنصات (حتى المركز) <b>تنزل بالماء</b> واللي فوقها يطيح. المهلة تقصر كل موجة. <b>تنجو بس إذا كنت واقف على المنصة الصحيحة لحظة انتهاء الوقت — اللي بالهوا ما ينجو.</b> آخر ناجي يفوز بالجولة (" +
+    how: "سبع منصات فوق الماء: ست ملونة ومركز رمادي. كل موجة <b>تتلوّن القطعة المعزولة يسار الشاشة</b> (بدون أي كتابة)، وخلال مهلة قصيرة <b>انتقل للمنصة بنفس لونها</b>. باقي المنصات (حتى المركز) <b>تنزل بالماء</b> واللي فوقها يطيح. المهلة تقصر كل موجة، و<b>أحيانًا اللون يتبدل بآخر لحظة</b>، وبعد كم موجة <b>الوسط يغرق</b>. تقدر <b>تدف وتمسك</b> خصومك. <b>تنجو بس إذا كنت واقف على المنصة الصحيحة لحظة انتهاء الوقت — اللي بالهوا ما ينجو.</b> آخر ناجي يفوز بالجولة (" +
       "$300). إذا طاح الكل بنفس الموجة تنعاد بدون إقصاء.",
     defaults: () => ({ rounds: 3 }),
     setupHTML(o) {
@@ -253,10 +342,10 @@
       v.ps = (live ? G.pl : R0).map((p) => {
         const s = live && G.st ? G.st[p.pid] : null;
         return s
-          ? { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid), x: +s.x.toFixed(2), z: +s.z.toFixed(2), h: +(+s.h).toFixed(2), g: s.g ? 1 : 0, j: s.j || 0, ts: s.t, vx: s.vx || 0, vz: s.vz || 0, dead: s.dead, rx: s.rx, rz: s.rz, sw: s.sw, rs: s.rs || 0 }
+          ? { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid), x: +s.x.toFixed(2), z: +s.z.toFixed(2), h: +(+s.h).toFixed(2), g: s.g ? 1 : 0, j: s.j || 0, ts: s.t, vx: s.vx || 0, vz: s.vz || 0, dead: s.dead, rx: s.rx, rz: s.rz, sw: s.sw, rs: s.rs || 0, gb: s.gb && ctx.now() < s.gu + 300 ? [s.gb, s.gt, s.gu] : undefined }
           : { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid) };
       });
-      if (live) Object.assign(v, { wave: G.wave, col: G.col, A: G.A, W: G.W, E: G.E, D: G.D, U: G.U, Nx: G.N, allFail: G.allFail || 0, fail: G.lastFail || [] });
+      if (live) Object.assign(v, { wave: G.wave, col: G.col, fk: G.fk || [], cg: G.cg || 0, ev: G.ev || [], A: G.A, W: G.W, E: G.E, D: G.D, U: G.U, Nx: G.N, allFail: G.allFail || 0, fail: G.lastFail || [] });
       v.wins = G.wins;
       if (G.ph === "rres") {
         v.res = G.res;
@@ -291,6 +380,15 @@
       },
     },
     act(G, who, a, d, ctx) {
+      if (a === "hit" || a === "grab") {
+        const now = ctx.now();
+        if (G.ph !== "play" || !d || d.r !== G.rd || (G.hq || []).some((h) => h.p === who.pid)) return 0;
+        (G.hq = G.hq || []).push({ p: who.pid, g: a === "grab" ? 1 : 0, to: d.to, at: now, t: isFinite(+d.t) ? Math.max(now - 260, Math.min(now, +d.t)) : now });
+        ctx.later && ctx.later(HWT + 6);
+        return 0;
+      }
+      if (a === "esc") return G.st ? GR.esc(G.st, who.pid, ctx.now()) : 0;
+      if (a === "rel") return G.st && GR.free(G.st, who.pid, ctx.now()) ? true : 0;
       if (a !== "mv") return "";
       if (!N.isSeat(who.side)) return 0;
       if (G.ph !== "play" && G.ph !== "count") return 0;
@@ -313,7 +411,7 @@
         }
       }
       const dt = Math.max(0.03, (t - s.t) / 1000);
-      const maxd = SPD * 1.3 * dt + 0.35;
+      const maxd = (SPD * 1.3 + (t < (s.kt || 0) ? (HD * 1.4) / HT : 0)) * dt + 0.35;
       const dd = Math.hypot(x - s.x, z - s.z);
       if (dd > maxd) {
         x = s.x + ((x - s.x) * maxd) / dd;
@@ -372,6 +470,7 @@
         G.ph = "play";
         return true;
       }
+      const jd = G.ph === "play" && judge(G, ctx);
       if (G.ph === "play") {
         if (!G.resolved && now >= G.D) {
           G.resolved = 1;
@@ -404,7 +503,7 @@
           const left = G.pl.filter((p) => !G.st[p.pid].dead);
           if (left.length <= 1 || (team() && new Set(left.map((p) => p.t)).size === 1)) endRound(G, ctx, left, "انقطع الباقين");
         }
-        return ch;
+        return ch || jd;
       }
       if (G.ph === "rres" && now > G.resAt + RRES) {
         G.rd++;
@@ -476,7 +575,7 @@
   function readyHTML(v) {
     return `<div class="cp cp-ready"><div class="cp-title">${LOGO}<span>منصة الألوان</span></div>
 <div class="cp-cover"><img src="img/g_cpl.webp" alt=""></div>
-<ul class="cp-rules"><li>⬅️ القطعة المعزولة يسار الشاشة تتلوّن… روح للمنصة اللي بنفس لونها بسرعة</li><li>🌊 باقي المنصات (حتى الرمادي) تنزل بالماء</li><li>🦶 لازم تكون <b>واقف</b> عليها لحظة انتهاء الوقت (اللي بالهوا ما ينجو)</li><li>🏆 آخر ناجي يفوز بالجولة: ${M$(PRIZE)}</li></ul>
+<ul class="cp-rules"><li>⬅️ القطعة المعزولة يسار الشاشة تتلوّن… روح للمنصة اللي بنفس لونها بسرعة</li><li>🌊 باقي المنصات تنزل بالماء · 🖐️ ادفع خصمك أو ✊ امسكه</li><li>🎭 انتبه: اللون ممكن يتبدل بآخر لحظة</li><li>🦶 لازم تكون <b>واقف</b> عليها لحظة انتهاء الوقت (اللي بالهوا ما ينجو)</li><li>🏆 آخر ناجي يفوز بالجولة: ${M$(PRIZE)}</li></ul>
 <div class="cp-ros">${v.ps.map((p) => `<div class="cp-pc" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="cp-muted">بانتظار بداية الهوست…</p></div>`;
   }
@@ -491,7 +590,7 @@
 </div>
 <div class="cp-big" data-cp="big" hidden></div>
 <div class="cp-hint" data-cp="hint"><span class="cp-ex">!</span> <span data-cp="htx">استعد…</span></div>
-<div class="cp-ctl"><div class="cp-joy" data-cp="joy"><i></i></div><button type="button" class="cp-jump" data-cp="jump" aria-label="قفز">⤒<small>قفز</small></button></div>
+<div class="cp-ctl"><div class="cp-joy" data-cp="joy"><i></i></div><div class="cp-acts"><button type="button" class="fr-hit" data-fr="hit" aria-label="ادفع"><span>🖐️</span><b>ادفع</b><kbd>F</kbd></button>${GR.html()}<button type="button" class="cp-jump" data-cp="jump" aria-label="قفز">⤒<small>قفز</small></button></div></div><div class="fr-pop" data-cp="pop"></div>
 <div class="cp-ov" data-cp="ov" hidden></div>
 <div class="cp-load" data-cp="load">⏳ جاري تجهيز المنصات…</div>
 </div>
@@ -535,6 +634,120 @@
       }
     }
   }
+  /* اللون المعروض الحين (مع الخدعة): i رقم التبديل، sw تبدّل قبل لحظة */
+  function fakeAt(v, now) {
+    const L = v.fk || [];
+    if (!L.length) return { c: v.col, i: 0, sw: 0 };
+    let i = 0;
+    while (i < L.length - 1 && now >= L[i + 1][1]) i++;
+    return { c: L[i][0], i, sw: i > 0 ? 1 : 0 };
+  }
+  function pop(el, x, c) {
+    const p = el.querySelector('[data-cp="pop"]');
+    if (!p) return;
+    p.textContent = x;
+    p.className = "fr-pop";
+    void p.offsetWidth;
+    p.className = "fr-pop on " + (c || "");
+  }
+  const nmOf = (v, pid) => (v.ps.find((p) => p.pid === pid) || {}).nm || "";
+  function events(el) {
+    const st = el._st,
+      v = st.v,
+      api = st.api,
+      L = st.loc,
+      now = api.now(),
+      me = api.me;
+    st.fx = st.fx || {};
+    (v.ev || []).forEach((e) => {
+      if (e.i <= (st.evk || 0)) return;
+      st.evk = e.i;
+      if (now - e.t > 1500) return;
+      const A = (st.fx[e.a] = st.fx[e.a] || {}),
+        B = e.b && (st.fx[e.b] = st.fx[e.b] || {});
+      if (e.k === "g") {
+        A.gn = now;
+        if (!e.b) return;
+        sfx(api, "lock");
+        if (e.b === me) pop(el, `✊ ${nmOf(v, e.a)} مسكك! اضغط بسرعة`, "bad");
+        else if (e.a === me) pop(el, `✊ مسكت ${nmOf(v, e.b)}! ارمِه`, "near");
+        return;
+      }
+      if (e.a !== me) A.pn = now - (e.k === "h" ? 90 : 0);
+      if (e.k !== "h") return;
+      B.ht = now + 50;
+      B.hx = e.dx;
+      B.hz = e.dz;
+      sfx(api, e.th ? "punchBig" : "punch");
+      if (e.b === me && L && !L.f) {
+        L.kx = (e.dx * e.D) / HT;
+        L.kz = (e.dz * e.D) / HT;
+        L.sn = now + STUN;
+        L.hc = Math.max(L.hc || 0, now + 700);
+        pop(el, e.th ? `🚀 ${nmOf(v, e.a)} رماك!` : `🖐️ ${nmOf(v, e.a)} دفعك!`, "bad");
+        try {
+          navigator.vibrate && navigator.vibrate(60);
+        } catch (_) {}
+      } else if (e.a === me) pop(el, e.th ? "🚀 رميته!" : "🖐️ دفعة!", "near");
+    });
+  }
+  const open = (v, now) => v.ph === "play" && now < v.E;
+  function nearest(st, R) {
+    const L = st.loc,
+      v = st.v,
+      me = v.ps.find((p) => p.pid === st.api.me);
+    let b = null,
+      bs = 9;
+    if (L && me)
+      (st.P || []).forEach((o) => {
+        const p = v.ps.find((q) => q.pid === o.id);
+        if (!p || o.me || p.dead || p.t === me.t) return;
+        const dx = o.x - L.x,
+          dz = o.z - L.z,
+          d = Math.hypot(dx, dz);
+        if (d > R) return;
+        const s = d + (1 - (dx * Math.sin(L.h) + dz * Math.cos(L.h)) / (d || 1)) * 0.6;
+        if (s < bs) (bs = s), (b = { id: o.id, h: Math.atan2(dx, dz) });
+      });
+    return b;
+  }
+  function strike(el, g) {
+    const st = el._st,
+      L = st.loc,
+      v = st.v,
+      now = st.api.now(),
+      me = v.ps.find((p) => p.pid === st.api.me);
+    if (!open(v, now) || !L || L.f || !me || me.dead) return;
+    const H = GR.me(v, st.api.me, now);
+    if (H.by) return GR.wiggle(L, st.api, v.rd);
+    if (g && H.prey) return st.api.send("rel", { r: v.rd });
+    if (!H.prey && now < Math.max(L.sn || 0, (g ? L.gc : L.hc) || 0)) return;
+    const pq = H.prey && (st.P || []).find((o) => o.id === H.prey),
+      T = pq ? { id: pq.id, h: Math.atan2(pq.x - L.x, pq.z - L.z) } : nearest(st, g ? GR.C.R : HR);
+    if (g) (L.gn = now), (L.gw = T ? GR.C.CD : GR.C.MISS), (L.gc = now + L.gw);
+    else (L.pn = now), (L.hw = T ? HCD : 600), (L.hc = now + L.hw);
+    if (T) L.h = T.h;
+    sfx(st.api, "swing");
+    st.api.send(g ? "grab" : "hit", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
+  }
+  /* مواقع الكل للعب والرسم (نفس تنعيم الباقين) */
+  function bodies(el, now) {
+    const st = el._st,
+      v = st.v,
+      L = st.loc;
+    const P = v.ps
+      .filter((p) => p.x != null)
+      .map((p) => {
+        const F = (st.fx || {})[p.pid] || {},
+          mine = p.pid === st.api.me && L,
+          o = { id: p.pid, me: mine ? 1 : 0, pn: (now - ((mine ? L.pn : F.pn) || 0)) / 1000, gn: (now - ((mine ? L.gn : F.gn) || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hx: F.hx || 0, hz: F.hz || 0 };
+        if (mine) return Object.assign(o, { x: L.x, z: L.z });
+        const m = window.TFM_MV.at((st.mv = st.mv || {}), p.pid + "|" + (p.rs || 0), [p.ts, p.x, p.z, p.vx || 0, p.vz || 0], now, { ex: 0.2 });
+        return Object.assign(o, { x: m[0], z: m[1] });
+      });
+    if (open(v, now)) GR.pose(v, P, now);
+    return (st.P = P);
+  }
   /* الإعلانات والمؤقت كل إطار */
   function hud(el, now) {
     const st = el._st,
@@ -565,7 +778,16 @@
       const left = v.E - now;
       ttx = "⏱ " + (left / 1000).toFixed(1);
       warn = left <= WARN;
-      hx = "⬅️ طالع القطعة اللي على اليسار… وانتقل بسرعة";
+      const F = fakeAt(v, now);
+      hx = v.cg === 1 && now < v.A + CWARN + 500 ? "⚠️ الوسط يغرق! اطلع منه" : F.sw ? "🎭 تبدّل اللون!" : "⬅️ طالع اللون اللي على اليسار";
+      if (F.sw && !ev["f" + wk + F.i]) {
+        ev["f" + wk + F.i] = 1;
+        sfx(api, "reveal");
+        pop(el, "🎭 تبدّل اللون!", "bad");
+        try {
+          navigator.vibrate && navigator.vibrate(70);
+        } catch (e) {}
+      }
       if (!ev["a" + wk]) {
         ev["a" + wk] = 1;
         sfx(api, "go");
@@ -655,18 +877,43 @@
           n++;
         }
         const now = st.api.now();
+        events(el);
+        const P = bodies(el, now);
         hud(el, now);
+        buttons(el, now);
         sendPos(el, now);
-        st.g3.update(st.v, { now, dt, loc: st.loc, me: st.api.me, plat: platY, colOf });
+        st.g3.update(st.v, { now, dt, loc: st.loc, me: st.api.me, plat: platY, colOf, P, col: fakeAt(st.v, now) });
       };
       requestAnimationFrame(fr);
     } catch (e) {
       if (ld) ld.textContent = "⚠️ جهازك ما يدعم الرسم ثلاثي الأبعاد (WebGL)";
     }
   }
+  function buttons(el, now) {
+    const st = el._st,
+      L = st.loc,
+      v = st.v,
+      me = v.ps.find((p) => p.pid === st.api.me);
+    const on = !!(L && me && !me.dead && !L.f && (v.ph === "play" || v.ph === "count"));
+    const A = el.querySelector(".cp-stage");
+    if (A._on !== on) (A._on = on), A.classList.toggle("playing", on);
+    if (!on) return;
+    const can = open(v, now);
+    GR.button(el, L, GR.me(v, st.api.me, now), now, can && !!nearest(st, GR.C.R), can);
+    const hb = el.querySelector('[data-fr="hit"]'),
+      q = Math.round(Math.max(0, Math.min(1, ((L.hc || 0) - now) / (L.hw || HCD))) * 40),
+      nr = can && !q && !!nearest(st, HR);
+    if (hb._q !== q) (hb._q = q), hb.style.setProperty("--cd", q * 9 + "deg"), hb.classList.toggle("wait", q > 0);
+    if (hb._o !== nr) (hb._o = nr), hb.classList.toggle("near", nr);
+  }
   /* ارتفاع كل منصة (0 = فوق، سالب = نازلة) حسب جدول الموجة — نفس الحساب بكل جهاز */
   function platY(v, i, now) {
     if (!v || v.ph !== "play" || v.D == null) return 0;
+    /* الوسط لما يغرق: ما يرجع إلا لو الكل طاح وانعادت الموجة */
+    if (i === 6 && v.cg && !(v.allFail && now >= v.U)) {
+      const q = v.cg === 2 ? 1 : Math.max(0, Math.min(1, (now - v.A - CWARN) / DROP));
+      return -2.9 * q * q * (3 - 2 * q);
+    }
     if (v.col === i && i !== 6) return 0;
     if (v.allFail && now < v.A) return 0;
     const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
@@ -711,7 +958,10 @@
       return;
     }
     const locked = v.ph === "play" && now >= v.E && now < v.U + RAISE;
-    const canMove = !me.dead && (v.ph === "play" || v.ph === "count") && !locked;
+    const H = GR.me(v, api.me, now);
+    const canMove = !me.dead && (v.ph === "play" || v.ph === "count") && !locked && !H.by && now >= (L.sn || 0);
+    if (st.jumpReq && H.by) (st.jumpReq = 0), GR.wiggle(L, api, v.rd);
+    if (H.prey) st.jumpReq = 0;
     let ix = 0,
       iz = 0;
     if (canMove) {
@@ -728,8 +978,9 @@
       }
     }
     /* تسارع وتباطؤ */
-    const tx = ix * SPD,
-      tz = iz * SPD;
+    const sp = SPD * (H.prey ? GR.C.SPD : 1),
+      tx = ix * sp,
+      tz = iz * sp;
     const a = Math.hypot(ix, iz) > 0.05 ? ACC : DEC;
     const dvx = tx - L.vx,
       dvz = tz - L.vz,
@@ -743,12 +994,32 @@
       L.vz = tz;
     }
     if (locked) {
-      L.vx = L.vz = 0;
+      L.vx = L.vz = L.kx = L.kz = 0;
     }
     const ox = L.x,
       oz = L.z;
-    L.x += L.vx * dt;
-    L.z += L.vz * dt;
+    if (H.by && !locked) {
+      /* ممسوك: يلحق ماسكه */
+      const [ax, az] = GR.drag(L, st.P, H.by, dt);
+      L.vx = L.vz = L.kx = L.kz = 0;
+      L.x += ax;
+      L.z += az;
+    } else {
+      const kd = Math.exp(-dt / HT);
+      L.x += L.vx * dt + (L.kx || 0) * HT * (1 - kd);
+      L.z += L.vz * dt + (L.kz || 0) * HT * (1 - kd);
+      L.kx = (L.kx || 0) * kd;
+      L.kz = (L.kz || 0) * kd;
+      /* الأجسام ما تتداخل */
+      if (canMove)
+        (st.P || []).forEach((o) => {
+          if (o.me || o.id === H.prey) return;
+          const qx = L.x - o.x,
+            qz = L.z - o.z,
+            q = Math.hypot(qx, qz);
+          if (q < 0.5 && q > 0.01) (L.x += (qx / q) * (0.5 - q) * dt * 5), (L.z += (qz / q) * (0.5 - q) * dt * 5);
+        });
+    }
     /* حدود عامة (ما يطلع بعيد) */
     const rr = Math.hypot(L.x, L.z);
     if (rr > 9) {
@@ -758,7 +1029,7 @@
     const md = Math.hypot(L.x - ox, L.z - oz);
     L.d += md;
     L.sp = md / dt;
-    if (L.sp > 0.3) L.h = Math.atan2(L.vx, L.vz);
+    if (Math.hypot(L.vx, L.vz) > 0.3 && now - (L.pn || 0) > 260 && !H.prey) L.h = Math.atan2(L.vx, L.vz);
     /* الأرض تحت القدم */
     const hi = hexAt(L.x, L.z);
     const top = hi >= 0 ? platY(v, hi, now) : -99;
@@ -844,7 +1115,11 @@
       if (e.target.closest('[data-cp="jump"]')) {
         e.preventDefault();
         jump();
+        return;
       }
+      const ms = e.pointerType === "mouse" && e.target.closest(".cp-stage");
+      if (e.target.closest('[data-fr="grab"]') || (ms && e.button === 2)) return e.preventDefault(), strike(el, 1);
+      if (e.target.closest('[data-fr="hit"]') || (ms && e.button === 0)) return e.preventDefault(), strike(el, 0);
     });
     const mv = (e) => {
       const r = jp.el.getBoundingClientRect();
@@ -871,6 +1146,7 @@
     };
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
+    el.addEventListener("contextmenu", (e) => e.target.closest(".cp-stage") && e.preventDefault());
     const map = { KeyW: "w", ArrowUp: "w", KeyS: "s", ArrowDown: "s", KeyA: "a", ArrowLeft: "a", KeyD: "d", ArrowRight: "d" };
     const kd = (e) => {
       if (!el.isConnected) {
@@ -887,6 +1163,9 @@
       } else if (e.code === "Space") {
         e.preventDefault();
         if (!e.repeat) jump();
+      } else if (e.code === "KeyF" || e.code === "KeyJ" || e.code === "KeyE" || e.code === "KeyG") {
+        e.preventDefault();
+        if (!e.repeat) strike(el, e.code === "KeyG" ? 1 : 0);
       }
     };
     const ku = (e) => {

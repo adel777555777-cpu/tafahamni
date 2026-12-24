@@ -446,7 +446,8 @@
           return;
         }
         const sp = Math.hypot(p.vx, p.vd);
-        if (sp > 0.6 && !(p.ht < 0.5)) {
+        if (p.gh != null) c.ry = p.gh;
+        else if (sp > 0.6 && !(p.ht < 0.5)) {
           const face = Math.atan2(p.vx, -p.vd);
           c.ry += Math.atan2(Math.sin(face - c.ry), Math.cos(face - c.ry)) * (1 - Math.exp(-dt * 14));
         }
@@ -458,8 +459,15 @@
           fall = p.y < -0.6,
           ov = fall
             ? { A: [[-2.4 + flail * 0.9, 0.7, -0.4, 1.05], [-2.4 - flail * 0.9, 0.7, -0.4, 1.05]], L: [[-0.9 + flail * 0.5, 1.0, 0.3], [-0.2 - flail * 0.5, 0.8, 0.4]], T: [0.2, 0, 0] }
-            : K.act(e, { air: !!p.air, ju: p.air ? 0.45 : 0, pn: p.pn < 0.76 ? p.pn : -1, ht: p.ht < 0.75 ? p.ht : -1, hs: p.hs });
+            : K.act(e, { p, air: !!p.air, ju: p.air ? 0.45 : 0, pn: p.pn < 0.76 ? p.pn : -1, ht: p.ht < 0.75 ? p.ht : -1, hs: p.hs });
         CH.drive(THREE, ch, { v: p.air ? 0 : Math.min(2.6, c.v / CS), air: !!p.air, vy: fall ? -3 : 0, win: p.fin && sp < 0.3 ? 1 : 0, hit: 0, ov }, dt);
+        if (!fall) {
+          const lu = e.lun || 0;
+          ch.root.position.x += Math.sin(c.ry) * lu;
+          ch.root.position.z += Math.cos(c.ry) * lu;
+          ch.arms.forEach((a) => a.hand.scale.setScalar(e.gl || 1));
+          K.contact(e, p, p.x, p.y, -p.d, c.ry, CS, dt);
+        }
         if (ch.ring) ch.ring.visible = ch.disc.visible = !p.air && p.y > -0.1;
         c.mark.visible = ch.root.visible && p.y > -1;
         const far = s.role !== "runner";
