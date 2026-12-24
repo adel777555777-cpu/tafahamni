@@ -449,7 +449,7 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
       B("building_church_red", 13, 11, 0.5, 5.6);
       B("building_barracks_red", 10, 10.5, 0, 4.7);
       put("building_home_A_red", ...O(12, 9.5, 1.2), 5, 2.1);
-      [1.9, -1.9].forEach((t) => put("banner_shield_red", ...O(9, 3.4, t), 1.35, 1.35));
+      [1.9, -1.9].forEach((t) => put("banner_shield_red", ...O(9, 6, t * 1.5), 1.35, 1.35));
       /* الجليد */
       [[14, 17, 1, "mountain_C", 6.4], [15, 14, 1.5, "mountain_B", 7], [17, 18, -4, "mountain_C", 8.4], [18, 15.5, 3, "mountain_A", 7], [16, 22, 0, "mountain_B", 9.5], [19, 19, 2, "mountain_C", 8]].forEach(([i, d, t, n, k]) => put(n, ...O(i, d, t), k, i, SNOW));
       B("building_home_B_yellow", 15, 7.6, 1.9, 4.4, 0, { snow: 0.8 });
@@ -1442,14 +1442,15 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
     function clearYaw(n, d, pt, key) {
       const k = n + key;
       if (yawC[k] != null) return yawC[k];
-      const a = NODES[n];
+      const a = NODES[n], m = key === "s" || key === "b" ? shopAt[n] : null;
+      const pts = m ? [a, { x: m.x, y: a.y + 0.6, z: m.z }] : [a];
       let best = 0, bs = 1e9;
       for (const y of [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1]) {
         let bad = 0;
-        for (const o of occ)
+        for (const c of pts) for (const o of occ)
           for (let q = 0.12; q < 1; q += 0.06) {
             const e = d * q * Math.cos(pt);
-            const x = a.x + Math.sin(y) * e, z = a.z + Math.cos(y) * e, h = a.y + 1.2 + d * q * Math.sin(pt);
+            const x = c.x + Math.sin(y) * e, z = c.z + Math.cos(y) * e, h = c.y + 1.2 + d * q * Math.sin(pt);
             if (h < o.y + 0.2 && Math.hypot(x - o.x, z - o.z) < o.r + 0.9) bad++;
           }
         const s = bad * 1.2 + Math.abs(y);
