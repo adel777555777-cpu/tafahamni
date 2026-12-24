@@ -32,7 +32,7 @@
       g: [
         ["quiz", "duel"], ["pasha", "duel"], ["khl", "duel"], ["ltr", "duel"], ["trivia", "duel"],
         ["race", "duel"], ["memo", "duel"], ["clip", "duel"], ["meme", "duel"], ["glass", "duel"],
-        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"], ["bln", "duel"], ["lzr", "duel"], ["hnt", "duel"], ["shf", "duel"], ["cpl", "duel"], ["jsr", "duel"], ["brg", "duel"], ["cut", "duel"], ["diff", "duel"], ["fire", "duel"], ["tile", "duel"], ["tbl", "duel"], ["run", "duel"],
+        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"], ["bln", "duel"], ["lzr", "duel"], ["hnt", "duel"], ["snb", "duel"], ["shf", "duel"], ["cpl", "duel"], ["jsr", "duel"], ["brg", "duel"], ["cut", "duel"], ["diff", "duel"], ["fire", "duel"], ["tile", "duel"], ["tbl", "duel"], ["run", "duel"],
       ],
       how: {},
     },
@@ -47,7 +47,7 @@
       g: [
         ["quiz", "solo"], ["pasha", "solo"], ["khl", "solo"], ["ltr", "solo"], ["trivia", "solo"],
         ["race", "draw"], ["memo", "solo"], ["clip", "solo"], ["meme", "solo"], ["glass", "solo"],
-        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["shf", "solo"], ["cpl", "solo"], ["jsr", "solo"], ["brg", "solo"], ["cut", "solo"], ["diff", "solo"], ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["run", "solo"],
+        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["snb", "solo"], ["hnt", "solo"], ["shf", "solo"], ["cpl", "solo"], ["jsr", "solo"], ["brg", "solo"], ["cut", "solo"], ["diff", "solo"], ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["run", "solo"],
       ],
       how: {
         race: "قرعة مواجهات: كل لاعب يواجه الاثنين الباقين (مواجهتين لكل واحد).",
@@ -65,7 +65,7 @@
       need: 4,
       g: [
         ["glass", "solo"], ["quiz", "solo"], ["ball", "solo"], ["shf", "solo"], ["cut", "solo"], ["tob", "draw"],
-        ["meme", "solo"], ["brg", "solo"], ["arc", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["cpl", "solo"],
+        ["meme", "solo"], ["brg", "solo"], ["arc", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["snb", "solo"], ["hnt", "solo"], ["cpl", "solo"],
         ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["trivia", "solo"], ["clip", "solo"], ["mng", "solo"],
       ],
       how: {
