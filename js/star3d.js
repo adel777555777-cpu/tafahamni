@@ -444,8 +444,13 @@ gl_FragColor=vec4(uL>.5?pow(max(c,0.),vec3(2.2))*1.35:c,1.);}`,
     const lamps = []; /* [x,y,z,حجم] */
     const lamp = (x, y, z, s) => lamps.push([x, y, z, s || 1]);
     const R = rng(11);
+    /* خط نظر كاميرا المتجر يبقى فاضي */
+    const CLEAR = kiosks.flatMap((k) => {
+      const n = NODES[k.i], a = Math.atan2(n.x - k.x, n.z - k.z) + 0.78, cx = mix(n.x, k.x, 0.62), cz = mix(n.z, k.z, 0.62);
+      return [3, 5.5, 8, 10.5, 13, 15.5, 18].map((d) => ({ x: cx + Math.sin(a) * d, z: cz + Math.cos(a) * d, r: 2.2 }));
+    });
     /* وما نحط شي طويل قدام الخانة من جهة الكاميرا */
-    const free = (x, z, r) => NODES.every((n) => !(Math.abs(x - n.x) < r + 1.1 && z > n.z && z < n.z + 5.5)) && NODES.every((n) => Math.hypot(n.x - x, n.z - z) > r + 1.75) && HOLD.every((q) => Math.hypot(q.x - x, q.z - z) > r + q.r) && near(x, z)[0] > r * 0.6 + 1.1;
+    const free = (x, z, r) => CLEAR.every((q) => Math.hypot(q.x - x, q.z - z) > r + q.r) && NODES.every((n) => !(Math.abs(x - n.x) < r + 1.1 && z > n.z && z < n.z + 5.5)) && NODES.every((n) => Math.hypot(n.x - x, n.z - z) > r + 1.75) && HOLD.every((q) => Math.hypot(q.x - x, q.z - z) > r + q.r) && near(x, z)[0] > r * 0.6 + 1.1;
     const SNOW = { snow: 0.92 }, ASH = { tint: [0.2, 0.15, 0.2, 0.72] };
     const LANES = [];
     {
