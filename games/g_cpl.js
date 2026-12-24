@@ -232,7 +232,7 @@
     id: "cpl",
     title: "منصة الألوان",
     skin: "gx-cpl",
-    how: "سبع منصات فوق الماء: ست ملونة ومركز رمادي. كل موجة <b>ينعلن لون</b>، وخلال مهلة قصيرة <b>انتقل للمنصة بنفس اللون</b>. باقي المنصات (حتى المركز) <b>تنزل بالماء</b> واللي فوقها يطيح. المهلة تقصر كل موجة. <b>تنجو بس إذا كنت واقف على المنصة الصحيحة لحظة انتهاء الوقت — اللي بالهوا ما ينجو.</b> آخر ناجي يفوز بالجولة (" +
+    how: "سبع منصات فوق الماء: ست ملونة ومركز رمادي. كل موجة <b>تتلوّن القطعة المعزولة يسار الشاشة</b> (بدون أي كتابة)، وخلال مهلة قصيرة <b>انتقل للمنصة بنفس لونها</b>. باقي المنصات (حتى المركز) <b>تنزل بالماء</b> واللي فوقها يطيح. المهلة تقصر كل موجة. <b>تنجو بس إذا كنت واقف على المنصة الصحيحة لحظة انتهاء الوقت — اللي بالهوا ما ينجو.</b> آخر ناجي يفوز بالجولة (" +
       "$300). إذا طاح الكل بنفس الموجة تنعاد بدون إقصاء.",
     defaults: () => ({ rounds: 3 }),
     setupHTML(o) {
@@ -476,7 +476,7 @@
   function readyHTML(v) {
     return `<div class="cp cp-ready"><div class="cp-title">${LOGO}<span>منصة الألوان</span></div>
 <div class="cp-cover"><img src="img/g_cpl.webp" alt=""></div>
-<ul class="cp-rules"><li>📢 ينعلن لون… انتقل للمنصة بنفس اللون بسرعة</li><li>🌊 باقي المنصات (حتى الرمادي) تنزل بالماء</li><li>🦶 لازم تكون <b>واقف</b> عليها لحظة انتهاء الوقت (اللي بالهوا ما ينجو)</li><li>🏆 آخر ناجي يفوز بالجولة: ${M$(PRIZE)}</li></ul>
+<ul class="cp-rules"><li>⬅️ القطعة المعزولة يسار الشاشة تتلوّن… روح للمنصة اللي بنفس لونها بسرعة</li><li>🌊 باقي المنصات (حتى الرمادي) تنزل بالماء</li><li>🦶 لازم تكون <b>واقف</b> عليها لحظة انتهاء الوقت (اللي بالهوا ما ينجو)</li><li>🏆 آخر ناجي يفوز بالجولة: ${M$(PRIZE)}</li></ul>
 <div class="cp-ros">${v.ps.map((p) => `<div class="cp-pc" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="cp-muted">بانتظار بداية الهوست…</p></div>`;
   }
@@ -489,7 +489,6 @@
  <div class="cp-title">${LOGO}<span>منصة الألوان</span></div>
  <div class="cp-chip"><small>الوقت</small><b dir="ltr" data-cp="time">⏱ --</b></div>
 </div>
-<div class="cp-ann" data-cp="ann" hidden></div>
 <div class="cp-big" data-cp="big" hidden></div>
 <div class="cp-hint" data-cp="hint"><span class="cp-ex">!</span> <span data-cp="htx">استعد…</span></div>
 <div class="cp-ctl"><div class="cp-joy" data-cp="joy"><i></i></div><button type="button" class="cp-jump" data-cp="jump" aria-label="قفز">⤒<small>قفز</small></button></div>
@@ -543,14 +542,11 @@
       api = st.api;
     const q = (k) => el.querySelector(`[data-cp="${k}"]`);
     const ev = st.ev || (st.ev = {});
-    const C = COLS[v.col] || COLS[0];
     const tm = q("time"),
-      ann = q("ann"),
       big = q("big"),
       htx = q("htx"),
       hint = q("hint");
     let ttx = "⏱ --",
-      atx = "",
       btx = "",
       hx = "استعد…",
       warn = false;
@@ -569,8 +565,7 @@
       const left = v.E - now;
       ttx = "⏱ " + (left / 1000).toFixed(1);
       warn = left <= WARN;
-      atx = `<span class="cp-sw" style="background:${C.c}"></span> ${C.nm}`;
-      hx = "انتقل بسرعة إلى اللون المطلوب";
+      hx = "⬅️ طالع القطعة اللي على اليسار… وانتقل بسرعة";
       if (!ev["a" + wk]) {
         ev["a" + wk] = 1;
         sfx(api, "go");
@@ -581,7 +576,6 @@
       }
     } else if (v.ph === "play") {
       ttx = "⏱ 0.0";
-      atx = `<span class="cp-sw" style="background:${C.c}"></span> ${C.nm}`;
       hx = now < v.D ? "🔒 انتهى الوقت!" : now < v.U ? "🌊 المنصات تنزل…" : "⬆️ المنصات ترجع";
       if (now >= v.D && !ev["d" + wk]) {
         ev["d" + wk] = 1;
@@ -590,16 +584,6 @@
     }
     if (tm && tm.textContent !== ttx) tm.textContent = ttx;
     if (tm) tm.parentElement.classList.toggle("warn", warn);
-    if (ann) {
-      const h = atx ? `<small>اللون المطلوب</small><b>${atx}</b>` : "";
-      if (ann._h !== h) {
-        ann._h = h;
-        ann.innerHTML = h;
-        ann.hidden = !h;
-        ann.style.setProperty("--cc", C.c);
-      }
-      ann.classList.toggle("warn", warn);
-    }
     if (big) {
       big.hidden = !btx;
       if (btx && big.textContent !== btx) big.textContent = btx;

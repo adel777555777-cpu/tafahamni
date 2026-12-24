@@ -26,7 +26,13 @@
     T_REV = 5200,
     TIE = 0.1,
     TRACK = 2.5, /* مدى خط القطع بوحدات الطاولة، ثابت عشان ما يلمّح لمكان الستيك */
-    MINPART = 0.5;
+    MINPART = 0.5,
+    T_DRAW = 7000,
+    PR = 3, /* جولات نظام الثنائيات: قطعة صغيرة ووسط وكبيرة */
+    SIZES = [0.64, 0.82, 1],
+    SIZEN = ["القطعة الصغيرة 🥩", "القطعة الوسط 🥩🥩", "القطعة الكبيرة 🥩🥩🥩"],
+    PCOL = ["#ffc53d", "#3ee0c8", "#ff6fae"],
+    PNAME = ["الثنائي الأول", "الثنائي الثاني", "الثنائي الثالث"];
 
   /* ---------------- الأشكال ---------------- */
   function rng(s) {
@@ -152,7 +158,30 @@
   function roster(ctx) {
     return N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
   }
-  const sidesOf = (G) => [...new Set(G.pl.map((p) => p.t))];
+  /* الطرف اللي ينحسب له: الثنائي في نظام الثنائيات، وإلا الفريق/اللاعب */
+  const unit = (G, p) => (G.pm ? p.pr : p.t);
+  const sidesOf = (G) => [...new Set(G.pl.map((p) => unit(G, p)))].sort((a, b) => a - b);
+  const rounds = (G) => (G.pm ? PR : ROUNDS);
+  const shuffle = (a) => {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = rint(i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  /* 4 لاعبين أو 6: ثنائيات. الفرق 2 ضد 2 كل فريق ثنائي، وغيرها قرعة */
+  function makePairs(G) {
+    const n = G.pl.length;
+    G.pm = n === 4 || n === 6 ? 1 : 0;
+    G.drawn = 0;
+    if (!G.pm) return;
+    if (team() && n === 4 && G.pl.filter((p) => p.t === 0).length === 2) {
+      G.pl.forEach((p) => (p.pr = p.t ? 1 : 0));
+    } else {
+      shuffle(G.pl.map((p) => p)).forEach((p, i) => (p.pr = i >> 1));
+      G.drawn = 1;
+    }
+  }
   function newGame(G) {
     G.ph = "ready";
     G.gid = N.rid(6);
@@ -161,6 +190,7 @@
   }
   /* الممثلين: لاعب واحد من كل طرف (بالفرق يتناوبون)، ويتخطى المنقطع لو زميله متصل */
   function reps(G, ctx, sides) {
+    if (G.pm) return G.pl.filter((p) => sides.includes(p.pr)).map((p) => p.pid);
     return sides.map((s) => {
       const L = G.pl.filter((p) => p.t === s);
       for (let i = 0; i < L.length; i++) {
@@ -172,8 +202,13 @@
   }
   function startRound(G, ctx, now) {
     G.rd++;
-    const lv = G.rd <= ROUNDS ? G.rd : 5;
+    const nr = rounds(G),
+      lv = G.pm ? Math.min(4, G.rd + 1) : G.rd <= nr ? G.rd : 5;
     G.poly = shape((G.seed + G.rd * 7919) | 0, lv);
+    if (G.pm) {
+      const k = SIZES[Math.min(G.rd, nr) - 1];
+      G.poly = G.poly.map((q) => [+(q[0] * k).toFixed(3), +(q[1] * k).toFixed(3)]);
+    }
     G.playing = reps(G, ctx, G.tied || sidesOf(G));
     G.S = now + T_PREV;
     G.E = G.S + T_SEL;
@@ -187,13 +222,14 @@
       const p = G.pl.find((q) => q.pid === pid),
         x = G.pos[pid] ?? null,
         s = score(G.poly, x);
-      return { pid, t: p.t, x, l: s.l, err: s.err, pts: s.pts };
+      return { pid, t: p.t, u: unit(G, p), x, l: s.l, err: s.err, pts: s.pts };
     });
     const min = Math.min(...rows.map((r) => r.err));
     rows.forEach((r) => (r.win = r.x != null && r.err - min < TIE ? 1 : 0));
     rows.forEach((r) => {
-      G.tot[r.t] = (G.tot[r.t] || 0) + r.pts;
-      G.errs[r.t] = (G.errs[r.t] || 0) + r.err;
+      G.tot[r.u] = (G.tot[r.u] || 0) + r.pts;
+      G.errs[r.u] = (G.errs[r.u] || 0) + r.err;
+      (G.hist[r.pid] = G.hist[r.pid] || []).push({ l: r.l, err: r.err, tb: G.rd > rounds(G) ? 1 : 0 });
     });
     G.cur = { rows, best: +balance(G.poly).toFixed(4) };
     G.R = now;
@@ -201,25 +237,42 @@
     const W = rows.filter((r) => r.win).map((r) => G.pl.find((p) => p.pid === r.pid).nm);
     ctx.log(`🔪 الجولة ${G.rd}: ${W.length ? "الأدق " + W.join(" و") : "ما أحد قطع"}`, "act");
   }
-  function finish(G, ctx, sides, why) {
+  function finish(G, ctx, units, why) {
     G.ph = "final";
+    /* الجائزة تروح لأطراف أعضاء الفايز (كل فريق/لاعب مرة وحدة) */
+    const sides = [...new Set(G.pl.filter((p) => units.includes(unit(G, p))).map((p) => p.t))];
     const share = sides.length ? Math.round(PRIZE / sides.length) : 0;
     sides.forEach((s) => {
       if (ctx.add(s, share, "القطع المثالي: فوز", `cut:${G.gid}:${s}`)) G.applied.push([s, share]);
     });
-    const names = (s) => G.pl.filter((p) => p.t === s).map((p) => p.nm).join(" و");
+    const names = (u) => G.pl.filter((p) => unit(G, p) === u).map((p) => p.nm).join(" و");
     G.res = {
-      why: why || (sides.length === 1 ? `${team() ? "فريق " : ""}${names(sides[0])} صاحب أدق سكين! 🏆` : sides.length ? "تعادل 🤝 تنقسم الجائزة" : "ما فيه فايز"),
+      why: why || (units.length === 1 ? `${G.pm || !team() ? "" : "فريق "}${names(units[0])} ${G.pm ? "أدق ثنائي بالسكين! 🏆" : "صاحب أدق سكين! 🏆"}` : units.length ? "تعادل 🤝 تنقسم الجائزة" : "ما فيه فايز"),
       share,
+      pm: G.pm,
       rows: sidesOf(G)
-        .map((s) => ({ t: s, nm: names(s), av: G.pl.find((p) => p.t === s).av, pts: G.tot[s] || 0, err: G.errs[s] || 0, win: sides.includes(s) ? 1 : 0 }))
+        .map((u) => ({
+          t: u,
+          nm: names(u),
+          av: G.pl.find((p) => unit(G, p) === u).av,
+          pts: G.tot[u] || 0,
+          err: G.errs[u] || 0,
+          win: units.includes(u) ? 1 : 0,
+          m: G.pl
+            .filter((p) => unit(G, p) === u)
+            .map((p) => {
+              const H = (G.hist[p.pid] || []).filter((h) => !h.tb);
+              return { pid: p.pid, t: p.t, nm: p.nm, av: p.av, cuts: H.map((h) => (h.l == null ? null : +h.l.toFixed(1))), acc: H.length ? Math.max(0, +(100 - (2 * H.reduce((a, h) => a + h.err, 0)) / H.length).toFixed(1)) : 0 };
+            }),
+        }))
         .sort((a, b) => b.win - a.win || a.err - b.err),
     };
     ctx.log(`🔪 القطع المثالي: ${G.res.why}`, "sys");
   }
   /* بعد كشف الجولة: جولة جديدة أو فاصلة أو نهاية */
   function after(G, ctx, now) {
-    if (G.rd < ROUNDS) return startRound(G, ctx, now + 200);
+    const NR = rounds(G);
+    if (G.rd < NR) return startRound(G, ctx, now + 200);
     let best;
     if (!G.tied) {
       const S = sidesOf(G),
@@ -227,9 +280,12 @@
       best = S.filter((s) => (G.errs[s] || 0) - min < TIE);
     } else {
       const min = Math.min(...G.cur.rows.map((r) => r.err));
-      best = G.cur.rows.filter((r) => r.err - min < TIE).map((r) => r.t);
+      const sum = {};
+      G.cur.rows.forEach((r) => (sum[r.u] = (sum[r.u] || 0) + r.err));
+      const m2 = Math.min(...Object.values(sum));
+      best = G.tied.filter((u) => sum[u] != null && sum[u] - m2 < TIE);
     }
-    if (best.length > 1 && G.rd < ROUNDS + MAXTB) {
+    if (best.length > 1 && G.rd < NR + MAXTB) {
       G.tied = best;
       return startRound(G, ctx, now + 200);
     }
@@ -240,7 +296,7 @@
     id: "cut",
     title: "القطع المثالي",
     skin: "gx-cut",
-    how: "كل جولة قطعة ستيك بشكل مختلف. <b>حرّك خط القطع</b> يمين ويسار واضغط <b>اقطع</b> قبل ما يخلص الوقت. الأقرب إلى <b>50% / 50%</b> من مساحة الستيك نفسه يفوز (مو منتصف الشاشة!). 5 جولات، والأدق بمجموعها يفوز بـ$300.",
+    how: "كل جولة قطعة ستيك بشكل مختلف. <b>حرّك خط القطع</b> يمين ويسار واضغط <b>اقطع</b> قبل ما يخلص الوقت. الأقرب إلى <b>50% / 50%</b> من مساحة الستيك نفسه يفوز. <b>مع 4 أو 6 لاعبين</b> قرعة ثنائيات وثلاث قطع بأحجام مختلفة (مو منتصف الشاشة!). 5 جولات، والأدق بمجموعها يفوز بـ$300.",
     defaults: () => ({}),
     setupHTML() {
       return "";
@@ -254,21 +310,22 @@
       return G;
     },
     view(G, who, ctx) {
-      const v = { ph: G.ph, gid: G.gid, rd: G.rd || 0, nr: ROUNDS, team: team() ? 1 : 0 };
+      const v = { ph: G.ph, gid: G.gid, rd: G.rd || 0, nr: G.pl ? rounds(G) : ROUNDS, team: team() ? 1 : 0, pm: G.pl && G.pm ? 1 : 0, drawn: G.drawn ? 1 : 0 };
       const open = G.ph === "sel",
         shown = G.ph === "rev" || G.ph === "final";
       v.pl = (G.pl || roster(ctx)).map((p) => {
         const o = { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid) };
+        if (G.pm && p.pr != null) o.pr = p.pr;
         if (G.pl && G.playing) {
           o.pl = G.playing.includes(p.pid) ? 1 : 0;
-          o.tot = G.tot[p.t] || 0;
+          o.tot = G.tot[unit(G, p)] || 0;
           if (open) o.ch = G.conf[p.pid] ? 1 : 0;
         }
         return o;
       });
-      if (G.pl && G.poly && (open || shown)) Object.assign(v, { poly: G.poly, S: G.S, E: G.E, tb: G.rd > ROUNDS ? 1 : 0 });
+      if (G.pl && G.poly && (open || shown)) Object.assign(v, { poly: G.poly, S: G.S, E: G.E, tb: G.rd > rounds(G) ? 1 : 0 });
       if (G.pl && shown && G.cur) Object.assign(v, { rows: G.cur.rows, best: G.cur.best, R: G.R, D: G.R + T_DROP, Z: G.R + T_SPLIT, NX: G.R + T_REV });
-      if (G.ph === "intro") v.t0 = G.t0;
+      if (G.ph === "intro" || G.ph === "draw") v.t0 = G.t0;
       if (who.role === "player" && N.isSeat(who.side)) {
         v.me = { t: who.side };
         if (open) {
@@ -307,6 +364,8 @@
         const R = roster(ctx);
         if (R.length < 2) return "تحتاج لاعبين اثنين على الأقل";
         G.pl = R.slice(0, 6);
+        makePairs(G);
+        G.hist = {};
         G.tot = {};
         G.errs = {};
         G.seq = {};
@@ -316,12 +375,12 @@
         G.playing = null;
         G.cur = null;
         G.seed = 1 + rint(2e9);
-        G.ph = "intro";
-        G.t0 = now + T_INTRO;
+        G.ph = G.drawn ? "draw" : "intro";
+        G.t0 = now + (G.drawn ? T_DRAW : T_INTRO);
         ctx.log("🔪 القطع المثالي: بدأت", "sys");
         return true;
       }
-      if (c === "force" && (G.ph === "sel" || G.ph === "rev" || G.ph === "intro")) {
+      if (c === "force" && (G.ph === "sel" || G.ph === "rev" || G.ph === "intro" || G.ph === "draw")) {
         const S = sidesOf(G).filter((s) => G.errs[s] != null);
         const min = Math.min(...S.map((s) => G.errs[s]));
         finish(G, ctx, S.filter((s) => G.errs[s] - min < TIE), "الهوست أنهى اللعبة");
@@ -337,6 +396,11 @@
     },
     tick(G, ctx) {
       const now = ctx.now();
+      if (G.ph === "draw" && now >= G.t0) {
+        G.ph = "intro";
+        G.t0 = now + T_INTRO;
+        return true;
+      }
       if (G.ph === "intro" && now >= G.t0) {
         startRound(G, ctx, now);
         return true;
@@ -413,6 +477,41 @@
     if (v.me && st.u == null && v.me.x != null) st.u = st.sent = v.me.x / TRACK;
     if (v.me && v.me.conf) st.done = 1;
   }
+  /* كل لاعب يشوف شاشته: هو والثنائي حقه بس */
+  function pairView(v, me) {
+    const p = v.pm && v.pl.find((q) => q.pid === me);
+    if (!p) return v;
+    const ids = v.pl.filter((q) => q.pr === p.pr).map((q) => q.pid);
+    return Object.assign({}, v, { pl: v.pl.filter((q) => ids.includes(q.pid)), rows: v.rows && v.rows.filter((r) => ids.includes(r.pid)) });
+  }
+  function drawHTML(v, me) {
+    const k = v.pl.length / 2;
+    let h = `<div class="pc-draw"><div class="pc-dice">🎲</div><h3>قرعة الثنائيات</h3><div class="pc-spin">${v.pl.map((p, i) => `<img src="${av(p.av)}" alt="" style="animation-delay:${i * -0.35}s">`).join("")}</div><div class="pc-pairs pc-n${k}">`;
+    for (let i = 0; i < k; i++) {
+      const m = v.pl.filter((p) => p.pr === i);
+      h += `<div class="pc-pair${m.some((p) => p.pid === me) ? " me" : ""}" style="--pc:${PCOL[i]};animation-delay:${1.8 + i * 1.2}s"><small>${PNAME[i]}</small>${m.map((p) => `<div class="pc-pm"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join('<i>🤝</i>')}</div>`;
+    }
+    return h + `</div></div>`;
+  }
+  /* شاشة النتائج: مقسمة على عدد الثنائيات */
+  function boardHTML(v, me) {
+    const R = v.res,
+      n = R.rows.length,
+      order = [...R.rows].sort((a, b) => a.t - b.t);
+    const lab = ["صغيرة", "وسط", "كبيرة"];
+    const cut = (l, i) => `<div class="pc-cutv"><small>${lab[i]}</small>${l == null ? '<b class="no">—</b>' : `<span class="pc-bar"><i style="width:${l}%"></i></span><b dir="ltr">${Math.round(l * 10) / 10}<em>/</em>${Math.round((100 - l) * 10) / 10}</b>`}</div>`;
+    const acc = (r) => (r.m.reduce((a, p) => a + p.acc, 0) / r.m.length).toFixed(1);
+    const win = R.rows.filter((r) => r.win);
+    return `<div class="pc-board"><h3 class="pc-bt">🔪 نتائج التقطيع</h3><div class="pc-split pc-n${n}">${order
+      .map(
+        (r, i) => `<section class="pc-side${r.win ? " win" : " lose"}" style="--pc:${PCOL[r.t]};animation-delay:${i * 0.35}s">
+<header>${r.win ? '<span class="pc-crown">👑</span>' : ""}<small>${PNAME[r.t]}</small></header>
+${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc-who"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>${p.cuts.map(cut).join("")}<div class="pc-acc">دقته <b dir="ltr">${p.acc}%</b></div></div>`).join("")}
+<footer><small>دقة الثنائي</small><b dir="ltr">${acc(r)}%</b></footer></section>`
+      )
+      .join("")}</div>
+<div class="pc-crowned" style="animation-delay:${n * 0.35 + 0.8}s">${win.length ? "🏆 " : ""}${esc(R.why)}${R.share ? `<small>+${esc(M$(R.share))} ${win.length === 1 && !win[0].m.every((p) => p.t === win[0].m[0].t) ? "لكل لاعب" : ""}</small>` : ""}</div></div>`;
+  }
   const mine = (st) => {
     const v = st.v;
     return !!(v.me && v.ph === "sel" && v.pl.some((p) => p.pid === st.api.me && p.pl));
@@ -422,7 +521,7 @@
   function readyHTML(v) {
     return `<div class="pc pc-ready"><div class="pc-pill">تفهمني</div><h2 class="pc-title">🔪 القطع المثالي 🔪</h2>
 <div class="pc-cover"><img src="img/g_cut.webp" alt=""></div>
-<ul class="pc-rules"><li>🥩 كل جولة ستيك بشكل مختلف… حرّك خط القطع وثبّته</li><li>⚖️ الأقرب إلى 50% / 50% من مساحة الستيك يفوز (مو منتصف الشاشة!)</li><li>⏱ 8 ثواني للجولة · 5 جولات</li><li>🏆 الأدق بمجموع الجولات يفوز ${M$(PRIZE)}${v.team ? " · يقطع واحد من كل فريق بالتناوب" : ""}</li></ul>
+<ul class="pc-rules"><li>🥩 كل جولة ستيك بشكل مختلف… حرّك خط القطع وثبّته</li><li>⚖️ الأقرب إلى 50% / 50% من مساحة الستيك يفوز (مو منتصف الشاشة!)</li><li>👥 4 لاعبين أو 6: قرعة ثنائيات، وثلاث قطع بأحجام مختلفة، وكل ثنائي بشاشته</li><li>⏱ 8 ثواني للجولة · 5 جولات</li><li>🏆 الأدق بمجموع الجولات يفوز ${M$(PRIZE)}${v.team ? " · يقطع واحد من كل فريق بالتناوب" : ""}</li></ul>
 <div class="pc-ros">${v.pl.map((p) => `<div class="pc-p" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="pc-muted">بانتظار بداية الهوست…</p></div>`;
   }
@@ -446,12 +545,18 @@
       api = st.api;
     const q = (k) => el.querySelector(`[data-pc="${k}"]`);
     const me = v.pl.find((p) => p.pid === api.me);
+    const pv = pairView(v, api.me);
     const rd = q("rd");
     if (rd) rd.textContent = v.tb ? "فاصلة" : `${Math.max(1, Math.min(v.rd, v.nr))} / ${v.nr}`;
+    el.querySelector(".pc-live")?.classList.toggle("pc-done", !!(v.ph === "final" && v.res && v.res.pm));
     const panel = q("panel");
     if (panel) {
       let h = "";
-      if (v.ph === "intro") h = `<div class="pc-info">🥩 اقطع الستيك إلى <b>نصفين متساويين</b>. اسحب على الطاولة أو من الشريط، ثم اضغط <b>اقطع</b></div>`;
+      if (v.ph === "draw") h = `<div class="pc-info">🎲 نسحب القرعة… كل اثنين فريق</div>`;
+      else if (v.ph === "intro" && v.pm) {
+        const mate = me && v.pl.find((p) => p.pr === me.pr && p.pid !== me.pid);
+        h = `<div class="pc-info">${mate ? `🤝 ثنائيك: <b>${esc(mate.nm)}</b> · ` : ""}ثلاث قطع: صغيرة ثم وسط ثم كبيرة، والأقرب لـ50/50 مجموعكم يفوز</div>`;
+      } else if (v.ph === "intro") h = `<div class="pc-info">🥩 اقطع الستيك إلى <b>نصفين متساويين</b>. اسحب على الطاولة أو من الشريط، ثم اضغط <b>اقطع</b></div>`;
       else if (v.ph === "sel") {
         if (mine(st)) {
           h = st.done
@@ -460,7 +565,7 @@
 <button type="button" class="pc-cut" data-pc="cut">🔪 اقطع</button>`;
         } else h = `<div class="pc-info">👀 ${v.me ? "زميلك يقطع هالجولة… تابع" : "اللاعبين يحددون القطع…"}</div>`;
       } else if ((v.ph === "rev" || v.ph === "final") && v.rows) {
-        const rows = [...v.rows].sort((a, b) => a.err - b.err);
+        const rows = [...pv.rows].sort((a, b) => a.err - b.err);
         h = `<table class="pc-tab${api.now() < v.Z ? " hide" : ""}"><tbody>${rows
           .map((r) => {
             const p = v.pl.find((x) => x.pid === r.pid) || {};
@@ -484,7 +589,7 @@
     }
     const ros = q("ros");
     if (ros) {
-      const h = v.pl
+      const h = pv.pl
         .map((p) => {
           const tag = v.ph === "sel" ? (!p.pl ? "👀" : p.ch ? "🔪" : "🤔") : `${p.tot || 0}`;
           return `<div class="pc-p${p.pid === api.me ? " me" : ""}${p.on === false ? " off" : ""}" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b><i>${tag}</i></div>`;
@@ -498,7 +603,9 @@
     const ov = q("ov");
     if (ov) {
       let h = "";
-      if (v.ph === "final" && v.res) {
+      if (v.ph === "draw") h = drawHTML(v, api.me);
+      else if (v.ph === "final" && v.res && v.res.pm) h = boardHTML(v, api.me);
+      else if (v.ph === "final" && v.res) {
         const R = v.res;
         h = `<div class="pc-card"><h3>🏁 النتيجة</h3><p class="pc-win">${esc(R.why)}</p><table class="pc-tab"><tbody>${R.rows.map((r) => `<tr class="${me && r.t === me.t ? "me" : ""}${r.win ? " win" : ""}" style="--tc:${colOf(r.t)}"><td><img src="${av(r.av)}" alt=""> ${esc(r.nm)}</td><td dir="ltr">${r.pts}</td><td>${r.win ? "🏆 +" + M$(R.share) : ""}</td></tr>`).join("")}</tbody></table></div>`;
       }
@@ -506,7 +613,7 @@
         ov._h = h;
         ov.innerHTML = h;
         ov.hidden = !h;
-        if (h) sfx(api, v.res.rows.some((r) => r.win && me && r.t === me.t) ? "win" : "fanfare");
+        if (h) sfx(api, v.ph === "draw" ? "reveal" : v.res.rows.some((r) => r.win && me && r.t === (v.res.pm ? me.pr : me.t)) ? "win" : "fanfare");
       }
     }
   }
@@ -528,14 +635,17 @@
       b = "",
       pct = "",
       warn = false;
-    if (v.ph === "intro") {
+    if (v.ph === "draw") {
+      m = "";
+      (v.pl.length / 2 > 2 ? [0, 1, 2] : [0, 1]).forEach((i) => now >= v.t0 - T_DRAW + 1800 + i * 1200 && once("dr" + i, () => sfx(api, "pick")));
+    } else if (v.ph === "intro") {
       const s = Math.ceil((v.t0 - now) / 1000);
       b = s > 0 ? String(s) : "";
       m = "استعد… السكاكين جاهزة";
       if (s > 0 && s <= 3) once("c" + s, () => sfx(api, "count"));
     } else if (v.ph === "sel") {
       if (now < v.S) {
-        m = v.tb ? "⚔️ جولة فاصلة!" : "👀 شوف شكل القطعة…";
+        m = v.tb ? "⚔️ جولة فاصلة!" : v.pm ? SIZEN[v.rd - 1] : "👀 شوف شكل القطعة…";
         t = String(T_SEL / 1000);
       } else {
         const left = Math.max(0, v.E - now);
@@ -728,7 +838,7 @@
       const now = st.api.now();
       hud(el, now);
       flush(st);
-      if (st.g3) st.g3.update(st.v, { now, dt, me: st.api.me, u: mine(st) ? st.u : null, colOf });
+      if (st.g3) st.g3.update(pairView(st.v, st.api.me), { now, dt, me: st.api.me, u: mine(st) ? st.u : null, colOf });
       else if (st.no3d) draw2d(el, now);
     };
     requestAnimationFrame(fr);

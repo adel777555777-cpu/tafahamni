@@ -301,6 +301,55 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
       return { g, sideM, topM, halo, base };
     });
 
+    /* ---------------- القطعة المعزولة: هي اللي تعلن اللون (بدون أي كتابة) ----------------
+       مثبتة بالكاميرا بأقصى يسار الشاشة، بنفس شكل قطع الأرض، وتتغير مع كل موجة */
+    const callTex = PAT.map((_, i) => plats[i].topM.map);
+    const callSide = M(0x6a6f7c, { roughness: 0.5 });
+    const callTop = new THREE.MeshStandardMaterial({ color: 0xffffff, map: null, roughness: 0.5 });
+    const callGrey = M(0x555b68, { roughness: 0.7 });
+    const call = new THREE.Group(),
+      callIn = new THREE.Group();
+    call.add(callIn);
+    {
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.97, R * 0.97, 0.42, 6), [callSide, callTop, callSide]);
+      body.position.y = -0.3;
+      const bev = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.9, R * 0.97, 0.1, 6), [callSide, callTop, callSide]);
+      bev.position.y = -0.04;
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.995, R * 0.995, 0.12, 6), goldM);
+      rim.position.y = -0.56;
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.62, R * 0.45, 1.1, 6), pillarM);
+      pil.position.y = -1.15;
+      callIn.add(body, bev, rim, pil);
+    }
+    scene.add(camera);
+    camera.add(call);
+    let callCol = -2,
+      callAt = 0;
+    function placeCall(col, tt) {
+      if (col !== callCol) {
+        callCol = col;
+        callAt = tt;
+        callTop.map = col < 0 ? null : callTex[col];
+        callTop.color.setHex(col < 0 ? 0x555b68 : 0xffffff);
+        callTop.needsUpdate = true;
+        callSide.color.setHex(col < 0 ? 0x454a56 : plats[col].base);
+        callSide.emissive.setHex(col < 0 ? 0x000000 : plats[col].base);
+        callSide.emissiveIntensity = 0.18;
+      }
+      const D = 6,
+        hh = Math.tan((camera.fov * Math.PI) / 360) * D,
+        hw = hh * camera.aspect,
+        tall = camera.aspect < 1.05,
+        r = Math.min(hw * (tall ? 0.21 : 0.12), hh * 0.17),
+        u = Math.min(1, (tt - callAt) / 0.35);
+      call.position.set(-hw + r * 1.22, hh * (tall ? 0.46 : 0.08), -D);
+      call.rotation.x = (57 * Math.PI) / 180;
+      call.scale.setScalar(r / R);
+      /* قلبة سريعة لما يتغير اللون */
+      callIn.rotation.y = (1 - u) * (1 - u) * Math.PI * 2;
+      callIn.scale.setScalar(1 + Math.sin(u * Math.PI) * 0.18);
+    }
+
     /* ---------------- الشخصيات ---------------- */
     const chars = new Map();
     function mkChar(col) {
@@ -340,9 +389,7 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
       const tt = (performance.now() - t0p) / 1000;
       falls.forEach((f) => (f.material.map.offset.y = -tt * 1.2));
       /* المنصات */
-      const inWin = v && v.ph === "play" && now >= v.A && now < v.E;
-      const warn = inWin && v.E - now <= 700;
-      plats.forEach((P, i) => {
+            plats.forEach((P, i) => {
         const y = c.plat(v, i, now);
         P.g.position.y = y;
         /* رغوة حول العمود، وموجة لما تغطس أو تطلع */
@@ -357,24 +404,9 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
           }
         }
         P.py = y;
-        const safe = v && v.col === i && i !== 6;
-        let em = 0,
-          emc = 0x000000;
-        if (inWin && safe) {
-          em = 0.35 + 0.25 * Math.sin(tt * 10);
-          emc = P.base;
-        } else if (warn && !safe) {
-          em = Math.sin(tt * 28) > 0 ? 0.55 : 0;
-          emc = 0xff2020;
-        }
-        P.sideM.emissive.setHex(emc);
-        P.sideM.emissiveIntensity = em;
-        P.topM.emissive.setHex(emc);
-        P.topM.emissiveIntensity = em * 0.5;
-        P.halo.material.opacity = inWin && safe ? 0.55 + 0.35 * Math.sin(tt * 8) : 0;
-        /* غير المطلوبة تبهت شوي وقت المهلة */
-        P.topM.color.setScalar(inWin && !safe ? 0.72 : 1);
+        /* ما فيه أي تلميح على المنصة المطلوبة: اللون يبان على القطعة المعزولة بس */
       });
+      placeCall(v && v.ph === "play" && now >= v.A && now < v.U ? v.col : -1, tt);
       /* الشخصيات */
       const keep = new Set();
       (v.ps || []).forEach((p) => {

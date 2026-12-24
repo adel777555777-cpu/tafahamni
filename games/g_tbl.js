@@ -389,7 +389,7 @@
           st.key = "final";
           drop(st);
           el.innerHTML = finalHTML(v);
-          sfx(api, "fanfare");
+          crown(el, api);
         }
         return;
       }
@@ -477,7 +477,7 @@
     let m = "";
     const nm = (t) => esc(N.teamName(t));
     if (v.ph === "ready") m = "استعدوا…";
-    else if (v.ph === "intro") m = `<strong>${v.tb ? "الجولة الفاصلة" : "الجولة " + (v.r + 1)}</strong><small>ترتيب الرمي</small><div class="tb-or">${v.ord.slice(0, new Set(v.ord).size).map((i) => `<span style="--tc:${colOf(v.ps[i])}">${esc(v.ps[i].nm)}</span>`).join("<i>←</i>")}</div>`;
+    else if (v.ph === "intro") m = `<strong>${v.tb ? "الجولة الفاصلة" : "الجولة " + (v.r + 1)}</strong><small>ترتيب الرمي</small><div class="tb-or tbx-or">${v.ord.slice(0, new Set(v.ord).size).map((i, k) => `<span style="--tc:${colOf(v.ps[i])};animation-delay:${k * 0.15}s"><em>${k + 1}</em><img src="${avI(v.ps[i].av)}" alt=""><b>${esc(v.ps[i].nm)}</b></span>`).join("")}</div>`;
     const M = set("msg", m);
     M.hidden = !m;
     const me = cur(v) && cur(v).pid === api.me;
@@ -488,17 +488,54 @@
     }
   }
   /* نتيجة الجولة تطلع بعد ما تنكشف نقاط كل قرص */
+  const avsOf = (v, t) => v.ps.filter((p) => p.t === t).map((p) => `<img src="${avI(p.av)}" alt="">`).join("");
+  const nmOf = (v, t) => {
+    const m = v.ps.filter((p) => p.t === t);
+    return esc(v.team && m.length > 1 ? N.teamName(t) : (m[0] || {}).nm || N.teamName(t));
+  };
   function resHTML(v) {
-    const nm = (t) => esc(N.teamName(t)),
-      T = [...new Set(v.ps.map((p) => p.t))].map((t) => ({ t, p: v.res.pts[t] || 0, a: v.ps.find((q) => q.t === t).tot })).sort((a, b) => b.a - a.a);
-    return `<strong>نقاط الجولة</strong><ol>${T.map((r, i) => `<li style="--tc:${TC[r.t]}"><i>${i + 1}</i><b>${nm(r.t)}</b><em dir="ltr">+${r.p}</em><span>${r.a}</span></li>`).join("")}</ol><small>${v.res.next === 2 ? "⚔️ تعادل! جولة فاصلة…" : v.res.next ? "الجولة الجاية بعد شوي…" : "النتيجة النهائية بعد شوي…"}</small>`;
+    const T = [...new Set(v.ps.map((p) => p.t))].map((t) => ({ t, p: v.res.pts[t] || 0, a: v.ps.find((q) => q.t === t).tot })).sort((a, b) => b.a - a.a),
+      top = Math.max(1, ...T.map((r) => r.a));
+    return `<strong>📊 ترتيب الطاولة</strong><ol class="tbx-rank">${T.map(
+      (r, i) => `<li style="--tc:${TC[r.t]};animation-delay:${(T.length - 1 - i) * 0.12}s"><i>${["🥇", "🥈", "🥉"][i] || i + 1}</i><span class="tbx-av">${avsOf(v, r.t)}</span><span class="tbx-mid"><b>${nmOf(v, r.t)}</b><u><s style="width:${Math.max(4, Math.round((100 * r.a) / top))}%"></s></u></span><em dir="ltr">+${r.p}</em><strong class="tbx-tot">${r.a}</strong></li>`,
+    ).join("")}</ol><small>${v.res.next === 2 ? "⚔️ تعادل! جولة فاصلة…" : v.res.next ? "الجولة الجاية بعد شوي…" : "👑 التتويج بعد شوي…"}</small>`;
   }
   function finalHTML(v) {
     const F = v.final || [],
-      nm = (t) => esc(N.teamName(t)),
-      av = (t) => avI((v.ps.find((p) => p.t === t) || {}).av),
-      tie = F[1] && F[1].p === F[0].p;
-    return `<div class="frx fr-final"><h2>طاولة <b>التصادم</b></h2><h3>${tie ? "🤝 تعادل على الصدارة" : `👑 ${F[0] ? nm(F[0].t) : ""} سيّد الطاولة`}</h3><table><thead><tr><th>#</th><th>اللاعب</th><th>المجموع</th><th>أقراص بالأحمر</th><th>أفضل جولة</th></tr></thead><tbody>${F.map((r, i) => `<tr class="${i ? "" : "win"}" style="--tc:${TC[r.t]}"><td>${i + 1}</td><td><img src="${av(r.t)}" alt=""> ${nm(r.t)}</td><td>${r.p}</td><td>${r.d}</td><td>${r.b}</td></tr>`).join("")}</tbody></table></div>`;
+      tie = F[1] && F[1].p === F[0].p,
+      win = F.filter((r) => r.p === (F[0] || {}).p),
+      n = F.length;
+    /* ترتيب المنصة: الثاني، الأول، الثالث، الرابع. ويطلعون من الأخير للأول */
+    const slots = [F[1], F[0], F[2], F[3], F[4], F[5]].filter(Boolean);
+    const rank = (r) => F.findIndex((x) => x.p === r.p) + 1;
+    const conf = Array.from({ length: 42 }, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;background:${["#ffd23c", "#ff4d5e", "#3b8bff", "#22d36b", "#fff"][i % 5]};animation-delay:${2.2 + ((i * 13) % 30) / 12}s;animation-duration:${2.6 + ((i * 7) % 12) / 8}s"></i>`).join("");
+    return `<div class="tbx-final"><div class="tbx-rays"></div><div class="tbx-conf">${conf}</div>
+<small class="tbx-kick">🎯 طاولة التصادم</small><h2>${tie ? "تعادل على العرش! 🤝" : "سيّد الطاولة"}</h2>
+<div class="tbx-champ${win.length > 1 ? " two" : ""}">${win.map((r) => `<div style="--tc:${TC[r.t]}"><span class="tbx-crown">👑</span><span class="tbx-face">${avsOf(v, r.t)}</span><b>${nmOf(v, r.t)}</b><strong data-count="${r.p}">0</strong><small>نقطة</small></div>`).join("")}</div>
+<div class="tbx-podium tbx-n${n}">${slots
+      .map((r) => {
+        const k = rank(r),
+          d = (n - F.indexOf(r) - 1) * 0.5 + 0.2;
+        return `<div class="tbx-col tbx-r${k}" style="--tc:${TC[r.t]};--d:${d}s"><span class="tbx-av">${avsOf(v, r.t)}</span><b>${nmOf(v, r.t)}</b><div class="tbx-step"><em>${k}</em><strong>${r.p}</strong></div></div>`;
+      })
+      .join("")}</div>
+<div class="tbx-stats">${F.map((r) => `<div style="--tc:${TC[r.t]}"><b>${nmOf(v, r.t)}</b><span>🔴 ${r.d} <small>بالأحمر</small></span><span>⭐ ${r.b} <small>أفضل جولة</small></span></div>`).join("")}</div></div>`;
+  }
+  function crown(el, api) {
+    const st = el._st,
+      t0 = performance.now();
+    const E = [...el.querySelectorAll("[data-count]")];
+    const n = (st.v.final || []).length;
+    for (let i = 0; i < n - 1; i++) setTimeout(() => st.key === "final" && sfx(api, "tbPt", { v: 25, n: i * 2 }), 200 + i * 500);
+    setTimeout(() => st.key === "final" && sfx(api, "fanfare"), (n - 1) * 500 + 300);
+    const tick = () => {
+      if (!el.isConnected || st.key !== "final") return;
+      const k = Math.max(0, Math.min(1, (performance.now() - t0 - 1200) / 1400));
+      E.forEach((e) => (e.textContent = Math.round(+e.dataset.count * (1 - Math.pow(1 - k, 3)))));
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    setTimeout(() => E.forEach((e) => (e.textContent = e.dataset.count)), 2700);
   }
 
   /* ---------------- التشغيل ---------------- */
@@ -649,10 +686,10 @@
     if (v.ph === "cnt") {
       const n = Math.floor((now - v.res.at - 500) / 260);
       lab = v.res.D.map((p, j) => (j <= n ? p : -1));
-      if (n > (st.ck || 0) - 1 && n < lab.length && n >= 0) (st.ck = n + 1), sfx(api, v.res.D[n] === 100 ? "sparkle" : v.res.D[n] ? "tick" : "land");
+      if (n > (st.ck || 0) - 1 && n < lab.length && n >= 0) (st.ck = n + 1), sfx(api, "tbPt", { v: v.res.D[n], n: n });
       const M = el.querySelector('[data-fr="msg"]');
       if (n >= lab.length + 1) {
-        if (M.hidden) (M.hidden = false), (M.innerHTML = M._h = resHTML(v)), sfx(api, "reveal");
+        if (M.hidden) (M.hidden = false), (M.innerHTML = M._h = resHTML(v)), sfx(api, "tbSum");
       }
     }
     if (!st.g3) return;
