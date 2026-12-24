@@ -65,7 +65,7 @@
       need: 4,
       g: [
         ["glass", "solo"], ["quiz", "solo"], ["ball", "solo"], ["shf", "solo"], ["cut", "solo"], ["tob", "draw"],
-        ["meme", "solo"], ["brg", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["cpl", "solo"],
+        ["meme", "solo"], ["brg", "solo"], ["arc", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["hnt", "solo"], ["cpl", "solo"],
         ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["trivia", "solo"], ["clip", "solo"], ["mng", "solo"],
       ],
       how: {
@@ -88,7 +88,7 @@
         ["race", "rot"], ["memo", "coop"], ["clip", "coop"], ["meme", "coop"], ["glass", "team"],
         ["pen", "turn"], ["thief", "coop"], ["eng", "coop"], ["ball", "team"], ["tob", "vote"], ["bra", "coop"],
         /* ألعاب مصممة أصلًا لـ2 ضد 2 */
-        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"], ["bln", "team"], ["lzr", "team"], ["hnt", "team"], ["shf", "team"], ["cpl", "team"], ["jsr", "team"], ["brg", "team"], ["cut", "team"], ["diff", "team"], ["cook", "coop"], ["mng", "team"], ["fire", "team"], ["tile", "team"], ["tbl", "team"], ["run", "team"],
+        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"], ["bln", "team"], ["lzr", "team"], ["hnt", "team"], ["shf", "team"], ["cpl", "team"], ["arc", "team"], ["jsr", "team"], ["brg", "team"], ["cut", "team"], ["diff", "team"], ["cook", "coop"], ["mng", "team"], ["fire", "team"], ["tile", "team"], ["tbl", "team"], ["run", "team"],
       ],
       how: {
         quiz: "أعضاء الفريق يتعاونون في الإجابة، والنتيجة للفريق.",
@@ -122,6 +122,7 @@
         shf: "كل جولة يلعب لاعب واحد من كل فريق بالتناوب (يحفظ ويرتّب)، وكل غرض بمكانه الصحيح نقطة لفريقه.",
         hnt: "كل لاعب من الأربعة ياخذ دور القناص مرة، والباقين متخفّين، وكل غرض يجمعه لاعب يروح لرصيد فريقه.",
         run: "كل لاعب يركض لحاله، ونقاط مراكز الزميلين تنجمع لفريقهم.",
+        arc: "كل لاعب ياخذ دور الرامي، وسهم الرامي ما يصيب زميله. نقاط الزميلين تنجمع لفريقهم.",
         tbl: "كل لاعب يرمي أقراصه بدوره، ونقاط الزميلين تنجمع لفريقهم.",
         mng: "ادخلوا غرفة بعددها المكتوب بالضبط واقفلوا الباب، وادفعوا اللي يزاحمكم. نقاط لاعبي الفريق تنجمع.",
         tile: "الأربعة بنفس الساحة، والفريق باقي ما دام واحد منه ما طاح. آخر فريق يصمد يفوز بالجولة.",

@@ -5665,3 +5665,31 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
  .br-live>.br-panel .br-time{width:100%}
  .br-live>.br-ros{grid-column:1/-1}
 }
+
+/* تحدي الرامي (arc) */
+.arc .ar-b,.arc .ar-fire,.arc .ar-ammo,.arc .ar-cam{display:none}
+.arc .ar-b,.arc .ar-fire{--cd:0deg;--ch:0deg;position:absolute;border-radius:50%;border:3px solid #fff0c0;color:#fff;font:400 16px/1.2 Lalezar,Tajawal,sans-serif;place-items:center;align-content:center;padding:0;touch-action:none;text-shadow:0 2px 0 #0008}
+.arc .ar-b::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(#0a0205c9 var(--cd),transparent 0);pointer-events:none}
+.arc .ar-b span{font-size:26px;line-height:1.1}.arc .ar-b b{font-weight:400}
+.arc.playing .ar-b{display:grid;width:76px;height:76px;bottom:14px}
+.arc .ar-dash{left:14px;background:radial-gradient(circle at 35% 30%,#7fd0ff,#1b62c9)}
+.arc .ar-push{left:100px;background:radial-gradient(circle at 35% 30%,#ff9a8a,#c4202c)}
+.arc.is-touch.playing .ar-dash{left:auto;right:146px;bottom:22px}
+.arc.is-touch.playing .ar-push{left:auto;right:92px;bottom:134px}
+.arc .fr-jump{font-family:Lalezar,Tajawal,sans-serif}
+.arc.is-touch.playing .fr-jump{width:104px;height:104px;font-size:24px}
+.arc.is-touch.playing .fr-joy{width:128px;height:128px}
+.arc.is-touch.playing .fr-jz{width:52%}
+.arc.aiming .fr-stage{cursor:crosshair;touch-action:none}
+.arc.aiming .ar-fire{display:grid;right:14px;bottom:16px;width:108px;height:108px;font-size:23px;background:conic-gradient(#ffd24a var(--ch),#0000 0),radial-gradient(circle at 35% 30%,#ffb347,#b8430a);box-shadow:0 5px 0 #5a1500}
+.arc.aiming .ar-fire b{font-weight:400;position:relative}.arc.aiming .ar-fire small{font:700 10px/1.2 Tajawal,sans-serif;position:relative}
+.arc.aiming .ar-fire::before{content:"";position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb347,#b8430a)}
+.arc.aiming .ar-fire::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(#0a0205b0 var(--cd),transparent 0);pointer-events:none}
+.arc.aiming .ar-fire.block{border-color:#ff3b30}
+.arc.aiming .ar-ammo{display:flex;gap:3px;position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:4px 12px;border-radius:99px;background:#140a14cc;border:2px solid #b8893a;direction:ltr;white-space:nowrap}
+.arc .ar-ammo i{font-style:normal;font-size:22px;color:#ffffff30}.arc .ar-ammo i.on{color:#ffd24a;text-shadow:0 0 8px #ff9d2e}
+.arc.aiming .ar-cam{display:flex;gap:8px;position:absolute;left:14px;bottom:20px;direction:ltr}
+.arc .ar-cam button{width:52px;height:52px;border-radius:50%;border:2px solid #b8893a;background:#140a14d9;color:#ffe2a0;font-size:18px}
+.arc .fr-cd.go{white-space:normal;width:92%;text-align:center}
+.arc .fr-pc i{font-size:13px}
+@media (max-width:600px){.arc.aiming .ar-ammo{left:14px;transform:none;bottom:84px}.arc.aiming .ar-ammo i{font-size:19px}}

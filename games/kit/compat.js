@@ -45,6 +45,8 @@ const T={
  bln: {sizes:null,max:3,draw:false,eq:false},
  /* ساحة الليزر: كل عضو يلعب لحاله (حتى 3 من كل فريق) ونيران الزملاء مطفية */
  lzr: {sizes:null,max:3,draw:false,eq:false},
+ /* تحدي الرامي: أربعة بالضبط (3 عدّائين ورامي) */
+ arc: {sizes:[2],max:2,draw:true,eq:true,exact:true,why:"تنلعب بأربعة لاعبين بالضبط (2 ضد 2)"},
  fire: {sizes:null,max:3,draw:false,eq:false},
  tile: {sizes:null,max:3,draw:false,eq:false},
  mng: {sizes:null,max:3,draw:false,eq:false,min:4},
@@ -98,7 +100,7 @@ const IND={tob:{on:1,c:[2,3,4,5,6]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:
  tile:{on:1,c:[2,3,4,5,6]},
  mng:{on:1,c:[4,5,6]},
  tbl:{on:1,c:[2,3,4,5,6]},
- run:{on:1,c:[2,3,4]},
+ run:{on:1,c:[2,3,4]},arc:{on:1,c:[4]},
  hnt:{on:1,c:[2,3,4,5,6]},
  shf:{on:1,c:[2,3,4,5,6]},
  cpl:{on:1,c:[2,3,4,5,6]},

@@ -23,7 +23,7 @@
     six: { n: "حتى 6", h: "كل لاعب لحاله · من 4 إلى 6 لاعبين", ic: "🎉" },
   };
   const G = {
-    run: ["move", "p4"], mng: ["move", "p4"], tile: ["move", "p4"], fire: ["move", "p4"], cpl: ["move", "p4"], hnt: ["move", "p4"],
+    run: ["move", "p4"], arc: ["aim", "p4"], mng: ["move", "p4"], tile: ["move", "p4"], fire: ["move", "p4"], cpl: ["move", "p4"], hnt: ["move", "p4"],
     lzr: ["aim", "p4"], tbl: ["aim", "p4"], stop: ["aim", "p4"],
     jsr: ["bluff", "p4"], brg: ["bluff", "p4"], bln: ["bluff", "p4"], mdq: ["bluff", "p4"],
     bra: ["fun", "p4"], meme: ["fun", "p4"],
