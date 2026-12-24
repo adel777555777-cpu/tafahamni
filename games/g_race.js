@@ -28,6 +28,8 @@ function opts(G){const BK=bankCats();if(BK.length>=3)return[...BK.map(c=>c.id),"
 function deckFor(G,id){const ids=id==="rnd"?pool().map(c=>c.id):id==="rbmix"?bankCats().map(c=>c.id):[id];const U=new Set(G.used||[]);let d=deckOf(ids).filter(it=>it.nm&&!U.has(it.cat+"|"+it.nm));if(d.length<4){const nms=new Set(deckOf(ids).map(it=>it.cat+"|"));G.used=(G.used||[]).filter(k=>!nms.has(k.slice(0,k.indexOf("|")+1)));d=deckOf(ids).filter(it=>it.nm)}return d}
 function mark(G){const it=G.deck[G.i];if(it){G.used=G.used||[];const k=it.cat+"|"+it.nm;if(!G.used.includes(k))G.used.push(k)}}
 function nextPic(G){G.i++;if(G.i>=G.deck.length){const d=G.cat?deckFor(G,G.cat):[];G.deck=d.length?d:shuffle(G.deck);G.i=0}G.gs=[];mark(G)}
+/* وضع «هوست ولاعب»: ما فيه حكم، فاللاعب يصحح لنفسه بزر أخضر، والسكب يكلفه 5 ثواني */
+const SKIP_MS=5000,selfOn=()=>!!(window.TFM&&window.TFM.hostPlays);
 const PICK_MS=15000,REV_MS=2600,CD_MS=3000;
 function cap(G,ctx,t){const L=ctx.team(sd(G,t))||[];const on=L.filter(p=>p.on!==false);return(on[0]||L[0]||{}).pid||null}
 function startPick(G,ctx){const now=ctx.now();const by=G.R%2?1-G.cp0:G.cp0;G.pk={by,cap:cap(G,ctx,by),opts:opts(G),dl:now+PICK_MS};G.ph="pick";G.hz=0;G.sh=0;G.gs=[]}
@@ -35,25 +37,33 @@ function choose(G,ctx,id,how){if(G.ph!=="pick"||!G.pk||!G.pk.opts.includes(id))r
  G.rv={id,nm:catNm(id),by:G.pk.by,how,at:now,go:now+REV_MS+CD_MS};G.pk=null;G.ph="reveal";ctx.log(`سباق الوقت · الجولة ${n((G.R|0)+1)}: ${teamName(sd(G,G.rv.by))} اختار «${G.rv.nm}»${how==="auto"?" (تلقائي)":how==="host"?" (الهوست)":""}`,"sys");return true}
 N.reg({
  id:"race",title:"سباق الوقت",
- how:"كل فريق له <b>ساعة</b>. تطلع صورة للفريقين، والفريق اللي عليه الدور يقول اسمها بصوت عالي بأسرع وقت. إذا صابوا تنتقل الصورة الجاية للفريق الثاني وتوقف ساعتهم. تقدرون تتخطون الصورة لو صعبة، بس الساعة تمشي. <b>اللي تخلص ساعته أول يخسر الجولة.</b> اللعبة <b>3 جولات كاملة</b>، وكل جولة للفائز فيها <b>50</b> نقطة (أعلى شي 150). <b>قبل كل جولة يختار قائد فريق فئة الصور</b> من 6 فئات (عنده 15 ثانية، وإذا خلص الوقت تنختار عشوائي)، والفرق تتناوب على الاختيار، وأول فريق يختار بالقرعة. ما تتكرر نفس الفئة جولتين ورا بعض، وما تتكرر الصور. بعد الاختيار تنعرض الفئة للكل وعد تنازلي 3 ثواني، ووقت الاختيار ما ينحسب من وقتكم. <b>الهوست يتحكم بكل شيء</b>: يبدأ الوقت، ولما تقولون الاسم صح يضغط «صح» ويروح الدور للفريق الثاني، ويقدر يتخطى الصورة أو يوقف الوقت أي لحظة.",
+ how:"كل فريق له <b>ساعة</b>. تطلع صورة للفريقين، والفريق اللي عليه الدور يقول اسمها بصوت عالي بأسرع وقت. إذا صابوا تنتقل الصورة الجاية للفريق الثاني وتوقف ساعتهم. تقدرون تتخطون الصورة لو صعبة، بس الساعة تمشي. <b>اللي تخلص ساعته أول يخسر الجولة.</b> اللعبة <b>3 جولات كاملة</b>، وكل جولة للفائز فيها <b>50</b> نقطة (أعلى شي 150). <b>قبل كل جولة يختار قائد فريق فئة الصور</b> من 6 فئات (عنده 15 ثانية، وإذا خلص الوقت تنختار عشوائي)، والفرق تتناوب على الاختيار، وأول فريق يختار بالقرعة. ما تتكرر نفس الفئة جولتين ورا بعض، وما تتكرر الصور. بعد الاختيار تنعرض الفئة للكل وعد تنازلي 3 ثواني، ووقت الاختيار ما ينحسب من وقتكم. <b>الهوست يتحكم بكل شيء</b>: يبدأ الوقت، ولما تقولون الاسم صح يضغط «صح» ويروح الدور للفريق الثاني، ويقدر يتخطى الصورة أو يوقف الوقت أي لحظة. <b>بوضع «هوست ولاعب»</b> ما فيه حكم: اللي عليه الدور عنده زر أخضر «صح» يضغطه بعد ما يقول الاسم فينتقل الدور، وزر «سكب» يبدّل الصورة بس يكلفه 5 ثواني. بعد كل صورة تطلع إجابتها للكل.",
  defaults:()=>({T:30,sel:((X.RC&&X.RC.sel)||["flags"]).slice()}),
  setupHTML(o){const cs=cats();return`<div class="nx-opts"><b>وقت كل فريق</b><div class="seg2">${[20,30,45,60].map(v=>`<button type="button" data-nx="opt" data-k="T" data-v="${v}" aria-pressed="${String(o.T)===String(v)}">${n(v)} ثانية</button>`).join("")}</div></div><p class="muted nx-small">الفئات: ${esc(cs.filter(c=>(o.sel||[]).includes(c.id)).map(c=>c.nm).join("، ")||"—")} (تتغير من صفحة سباق الوقت القديمة)</p>`},
  check(ctx,o){const sel=(o&&o.sel)||((X.RC&&X.RC.sel)||["flags"]);if(!deckOf(sel).length)return"اختر فئة فيها صور";if(IND())return N.SD().filter(t=>ctx.team(t).length).length>=2?"":"تحتاج لاعبين اثنين على الأقل";for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;return""},
  init(ctx,o){const T=([20,30,45,60].includes(+o.T)?+o.T:30)*1000;const sel=(o.sel&&o.sel.length?o.sel:((X.RC&&X.RC.sel)||["flags"]));
   const t0=Math.random()<.5?0:1;let lg=null;if(IND()){const K=N.SD().length,pairs=(PAIRS[K]||PAIRS[2]).filter(p=>p.every(t=>ctx.team(t).length));lg={pairs,i:0,res:[],pts:N.ZZ(),w:N.ZZ()}}return{lg,mp:lg?lg.pairs[0].slice():null,deck:deckOf(sel),i:0,T,t:[T,T],turn:t0,st0:t0,cp0:t0,R:0,rw:[],ph:"ready",last:0,gs:[],ok:[0,0],used:[],gid:N.rid(6)}},
- view(G,who,ctx){const host=who.role==="host";const now=ctx.now();const t=G.t.slice();if(G.ph==="play"&&!G.hz)t[G.turn]=Math.max(0,t[G.turn]-(now-G.last));
-  const it=G.deck[G.i]||{};const v={mp:G.mp||null,lg:G.lg||null,nR:G.lg?G.lg.pairs.length:3,wp:G.lg?IWIN:50,ph:G.ph,hz:!!G.hz,turn:G.turn,t,T:G.T,at:now,ok:G.ok.slice(),gs:G.gs.slice(-4),R:G.R|0,rw:(G.rw||[]).slice()};
+ view(G,who,ctx){const host=who.role==="host",self=selfOn();const now=ctx.now();const t=G.t.slice();if(G.ph==="play"&&!G.hz)t[G.turn]=Math.max(0,t[G.turn]-(now-G.last));
+  const it=G.deck[G.i]||{};const v={self,mp:G.mp||null,lg:G.lg||null,nR:G.lg?G.lg.pairs.length:3,wp:G.lg?IWIN:50,ph:G.ph,hz:!!G.hz,turn:G.turn,t,T:G.T,at:now,ok:G.ok.slice(),gs:G.gs.slice(-4),R:G.R|0,rw:(G.rw||[]).slice()};
   if(G.ph==="pick"&&G.pk){const P=G.pk;v.pk={by:P.by,cap:P.cap?ctx.pname(P.cap):"",dl:P.dl,me:who.role==="player"&&who.pid===P.cap,mine:who.role==="player"&&who.side===sd(G,P.by),opts:P.opts.map(id=>({id,nm:catNm(id),img:catImg(id)}))}}
   else{const P0=G.R%2?1-G.cp0:G.cp0;v.nextBy=P0}
   if(G.rv&&(G.ph==="reveal"||G.ph==="play"))v.rv={nm:G.rv.nm,by:G.rv.by,how:G.rv.how,at:G.rv.at,go:G.rv.go};
   if(G.ph!=="ready"&&G.ph!=="rend"&&G.ph!=="pick"&&G.ph!=="reveal")v.pic={src:it.src,svg:it.svg,emo:it.emo,cat:it.cat,ask:it.ask,k:G.i,nm:G.sh?String(it.nm||"").split("/")[0]:"",nx:(G.deck[G.i+1]||{}).src||""};
+  if(self&&G.prev&&now-G.prev.at<3200)v.prev=G.prev;
   if(G.ph==="over"){v.final=true;v.w=G.w}
   v.can=false;v.mine=who.role==="player"&&who.side===sd(G,G.turn);
   if(host){const nn=String(it.nm||"").split("/");v.secret=`<p>الاسم: <b>${esc(nn[0]||"(الهوست يحكم)")}</b>${nn.length>1?`<br><small class="muted">مقبول كذلك: ${esc(nn.slice(1).join("، "))}</small>`:""}</p>`;
-   v.ctl=G.ph==="rend"?[{c:"nextr",t:G.lg?`▶ المواجهة ${n(G.lg.i+1)} من ${n(G.lg.pairs.length)}: ${teamName((G.nmp||G.mp)[0])} ضد ${teamName((G.nmp||G.mp)[1])}`:`▶ الجولة ${n((G.R|0)+2)} من 3: اختيار الفئة`,manual:true}]:G.ph==="ready"?[{c:"start",t:"▶ ابدأ: اختيار الفئة",manual:true},{c:"swap",t:`⇄ خلّ ${teamName(sd(G,1-G.cp0))} يختار أول`,ghost:true}]:G.ph==="pick"?[{c:"auto",t:"🎲 اختيار عشوائي الحين",ghost:true}]:G.ph==="play"?[{c:"right",t:G.lg?"✓ صح، الدور للثاني":"✓ صح، الدور للفريق الثاني",manual:true},{c:"skip",t:"⏭ تخطّي الصورة",ghost:true},{c:"hold",t:G.hz?"▶ كمّل الوقت":"⏸ إيقاف مؤقت",ghost:true},{c:"show",t:G.sh?"🙈 خبّ الإجابة":"👁 اعرض الإجابة للكل",ghost:true}]:[];
+   v.ctl=G.ph==="rend"?[{c:"nextr",t:G.lg?`▶ المواجهة ${n(G.lg.i+1)} من ${n(G.lg.pairs.length)}: ${teamName((G.nmp||G.mp)[0])} ضد ${teamName((G.nmp||G.mp)[1])}`:`▶ الجولة ${n((G.R|0)+2)} من 3: اختيار الفئة`,manual:!self}]:G.ph==="ready"?[{c:"start",t:"▶ ابدأ: اختيار الفئة",manual:!self},{c:"swap",t:`⇄ خلّ ${teamName(sd(G,1-G.cp0))} يختار أول`,ghost:true}]:G.ph==="pick"?[{c:"auto",t:"🎲 اختيار عشوائي الحين",ghost:true}]:G.ph==="play"?[{c:"right",t:G.lg?"✓ صح، الدور للثاني":"✓ صح، الدور للفريق الثاني",manual:true},{c:"skip",t:"⏭ تخطّي الصورة",ghost:true},{c:"hold",t:G.hz?"▶ كمّل الوقت":"⏸ إيقاف مؤقت",ghost:true},{c:"show",t:G.sh?"🙈 خبّ الإجابة":"👁 اعرض الإجابة للكل",ghost:true}]:[];
    v.status=G.ph==="pick"&&G.pk?ctx.team(sd(G,G.pk.by)).map(p=>({pid:p.pid,sd:sd(G,G.pk.by),r:p.pid===G.pk.cap?"القائد":"",x:p.pid===G.pk.cap?"يختار الفئة…":"",now:p.pid===G.pk.cap})):ctx.team(sd(G,G.turn)).map(p=>({pid:p.pid,sd:sd(G,G.turn),r:"دورهم",x:G.ph==="play"?"يجاوب…":"",now:G.ph==="play"}))}
   return v},
  act(G,who,a,d,ctx){if(a==="pick"){if(G.ph!=="pick"||!G.pk)return"وقت الاختيار خلص";if(who.side!==sd(G,G.pk.by))return G.lg?"بانتظار اختيار المنافس":"بانتظار اختيار الفريق الآخر";if(who.pid!==G.pk.cap)return"قائد فريقك هو اللي يختار";return choose(G,ctx,String(d||""),"cap")||"اختيار غير صالح"}
+  if(selfOn()&&(a==="ok"||a==="skip")){if(G.ph!=="play"||G.hz)return 0;if(who.side!==sd(G,G.turn))return"مو دورك";
+   /* ضغطة على صورة راحت، أو بنفس لحظة انتقال الدور = ما تنحسب */
+   const now=ctx.now();if(!d||+d.k!==G.i||now-(G.shown||0)<400)return 0;
+   const it=G.deck[G.i]||{};G.t[G.turn]-=now-G.last;G.last=now;if(G.t[G.turn]<=0)return true;
+   G.prev={i:((G.prev||{}).i|0)+1,nm:String(it.nm||"").split("/")[0],ok:a==="ok"?1:0,s:G.turn,at:now};
+   if(a==="ok")right(G,ctx);else{G.t[G.turn]=Math.max(0,G.t[G.turn]-SKIP_MS);if(G.t[G.turn]>0)nextPic(G);ctx.log(`${teamName(sd(G,G.turn))} سكب الصورة (−5 ثواني)`,"act")}
+   G.shown=now;return true}
   return"قولوا الاسم بصوت عالي، والهوست يحكم";if(G.ph!=="play")return"انتظر الهوست يبدأ الوقت";if(G.hz)return"الوقت متوقف ⏸";if(who.side!==sd(G,G.turn))return G.lg?"مو دورك":"مو دور فريقك";
   if(a==="skip"){nextPic(G);return true}
   if(a==="ans"){const x=String(d||"").trim().slice(0,50);if(!x)return"";const it=G.deck[G.i];const ok=it&&it.nm&&match(x,it.nm);G.gs.push({nm:who.name,x,ok:!!ok});if(ok)right(G,ctx);return true}
@@ -66,7 +76,7 @@ N.reg({
   if(c==="hold"&&G.ph==="play"){if(G.hz){G.hz=0;G.last=ctx.now()}else{G.t[G.turn]-=ctx.now()-G.last;G.hz=1}return true}
   if(c==="right"&&G.ph==="play"){right(G,ctx);return true}if(c==="skip"&&G.ph==="play"){nextPic(G);return true}return""},
  tick(G,ctx){if(G.ph==="pick"&&G.pk&&ctx.now()>=G.pk.dl){const o=G.pk.opts;return choose(G,ctx,o[Math.floor(Math.random()*o.length)],"auto")}
-  if(G.ph==="reveal"&&G.rv&&ctx.now()>=G.rv.go){G.ph="play";G.last=G.rv.go;G.hz=0;return true}
+  if(G.ph==="reveal"&&G.rv&&ctx.now()>=G.rv.go){G.ph="play";G.last=G.rv.go;G.shown=G.rv.go;G.prev=null;G.hz=0;return true}
   if(G.ph!=="play"||G.hz)return false;const now=ctx.now();G.t[G.turn]-=now-G.last;G.last=now;
   if(G.t[G.turn]<=0&&G.lg){G.t[G.turn]=0;const w=1-G.turn,L=G.lg,ws=sd(G,w),ls=sd(G,G.turn);G.rw=[];G.rw[G.R|0]=w;L.res[L.i]=ws;L.pts[ws]+=IWIN;L.w[ws]++;
    ctx.add(ws,IWIN,`سباق الوقت · المواجهة ${n(L.i+1)}`,`rc:${G.gid}:m${L.i}`);ctx.log(`سباق الوقت · ${teamName(ws)} فاز على ${teamName(ls)}`,"sys");
@@ -143,19 +153,22 @@ function rcn(el,v,api,st){clearInterval(st.ti);
  if(v.ph==="pick"&&v.pk){const P=v.pk,bt=P.me;ov=`<div class="rcn-ov"><span class="rcn-ovk">الجولة ${n((v.R|0)+1)} من ${n(v.nR||3)} · اختيار الفئة</span><b style="color:${TLx(P.by)}">${P.me?"🎯 أنت القائد! اختر فئة الجولة":P.mine?`القائد ${esc(P.cap)} يختار الفئة…`:`${esc(T(P.by))} يختار الفئة…`}</b>
   <div class="rcn-opts">${P.opts.map(o=>`<button type="button" class="rcn-op${o.img?" im":""}" data-rcpk="${esc(o.id)}"${bt?"":" disabled"}>${o.img?`<img src="${esc(o.img)}" alt="" loading="lazy">`:""}<span>${esc(o.nm)}</span></button>`).join("")}</div><div class="rcn-pt"><i></i></div><span class="rcn-ps" dir="ltr"></span></div>`}
  else if(v.ph==="reveal"&&v.rv)ov=`<div class="rcn-ov rv"><span class="rcn-ovk">${esc(T(v.rv.by))} ${v.rv.how==="auto"?"(اختيار تلقائي)":"اختار"}</span><b class="rcn-cn">${esc(v.rv.nm)}</b><span class="rcn-cd" dir="ltr"></span><span class="rcn-ovk">يبدأ <b style="color:${TLx(v.turn)}">${esc(T(v.turn))}</b></span></div>`;
- else if(v.ph==="ready")ov=`<div class="rcn-ov"><span class="rcn-ovk">السباق على وشك يبدأ</span><b style="color:${TLx(v.nextBy)}">${esc(T(v.nextBy))} يختار الفئة أول</b><span class="rcn-ovk">الفرق تتناوب على اختيار الفئة كل جولة · الهوست يبدأ</span></div>`;
- else if(v.ph==="rend"){const w=(v.rw||[])[v.R];ov=`<div class="rcn-ov"><span class="rcn-ovk">انتهت الجولة ${n(v.R+1)} من ${n(v.nR||3)}</span><b style="color:${TLx(w)}">فاز ${esc(T(w))} بالجولة · <span dir="ltr">+${n(v.wp||50)}</span></b><span class="rcn-ovk">الجولة الجاية يبدأها الهوست</span></div>`}
+ else if(v.ph==="ready")ov=`<div class="rcn-ov"><span class="rcn-ovk">السباق على وشك يبدأ</span><b style="color:${TLx(v.nextBy)}">${esc(T(v.nextBy))} يختار الفئة أول</b><span class="rcn-ovk">${v.self?"لحظات ونبدأ":"الفرق تتناوب على اختيار الفئة كل جولة · الهوست يبدأ"}</span></div>`;
+ else if(v.ph==="rend"){const w=(v.rw||[])[v.R];ov=`<div class="rcn-ov"><span class="rcn-ovk">انتهت الجولة ${n(v.R+1)} من ${n(v.nR||3)}</span><b style="color:${TLx(w)}">فاز ${esc(T(w))} بالجولة · <span dir="ltr">+${n(v.wp||50)}</span></b><span class="rcn-ovk">${v.self?(v.lg?"المواجهة الجاية بعد لحظات":"الجولة الجاية بعد لحظات"):"الجولة الجاية يبدأها الهوست"}</span></div>`}
  else if(v.final)ov=`<div class="rcn-ov fin"><span class="rcn-ovk">انتهى السباق</span><b style="color:${v.w>=0?TLx(v.w):"#ffd23f"}">${v.lg?"انتهى الدوري":v.w>=0?`الفائز: ${esc(T(v.w))} 🏆`:"تعادل!"}</b></div>`;
  if(v.lg&&(v.ph==="rend"||v.final||v.ph==="ready"))ov+=lgHTML(v,api);
- const foot=v.ph==="play"?`<p class="rcn-who" style="--tc:${TLx(v.turn)}">${v.hz?"⏸ الوقت متوقف":v.mine?"🎯 دوركم! قولوا الاسم بصوت عالي":"يجاوب الحين: <b>"+esc(T(v.turn))+"</b>"}</p>${v.gs.length?`<ul class="rcn-gl">${v.gs.map(g=>`<li class="${g.ok?"ok":"no"}"><b>${esc(g.nm)}:</b> ${esc(g.x)} ${g.ok?"✓":"✗"}</li>`).join("")}</ul>`:""}`:"";
+ /* أزرار اللاعب: تطلع بس عند اللي عليه الدور */
+ const btns=v.self&&v.ph==="play"&&!v.hz?(v.mine&&!api.view?`<div class="rcn-bt"><button type="button" class="ok" data-rcself="ok"><b>✓ صح</b><small>قلتها صح؟ مرّر الدور</small></button><button type="button" class="sk" data-rcself="skip"><b>سكب</b><small dir="rtl">−5 ثواني</small></button></div>`:""):"";
+ const prev=v.prev?`<div class="rcn-prev ${v.prev.ok?"ok":"no"}" style="animation-delay:${Math.min(0,v.prev.at-api.now())}ms"><span>${v.prev.ok?"الإجابة":"انسكبت · −5 ثواني"}</span><b>${esc(v.prev.nm)}</b></div>`:"";
+ const foot=v.ph==="play"?btns+`<p class="rcn-who" style="--tc:${TLx(v.turn)}">${v.hz?"⏸ الوقت متوقف":v.mine?(v.self?"🎯 دورك! قل الاسم بصوت عالي":"🎯 دوركم! قولوا الاسم بصوت عالي"):"يجاوب الحين: <b>"+esc(T(v.turn))+"</b>"}</p>${v.gs.length?`<ul class="rcn-gl">${v.gs.map(g=>`<li class="${g.ok?"ok":"no"}"><b>${esc(g.nm)}:</b> ${esc(g.x)} ${g.ok?"✓":"✗"}</li>`).join("")}</ul>`:""}`:"";
  const rd=`<div class="rcn-rd">${[1,0].map(t=>`<span class="dots t${t}" style="--tc:${TLx(t)}">${[0,1,2].map(i=>`<i${i<rws[t]?' class="on"':""}></i>`).join("")}</span>`).join(`<b>الجولة ${n(Math.min(3,(v.R|0)+1))} من ${n(v.nR||3)}</b>`)}</div>`;
  const sec=t=>{const c=cur(t);return`<section class="rcn-tm t${t}${run(t)?" run":""}${v.ph==="play"&&v.turn===t?" on":""}" style="--tc:${TCx(t)};--tl:${TLx(t)}">
   <div class="rcn-gauge" data-c="${t}"><span class="rcn-gn">${esc(T(t))}</span>${gaugeSVG(t)}<div class="rcn-tb"><span class="pp">${run(t)?PLAY:PAUSE}</span><b class="tm" dir="ltr">00:00</b></div></div>
   <div class="rcn-card"><i class="burst" aria-hidden="true"></i><div class="rcn-in">${cardH(t)}</div></div>
   ${pill(c,t)}<div class="rcn-wl">${waits(t)}</div></section>`};
- const h=`<div class="rcn ph-${v.ph}${ov?" has-ov":""}"><div class="rcn-hd"><img class="rcn-logo" src="img/th/logo_race.webp" alt="سباق الوقت"><div class="rcn-ban"><i class="wg l"></i><div class="rcn-bf"><b>${v.ph==="play"||v.ph==="reveal"?`الفئة: ${esc(catNm)}`:esc(catNm)}</b></div><i class="wg r"></i></div>${rd}</div>
+ const h=`<div class="rcn ph-${v.ph}${ov?" has-ov":""}${v.self?" self":""}"><div class="rcn-hd"><img class="rcn-logo" src="img/th/logo_race.webp" alt="سباق الوقت"><div class="rcn-ban"><i class="wg l"></i><div class="rcn-bf"><b>${v.ph==="play"||v.ph==="reveal"?`الفئة: ${esc(catNm)}`:esc(catNm)}</b></div><i class="wg r"></i></div>${v.self&&v.ph==="play"?`<div class="rcn-pv">${prev}</div>`:rd}</div>
  <div class="rcn-g">${sec(0)}${sec(1)}${ov}</div>${foot}</div>`;
- const key=JSON.stringify([h.length,v.ph,v.hz,v.turn,p.k,p.nm,v.gs,v.final,v.R,v.rw,v.pk&&v.pk.opts,v.rv&&v.rv.nm,ros.map(x=>[x.pid,x.nm,x.sd,x.av,x.on]),ok]);
+ const key=JSON.stringify([v.mine,v.self,(v.prev||{}).i,h.length,v.ph,v.hz,v.turn,p.k,p.nm,v.gs,v.final,v.R,v.rw,v.pk&&v.pk.opts,v.rv&&v.rv.nm,ros.map(x=>[x.pid,x.nm,x.sd,x.av,x.on]),ok]);
  if(st.key!==key){st.key=key;el.innerHTML=h}
  st.base={t:v.t.slice(),local:api.now()};
  const paint=()=>{if(!el.isConnected){clearInterval(st.ti);return}const b=st.base,dt=api.now()-b.local;[0,1].forEach(t=>{const g=el.querySelector(`.rcn-gauge[data-c="${t}"]`);if(!g)return;let ms=b.t[t];if(run(t))ms=Math.max(0,ms-dt);const f=Math.max(0,Math.min(1,ms/v.T));
@@ -164,9 +177,17 @@ function rcn(el,v,api,st){clearInterval(st.ti);
   if(v.ph==="reveal"&&v.rv){const r=v.rv.go-api.now();const c=el.querySelector(".rcn-cd");if(c){const lab=r>CD_MS?"":r>2000?"3":r>1000?"2":r>0?"1":"انطلق!";if(c.textContent!==lab){c.textContent=lab;c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop");try{const f=api.sfx&&(lab==="انطلق!"?api.sfx.start:lab?api.sfx.tick:null);f&&f()}catch(e){}}}}};
  paint();pp();if(run(v.turn)||v.ph==="pick"||v.ph==="reveal")st.ti=setInterval(()=>{paint();pp()},100)}
 function right(G,ctx){if(G.hz){G.hz=0}G.ok[G.turn]++;ctx.log(`${teamName(sd(G,G.turn))} عرف الصورة ✓`,"act");G.turn=1-G.turn;G.last=ctx.now();nextPic(G)}
+function selfHit(el,a){const st=el._st,v=st&&st.v;if(!v||!v.self||!v.mine||v.ph!=="play"||v.hz||!v.pic||st.api.view)return false;
+ const k=v.turn+":"+v.pic.k+":"+v.R;if(st.sentK===k&&Date.now()-st.sentT<1200)return true;st.sentK=k;st.sentT=Date.now();
+ try{const f=st.api.sfx[a==="ok"?"ok":"whoosh"];f&&f()}catch(x){}
+ el.querySelectorAll("[data-rcself]").forEach(b=>b.disabled=true);setTimeout(()=>el.querySelectorAll("[data-rcself]").forEach(b=>b.disabled=false),1200);
+ st.api.send(a,{k:v.pic.k});return true}
 function bindR(el){if(el._rcB)return;el._rcB=1;
+ const kd=e=>{if(!el.isConnected){document.removeEventListener("keydown",kd);return}if(e.repeat||/^(INPUT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;const a=e.code==="Space"||e.code==="Enter"?"ok":e.code==="KeyS"?"skip":"";if(a&&selfHit(el,a))e.preventDefault()};
+ document.addEventListener("keydown",kd);
  el.addEventListener("submit",e=>{const f=e.target.closest('[data-rc]');if(!f)return;e.preventDefault();const st=el._st;if(!st||!st.v||!st.v.can)return;const i=f.querySelector("input");const x=i.value.trim();if(!x)return;i.value="";st.api.send("ans",x)});
  el.addEventListener("click",e=>{const pk=e.target.closest("[data-rcpk]");if(pk){const st=el._st;if(!st||!st.v||!st.v.pk)return;pk.disabled=true;try{st.api.sfx.click&&st.api.sfx.click()}catch(x){}if(st.v.role==="host")st.api.ctl("pick",{id:pk.dataset.rcpk});else st.api.send("pick",pk.dataset.rcpk);return}
+  const sb=e.target.closest("[data-rcself]");if(sb){selfHit(el,sb.dataset.rcself);return}
   if(!e.target.closest("[data-rcskip]"))return;const st=el._st;if(!st||!st.v||!st.v.can)return;st.api.sfx.click&&st.api.sfx.click();st.api.send("skip",1)})}
 const RCSS=`.rc-opts:has(.im),.rcn-opts:has(.im){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:760px;width:100%}@media(max-width:640px){.rc-opts:has(.im),.rcn-opts:has(.im){grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rc-opts .rc-op.im,.rcn-opts .rcn-op.im{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:6px!important;border-radius:16px;overflow:hidden;transition:transform .15s,box-shadow .15s}.rc-op.im img,.rcn-op.im img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#fff}.rc-op.im span,.rcn-op.im span{font-weight:900}.rc-op.im:not(:disabled):hover,.rcn-op.im:not(:disabled):hover{transform:translateY(-3px) scale(1.03);box-shadow:0 0 0 3px #ffd23f,0 0 20px #ffd23f88}
