@@ -1596,7 +1596,7 @@
         log("⏳ انتهت صلاحية كل الكروت السرية (آخر جولة)", "sys");
         cdEv({ c: 0, st: "done", exp: 1, msg: "⏳ انتهت صلاحية كل الكروت السرية\nآخر جولة بدون كروت" });
       }
-      if (cp.cd.dealt !== i && CDS().redeal(i, cp.list.length)) return cdStart(i);
+      if (cp.cd.dealt !== i && CDS().redeal(i, cp.list.length, cp.cd.every)) return cdStart(i);
     }
     log(`🎬 الجولة ${n(i + 1)} من ${n(cp.list.length)}: «${(NET.games[id] || {}).title || id}»`, "sys");
     cpPhase("next", MS.next);
@@ -1810,14 +1810,14 @@
   /* ============================================================ CARDS (الكروت السرية)
      كل لاعب يطلع له كرتين قبل أول جولة ويختار واحد (نهائي). ولا كرت يتكرر بين اللاعبين، ولا يرجع كرت انستخدم.
      الاستخدام: مرة وحدة، قبل بداية اللعبة (شاشة اللعبة القادمة/العجلة/الشرح)، وتنتهي الصلاحية قبل آخر جولة.
-     لو المسابقة أكثر من 6 جولات: توزيع جديد كل جولتين، واللي ما استخدم كرته يطلع له مع كرت جديد.
+     الهوست يختار: بدون كروت، مرة وحدة، كل جولتين، أو كل 3 جولات. مع التوزيع الجديد، واللي ما استخدم كرته يطلع له مع كرت جديد.
      كل الحسابات هنا عند الهوست وبشكل متزامن (ذري)، مع سجل معاملات، وبدون رصيد سالب.
   ============================================================ */
   const CDS = () => window.TFM_CARDS;
   const CD_EV_MS = 7000;
-  function cdNew(len, on) {
+  function cdNew(len, on, every) {
     const ok = !!on && CDS() && len >= 4;
-    return { on: ok, hold: {}, rf: {}, frz: {}, pend: [], ev: null, evk: 0, tx: [], k: 0, ph: "", q: [], no: {}, cur: null, wEnd: 0, qn: 0 };
+    return { on: ok, every: [0, 2, 3].includes(+every) ? +every : 2, hold: {}, rf: {}, frz: {}, pend: [], ev: null, evk: 0, tx: [], k: 0, ph: "", q: [], no: {}, cur: null, wEnd: 0, qn: 0 };
   }
   function cdOn() {
     const cp = H.sv && H.sv.cp;
@@ -2607,7 +2607,7 @@
       cp.vals = list.map((id) => (+vals[id] > 0 ? Math.round(+vals[id]) : cp.base));
       cp.wheel = o.wheel !== false;
       cp.auto = o.auto !== false;
-      cp.cd = cdNew(list.length, o.cards !== false);
+      cp.cd = cdNew(list.length, o.cards !== false && o.cards !== "off", o.cards);
       sv.part = {};
       log(`🚀 بدأت المسابقة: ${n(list.length)} جولات`, "sys");
       cpPhase("money", MS.money);

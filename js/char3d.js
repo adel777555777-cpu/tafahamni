@@ -397,7 +397,10 @@
       if (s.aim && c.gun && !cel) {
         /* اليدين على المسدس: الذراع تتجه لنقطة المسك */
         /* اليدين على المسدس: الذراع تنثني بنعومة لنقطة المسك */
-        V.d.set(GUN[0] + A.s * 0.05 - A.s * SHX, GUN[1] - 0.045 - SHY, c.gun.position.z - 0.035 + (i ? -0.03 : 0.07));
+        /* c.grip: مكان كل يد على السلاح (بندقية طويلة)، وإلا المسكة العادية */
+        const gp = c.grip && c.grip[A.s > 0 ? 0 : 1];
+        if (gp) V.d.set(gp.x - A.s * SHX, gp.y - SHY, gp.z);
+        else V.d.set(GUN[0] + A.s * 0.05 - A.s * SHX, GUN[1] - 0.045 - SHY, c.gun.position.z - 0.035 + (i ? -0.03 : 0.07));
         const l = V.d.length() - 0.055, len = Math.max(UP + LO, l * 1.06), b = Math.min(1.5, bendFor(l / len));
         V.d.normalize();
         V.q.setFromUnitVectors(V.n, V.d);

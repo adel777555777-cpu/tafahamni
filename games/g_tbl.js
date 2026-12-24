@@ -478,13 +478,17 @@
     const nm = (t) => esc(N.teamName(t));
     if (v.ph === "ready") m = "استعدوا…";
     else if (v.ph === "intro") m = `<strong>${v.tb ? "الجولة الفاصلة" : "الجولة " + (v.r + 1)}</strong><small>ترتيب الرمي</small><div class="tb-or tbx-or">${v.ord.slice(0, new Set(v.ord).size).map((i, k) => `<span style="--tc:${colOf(v.ps[i])};animation-delay:${k * 0.15}s"><em>${k + 1}</em><img src="${avI(v.ps[i].av)}" alt=""><b>${esc(v.ps[i].nm)}</b></span>`).join("")}</div>`;
-    const M = set("msg", m);
-    M.hidden = !m;
+    /* لوحة نتيجة الجولة ملكها عدّاد النقاط: لو مسحناها هنا ترجع تنفتح مع كل تحديث ويتكرر صوتها */
+    if (v.ph !== "cnt" || st.shown !== v.gid + v.r) {
+      const M = set("msg", m);
+      M.hidden = !m;
+    }
     const me = cur(v) && cur(v).pid === api.me;
     el.querySelector(".frx").classList.toggle("aim", !!me);
     if (v.ph === "cnt" && st.rs !== v.gid + v.r) {
       st.rs = v.gid + v.r;
-      st.ck = 0;
+      /* رجع متأخر وسط العد؟ يكمل من مكانه بدون ما يعيد الأصوات */
+      st.ck = Math.max(0, Math.floor((api.now() - v.res.at - 500) / 260));
     }
   }
   /* نتيجة الجولة تطلع بعد ما تنكشف نقاط كل قرص */
@@ -508,8 +512,7 @@
     /* ترتيب المنصة: الثاني، الأول، الثالث، الرابع. ويطلعون من الأخير للأول */
     const slots = [F[1], F[0], F[2], F[3], F[4], F[5]].filter(Boolean);
     const rank = (r) => F.findIndex((x) => x.p === r.p) + 1;
-    const conf = Array.from({ length: 42 }, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;background:${["#ffd23c", "#ff4d5e", "#3b8bff", "#22d36b", "#fff"][i % 5]};animation-delay:${2.2 + ((i * 13) % 30) / 12}s;animation-duration:${2.6 + ((i * 7) % 12) / 8}s"></i>`).join("");
-    return `<div class="tbx-final"><div class="tbx-rays"></div><div class="tbx-conf">${conf}</div>
+    return `<div class="tbx-final"><div class="tbx-rays"></div>
 <small class="tbx-kick">🎯 طاولة التصادم</small><h2>${tie ? "تعادل على العرش! 🤝" : "سيّد الطاولة"}</h2>
 <div class="tbx-champ${win.length > 1 ? " two" : ""}">${win.map((r) => `<div style="--tc:${TC[r.t]}"><span class="tbx-crown">👑</span><span class="tbx-face">${avsOf(v, r.t)}</span><b>${nmOf(v, r.t)}</b><strong data-count="${r.p}">0</strong><small>نقطة</small></div>`).join("")}</div>
 <div class="tbx-podium tbx-n${n}">${slots
@@ -526,8 +529,8 @@
       t0 = performance.now();
     const E = [...el.querySelectorAll("[data-count]")];
     const n = (st.v.final || []).length;
-    for (let i = 0; i < n - 1; i++) setTimeout(() => st.key === "final" && sfx(api, "tbPt", { v: 25, n: i * 2 }), 200 + i * 500);
-    setTimeout(() => st.key === "final" && sfx(api, "fanfare"), (n - 1) * 500 + 300);
+    /* لحن واحد مع طلعة البطل، بدون نغمات فوق بعض */
+    setTimeout(() => st.key === "final" && el.isConnected && sfx(api, "fanfare"), (n - 1) * 500 + 300);
     const tick = () => {
       if (!el.isConnected || st.key !== "final") return;
       const k = Math.max(0, Math.min(1, (performance.now() - t0 - 1200) / 1400));
@@ -686,10 +689,21 @@
     if (v.ph === "cnt") {
       const n = Math.floor((now - v.res.at - 500) / 260);
       lab = v.res.D.map((p, j) => (j <= n ? p : -1));
-      if (n > (st.ck || 0) - 1 && n < lab.length && n >= 0) (st.ck = n + 1), sfx(api, "tbPt", { v: v.res.D[n], n: n });
+      /* صوت واحد لكل قرص جاب نقاط بس (الأصفار ساكتة) */
+      if (n >= (st.ck || 0) && n < lab.length && n >= 0) {
+        st.ck = n + 1;
+        if (v.res.D[n] > 0) sfx(api, "tbPt", { v: v.res.D[n], n: v.res.D.slice(0, n).filter((x) => x > 0).length });
+      }
       const M = el.querySelector('[data-fr="msg"]');
       if (n >= lab.length + 1) {
-        if (M.hidden) (M.hidden = false), (M.innerHTML = M._h = resHTML(v)), sfx(api, "tbSum");
+        const key = v.gid + v.r;
+        if (st.shown !== key) {
+          st.shown = key;
+          M.hidden = false;
+          M.innerHTML = M._h = resHTML(v);
+          /* الصوت مرة وحدة، ومو للي دخل متأخر */
+          if (n < lab.length + 5) sfx(api, "tbSum");
+        }
       }
     }
     if (!st.g3) return;

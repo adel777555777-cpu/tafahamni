@@ -115,7 +115,7 @@
       return s;
     };
 
-    /* ---- الأرضية: رخام غامق لامع، وقطاع بلون كل غرفة يوصل لبابها ---- */
+    /* ---- الأرضية: رخام غامق هادي بلون واحد وخطوط ذهبية خفيفة (الألوان للأبواب بس) ---- */
     const FS = mob ? 1024 : 2048;
     const drawFloor = (x, S, em) => {
       const m = S / 2,
@@ -145,31 +145,12 @@
       for (let i = 0; i < ND; i++) {
         const a0 = SIM.ang(i) - Math.PI / 2,
           h = Math.PI / ND;
-        /* بتلة بلون الغرفة */
-        x.save();
-        x.translate(m, m);
-        x.rotate(a0);
-        x.beginPath();
-        x.moveTo(2.75 * k, 0);
-        x.quadraticCurveTo(4.6 * k, -1.5 * k, 6.5 * k, -1.0 * k);
-        x.lineTo(6.5 * k, 1.0 * k);
-        x.quadraticCurveTo(4.6 * k, 1.5 * k, 2.75 * k, 0);
-        x.closePath();
-        const g = x.createLinearGradient(2.7 * k, 0, 6.5 * k, 0);
-        g.addColorStop(0, RC[i] + "00");
-        g.addColorStop(1, RC[i] + (em ? "38" : "66"));
-        x.fillStyle = g;
-        x.fill();
-        x.lineWidth = 0.045 * k;
-        x.strokeStyle = em ? "#8a5a1a" : "#d9a552";
-        x.stroke();
-        x.restore();
         /* فواصل ذهبية */
         x.beginPath();
         x.moveTo(m + Math.cos(a0 + h) * 2.45 * k, m + Math.sin(a0 + h) * 2.45 * k);
         x.lineTo(m + Math.cos(a0 + h) * 6.55 * k, m + Math.sin(a0 + h) * 6.55 * k);
-        x.lineWidth = 0.03 * k;
-        x.strokeStyle = em ? "#3a2608" : "#8a6a3c";
+        x.lineWidth = 0.018 * k;
+        x.strokeStyle = em ? "#1c1204" : "#5c4a34";
         x.stroke();
       }
       [[6.68, 0.1, 1], [6.5, 0.03, 0], [2.42, 0.08, 1], [2.24, 0.025, 0]].forEach(([r, w, hot]) => {
@@ -235,7 +216,7 @@
           for (let i = 0; i < 20; i++) {
             x.save();
             x.rotate((i / 20) * TAU);
-            x.fillStyle = RC[(i / 2) | 0];
+            x.fillStyle = "#e9b45c";
             x.beginPath();
             x.moveTo(214, -13);
             x.lineTo(242, 0);
@@ -439,6 +420,7 @@
       const flM = std(col(rc).multiplyScalar(0.5), { roughness: 0.3, metalness: 0.15, emissive: col(rc).multiplyScalar(0.18) });
       const fl = add(new THREE.PlaneGeometry(W * 2, D), flM, 0, 0.004, zc, g);
       fl.rotation.x = -Math.PI / 2;
+      let sill;
       const neon = new THREE.MeshBasicMaterial({ color: rc, toneMapped: false });
       neon.userData.raw = 1;
       {
@@ -468,7 +450,21 @@
         [-1, 1].forEach((s) => add(Bx(0.05, 1.88, 0.05), neon, s * (DW - 0.05), 0.94, z + 0.17, front));
         const ar = add(new THREE.TorusGeometry(DW - 0.05, 0.028, 8, 36, Math.PI), neon, 0, 1.9, z + 0.17, front);
         ar.scale.y = 0.53;
-        add(Bx(DW * 2, 0.02, 0.1), neon, 0, 0.012, z + 0.1, g);
+        sill = add(Bx(DW * 2, 0.02, 0.1), neon, 0, 0.012, z + 0.1, g);
+      }
+      const plug = new THREE.Group();
+      plug.visible = false;
+      g.add(plug);
+      {
+        const kt = kit(),
+          z = -R - 0.12;
+        kt.put("paint", Bx(W * 2 + 0.5, 4.55, 0.3), 0, 2.27, z - 0.06, 0x1d1838);
+        kt.put("paint", Bx(W * 2 - 0.3, 3.1, 0.05), 0, 2.35, z + 0.1, 0x2a2350);
+        [-1, 1].forEach((s) => kt.put("gold", Bx(0.035, 3.16, 0.05), s * (W - 0.13), 2.35, z + 0.12));
+        [0.78, 3.92].forEach((y) => kt.put("gold", Bx(W * 2 - 0.23, 0.035, 0.05), 0, y, z + 0.12));
+        kt.put("gold", Bx(W * 2 + 0.3, 0.12, 0.36), 0, 0.06, z);
+        kt.bake(plug, true);
+        lowG.push([plug, near]);
       }
       const spill = add(new THREE.PlaneGeometry(2.9, 3.1), new THREE.MeshBasicMaterial({ map: spillT, color: rc, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 0, 0.02, -R + 1.55, g);
       spill.rotation.x = -Math.PI / 2;
@@ -564,7 +560,7 @@
       const btnM = std(0xff2d2d, { roughness: 0.25, emissive: 0x8a0808 }),
         btn = add(new THREE.SphereGeometry(0.22, 24, 12, 0, TAU, 0, Math.PI / 2), btnM, 0, 1.02, -R - D + 0.24, g);
       btn.castShadow = true;
-      doors.push({ flM, neon, gate, sign, cv, nt, nc, nft, fk: "", key: "", y: 0, shutT: 9, wasShut: false, st: "", near, rc, btn, btnM, spill: spill.material, front, back, a: SIM.ang(i), mine: 0, sp: 0 });
+      doors.push({ flM, neon, gate, sign, cv, nt, nc, nft, fk: "", key: "", y: 0, shutT: 9, wasShut: false, st: "", near, rc, btn, btnM, spill: spill.material, front, back, sides, fl, sill, plug, fnum, off: false, a: SIM.ang(i), mine: 0, sp: 0 });
     }
     const person = (x, cx, cy, s, c, full) => {
       x.fillStyle = x.strokeStyle = c;
@@ -588,7 +584,7 @@
         need = +s.num,
         dim = s.st === "closed" || s.st === "lose",
         win = s.st === "win",
-        num = roll ? String(2 + ((Math.floor(t * 7 + i * 0.37) * 7 + i * 3) % 4)) : String(s.num);
+        num = roll ? String(1 + ((Math.floor(t * 7 + i * 0.37) * 7 + i * 3) % 5)) : String(s.num);
       const g = x.createLinearGradient(0, 0, 0, 208);
       g.addColorStop(0, win ? "#0c6a32" : s.st === "lose" ? "#5a0d18" : d.rc + "");
       g.addColorStop(1, win ? "#04250f" : s.st === "lose" ? "#1a0308" : "#0a0716");
@@ -828,7 +824,14 @@
           m = cut ? 2 : i === room ? 1 : 0;
         if (d.mine === m) return;
         d.mine = m;
-        d.front.visible = d.back.visible = !m;
+              });
+      /* الغرفة اللي مو بهالجولة: جدار مصمت بدون باب ولا رقم */
+      doors.forEach((d) => {
+        d.front.visible = d.back.visible = !d.mine && !d.off;
+        d.plug.visible = d.off && d.mine !== 2;
+        d.sides.visible = d.fl.visible = d.btn.visible = d.fnum.visible = !d.off;
+        if (d.off) d.gate.visible = d.sill.visible = false;
+        else d.sill.visible = true;
       });
       doors.forEach((d) => d.mine === 2 && !(room >= 0 && doors[room] === d) && (d.gate.visible = false));
       cuts.forEach(([a, o]) => (o.visible = !(outN && off(a, ca) < lim)));
@@ -859,6 +862,7 @@
         const d = doors[i];
         q.spin = s.spin;
         label(d, q, i, t);
+        d.off = q.st === "closed";
         /* نزول البوابة: سقطة سريعة ثم هزة وغبار */
         const [wx, wz] = SIM.toWorld(i, 0, R - 0.15);
         if (q.open) (d.y += (2.08 - d.y) * Math.min(1, dt * 8)), (d.vy = 0);
@@ -868,7 +872,7 @@
           if (d.y <= 0) {
             d.y = 0;
             for (let z = 0; z < 7; z++) K.cloud(wx + (Math.random() - 0.5) * 1.6, 0.1, wz + (Math.random() - 0.5) * 0.5, -wx * 0.12, 0.35, -wz * 0.12, 0.35, 0.7, { a: 0.28, b: 1.2 });
-            K.wave(wx, wz, d.rc, 1.1);
+            K.wave(wx, wz, "#ffd76a", 1.1);
             if (me && Math.hypot(me.x - wx, me.z - wz) < 3) K.shake(0.09);
           }
         }
@@ -884,11 +888,12 @@
         } else if (q.open) p = 0.95 + Math.sin(t * 4 + i) * 0.2;
         tc.set(q.st === "win" || (q.shut && full) ? "#3dff86" : q.st === "lose" ? "#ff3044" : q.shut ? "#ffffff" : d.rc);
         d.neon.color.copy(tc).multiplyScalar(p * gk);
-        d.sp += ((q.open ? 0.62 : q.st === "win" ? 0.7 : q.st === "lose" ? 0.35 : q.shut && full ? 0.4 : 0.1) - d.sp) * Math.min(1, dt * 5);
-        d.spill.color.copy(tc);
+        d.sp += ((q.open ? 0.34 : q.st === "win" ? 0.7 : q.st === "lose" ? 0.35 : q.shut && full ? 0.4 : 0.1) - d.sp) * Math.min(1, dt * 5);
+        /* ضوء الأرض دافي بلون واحد؛ يصير أخضر أو أحمر وقت النتيجة بس */
+        d.spill.color.set(q.st === "win" || (q.shut && full) ? "#3dff86" : q.st === "lose" ? "#ff3044" : "#ffdcae");
         d.spill.opacity = d.sp;
         if (d.st !== q.st) {
-          if (q.st === "open") K.wave(wx, wz, d.rc, 1.5);
+          if (q.st === "open") K.wave(wx, wz, "#ffd76a", 1.5);
           if (q.st === "win" && !RM) {
             const [rx, rz] = SIM.toWorld(i, 0, R + D / 2);
             for (let z = 0; z < (mob ? 14 : 26); z++) {

@@ -848,7 +848,7 @@ ${U.custom ? customHTML(c, nums) : ""}
     mount(el) {
       el.innerHTML = `<div class="tf-frame"><div id="head"></div><div id="pls"></div>
 <div class="tf-row tf-lobbyrow" style="margin:20px 0 12px"><div class="tf-ribbon tf-grow" style="margin:0"><span>🎮 قائمة الألعاب</span></div><span class="tf-mdtag" id="mdTag"></span></div><div class="tg-bar" id="flt"></div>
-<div class="tf-hpw" id="hpw" hidden></div><div class="tf-tiles" id="gg"></div><p class="tf-hint" id="hint"></p>
+<div class="tf-hpw" id="hpw" hidden></div><div class="tf-tiles" id="gg"></div><p class="tf-hint" id="hint"></p><div id="cdm"></div>
 <div class="tf-bottom"><button class="tf-btn tf-ghost tf-sm" type="button" data-k="set">⚙ إعدادات الجولة</button><button class="tf-btn tf-go tf-xl" type="button" id="go">بدء الجولة ▶</button><button class="tf-btn tf-ghost tf-sm" type="button" data-k="how">ⓘ شرح اللعبة</button></div></div>`;
       el.addEventListener("click", (e) => this.click(e, el));
       el.addEventListener("change", (e) => {
@@ -958,6 +958,10 @@ ${U.custom ? customHTML(c, nums) : ""}
       $("#flt", el).hidden = waitPh;
       $("#gg", el).hidden = waitPh;
       $("#hint", el).hidden = waitPh;
+      /* الكروت قدام الهوست على طول (والهوست اللاعب يغيرها لين يضغط ابدأ) */
+      const cr = $("#cdm", el);
+      setHTML(cr, cdRow());
+      cr.hidden = !U.sel.length;
       $(".tf-bottom", el).hidden = waitPh;
       if (pickPh) {
         $("#go", el).disabled = !U.sel.length;
@@ -1006,7 +1010,7 @@ ${U.custom ? customHTML(c, nums) : ""}
     if (!list.length) return;
     const m = modal(`<div class="tf-mhead"><h3>✅ تأكيد نهائي</h3><button class="tf-icon" data-close aria-label="إغلاق">✕</button></div>
 <p class="tf-sub tf-center" style="margin-bottom:12px">راجع الألعاب. بعد التأكيد يطلع لك كود الغرفة، وتنتظر اللاعبين، وأنت اللي تضغط «ابدأ».</p>
-<ol class="tf-order tf-cfmlist">${list.map((id, i) => `<li><em class="tf-num">${i + 1}</em><img src="${esc(gCover(id))}" alt=""><span>${esc(gTitle(id))}</span></li>`).join("")}</ol>
+<ol class="tf-order tf-cfmlist">${list.map((id, i) => `<li><em class="tf-num">${i + 1}</em><img src="${esc(gCover(id))}" alt=""><span>${esc(gTitle(id))}</span></li>`).join("")}</ol>${cdRow()}
 <div class="tf-row" style="margin-top:16px"><button class="tf-btn tf-go tf-grow" type="button" data-k="y">تأكيد نهائي ▶</button><button class="tf-btn tf-ghost" type="button" data-k="n">رجوع للتعديل</button></div>`);
     m.addEventListener("click", (e) => {
       const b = e.target.closest("[data-k]");
@@ -1025,7 +1029,7 @@ ${U.custom ? customHTML(c, nums) : ""}
     const list = roundList();
     const lock = [...new Set(list.filter((id) => gStatus(id, cn, room.md).st === "lock"))];
     const goNow = () => {
-      const r = TF.CP.start(list, { base: U.set.base, vals: U.set.vals || {}, wheel: U.set.wheel, auto: TF.hostPlays ? true : U.set.auto, cards: U.set.cards !== false });
+      const r = TF.CP.start(list, { base: U.set.base, vals: U.set.vals || {}, wheel: U.set.wheel, auto: TF.hostPlays ? true : U.set.auto, cards: cdMode() });
       if (r) {
         toast(r);
         play("no");
@@ -1038,6 +1042,24 @@ ${U.custom ? customHTML(c, nums) : ""}
     if (lock.length && !force) ask(`${lock.map(gTitle).join("، ")} ما تناسب عدد اللاعبين الحالي. إذا ما اكتمل العدد وقت دورها تقدر تتخطاها. نبدأ؟`, goNow, { title: "تنبيه", yes: "ابدأ" });
     else goNow();
   }
+  /* الكروت السرية: بدون / مرة وحدة / كل جولتين / كل 3 (يتحكم فيها الهوست أو الهوست اللاعب) */
+  const cdMode = () => {
+    const c = U.set.cards;
+    return c === false || c === "off" ? "off" : [0, 2, 3].includes(c) ? c : 2;
+  };
+  function cdRow() {
+    const m = cdMode(),
+      few = roundList().length < 4;
+    return `<div class="tf-cdm"><b>🎴 الكروت السرية</b><div class="tf-cdms">${[["off", "بدون كروت"], [0, "مرة وحدة"], [2, "كل جولتين"], [3, "كل 3 جولات"]].map(([v, t]) => `<button type="button" data-cdm="${v}" aria-pressed="${String(m) === String(v)}">${t}</button>`).join("")}</div>${few && m !== "off" ? "<small>تحتاج 4 جولات أو أكثر عشان تشتغل</small>" : ""}</div>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cdm]");
+    if (!b) return;
+    U.set.cards = b.dataset.cdm === "off" ? "off" : +b.dataset.cdm;
+    LS.set("tfm-set", U.set);
+    play("tap");
+    document.querySelectorAll(".tf-cdm").forEach((x) => (x.outerHTML = cdRow()));
+  });
   /* «إعدادات الجولة»: قيمة اللعبة، عدد الجولات، الترتيب، العجلة، الانتقال التلقائي، إعدادات كل لعبة */
   function roundSettings() {
     const m = modal(`<div class="tf-mhead"><h3>⚙ إعدادات الجولة</h3><button class="tf-icon" data-close aria-label="إغلاق">✕</button></div><div id="rs"></div><button class="tf-btn tf-block" data-close style="margin-top:16px">تم</button>`, "tf-wide");
@@ -1047,7 +1069,7 @@ ${U.custom ? customHTML(c, nums) : ""}
 <div class="tf-field">🔁 عدد الجولات<div class="tf-nums"><button type="button" data-r="-1" aria-label="أقل">−</button><button type="button" disabled class="tf-num" style="width:70px">${rl.length}</button><button type="button" data-r="1" aria-label="أكثر">+</button></div></div>
 <button class="tf-switch" data-s="wheel" aria-pressed="${!!U.set.wheel}"><span>🎡 عجلة مضاعفة المكافأة قبل كل جولة (×1 · ×1.5 · ×2 · ×3)</span><i></i></button>
 <button class="tf-switch" data-s="auto" aria-pressed="${!!U.set.auto}"><span>⏭ الانتقال التلقائي للجولة التالية</span><i></i></button>
-<button class="tf-switch" data-s="cards" aria-pressed="${U.set.cards !== false}"><span>🎴 الكروت السرية (تحتاج 4 جولات أو أكثر)</span><i></i></button>
+${cdRow()}
 <div class="tf-ribbon"><span>ترتيب الألعاب</span></div>
 ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf-num">${i + 1}</em><img src="${esc(gCover(id))}" alt=""><span>${esc(gTitle(id))}</span><button class="tf-mini" data-up="${i}" aria-label="لفوق">▲</button><button class="tf-mini" data-dn="${i}" aria-label="لتحت">▼</button><button class="tf-mini" data-cfg="${esc(id)}" aria-label="إعدادات ${esc(gTitle(id))}">⚙</button><button class="tf-mini" data-rm="${i}" aria-label="شيل">✕</button></li>`).join("")}</ol>${rl.length > U.sel.length ? `<p class="tf-muted" style="font-size:14px">الجولات أكثر من الألعاب المختارة، فالألعاب تتكرر بنفس الترتيب.</p>` : ""}` : '<p class="tf-muted">ما اخترت ألعاب للحين</p>'}
 <div class="tf-ribbon"><span>نوع المنافسة</span></div><button class="tf-btn tf-ghost tf-block" data-room>تغيير نوع المنافسة</button>`;
@@ -1068,7 +1090,7 @@ ${U.sel.length ? `<ol class="tf-order">${U.sel.map((id, i) => `<li><em class="tf
         U.set.rounds = Math.max(U.sel.length, Math.min(30, cur + +r.dataset.r));
       }
       const s = t.closest("[data-s]");
-      if (s) U.set[s.dataset.s] = s.dataset.s === "cards" ? U.set.cards === false : !U.set[s.dataset.s];
+      if (s) U.set[s.dataset.s] = !U.set[s.dataset.s];
       const up = t.closest("[data-up]"),
         dn = t.closest("[data-dn]"),
         rm = t.closest("[data-rm]");
@@ -1536,7 +1558,7 @@ ${opt.pick ? `<button class="tf-btn tf-xl tf-block" data-zk="pick">✓ اختي�
       .map((p) => `<li style="--tc:${seatColor(p.sd)}"><img src="${avSrc(p.av)}" alt=""><b>${esc(p.nm)}</b><i class="tf-cdic ${p.ok ? "tf-cdic-ok" : "tf-cdic-wait"}" aria-hidden="true">?</i><span class="${p.ok ? "tf-ok" : "tf-muted"}">${p.ok ? "✓ تم الاختيار" : "يختار الآن…"}</span></li>`)
       .join("")}</ul><div class="tf-cdbar"><i style="width:${st.length ? Math.round((ok / st.length) * 100) : 0}%"></i></div><p class="tf-cdcount">تم الاختيار <span class="tf-num" dir="ltr">${ok} / ${st.length}</span></p>${list || ""}</div>`;
   }
-  const cdRules = `<div class="tf-cdpanel tf-cdrules"><h4>ℹ️ معلومات مهمة</h4><ul><li>🃏 يطلع لك كرتين وتختار واحد منهم</li><li>🎴 كل لاعب كروته غير الثاني، ما تتكرر</li><li>🔒 الاختيار نهائي وما يتغير</li><li>🙈 كرتك يبقى سري لين تستخدمه</li><li>⏱️ تستخدمه في مهلة 20 ثانية بعد نتائج كل لعبة</li><li>⌛ تستخدمه لين قبل آخر جولة</li><li>🔄 لو المسابقة أكثر من 6 جولات تتوزع كروت جديدة كل جولتين</li></ul></div>`;
+  const cdRules = `<div class="tf-cdpanel tf-cdrules"><h4>ℹ️ معلومات مهمة</h4><ul><li>🃏 يطلع لك كرتين وتختار واحد منهم</li><li>🎴 كل لاعب كروته غير الثاني، ما تتكرر</li><li>🔒 الاختيار نهائي وما يتغير</li><li>🙈 كرتك يبقى سري لين تستخدمه</li><li>⏱️ تستخدمه في مهلة 20 ثانية بعد نتائج كل لعبة</li><li>⌛ تستخدمه لين قبل آخر جولة</li><li>🔄 الهوست يحدد متى تتوزع كروت جديدة: مرة وحدة، كل جولتين، أو كل 3 جولات</li></ul></div>`;
   /* شريط الألعاب الجاية (في شاشة اختيار الكرت) */
   function upGames(D) {
     const cp = D.cp,

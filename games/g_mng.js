@@ -1,5 +1,5 @@
 /* =====================================================================
-   التجمّع (mng) — ساحة دائرية وعشر غرف ملوّنة، فوق كل غرفة شاشة بعددها المطلوب.
+   التجمّع (mng) — ساحة دائرية؛ كل جولة تنفتح غرف أعدادها محسوبة على قد الموجودين (والباقي يصير جدار).
    الغرفة ما تنجي إلا إذا داخلها العدد بالضبط وبابها مقفول بالزر (ينضغط مرة يقفل ومرة يفتح).
    والدفع مسموح بأي مكان، حتى داخل الغرف.
    · الهوست هو الحكم: التوقيت والعدد والأبواب والشخصيات الآلية والدفع والنتائج.
@@ -19,7 +19,7 @@
     HR: 1.45, HCD: 3000, HD: 1.5, HT: 0.18, STUN: 350, SAFE: 800,
     MISS: 0.18, NCD: 5000,
   };
-  const NUMW = { 2: "اثنين", 3: "ثلاثة", 4: "أربعة", 5: "خمسة" };
+  const NUMW = { 1: "كل واحد لحاله", 2: "اثنين", 3: "ثلاثة", 4: "أربعة", 5: "خمسة" };
   const RCOL = ["#ff4d5e", "#ff8a1e", "#ffd21f", "#9ade2a", "#22c55e", "#14c9c0", "#38b6ff", "#5a74ff", "#a855f7", "#ff5fb0"];
   const NPC_COL = ["#7d7896", "#a59dbb", "#625d7c", "#c0b8d2"];
   const rnd = () => Math.random();
@@ -149,6 +149,31 @@
   const pick = (L) => L[Math.floor(rnd() * L.length)];
   const openList = (G) => G.open.filter((i) => !G.shut[i]);
   const shutList = (G) => G.open.filter((i) => G.shut[i]);
+  /* أعداد الأبواب من عدد الموجودين نفسه (6 أشخاص = 4+1 أو 3+2 أو 4+2+1…):
+     أغلب الجولات ينقص مكان أو مكانين، وأحيانًا أبواب أكثر من الناس فيتهاوشون مين يكمّل مين */
+  function compose(T, last) {
+    const r = rnd(),
+      tempt = r > 0.62 && r < 0.88,
+      S = r <= 0.62 ? T - (T >= 6 && rnd() < 0.35 ? 2 : 1) : tempt ? T - 1 : T,
+      mx = Math.min(5, S),
+      ones = T <= 8 ? 1 : 2;
+    let L = null;
+    for (let n = 0; n < 400; n++) {
+      const a = [];
+      let s = S;
+      while (s > 0) {
+        const k = 1 + Math.floor(rnd() * Math.min(mx, s));
+        a.push(k);
+        s -= k;
+      }
+      if (tempt) a.push(1 + Math.floor(rnd() * 2));
+      if (a.length < (T <= 5 ? 1 : 2) || a.length > C.ND || a.filter((k) => k === 1).length > ones + (tempt ? 1 : 0)) continue;
+      const key = a.slice().sort().join();
+      L = a;
+      if (key !== last) break;
+    }
+    return L || [Math.max(1, T - 1)];
+  }
   function startRush(G, ctx) {
     const total = G.pl.length + G.npc.length;
     const all = Array.from({ length: C.ND }, (_, i) => [i, rnd()]).sort((a, b) => a[1] - b[1]).map((a) => a[0]);
@@ -156,24 +181,23 @@
     G.due = {};
     if (G.md === "one") {
       /* عدد موحد: بس الأبواب المطابقة تشتغل */
-      const ks = [2, 3, 4, 5].filter((k) => k !== G.lastK && k <= total);
-      const K = ks.length ? pick(ks) : 2;
+      const ks = [1, 2, 3, 4, 5].filter((k) => k !== G.lastK && k < total && (k > 1 || total <= 8));
+      const K = pick(ks);
       G.lastK = G.K = K;
       let n = Math.floor(total / K) - (total % K === 0 ? 1 : 0);
-      n = Math.max(1, Math.min(C.ND, Math.max(Math.min(Math.ceil(G.pl.length / K), Math.floor(total / K)), n)));
+      n = Math.max(1, Math.min(C.ND, n));
       G.open = all.slice(0, n).sort((a, b) => a - b);
       G.cap = Array.from({ length: C.ND }, (_, i) => (G.open.includes(i) ? K : 0));
       G.plan = G.open.slice();
     } else {
       /* لكل غرفة عددها */
       G.K = 0;
-      G.open = Array.from({ length: C.ND }, (_, i) => i);
-      const base = [2, 3, 4, 5, 2, 3, 4, 5, pick([2, 3]), pick([3, 4])].map((k) => [k, rnd()]).sort((a, b) => a[1] - b[1]);
-      G.cap = base.map((b) => b[0]);
-      /* الشخصيات الآلية تركّز على غرف مجموعها أقل شوي من الكل: دايم أحد يبقى برا */
-      let sum = 0;
-      G.plan = [];
-      all.forEach((i) => sum + G.cap[i] <= total - 2 && (G.plan.push(i), (sum += G.cap[i])));
+      const L = compose(total, G.lastC);
+      G.lastC = L.slice().sort().join();
+      G.open = all.slice(0, L.length).sort((a, b) => a - b);
+      G.cap = Array(C.ND).fill(0);
+      all.slice(0, L.length).forEach((i, k) => (G.cap[i] = L[k]));
+      G.plan = G.open.slice();
     }
     G.ph = "rush";
     const now = ctx.now();
@@ -465,7 +489,7 @@
       const i = roomOf(...humanPos(G, p.pid, G.tE));
       const win = ok.includes(i);
       out[p.pid] = win ? 100 + (i === first ? 50 : 0) : 0;
-      why[p.pid] = win ? "" : i < 0 ? "برّا الغرف" : !G.cap[i] ? "هالغرفة مو من المطلوبة" : c[i] !== G.cap[i] ? `غرفتك فيها ${c[i]} والمطلوب ${G.cap[i]}` : "ما قفلتوا الباب";
+      why[p.pid] = win ? "" : i < 0 ? "برّا الغرف" : c[i] !== G.cap[i] ? `غرفتك فيها ${c[i]} والمطلوب ${G.cap[i]}` : "ما قفلتوا الباب";
       if (win) {
         G.pts[p.t] = (G.pts[p.t] || 0) + out[p.pid];
         G.sv[p.t] = (G.sv[p.t] || 0) + 1;
@@ -512,10 +536,10 @@
       },
     },
     how: "",
-    defaults: () => ({ rn: 5, tot: 16, md: "per" }),
+    defaults: () => ({ rn: 5, bots: "no", md: "per" }),
     setupHTML(o) {
       const S = (k, L, t, d) => `<div class="nx-opts"><b>${t}</b><div class="seg2">${L.map(([v, x]) => `<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String((o && o[k]) || d) === String(v)}">${x}</button>`).join("")}</div></div>`;
-      return S("md", [["per", "لكل غرفة عدد"], ["one", "عدد موحّد"]], "العدد المطلوب", "per") + S("rn", [[3, "3"], [5, "5"], [7, "7"]], "عدد الجولات", 5) + S("tot", [[12, "12"], [16, "16"], [20, "20"]], "عدد الشخصيات بالساحة", 16);
+      return S("md", [["per", "لكل غرفة عدد"], ["one", "عدد موحّد"]], "العدد المطلوب", "per") + S("rn", [[3, "3"], [5, "5"], [7, "7"]], "عدد الجولات", 5) + S("bots", [["no", "اللاعبين بس"], [12, "كمّل 12"], [16, "كمّل 16"], [20, "كمّل 20"]], "شخصيات آلية بالساحة", "no");
     },
     check(ctx) {
       const R = roster(ctx);
@@ -528,7 +552,7 @@
       return o;
     },
     init(ctx, o) {
-      const G = { rn: [3, 5, 7].includes(+(o || {}).rn) ? +o.rn : 5, tot: [12, 16, 20].includes(+(o || {}).tot) ? +o.tot : 16, md: (o || {}).md === "one" ? "one" : "per" };
+      const G = { rn: [3, 5, 7].includes(+(o || {}).rn) ? +o.rn : 5, tot: [12, 16, 20].includes(+(o || {}).bots) ? +o.bots : 0, md: (o || {}).md === "one" ? "one" : "per" };
       newGame(G);
       return G;
     },
@@ -832,8 +856,8 @@
       if (now - e.t > 2000) return;
       if (e.k === "an") {
         sfx(api, "suspense");
-        say(e.n ? "تجمَّعوا، " + NUMW[e.n] : "تجمَّعوا، واقفلوا الأبواب");
-        big(el, e.n ? `تجمّعوا ${e.n}!` : "تجمّعوا!", "go");
+        say(e.n === 1 ? NUMW[1] : e.n ? "تجمَّعوا، " + NUMW[e.n] : "تجمَّعوا، واقفلوا الأبواب");
+        big(el, e.n === 1 ? "كل واحد لحاله!" : e.n ? `تجمّعوا ${e.n}!` : "تجمّعوا!", "go");
         return;
       }
       if (e.k === "d") {
@@ -970,7 +994,7 @@
     phE.hidden = !pt;
     if (phE.textContent !== pt) phE.textContent = pt;
     const sec = rush ? Math.ceil(lf) : 0;
-    if (sec && sec <= 3 && st.sec !== sec) sfx(api, "count"), big(el, String(sec));
+    if (sec && sec <= 3 && st.sec !== sec) sfx(api, "count"), (!L || roomOf(L.x, L.z) < 0) && big(el, String(sec)); /* داخل الغرفة: العد بالساعة بس عشان ما يغطي زر الباب */
     st.sec = sec;
     if (v.ph === "spin" && now - (st.spk || 0) > 650) (st.spk = now), sfx(api, "tick");
     if (st.ph !== v.ph) {
@@ -1098,7 +1122,7 @@
       const isO = known && v.open.includes(i),
         sh = isO && v.shut.includes(i);
       return {
-        num: !known ? "?" : v.cap[i] || "✕",
+        num: !known ? "?" : v.cap[i] || "",
         open: rush && isO && !sh,
         shut: sh,
         st: !known ? "idle" : !isO ? "closed" : res ? (res.ok.includes(i) ? "win" : "lose") : "open",
@@ -1173,8 +1197,8 @@
           x.closePath();
         };
       arc(r0, r1);
-      x.globalAlpha = d.st === "idle" ? 0.5 : off ? 0.16 : 0.3;
-      x.fillStyle = d.st === "win" || full ? "#22c55e" : d.st === "lose" ? "#ff3044" : RCOL[i];
+      x.globalAlpha = d.st === "idle" ? 0.4 : off ? 0.1 : 0.3;
+      x.fillStyle = off ? "#8d84b5" : d.st === "win" || full ? "#22c55e" : d.st === "lose" ? "#ff3044" : RCOL[i];
       x.fill();
       if (!off && d.cnt > 0) {
         /* تعبئة بقدر اللي داخل */

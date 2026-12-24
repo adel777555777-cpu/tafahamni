@@ -1,6 +1,6 @@
 /* =====================================================================
    معركة القناصين (snb) — كل لاعب لنفسه، 2 إلى 4، منظور الشخص الثالث.
-   · الكمبيوتر: WASD + ماوس، يسار إطلاق، يمين تصويب، Shift ركض، C/Ctrl انحناء، مسافة قفز، R تلقيم، F تفاعل.
+   · الكمبيوتر: WASD + ماوس، كليك يمين = سكوب، كليك يسار = طلقة، العجلة تقرّب أكثر، Shift ركض، C انحناء، مسافة قفز، R تلقيم.
    · الجوال: عصا يسار، سحب يمين، أزرار قابلة للتحريك والتكبير والشفافية، وجيروسكوب اختياري.
    · كل لاعب يحاكي حركته بنفسه، والهوست هو الحكم: الإطلاق، الذخيرة، التلقيم، الجدران، الإصابة.
    المحاور: x, z على الأرض، y ارتفاع. yaw=0 يعني ناظر لـ −z.
@@ -12,9 +12,9 @@
   const { esc, TC } = N;
   const C = {
     H: 20, PR: 0.34, /* نصف طول الساحة، نصف عرض اللاعب */
-    WALK: 4.6, SPRINT: 6.8, CROUCH: 2.2, AIM: 2.4, ACC: 40, JV: 6, G: 17,
+    WALK: 4.6, SPRINT: 6.8, CROUCH: 2.2, AIM: 2.4, ACC: 34, JV: 6, G: 17,
     HT: 1.38, HC: 0.98, EYE: 1.14, EYEC: 0.76, /* طول ومستوى العين: واقف / منحني */
-    MAG: 5, RATE: 1100, RELOAD: 2400, BODY: 60, HEAD: 100, HP: 100,
+    MAG: 5, RS: 5, MAXR: 15, PACK: 5, AMCD: 14000, RATE: 1500, RELOAD: 2400, SCOPE: 130, BODY: 60, HEAD: 100, HP: 100,
     INTRO: 4500, RESP: 3000, PROT: 2000, MED: 50, MEDCD: 15000, END: 5000,
   };
   const WIN_PTS = 300;
@@ -32,8 +32,10 @@
   [[-15.5, -4], [15.5, 4], [-4, 15.5], [4, -15.5]].forEach(([x, z], i) => add(x, z, i < 2 ? 0.8 : 4, i < 2 ? 4 : 0.8, 2.2, "wall"));
   [[-16, 13], [16, -13], [13, 16], [-13, -16]].forEach(([x, z]) => add(x, z, 1.3, 1.3, 1, "crate"));
   [[-6, -15], [6, 15], [-15, 6], [15, -6]].forEach(([x, z]) => add(x, z, 0.6, 0.6, 5, "palm"));
-  const SPAWN = [[-17, -17], [17, 17], [17, -17], [-17, 17], [0, -18], [0, 18], [-18, 0], [18, 0]];
+  const SPAWN = [[-16, -14.5], [16, 14.5], [16, -15.5], [-16, 15.5], [0, -16.5], [0, 16.5], [-16.5, 0], [16.5, 0]];
   const MEDS = [[-7.5, 1.5], [7.5, -1.5]];
+  /* ذخيرة على الأرض: تمشي فوقها وتاخذها */
+  const AMMO = [[0, -6.5], [0, 6.5], [-14, -9], [14, 9], [9, -14.5], [-9, 14.5]];
   /* ---------------- الهندسة المشتركة ---------------- */
   /* أعلى سطح تحت القدم */
   function floorAt(x, z, y) {
@@ -128,14 +130,14 @@
     if (y <= g) (P.y = g), (P.vy = 0), (P.gr = 1);
     else (P.y = y), (P.gr = 0);
   }
-  const SIM = { C, B, SPAWN, MEDS, floorAt, collide, rayWorld, rayMan, dirOf, step, fresh };
+  const SIM = { C, B, SPAWN, MEDS, AMMO, floorAt, collide, rayWorld, rayMan, dirOf, step, fresh };
 
   /* ---------------- الهوست ---------------- */
   const roster = (ctx) => N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
   const num = (v) => typeof v === "number" && v === v && Math.abs(v) < 1e14;
   const nums = (a, n) => Array.isArray(a) && a.length === n && a.every(num);
   function newGame(G) {
-    Object.assign(G, { applied: [], ph: "ready", gid: N.rid(6), pl: [], S: {}, ev: [], evi: 0, med: [0, 0], final: null, win: null });
+    Object.assign(G, { applied: [], ph: "ready", gid: N.rid(6), pl: [], S: {}, ev: [], evi: 0, med: MEDS.map(() => 0), amo: AMMO.map(() => 0), final: null, win: null });
   }
   const event = (G, ctx, o) => {
     G.ev.push(Object.assign({ i: ++G.evi, t: Math.round(ctx.now()) }, o));
@@ -149,7 +151,7 @@
     G.S = {};
     G.pl.forEach((p, i) => {
       const [x, z] = SPAWN[i];
-      G.S[p.pid] = { i, s: [[G.t0, x, z, 0, 0, 0]], yaw: Math.atan2(x, z), pit: 0, fl: 0, hp: C.HP, k: 0, d: 0, am: C.MAG, rl: 0, cd: 0, dead: 0, sp: i, spn: 0, prot: G.t0 + C.PROT };
+      G.S[p.pid] = { i, s: [[G.t0, x, z, 0, 0, 0]], yaw: Math.atan2(x, z), pit: 0, fl: 0, hp: C.HP, k: 0, d: 0, am: C.MAG, rs: C.RS, rl: 0, cd: 0, dead: 0, sp: i, spn: 0, prot: G.t0 + C.PROT };
     });
   }
   function posAt(s, t) {
@@ -179,6 +181,38 @@
     G.win = L.filter((q) => q.S.k === L[0].S.k && q.S.d === L[0].S.d).map((q) => q.p.pid);
     ctx.log(`🎯 معركة القناصين: ${G.win.length > 1 ? "تعادل" : `فاز ${L[0].p.nm}`} (${L[0].S.k} إقصاء)`, "sys");
   }
+  /* التلقيم ياخذ من الذخيرة اللي معك */
+  const fill = (S) => {
+    const n = Math.min(C.MAG - S.am, S.rs);
+    S.am += n;
+    S.rs -= n;
+    S.rl = 0;
+  };
+  /* المشي فوق الذخيرة أو الإسعاف = تاخذها */
+  function loot(G, pid, ctx) {
+    const S = G.S[pid],
+      now = ctx.now(),
+      me = S.s[S.s.length - 1],
+      near = (q) => Math.hypot(me[1] - q[0], me[2] - q[1]) < 1.25 && me[5] < 1;
+    let ch = false;
+    if (S.dead || now < G.t0) return ch;
+    AMMO.forEach((q, i) => {
+      if (G.amo[i] || S.rs >= C.MAXR || !near(q)) return;
+      S.rs = Math.min(C.MAXR, S.rs + C.PACK);
+      if (!S.am && !S.rl) S.rl = now + C.RELOAD;
+      G.amo[i] = now + C.AMCD;
+      event(G, ctx, { k: "am", a: pid });
+      ch = true;
+    });
+    MEDS.forEach((q, i) => {
+      if (G.med[i] || S.hp >= C.HP || !near(q)) return;
+      S.hp = Math.min(C.HP, S.hp + C.MED);
+      G.med[i] = now + C.MEDCD;
+      event(G, ctx, { k: "md", a: pid });
+      ch = true;
+    });
+    return ch;
+  }
   function advance(G, ctx) {
     if (G.ph !== "run") return false;
     const now = ctx.now();
@@ -186,11 +220,12 @@
     let ch = false;
     G.pl.forEach((p) => {
       const S = G.S[p.pid];
-      if (S.rl && now >= S.rl) (S.rl = 0), (S.am = C.MAG), (ch = true);
+      if (S.rl && now >= S.rl) fill(S), (ch = true);
       if (S.dead && now >= S.dead) {
         S.dead = 0;
         S.hp = C.HP;
         S.am = C.MAG;
+        S.rs = C.RS;
         S.rl = 0;
         S.sp = safeSpawn(G, p.pid);
         S.spn++;
@@ -200,7 +235,7 @@
         ch = true;
       }
     });
-    G.med.forEach((t, i) => t && now >= t && ((G.med[i] = 0), (ch = true)));
+    [G.med, G.amo].forEach((M) => M.forEach((t, i) => t && now >= t && ((M[i] = 0), (ch = true))));
     if (now >= G.until || G.pl.some((p) => G.S[p.pid].k >= G.kills)) return finish(G, ctx), true;
     return ch;
   }
@@ -211,6 +246,7 @@
     G.t0 += gap;
     G.until += gap;
     G.med = G.med.map((t) => t && t + gap);
+    G.amo = G.amo.map((t) => t && t + gap);
     Object.values(G.S).forEach((S) => {
       S.s.forEach((q) => (q[0] += gap));
       ["rl", "cd", "dead", "prot"].forEach((k) => S[k] && (S[k] += gap));
@@ -236,13 +272,14 @@
     if (num(d.yaw)) S.yaw = +d.yaw.toFixed(3);
     if (num(d.pit)) S.pit = +cl(d.pit, -1.2, 1.2).toFixed(3);
     S.fl = d.fl | 0;
-    return advance(G, ctx) ? true : 2;
+    const got = loot(G, who.pid, ctx);
+    return advance(G, ctx) || got ? true : 2;
   }
   function shoot(G, who, d, ctx) {
     const S = G.S[who.pid],
       now = ctx.now();
     if (G.ph !== "run" || now < G.t0 || !S || S.dead || !d || d.n !== S.spn) return 0;
-    if (S.rl && now >= S.rl) (S.rl = 0), (S.am = C.MAG);
+    if (S.rl && now >= S.rl) fill(S);
     if (S.rl || S.am <= 0 || now - S.cd < C.RATE - 350) return 0;
     if (!nums(d.o, 3) || !nums(d.d, 3)) return 0;
     const len = Math.hypot(...d.d);
@@ -253,7 +290,7 @@
     S.cd = now;
     S.am--;
     S.prot = 0;
-    if (S.am <= 0) S.rl = now + C.RELOAD;
+    if (S.am <= 0 && S.rs > 0) S.rl = now + C.RELOAD;
     /* تعويض التأخير: نقارن بأماكن اللاعبين مثل ما كان يشوفها الرامي */
     const seen = cl(num(d.t) ? d.t : now, now - 900, now) - cl(+d.lag || 0, 0, 600);
     const wall = rayWorld(d.o, dir, 60);
@@ -285,22 +322,10 @@
   }
   function reload(G, who, d, ctx) {
     const S = G.S[who.pid];
-    if (G.ph !== "run" || !S || S.dead || S.rl || S.am >= C.MAG) return 0;
+    if (G.ph !== "run" || !S || S.dead || S.rl || S.am >= C.MAG || S.rs <= 0) return 0;
     S.rl = ctx.now() + C.RELOAD;
     return true;
   }
-  function useMed(G, who, d, ctx) {
-    const S = G.S[who.pid],
-      i = d && d.i | 0,
-      now = ctx.now();
-    if (G.ph !== "run" || !S || S.dead || !MEDS[i] || G.med[i] || S.hp >= C.HP) return 0;
-    const me = S.s[S.s.length - 1];
-    if (Math.hypot(me[1] - MEDS[i][0], me[2] - MEDS[i][1]) > 2) return 0;
-    S.hp = Math.min(C.HP, S.hp + C.MED);
-    G.med[i] = now + C.MEDCD;
-    return true;
-  }
-
   N.reg({
     id: "snb",
     title: "معركة القناصين",
@@ -317,7 +342,7 @@
         if (p && p.s && p.spn === q.n && !p.dead && q.s[0] >= p.s[0]) (p.s = q.s), (p.yaw = q.yaw), (p.pit = q.pit), (p.fl = q.fl);
       },
     },
-    how: "كل لاعب لنفسه بمنظور الشخص الثالث. <b>رصاصتين بالجسم أو وحدة بالرأس</b> تقصي الخصم ويرجع بعد 3 ثواني. اختبئ وانحنِ خلف الحواجز. أول واحد يوصل لعدد الإقصاءات، أو الأكثر لما يخلص الوقت.",
+    how: "كل لاعب لنفسه. <b>كليك يمين يفتح السكوب ويسار يطلق</b>، وبعد كل طلقة لازم تسحب الترباس. <b>رصاصتين بالجسم أو وحدة بالرأس</b> تقصي الخصم. ذخيرتك محدودة: امشِ فوق صناديق الطلقات تاخذها. أول واحد يوصل لعدد الإقصاءات، أو الأكثر لما يخلص الوقت.",
     defaults: () => ({ kills: 8, min: 4 }),
     setupHTML(o) {
       const S = (k, L, t, d) => `<div class="nx-opts"><b>${t}</b><div class="seg2">${L.map(([v, x]) => `<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String((o && o[k]) || d) === String(v)}">${x}</button>`).join("")}</div></div>`;
@@ -344,11 +369,11 @@
     },
     view(G, who, ctx) {
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
-      const v = { ph: G.ph, gid: G.gid, t0: G.t0 || 0, until: G.until || 0, kills: G.kills, ev: G.ev, med: G.med.map((t) => (t ? 1 : 0)) };
+      const v = { ph: G.ph, gid: G.gid, t0: G.t0 || 0, until: G.until || 0, kills: G.kills, ev: G.ev, med: G.med.map((t) => (t ? 1 : 0)), amo: G.amo.map((t) => (t ? 1 : 0)) };
       v.ps = list.map((p) => {
         const S = G.S[p.pid],
           o = { pid: p.pid, t: p.t, nm: p.nm, av: p.av };
-        if (S) Object.assign(o, { i: S.i, s: S.s[S.s.length - 1], yaw: S.yaw, pit: S.pit, fl: S.fl, hp: S.hp, k: S.k, d: S.d, am: S.am, rl: S.rl, dead: S.dead, sp: S.sp, spn: S.spn, prot: S.prot });
+        if (S) Object.assign(o, { i: S.i, s: S.s[S.s.length - 1], yaw: S.yaw, pit: S.pit, fl: S.fl, hp: S.hp, k: S.k, d: S.d, am: S.am, rs: S.rs, rl: S.rl, dead: S.dead, sp: S.sp, spn: S.spn, prot: S.prot });
         return o;
       });
       if (G.ph === "final" || G.ph === "over") v.win = G.win;
@@ -366,7 +391,6 @@
       if (thaw(G, ctx.now())) return true;
       if (a === "shot") return shoot(G, who, d, ctx);
       if (a === "rld") return reload(G, who, d, ctx);
-      if (a === "med") return useMed(G, who, d, ctx);
       if (a !== "mv" || G.ph !== "run") return 0;
       return move(G, who, d, ctx);
     },
@@ -434,10 +458,10 @@
   });
 
   /* ---------------- الإعدادات (لكل جهاز) ---------------- */
-  const DEF = { sens: 1, asens: 0.6, ssens: 0.35, inv: 0, smooth: 0, aimT: 0, crT: 1, assist: 1, gyro: 0, gsens: 1, lfire: 0, slot: 0, huds: [{}, {}, {}] };
+  const DEF = { sens: 1, ssens: 0.45, inv: 0, smooth: 0, aimT: 0, crT: 1, assist: 1, hold: 1, gyro: 0, gsens: 1, lfire: 0, slot: 0, huds: [{}, {}, {}] };
   const CFG = (() => {
     try {
-      return Object.assign({}, DEF, JSON.parse(localStorage.getItem("tfm-snb") || "{}"));
+      return Object.assign({}, DEF, JSON.parse(localStorage.getItem("tfm-snb2") || "{}"));
     } catch (e) {
       return Object.assign({}, DEF);
     }
@@ -445,7 +469,7 @@
   if (!Array.isArray(CFG.huds)) CFG.huds = [{}, {}, {}];
   const save = () => {
     try {
-      localStorage.setItem("tfm-snb", JSON.stringify(CFG));
+      localStorage.setItem("tfm-snb2", JSON.stringify(CFG));
     } catch (e) {}
   };
   /* ---------------- الواجهة ---------------- */
@@ -462,14 +486,20 @@
   const avI = (k) => (/^[a-z]+$/.test(k || "") ? `img/ui/av_${k}.webp` : "img/ui/av_potato.webp");
   const COL = ["#2f86ff", "#31c54a", "#f04444", "#ffc928"];
   const isTouch = () => matchMedia("(pointer:coarse)").matches;
-  const BTNS = [["fire", "🔥", "إطلاق"], ["fire2", "🔥", "إطلاق"], ["aim", "🎯", "تصويب"], ["zoom", "🔭", "منظار"], ["jump", "⤒", "قفز"], ["crouch", "⤓", "انحناء"], ["sprint", "🏃", "ركض"], ["reload", "🔄", "تلقيم"], ["use", "✚", "إسعاف"]];
+  const svg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const BUL = '<path d="M9 21V10c0-4 1.500-6.500 3-8 1.500 1.500 3 4 3 8v11z" fill="currentColor" stroke="none"/><path d="M8 21h8"/>';
+  const FIRE = svg(BUL),
+    SCP = svg('<circle cx="12" cy="12" r="7.500"/><path d="M12 1.500v6M12 16.500v6M1.500 12h6M16.500 12h6"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>');
+  const BTNS = [["fire", FIRE, "إطلاق"], ["fire2", FIRE, "إطلاق"], ["aim", SCP, "سكوب"], ["jump", svg('<path d="M5 13l7-7 7 7M12 6v14"/>'), "قفز"], ["crouch", svg('<path d="M5 11l7 7 7-7M12 18V4"/>'), "انحناء"], ["reload", svg('<path d="M20 11a8 8 0 1 0-2.300 6.500M20 4v7h-7"/>'), "تلقيم"]];
+  /* عدسة السكوب */
+  const LENS = `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="snL"><stop offset="0.8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></radialGradient></defs><path fill="#050308" fill-rule="evenodd" d="M-400-400h900v900h-900zM50 3a47 47 0 1 0 .01 0z"/><circle cx="50" cy="50" r="47" fill="url(#snL)"/><circle cx="50" cy="50" r="47" fill="none" stroke="#2b2733" stroke-width="1.600"/><g stroke="#0a0610" stroke-width=".32"><path d="M50 3v42M50 55v42M3 50h42M55 50h42"/><path stroke-width="1.300" d="M50 3v20M50 77v20M3 50h20M77 50h20"/>${[29, 34, 39, 61, 66, 71].map((k) => `<path d="M${k} 48.700v2.600M48.700 ${k}h2.600"/>`).join("")}</g><path stroke="#ff2a2a" stroke-width=".45" d="M50 46.500v7M46.500 50h7"/><circle cx="50" cy="50" r=".7" fill="#ff2a2a"/></svg>`;
   function shell() {
     return `<div class="frx rn snb${isTouch() ? " is-touch" : ""}">
 <div class="fr-stage" data-fr="stage"><canvas class="fr-cv" aria-label="معركة القناصين"></canvas>
-<div class="sn-scope" data-fr="scope"></div><div class="sn-x" data-fr="x"><i></i><i></i><i></i><i></i><b></b></div>
+<div class="sn-scope" data-fr="scope">${LENS}<em data-fr="zm"></em></div><div class="sn-x" data-fr="x"><i></i><i></i><i></i><i></i><b></b></div>
 <div class="sn-hurt" data-fr="hurt"></div>
 <div class="fr-top"><div class="fr-chip" data-fr="score"></div><div class="sn-feed" data-fr="feed"></div><div class="fr-chip" data-fr="tm"></div></div>
-<div class="sn-tags" data-fr="tags"></div>
+<div class="sn-tip" data-fr="tip" hidden></div><div class="sn-rot">📱 لف جوالك بالعرض، الرؤية أوسع</div>
 <div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div>
 <div class="sn-hp" data-fr="hp"><i></i><b></b></div><div class="sn-am" data-fr="am"></div>
 <div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div>
@@ -478,7 +508,7 @@ ${BTNS.map(([k, ic, t]) => `<button type="button" class="sn-b sn-${k}" data-b="$
 <div class="sn-set" data-fr="set" hidden></div>
 <div class="sn-lock" data-fr="lock" hidden>🖱️ اضغط على الساحة لتفعيل الماوس</div>
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
-<p class="fr-help">الحركة <kbd>WASD</kbd> · إطلاق <kbd>يسار</kbd> · تصويب <kbd>يمين</kbd> · منظار <kbd>عجلة</kbd> · ركض <kbd>Shift</kbd> · انحناء <kbd>C</kbd> · قفز <kbd>مسافة</kbd> · تلقيم <kbd>R</kbd> · إسعاف <kbd>F</kbd></p></div>`;
+<p class="fr-help">الحركة <kbd>WASD</kbd> · سكوب <kbd>كليك يمين</kbd> · إطلاق <kbd>كليك يسار</kbd> · تقريب أكثر <kbd>عجلة</kbd> · ركض <kbd>Shift</kbd> · انحناء <kbd>C</kbd> · قفز <kbd>مسافة</kbd> · تلقيم <kbd>R</kbd> · الذخيرة والإسعاف: امشِ فوقها</p></div>`;
   }
   /* تطبيق مكان وحجم وشفافية الأزرار المحفوظة */
   function layout(el) {
@@ -498,11 +528,11 @@ ${BTNS.map(([k, ic, t]) => `<button type="button" class="sn-b sn-${k}" data-b="$
       L = CFG.huds[CFG.slot];
     const rg = (k, t, min, max, stp, val) => `<label>${t}<input type="range" data-s="${k}" min="${min}" max="${max}" step="${stp}" value="${val}"></label>`;
     const sw = (k, t) => `<button type="button" data-sw="${k}" aria-pressed="${!!CFG[k]}">${t}: ${CFG[k] ? "نعم" : "لا"}</button>`;
-    p.innerHTML = `<h4>إعدادات التحكم</h4>${rg("sens", "حساسية الكاميرا", 0.3, 2.5, 0.05, CFG.sens)}${rg("asens", "حساسية التصويب", 0.2, 1.5, 0.05, CFG.asens)}${rg("ssens", "حساسية المنظار", 0.1, 1, 0.05, CFG.ssens)}
-<div>${sw("inv", "عكس المحور الرأسي")}${sw("aimT", "التصويب بضغطة (Toggle)")}${sw("crT", "الانحناء بضغطة (Toggle)")}${sw("smooth", "تنعيم الماوس")}</div>
+    p.innerHTML = `<h4>إعدادات التحكم</h4>${rg("sens", "حساسية الكاميرا", 0.3, 2.5, 0.05, CFG.sens)}${rg("ssens", "حساسية السكوب", 0.1, 1.2, 0.05, CFG.ssens)}
+<div>${sw("inv", "عكس المحور الرأسي")}${isTouch() ? "" : sw("aimT", "السكوب بضغطة بدل التعليق") + sw("smooth", "تنعيم الماوس")}${sw("crT", "الانحناء بضغطة")}</div>
 ${
   isTouch()
-    ? `<div>${sw("assist", "مساعدة تصويب خفيفة")}${sw("gyro", "جيروسكوب")}${sw("lfire", "زر إطلاق يسار")}</div>${rg("gsens", "حساسية الجيروسكوب", 0.3, 2.5, 0.05, CFG.gsens)}
+    ? `<div>${sw("hold", "علّق على الإطلاق = سكوب، وارفع = طلقة")}${sw("assist", "مساعدة تصويب")}${sw("gyro", "جيروسكوب")}${sw("lfire", "زر إطلاق يسار")}</div>${rg("gsens", "حساسية الجيروسكوب", 0.3, 2.5, 0.05, CFG.gsens)}
 <div class="sn-slots">التخطيط: ${[0, 1, 2].map((i) => `<button type="button" data-slot="${i}" aria-pressed="${CFG.slot === i}">${i + 1}</button>`).join("")}</div>${rg("scale", "حجم الأزرار", 0.7, 1.4, 0.05, L.scale || 1)}${rg("alpha", "شفافية الأزرار", 0.3, 1, 0.05, L.alpha || 1)}
 <div><button type="button" data-do="edit">✋ حرّك الأزرار</button><button type="button" data-do="reset">↩︎ الوضع الأصلي</button></div>`
     : ""
@@ -527,7 +557,7 @@ ${
   }
   function spawn(st, me) {
     const s = me.s;
-    st.loc = { x: s[1], z: s[2], y: s[5], vx: 0, vz: 0, vy: 0, gr: 1, spn: me.spn, yaw: Math.atan2(s[1], s[2]), pit: -0.05, cr: 0, aim: 0, zoom: 0, sprint: 0, am: me.am, cd: 0, rlT: me.rl || 0, fireT: -9, sent: 0, q: [] };
+    st.loc = { x: s[1], z: s[2], y: s[5], vx: 0, vz: 0, vy: 0, gr: 1, spn: me.spn, yaw: Math.atan2(s[1], s[2]), pit: -0.05, cr: 0, aim: 0, zoom: 0, aimAt: 0, sprint: 0, am: me.am, rs: me.rs, cd: 0, rlT: me.rl || 0, fireT: -9, sent: 0, q: [] };
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');
@@ -629,10 +659,15 @@ ${
       if (e.i <= (st.evk || 0)) return;
       st.evk = e.i;
       if (now - e.t > 2000) return;
+      if (e.k === "am" || e.k === "md") {
+        if (e.a === me) sfx(api, e.k === "am" ? "bolt" : "sparkle"), buzz(40), pop(el, e.k === "am" ? `+${C.PACK} طلقات` : "✚ تعالجت", "near");
+        return;
+      }
       if (e.a !== me) {
         st.g3 && st.g3.tracer(e.o, e.e);
         (st.fx[e.a] = st.fx[e.a] || {}).fire = now;
-        sfx(api, "laser");
+        /* قريبة: طلقة كاملة، بعيدة: صدى */
+        sfx(api, st.loc && Math.hypot(e.o[0] - st.loc.x, e.o[2] - st.loc.z) < 11 ? "sniper" : "sniperFar");
       }
       if (!e.b) return;
       (st.fx[e.b] = st.fx[e.b] || {}).hit = now;
@@ -667,8 +702,8 @@ ${
     const L = st.loc;
     if (!L || st.menu) return;
     let s = 0.0026 * CFG.sens * (k || 1);
-    if (L.aim) s *= L.zoom ? CFG.ssens : CFG.asens;
-    if (st.near && isTouch() && CFG.assist && L.aim) s *= 0.6;
+    if (L.aim) s *= CFG.ssens * (L.zoom ? 0.55 : 1);
+    if (st.near && isTouch() && CFG.assist) s *= 0.55;
     L.yaw -= dx * s;
     L.pit = cl(L.pit - dy * s * (CFG.inv ? -1 : 1), -1.1, 1.0);
   }
@@ -681,12 +716,18 @@ ${
     if (L.sprint) {
       /* الإطلاق يوقف الركض، والطلقة بعد ما يرفع السلاح */
       L.sprint = 0;
-      st.sprintLock = now + 250;
+      st.sprintLock = now + 220;
+      st.fq = now + 225;
       return;
     }
+    /* سحب الترباس: ما فيه طلقتين ورا بعض */
     if (now < (st.sprintLock || 0) || now - L.cd < C.RATE) return;
     if (L.rlT > now) return;
-    if (L.am <= 0) return doReload(el);
+    if (L.am <= 0) {
+      if (L.rs > 0) return doReload(el);
+      sfx(api, "dry");
+      return pop(el, "خلصت طلقاتك! خذ ذخيرة من الأرض", "bad");
+    }
     L.cd = now;
     L.am--;
     L.fireT = now;
@@ -696,26 +737,34 @@ ${
     const d = [T[0] - eye[0], T[1] - eye[1], T[2] - eye[2]],
       len = Math.hypot(...d) || 1;
     const moving = Math.hypot(L.vx, L.vz) > 0.5,
-      sp = L.aim ? (moving ? 0.008 : 0.0015) : (moving ? 0.07 : 0.035) * (L.cr ? 0.7 : 1) * (L.gr ? 1 : 2);
+      sp = L.aim ? (moving ? 0.006 : 0.0008) : (moving ? 0.07 : 0.035) * (L.cr ? 0.7 : 1) * (L.gr ? 1 : 2);
     const dir = d.map((v) => +(v / len + (Math.random() - 0.5) * sp * 2).toFixed(4));
     /* ارتداد يرجع تدريجيًا */
     st.rec = (st.rec || 0) + (L.aim ? 0.05 : 0.075);
-    sfx(api, "laser");
-    sfx(api, "thud");
-    buzz(30);
+    sfx(api, "sniper");
+    buzz(45);
+    /* الترباس بعد الطلقة */
+    if (L.am > 0) setTimeout(() => el.isConnected && st.loc === L && sfx(api, "bolt"), 520);
     const wall = rayWorld(eye, dir, 60);
     st.g3 && st.g3.tracer(eye, eye.map((v, i) => v + dir[i] * wall), 1);
     api.send("shot", { n: L.spn, t: Math.round(now), lag: Math.round(st.lag || 100), o: eye.map((v) => +v.toFixed(2)), d: dir });
-    if (L.am <= 0) (L.rlT = now + C.RELOAD), sfx(api, "bolt");
+    if (L.am <= 0 && L.rs > 0) L.rlT = now + C.RELOAD;
   }
   function doReload(el) {
     const st = el._st,
       L = st.loc,
       now = st.api.now();
-    if (!live(st) || meDead(st) || L.rlT > now || L.am >= C.MAG) return;
+    if (!live(st) || meDead(st) || L.rlT > now || L.am >= C.MAG || L.rs <= 0) return;
     L.rlT = now + C.RELOAD;
     sfx(st.api, "bolt");
     st.api.send("rld", { n: L.spn });
+  }
+  function setScope(st, on) {
+    const L = st.loc;
+    if (!L || !!L.aim === !!on) return;
+    L.aim = on ? 1 : 0;
+    L.zoom = 0;
+    if (on) (L.aimAt = st.api.now()), (L.sprint = 0), sfx(st.api, "click");
   }
   function press(el, k, down) {
     const st = el._st,
@@ -723,14 +772,19 @@ ${
     if (k === "gear") return down && setPanel(el);
     if (!L || !st.v || st.v.ph !== "run" || st.menu) return;
     if (k === "fire" || k === "fire2") {
-      /* قنص: طلقة وحدة لكل ضغطة */
-      if (down) fire(el);
+      /* قنص: طلقة وحدة لكل ضغطة. باللمس: تعليق الزر يفتح السكوب والرفع يطلق */
+      if (!isTouch() || !CFG.hold || L.aim) down && fire(el);
+      else if (down) st.fd = { t: st.api.now(), sc: 0 };
+      if (!down && st.fd) {
+        const sc = st.fd.sc;
+        st.fd = null;
+        fire(el);
+        if (sc) st.unsc = st.api.now() + 420;
+      }
     } else if (k === "aim") {
-      if (CFG.aimT || isTouch()) down && (L.aim ^= 1);
-      else L.aim = down ? 1 : 0;
-      if (L.aim) L.sprint = 0;
-      else L.zoom = 0;
-    } else if (down && k === "zoom") (L.aim = 1), (L.zoom ^= 1), (L.sprint = 0);
+      st.unsc = 0;
+      setScope(st, CFG.aimT || isTouch() ? (down ? !L.aim : L.aim) : down);
+    } else if (down && k === "zoom") setScope(st, !L.aim);
     else if (down && k === "jump") (st.jump = st.api.now()), (L.cr = 0);
     else if (k === "crouch") {
       if (CFG.crT) down && (L.cr ^= 1);
@@ -738,7 +792,6 @@ ${
       if (L.cr) L.sprint = 0;
     } else if (down && k === "sprint") (L.sprint ^= 1), L.sprint && ((L.cr = 0), (L.aim = L.zoom = 0));
     else if (down && k === "reload") doReload(el);
-    else if (down && k === "use" && st.med >= 0) st.api.send("med", { i: st.med }), sfx(st.api, "sparkle");
   }
   function frame(el, dt) {
     const st = el._st,
@@ -772,17 +825,37 @@ ${
       }
       const P = st.loc;
       /* الذخيرة من الهوست، مع توقعنا المحلي */
-      if (now - P.cd > 900) {
+      if (now - P.cd > 900 && now > (P.syn || 0)) {
         P.am = mine.am;
-        P.rlT = mine.rl || (P.rlT > now && mine.am < C.MAG ? P.rlT : 0);
+        P.rs = mine.rs;
+        P.rlT = mine.rl || (P.rlT > now && mine.am < C.MAG && mine.rs > 0 ? P.rlT : 0);
       }
-      if (P.rlT && now >= P.rlT) (P.rlT = 0), (P.am = C.MAG);
+      if (P.rlT && now >= P.rlT) {
+        const n = Math.min(C.MAG - P.am, P.rs);
+        P.rlT = 0;
+        P.am += n;
+        P.rs -= n;
+        P.syn = now + 500; /* نعطي الهوست لحظة يأكد */
+      }
+      if (mine.dead) (P.aim = 0), (st.fd = null), (st.fq = 0);
+      if (st.fq && now >= st.fq) (st.fq = 0), fire(el);
+      if (st.fd && !st.fd.sc && now - st.fd.t > 170) (st.fd.sc = 1), setScope(st, 1);
+      if (st.unsc && now >= st.unsc) (st.unsc = 0), setScope(st, 0);
+      /* مساعدة اللمس: سحبة خفيفة للخصم الظاهر القريب من النقطة */
+      if (st.g3 && isTouch() && CFG.assist && !mine.dead) {
+        const A = st.g3.assist(api.me, P.aim ? 0.07 : 0.1);
+        if (A) {
+          const q = Math.min(1, dt * (P.aim ? 2.6 : 1.6));
+          P.yaw += A[0] * q;
+          P.pit += A[1] * q;
+        }
+      }
       /* الارتداد يرفع النظر ويرجع تدريجيًا */
       st.rec = (st.rec || 0) * Math.exp(-dt * 6);
       if (run && ts >= 0 && !mine.dead) {
         let [fx, fz] = input(st);
         const full = st.joy[1] > 0.95 && Math.hypot(...st.joy) > 0.98 && st.runJ;
-        const sprint = (P.sprint || st.keys.shift || full) && fz > 0.3 && !P.aim && !P.cr && now >= (st.sprintLock || 0);
+        const sprint = (P.sprint || st.keys.shift || full) && fz > 0.3 && !P.aim && !st.fd && !P.cr && now >= (st.sprintLock || 0);
         if (P.sprint && !st.keys.shift && Math.hypot(fx, fz) < 0.2) P.sprint = 0;
         P.sp = sprint;
         const mode = sprint ? 2 : P.cr ? 1 : P.aim ? 3 : 0,
@@ -837,12 +910,15 @@ ${
         P,
         me,
         med: v.med || [0, 0],
-        aim: me && !me.dead ? (st.loc.aim ? (st.loc.zoom ? 2 : 1) : 0) : 0,
+        amo: v.amo || [],
+        zoom: st.loc && st.loc.zoom,
+        aim: me && !me.dead && st.loc.aim ? (now - st.loc.aimAt > C.SCOPE ? 2 : 1) : 0,
         cr: crouching,
       });
     /* الواجهة */
     const F = el.querySelector(".snb");
-    const scope = !!(me && !me.dead && st.loc.aim && st.loc.zoom);
+    const scope = !!(me && !me.dead && st.loc.aim && now - st.loc.aimAt > C.SCOPE);
+    if (scope) set(el, "zm", st.loc.zoom ? "×8" : "×4");
     F.classList.toggle("scoped", scope);
     F.classList.toggle("aim", !!(me && st.loc.aim));
     F.classList.toggle("dead", !!(mine && mine.dead));
@@ -853,15 +929,37 @@ ${
     X.classList.toggle("on", !!st.near);
     X.classList.toggle("mk", now - (st.mark || 0) < 220);
     X.style.setProperty("--g", (me && !st.loc.aim ? 9 + Math.hypot(me.vx, me.vz) * 2 : 3) + (st.rec || 0) * 90 + "px");
-    let nearMed = -1;
-    if (me && !me.dead && mine.hp < C.HP) MEDS.forEach(([x, z], i) => !(v.med || [])[i] && Math.hypot(me.x - x, me.z - z) < 1.8 && (nearMed = i));
-    st.med = nearMed;
-    F.classList.toggle("med", nearMed >= 0);
+    /* الترباس: النقطة تبهت لين تجهز الطلقة، والزر عليه عدّاد */
+    const cdl = me ? Math.max(0, Math.min(1, 1 - (now - st.loc.cd) / C.RATE)) : 0;
+    X.classList.toggle("wait", cdl > 0);
+    const fb = el.querySelector(".sn-fire"),
+      q9 = Math.round(cdl * 40) * 9;
+    if (fb._q !== q9) (fb._q = q9), fb.style.setProperty("--cd", q9 + "deg");
+    el.querySelector(".sn-aim").classList.toggle("on", !!(me && st.loc.aim));
+    el.querySelector(".sn-crouch").classList.toggle("on", !!(me && st.loc.cr));
+    /* الذخيرة قليلة؟ سهم على أقرب صندوق */
+    const tip = el.querySelector('[data-fr="tip"]');
+    let tp = null;
+    if (me && !me.dead && run && st.g3 && !scope && st.loc.rs <= 0 && st.loc.am <= 2) {
+      let bd = 99;
+      AMMO.forEach(([x, z], i) => {
+        const d = Math.hypot(me.x - x, me.z - z);
+        if (!(v.amo || [])[i] && d < bd) (bd = d), (tp = [x, z, d]);
+      });
+    }
+    if (tip.hidden !== !tp) tip.hidden = !tp;
+    if (tp) {
+      const p = st.g3.project(tp[0], 0.9, tp[1]);
+      tip.style.left = p[0] + "%";
+      tip.style.top = p[1] + "%";
+      set(el, "tip", `${FIRE}<b>${Math.round(tp[2])}م</b>`);
+    }
     if (mine && L) {
       const hp = el.querySelector('[data-fr="hp"]');
       if (hp._h !== mine.hp) (hp._h = mine.hp), (hp.firstChild.style.width = mine.hp + "%"), (hp.lastChild.textContent = "❤ " + mine.hp), hp.classList.toggle("low", mine.hp <= 40);
       const rl = st.loc.rlT > now;
-      set(el, "am", rl ? `<b>تلقيم…</b><i style="--p:${Math.round((1 - (st.loc.rlT - now) / C.RELOAD) * 20) * 5}%"></i>` : `<b>${st.loc.am}</b><small>/${C.MAG}</small>`);
+      const A = set(el, "am", rl ? `<b>تلقيم…</b><i style="--p:${Math.round((1 - (st.loc.rlT - now) / C.RELOAD) * 20) * 5}%"></i>` : `<span>${Array.from({ length: C.MAG }, (_, i) => `<u class="${i < st.loc.am ? "on" : ""}"></u>`).join("")}</span><b>${st.loc.am}</b><small>/ ${st.loc.rs}</small>`);
+      A.classList.toggle("low", st.loc.am + st.loc.rs <= 2);
       if (mine.dead) set(el, "msg", `<strong>💀 طحت</strong><small>ترجع بعد ${Math.max(1, Math.ceil((mine.dead - now) / 1000))}</small>`).hidden = false;
       else if (run) set(el, "msg", "").hidden = true;
     }
@@ -880,7 +978,7 @@ ${
     el._snB = 1;
     const st = el._st;
     const KM = { KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", KeyW: "u", ArrowUp: "u", KeyS: "d", ArrowDown: "d", ShiftLeft: "shift", ShiftRight: "shift" };
-    const BK = { KeyC: "crouch", ControlLeft: "crouch", ControlRight: "crouch", KeyR: "reload", KeyF: "use", KeyE: "use", KeyQ: "zoom" };
+    const BK = { KeyC: "crouch", ControlLeft: "crouch", ControlRight: "crouch", KeyR: "reload", KeyQ: "zoom" };
     const off = () => {
       document.removeEventListener("keydown", kd);
       document.removeEventListener("keyup", ku);
@@ -930,7 +1028,7 @@ ${
         pit = r.beta || 0;
       if (ang === 90) (yaw = -(r.beta || 0)), (pit = r.gamma || 0);
       else if (ang === -90 || ang === 270) (yaw = r.beta || 0), (pit = -(r.gamma || 0));
-      const k = (Math.PI / 180) * dt * CFG.gsens * (st.loc.aim ? (st.loc.zoom ? CFG.ssens : CFG.asens) : 1);
+      const k = (Math.PI / 180) * dt * CFG.gsens * (st.loc.aim ? CFG.ssens : 1);
       st.loc.yaw += yaw * k;
       st.loc.pit = cl(st.loc.pit + pit * k, -1.1, 1.0);
     };
@@ -965,27 +1063,9 @@ ${
         if (t) e.preventDefault(), fingers.set(e.pointerId, { drag: t });
         return;
       }
+      /* الماوس بحدث mousedown: يوصل كليك يسار واليمين معلّق (سكوب + طلقة) */
       if (e.pointerType === "mouse") {
-        if (b && b.dataset.b === "gear") return e.preventDefault(), setPanel(el);
-        if (!on() || st.menu) return;
-        e.preventDefault();
-        if (!locked() && !st.noLock) {
-          const cv = el.querySelector(".fr-cv");
-          try {
-            const p = cv.requestPointerLock();
-            p && p.catch && p.catch(() => (st.noLock = 1));
-          } catch (x) {
-            st.noLock = 1;
-          }
-          if (!cv.requestPointerLock) st.noLock = 1;
-          if (!st.noLock) return;
-        }
-        if (e.button === 2) return press(el, "aim", 1);
-        if (e.button === 0) {
-          press(el, "fire", 1);
-          /* بدون قفل ماوس: السحب يلف الكاميرا */
-          if (st.noLock) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        }
+        if (st.noLock && e.button === 0) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         return;
       }
       e.preventDefault();
@@ -1011,6 +1091,29 @@ ${
         stg.setPointerCapture(e.pointerId);
       } catch (x) {}
     });
+    /* متصفح بدون لمس فيه إصبع؟ نتجاهل الماوس الوهمي بعد اللمس */
+    let tch = 0;
+    el.addEventListener("touchstart", () => (tch = Date.now()), { passive: true });
+    el.addEventListener("mousedown", (e) => {
+      if (Date.now() - tch < 900 || !e.target.closest(".fr-stage") || e.target.closest(".sn-set,.fr-load") || el.querySelector(".snb").classList.contains("edit")) return;
+      const b = e.target.closest("[data-b]");
+      if (b && b.dataset.b === "gear") return e.preventDefault(), setPanel(el);
+      if (!on() || st.menu) return;
+      e.preventDefault();
+      if (!locked() && !st.noLock) {
+        const cv = el.querySelector(".fr-cv");
+        try {
+          const p = cv.requestPointerLock();
+          p && p.catch && p.catch(() => (st.noLock = 1));
+        } catch (x) {
+          st.noLock = 1;
+        }
+        if (!cv.requestPointerLock) st.noLock = 1;
+        if (!st.noLock) return;
+      }
+      if (e.button === 2) press(el, "aim", 1);
+      else if (e.button === 0) press(el, "fire", 1);
+    });
     el.addEventListener("pointermove", (e) => {
       if (jp && e.pointerId === jp.id) return joy(e);
       const f = fingers.get(e.pointerId);
@@ -1025,14 +1128,14 @@ ${
         return save();
       }
       if (f.x == null) return;
-      look(st, e.clientX - f.x, e.clientY - f.y, e.pointerType === "mouse" ? 1 : 1.7);
+      look(st, e.clientX - f.x, e.clientY - f.y, e.pointerType === "mouse" ? 1 : 1.75 + Math.min(1.3, Math.hypot(e.clientX - f.x, e.clientY - f.y) * 0.05));
       f.x = e.clientX;
       f.y = e.clientY;
     });
     const up = (e) => {
       const f = fingers.get(e.pointerId);
       if (f) {
-        if (f.k && !(f.k === "aim" && isTouch()) && !(f.k === "crouch" && CFG.crT)) press(el, f.k, 0);
+        if (f.k && !(f.k === "aim" && isTouch()) && !(f.k === "crouch" && CFG.crT)) e.type === "pointercancel" && f.k[0] === "f" ? (st.fd = null) : press(el, f.k, 0);
         f.el && f.el.classList.remove("down");
         fingers.delete(e.pointerId);
       }
@@ -1053,7 +1156,7 @@ ${
       (e) => {
         if (!on() || !st.loc || !e.target.closest(".fr-stage") || e.target.closest(".sn-set")) return;
         e.preventDefault();
-        if (st.loc.aim) st.loc.zoom = e.deltaY < 0 ? 1 : 0;
+        if (st.loc.aim) st.loc.zoom = e.deltaY < 0 ? 1 : 0; /* ×4 / ×8 */
       },
       { passive: false },
     );

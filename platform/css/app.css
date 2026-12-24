@@ -5439,3 +5439,12 @@ html,body,#app,main{overflow-x:clip!important}
 
 @media (max-width:760px){.tf-roombar .tf-board:has(.tf-sc:nth-child(5)) .tf-lrk{display:none}.tf-roombar .tf-board:has(.tf-sc:nth-child(5)) .tf-sc{padding-inline:3px;gap:2px;min-width:0}.tf-roombar .tf-board:has(.tf-sc:nth-child(5)) .tf-sc img{width:22px;height:22px}.tf-roombar .tf-board:has(.tf-sc:nth-child(5)) .tf-v{font-size:.82rem}}
 .tg-bar[hidden]{display:none}.tf-hpw .tf-row.tf-center{justify-content:center}
+
+/* الكروت السرية: اختيار التوزيع */
+.tf-cdm{margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--tf-line2);background:rgba(0,0,0,.3);text-align:start}
+.tf-cdm>b{display:block;margin-bottom:8px;font-weight:800}
+.tf-cdms{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tf-cdms button{min-height:44px;padding:6px 4px;border-radius:10px;border:1px solid var(--tf-line2);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.tf-cdms button[aria-pressed="true"]{background:linear-gradient(180deg,#ffd76a,#e79a1f);color:#2a1600;border-color:#ffe9a8}
+.tf-cdm small{display:block;margin-top:8px;opacity:.75}
+@media (max-width:480px){.tf-cdms{grid-template-columns:1fr 1fr}}
