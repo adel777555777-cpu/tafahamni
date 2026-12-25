@@ -296,7 +296,7 @@
       if (c === "start" && G.ph === "ready") {
         const R = roster(ctx);
         if (R.length < 2) return "تحتاج لاعبين اثنين على الأقل";
-        Object.assign(G, { pl: R.slice(0, 4), tot: {}, side: {}, rd: 0, used: [], bag: [], tied: null, q: null });
+        Object.assign(G, { pl: R.slice(0, 6), tot: {}, side: {}, rd: 0, used: [], bag: [], tied: null, q: null });
         G.ph = "intro";
         G.t0 = now + T_INTRO;
         ctx.log("🔍 اكتشف المختلف: بدأت", "sys");

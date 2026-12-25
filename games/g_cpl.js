@@ -51,7 +51,7 @@
     HTD = 2.5,
     HT = 0.23,
     STUN = 240,
-    HSAFE = 560,
+    HSAFE = 950,
     HWT = 120,
     /* بالمضاربة: تبريد أقصر ودفعة أخف */
     BCD = 850,
@@ -295,23 +295,25 @@
         B = T && T.t !== me.t && !G.st[T.pid].dead ? G.st[T.pid] : null,
         l = B ? Math.hypot(B.x - S.x, B.z - S.z) : 99;
       if (h.g) {
-        const r = GR.grab(G.st, h.p, B ? T.pid : "", now, l);
+        /* آخر المهلة ما فيه مسك، والمسكة تفلت بدري كفاية عشان يلحق لونه */
+        const cut = G.E - 900,
+          r = GR.grab(G.st, h.p, B && (now < cut - 600) ? T.pid : "", now, l);
         if (!r) return;
-        if (r === 2) B.kt = now + GR.C.HOLD + 400;
-        event(G, ctx, { k: "g", a: h.p, b: r === 2 ? T.pid : 0 });
+        if (r === 2) (B.gu = Math.min(B.gu, Math.round(cut))), (B.kt = now + GR.C.HOLD + 400);
+        event(G, ctx, { k: "g", a: h.p, b: r === 2 ? T.pid : 0, dg: r === 2 ? 0 : GR.dgd(B, B && T.pid, now) });
         return (ch = true);
       }
-      if (!pv && now - (S.hc || 0) < cd - 250) return;
-      if (!B || l > HR + (pv ? 1.8 : 0.9) || (!pv && now < (B.sf || 0))) return event(G, ctx, { k: "w", a: h.p }), (ch = true);
+      if ((!pv && now - (S.hc || 0) < cd - 250) || GR.early(G.st, pv, now)) return;
+      if (!B || l > HR + (pv ? 1.8 : 0.9) || (!pv && (GR.safe(B, now) || now < (B.sf || 0)))) return event(G, ctx, { k: "w", a: h.p, dg: l < HR + 0.9 ? GR.dgd(B, T && T.pid, now) : 0 }), (ch = true);
       S.hc = now;
-      B.sf = now + (brawl ? 520 : HSAFE);
+      B.sf = now + (brawl ? 700 : HSAFE);
       B.sn = now + STUN;
       B.nop = now + 380; /* الأفضلية للي ضغط أول: المدفوع ما يرد فورًا */
       B.kt = now + 900;
       GR.free(G.st, T.pid, now);
       if (GR.held(B, now)) B.gu = Math.round(now);
       const q = l > 0.05 ? [(B.x - S.x) / l, (B.z - S.z) / l] : [1, 0];
-      event(G, ctx, { k: "h", a: h.p, b: T.pid, dx: +q[0].toFixed(3), dz: +q[1].toFixed(3), D: pv ? HTD : brawl ? BD : HD, th: pv ? 1 : 0 });
+      event(G, ctx, { k: "h", a: h.p, b: T.pid, dx: +q[0].toFixed(3), dz: +q[1].toFixed(3), D: +((pv ? HTD : brawl ? BD : HD) * GR.soft(B, now)).toFixed(2), th: pv ? 1 : 0 });
       ch = true;
     });
     return ch;
@@ -416,6 +418,7 @@
         ctx.later && ctx.later(HWT + 6);
         return 0;
       }
+      if (a === "dg") return GR.dodge(G.st, who.pid, ctx.now(), d);
       if (a === "esc") {
         const now = ctx.now(),
           r = G.st ? GR.esc(G.st, who.pid, now, d && d.n) : 0,
@@ -699,6 +702,7 @@
       if (e.i <= (st.evk || 0)) return;
       st.evk = e.i;
       if (now - e.t > 1500) return;
+      GR.dodged(e, me, L, (t, k) => pop(el, t, k));
       const A = (st.fx[e.a] = st.fx[e.a] || {}),
         B = e.b && (st.fx[e.b] = st.fx[e.b] || {});
       if (e.k === "g") {
@@ -938,6 +942,20 @@
     if (A._on !== on) (A._on = on), A.classList.toggle("playing", on);
     if (!on) return;
     const can = open(v, now);
+    el._dg = () => {
+      const l = el._st.loc,
+        K = el._st.keys || {},
+        q = el._st.inp || { x: 0, y: 0 };
+      GR.evade(el._st, {
+        ok: can && !l.f,
+        dir: [q.x + (K.d ? 1 : 0) - (K.a ? 1 : 0), -q.y + (K.s ? 1 : 0) - (K.w ? 1 : 0)],
+        go(x, z) {
+          l.kx = (x * HD) / HT;
+          l.kz = (z * HD) / HT;
+          l.sn = 0;
+        },
+      });
+    };
     GR.button(el, L, GR.me(v, st.api.me, now), now, can && !!nearest(st, GR.C.R), can);
     const hb = el.querySelector('[data-fr="hit"]'),
       q = Math.round(Math.max(0, Math.min(1, ((L.hc || 0) - now) / (L.hw || HCD))) * 40),

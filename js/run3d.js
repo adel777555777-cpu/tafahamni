@@ -1008,7 +1008,7 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
         ov.C = 22;
       }
       e.sp = p.v;
-      ov = CB.touch(e, ov, { pn: p.pn, gn: p.gn, gr: p.gr, hd: p.hd ? 1 : 0, rs: p.rs, td: p.td, me: p.me }, { air, tw: p.gr || p.gn < 0.5 || pn >= 0 ? tw : 0 });
+      ov = CB.touch(e, ov, { pn: p.pn, gn: p.gn, gr: p.gr, hd: p.hd ? 1 : 0, rs: p.rs, dg: p.dg, td: p.td, me: p.me }, { air, tw: p.gr || p.gn < 0.5 || pn >= 0 ? tw : 0 });
       CB.contact(e, p, e.x, y, e.d, tw, CS, dt);
       const tgH = run ? Math.atan2(e.vx * 0.75, Math.max(2, p.v)) : 0;
       e.h += (tgH - e.h) * (1 - Math.exp(-dt * 11));

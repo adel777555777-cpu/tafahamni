@@ -119,7 +119,9 @@ const AVK=k=>/^[a-z]+$/.test(k||"")?`img/ui/av_${k}.webp`:"img/ui/av_blue.webp";
 const TL=["#3dff8a","#3ed8ff"];
 /* r84: الوضع الفردي = دوري: كل مواجهة واحد ضد واحد (جولة وحدة، الفايز 30). داخل المواجهة الطرفين «خانة 0 و1» وتنربط بلاعبين حقيقيين */
 const IND=()=>N.MODE.md==="ind",IWIN=30;
-const PAIRS={2:[[0,1]],3:[[0,1],[0,2],[1,2]],4:[[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]]};
+const PAIRS={2:[[0,1]],3:[[0,1],[0,2],[1,2]],4:[[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]],
+ /* 5 و6: كل لاعب مواجهتين بس عشان ما تطول */
+ 5:[[0,1],[2,3],[4,0],[1,2],[3,4]],6:[[0,1],[2,3],[4,5],[0,2],[1,4],[3,5]]};
 const sd=(G,i)=>G&&G.mp?G.mp[i]:i;
 let MP=null;const TCx=t=>TC[MP?MP[t]:t]||"#ffd23f",TLx=t=>MP?(TC[MP[t]]||"#ffd23f"):TL[t];
 function lgHTML(v,api){const L=v.lg;if(!L)return"";const S=L.pts.map((p,i)=>i).sort((a,b)=>L.pts[b]-L.pts[a]||a-b);const nm=i=>esc(api.teamName0?api.teamName0(i):api.teamName(i));

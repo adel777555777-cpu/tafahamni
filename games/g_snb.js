@@ -350,7 +350,7 @@
     },
     check(ctx) {
       const n = roster(ctx).length;
-      return n < 2 ? "تحتاج لاعبين اثنين على الأقل" : n > 4 ? "تنلعب حتى 4 لاعبين" : "";
+      return n < 2 ? "تحتاج لاعبين اثنين على الأقل" : n > 6 ? "تنلعب حتى 6 لاعبين" : "";
     },
     live: (G) => G.pl.reduce((o, p) => ((o[p.t] = [((o[p.t] || [0])[0] || 0) + ((G.S[p.pid] || {}).k || 0), ""]), (o[p.t][1] = `${o[p.t][0]} 🎯`), o), {}),
     standing(G) {
@@ -397,7 +397,7 @@
     ctl(G, c, d, ctx) {
       if (c === "start" && G.ph === "ready") {
         const R = roster(ctx);
-        if (R.length < 2 || R.length > 4) return "تنلعب من 2 إلى 4 لاعبين";
+        if (R.length < 2 || R.length > 6) return "تنلعب من 2 إلى 6 لاعبين";
         G.pl = R;
         start(G, ctx);
         ctx.log("🎯 معركة القناصين: بدأت", "sys");

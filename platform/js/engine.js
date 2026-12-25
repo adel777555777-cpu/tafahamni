@@ -2766,7 +2766,7 @@
       const sv = H.sv;
       if (sv.cp && sv.cp.on) return "ما تتغير بعد بداية المسابقة";
       const md = c.md === "ind" ? "ind" : "team";
-      sv.cfg = { md, n: Math.max(2, Math.min(IND_MAX, c.n | 0 || 4)), cap: [0, 1].map((t) => Math.max(1, Math.min(3, ((c.cap || [])[t] | 0) || 3))), pre: ["1v1", "3p", "6p", "2v2"].includes(c.pre) ? c.pre : "" };
+      sv.cfg = { md, n: Math.max(2, Math.min(IND_MAX, c.n | 0 || 4)), cap: [0, 1].map((t) => Math.max(1, Math.min(3, ((c.cap || [])[t] | 0) || 3))), pre: ["1v1", "3p", "6p", "2v2", "3v3"].includes(c.pre) ? c.pre : "" };
       if ((sv.mode || "team") !== md) NET.setMode(md);
       /* تصغير العدد (مثلًا من 3 لاعبين إلى 1 ضد 1): الزايدين يصيرون متفرجين، وتقدر ترجعهم من قائمة اللاعبين */
       const ps = Object.values(sv.players).sort((a, b) => a.ord - b.ord);

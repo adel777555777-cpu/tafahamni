@@ -67,9 +67,12 @@
         ["glass", "solo"], ["quiz", "solo"], ["ball", "solo"], ["shf", "solo"], ["cut", "solo"], ["tob", "draw"],
         ["meme", "solo"], ["brg", "solo"], ["arc", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["snb", "solo"], ["hnt", "solo"], ["cpl", "solo"],
         ["fire", "solo"], ["tile", "solo"], ["bomb", "solo"], ["tbl", "solo"], ["trivia", "solo"], ["clip", "solo"], ["mng", "solo"],
+        ["run", "solo"], ["jsr", "solo"], ["diff", "solo"], ["bra", "solo"], ["khl", "solo"], ["ltr", "solo"], ["pasha", "solo"], ["memo", "solo"], ["race", "draw"],
       ],
       how: {
         mng: "ادخلوا غرفة بعددها بالضبط واقفلوا الباب، وادفعوا اللي يزاحمكم.",
+        race: "قرعة مواجهات ثنائية: كل لاعب يلعب مواجهتين، والباقين يتفرجون.",
+        arc: "كل لاعب ياخذ دور المتحكم بالفخاخ مرة، والباقين يركضون.",
         tob: "قرعة مواجهات ثنائية، والباقين يتفرجون ويتوقعون. إذا العدد 6 كل لاعب يواجه مرة وحدة.",
         hnt: "كل لاعب ياخذ دور القناص مرة، والباقين متخفّين.",
         glass: "كل لاعب يعبر مرة وحدة، والباقين يزرعون له الألغام.",
@@ -132,6 +135,18 @@
       },
     },
   };
+  /* 3 ضد 3: كل لعبة تتحمل ستة على ساحة وحدة، أو ثلاثة يتعاونون ويتناوبون */
+  MODES["3v3"] = {
+    k: "3v3",
+    ic: "👥",
+    t: "فريقين 3 ضد 3",
+    sh: "3 ضد 3",
+    s: "الأزرق ضد الأحمر · 6 لاعبين ورصيد مشترك لكل فريق",
+    cfg: { md: "team", n: 6, cap: [3, 3], pre: "3v3" },
+    need: 6,
+    g: ["fire", "tile", "bomb", "run", "lzr", "mng", "arc", "cpl", "hnt", "stop", "bln", "jsr", "brg", "cut", "diff", "shf", "glass", "khl", "trivia", "thief", "pen"].map((id) => [id, ["khl", "pen"].includes(id) ? "turn" : ["trivia", "thief"].includes(id) ? "coop" : "team"]),
+    how: Object.fromEntries(Object.entries(MODES["2v2"].how).map(([k, x]) => [k, x.replace(/الأربعة/g, "الستة").replace(/لاعبَي الفريق|لاعبي الفريق/g, "لاعبين الفريق").replace(/الزميلين/g, "الزملاء").replace("أدق ثنائي", "أدق فريق")])),
+  };
   /* الوضع الحالي من إعدادات الغرفة (غرفة قديمة بدون pre تنعرف من شكلها، وغير ذلك = مخصص) */
   function of(cfg) {
     if (!cfg) return null;
@@ -139,6 +154,7 @@
     if (cfg.md === "ind" && (cfg.n | 0) === 2) return MODES["1v1"];
     if (cfg.md === "ind" && (cfg.n | 0) === 3) return MODES["3p"];
     if (cfg.md === "team" && cfg.cap && cfg.cap[0] === 2 && cfg.cap[1] === 2) return MODES["2v2"];
+    if (cfg.md === "team" && cfg.cap && cfg.cap[0] === 3 && cfg.cap[1] === 3) return MODES["3v3"];
     return null;
   }
   const kindOf = (m, id) => {
@@ -178,7 +194,7 @@
     split,
     K,
     MODES,
-    list: () => [MODES["1v1"], MODES["3p"], MODES["2v2"], MODES["6p"]],
+    list: () => [MODES["1v1"], MODES["3p"], MODES["2v2"], MODES["6p"], MODES["3v3"]],
     of,
     games: (m) => (m ? m.g.map((x) => x[0]) : null),
     has: (m, id) => !m || m.g.some((x) => x[0] === id),

@@ -20,7 +20,7 @@
     SPD: 4.2, AC: 24, DC: 30, AIR: 0.65, JV: 6.2, G: 18, JT: (2 * 6.2) / 18, CDJ: 0.1, BUF: 160,
     SAFE0: 3, WARN: [2.2, 1.9, 1.6, 1.35], GAP: [3.6, 3.2, 3.2, 2.9], FR: [0.16, 0.17], TW: [2, 1.7], TD: 2.1, /* الموجات الراجعة: إنذارها، ومدة بقاء البلاطات تحت */ SEQ: [3, 3], RW: [2.8, 2.5], LAST: 5, /* مراحل الصعوبة، ومدة آخر بلاطة */
     CD: 3600, RRES: 6000, SAME: 60, LATE: 900,
-    HR: 1.4, HCD: 850, HD: 1.45, HTD: 2.5, HDG: 3.1, HT: 0.23, STUN: 240, HWT: 90, HLK: 380, SAFE: 560, /* الدفعة: المدى، التبريد، المسافة (والقفاز الكبير)، الاندفاع، الدوخة، الحماية بعدها */
+    HR: 1.4, HCD: 850, HD: 1.45, HTD: 1.95, HDG: 3.1, HT: 0.23, STUN: 240, HWT: 90, HLK: 380, SAFE: 950, /* الدفعة: المدى، التبريد، المسافة (والقفاز الكبير)، الاندفاع، الدوخة، الحماية بعدها */
     KOT: 3000, SPK: 1.35, SPT: 5000, ITL: 7, ITR: 0.75,
   };
   /* ---------------- المحاكاة المشتركة (هوست وأجهزة) ---------------- */
@@ -331,7 +331,7 @@
         let y = 0;
         for (let i = S.j.length - 1; i >= 0 && !y; i--) y = jumpY(S.j[i], t);
         /* ما تحته أرض: مهلة قصيرة (فرق النت والتقريب) ثم يطيح. وبلاغ اللاعب عن نفسه «طحت» مقبول على طول */
-        if (y > 0 || under(G.seed, ts, x, z, C.MH) >= 0) S.u = 0;
+        if (y > 0 || GR.guard(S, t) || under(G.seed, ts, x, z, C.MH) >= 0) S.u = 0;
         else if (!S.u) S.u = t;
         S.e = t;
         const fb = S.fb && t >= S.fb;
@@ -441,7 +441,7 @@
       r = GR.grab(G.S, who.pid, B ? T.pid : "", now, q ? Math.hypot(q[1] - p[1], q[2] - p[2]) : 99);
     if (!r) return 0;
     if (r === 2) (B.kt = now + GR.C.HOLD + 400), (B.kv = 6), (B.hb = { by: who.pid, t: now - 1100 });
-    event(G, ctx, { k: "g", a: who.pid, b: r === 2 ? T.pid : 0 });
+    event(G, ctx, { k: "g", a: who.pid, b: r === 2 ? T.pid : 0, dg: r === 2 ? 0 : GR.dgd(B, B && T.pid, now) });
     return true;
   }
   function hitOne(G, who, d, ctx) {
@@ -459,7 +459,7 @@
       event(G, ctx, { k: "w", a: who.pid });
       return true;
     }
-    if ((!pv && now - S.hc < C.HCD - 250) || B.dead || T.t === me.t) return 0;
+    if ((!pv && now - S.hc < C.HCD - 250) || GR.early(G.S, pv, now) || B.dead || T.t === me.t) return 0;
     const p = S.s[S.s.length - 1],
       q = B.s[B.s.length - 1];
     let dx = q[1] - p[1],
@@ -468,13 +468,13 @@
     if (l > C.HR + 1 + (pv ? 1 : 0)) return 0;
     if (l < 0.05) (dx = Math.cos(now)), (dz = Math.sin(now)), (l = 1);
     S.hc = now;
-    if (!pv && B.hb && now - B.hb.t < C.SAFE) return event(G, ctx, { k: "w", a: who.pid }), true;
+    if (!pv && (GR.safe(B, now) || (B.hb && now - B.hb.t < C.SAFE))) return event(G, ctx, { k: "w", a: who.pid, dg: GR.dgd(B, T.pid, now) }), true;
     GR.free(G.S, T.pid, now);
     if (GR.held(B, now)) B.gu = Math.round(now);
-    const D = S.gl ? C.HDG : (pv ? C.HTD : C.HD);
+    const D = +((S.gl ? C.HDG : pv ? C.HTD : C.HD) * GR.soft(B, now)).toFixed(2);
     B.hb = { by: who.pid, t: now };
     B.kt = now + 1100;
-    B.kv = D / C.HT;
+    B.kv = Math.max(D, C.HD) / C.HT;
     event(G, ctx, { k: "h", a: who.pid, b: T.pid, dx: +(dx / l).toFixed(3), dz: +(dz / l).toFixed(3), D, m: S.gl ? 1 : 0, th: pv ? 1 : 0 });
     S.gl = 0;
     return true;
@@ -564,6 +564,7 @@
     },
     act(G, who, a, d, ctx) {
       if (a === "hit" || a === "grab") return strike(G, who, d, ctx, a === "grab");
+      if (a === "dg") return GR.dodge(G.S, who.pid, ctx.now(), d);
       if (a === "esc") return resist(G, who.pid, ctx, d);
       if (a === "rel") return GR.free(G.S, who.pid, ctx.now()) ? true : 0;
       if (a !== "mv") return "";
@@ -725,7 +726,7 @@
 <div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div><div class="fr-burn" data-fr="burn"></div>
 <div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button><button type="button" class="fr-hit" data-fr="hit" aria-label="بوكس"><span>🥊</span><b>بوكس</b><kbd>F</kbd></button>${GR.html()}
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
-<p class="fr-help">الحركة: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> أو الأسهم · القفز: <kbd>مسافة</kbd> · البوكس: <kbd>F</kbd> أو كليك · المسك: <kbd>G</kbd> أو كليك يمين</p></div>`;
+<p class="fr-help">الحركة: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> أو الأسهم · القفز: <kbd>مسافة</kbd> · البوكس: <kbd>F</kbd> أو كليك · المسك: <kbd>G</kbd> أو كليك يمين · التفادي: <kbd>C</kbd></p></div>`;
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');
@@ -843,6 +844,7 @@
       if (e.i <= st.evk) return;
       st.evk = e.i;
       if (now - e.t > 1600) return;
+      GR.dodged(e, me, L, (t, k) => pop(el, t, k));
       const X = st.fx,
         A = (X[e.a] = X[e.a] || {}),
         B = e.b && (X[e.b] = X[e.b] || {});
@@ -1079,7 +1081,7 @@
         const y = jumpY(L.j, now);
         /* تحتي أرض؟ فيه مهلة قصيرة على الحافة تقدر تقفز فيها */
         L.y = y;
-        if (y > 0) L.un = 0;
+        if (y > 0 || GR.pguard(me, now)) L.un = 0;
         else {
           const u = under(v.seed, ts, L.x, L.z, C.M);
           if (u >= 0) {
@@ -1118,6 +1120,19 @@
       } else if (L.burn && performance.now() - L.bt > 1600) L.burn = 0; /* الهوست ما أكد: كمّل */
       if (Math.hypot(L.vx, L.vz) > 0.3 && now - L.pn > 260 && !H.by && !H.prey) L.h = Math.atan2(rvx, rvz);
     }
+    el._dg = () => {
+      const l = el._st.loc,
+        K = el._st.keys;
+      GR.evade(el._st, {
+        ok: can && !l.burn,
+        dir: [el._st.joy[0] + (K.d ? 1 : 0) - (K.a ? 1 : 0), el._st.joy[1] + (K.s ? 1 : 0) - (K.w ? 1 : 0)],
+        go(x, z) {
+          l.kx = (x * C.HD) / C.HT;
+          l.kz = (z * C.HD) / C.HT;
+          l.st = 0;
+        },
+      });
+    };
     GR.button(el, L, H, now, can && !!aim(st, GR.C.R), can);
     /* زر الضربة: دائرة التبريد، ويضوي لما يكون فيه أحد بالمدى */
     const hb = el.querySelector('[data-fr="hit"]');

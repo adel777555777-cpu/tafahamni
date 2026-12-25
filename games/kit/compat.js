@@ -47,10 +47,10 @@ const T={
  lzr: {sizes:null,max:3,draw:false,eq:false},
  /* تحدي الرامي: أربعة بالضبط بالفرق (3 عدّائين ومتحكم) */
  /* معركة القناصين: كل لاعب لنفسه (فردي 2-4، أو 1 ضد 1) */
- snb: {sizes:[1],max:1,draw:false,eq:true,exact:true,why:"كل لاعب لنفسه: العبوها فردي (2 إلى 4) أو 1 ضد 1"},
+ snb: {sizes:[1],max:1,draw:false,eq:true,exact:true,why:"كل لاعب لنفسه: العبوها فردي (2 إلى 6) أو 1 ضد 1"},
  /* رحلة النجوم: وضع فردي */
- star: {sizes:[1],max:1,draw:false,eq:true,exact:true,why:"رحلة النجوم فردية (2 إلى 4)"},
- arc: {sizes:[2],max:2,draw:true,eq:true,exact:true,why:"تنلعب بأربعة لاعبين بالضبط (2 ضد 2)"},
+ star: {sizes:[1],max:1,draw:false,eq:true,exact:true,why:"رحلة النجوم فردية (2 إلى 6)"},
+ arc: {sizes:[2,3],max:3,draw:true,eq:true},
  fire: {sizes:null,max:3,draw:false,eq:false},
  tile: {sizes:null,max:3,draw:false,eq:false},
  bomb: {sizes:null,max:3,draw:false,eq:false},
@@ -58,17 +58,17 @@ const T={
  run: {sizes:null,max:3,draw:false,eq:false},
  tbl: {sizes:[1,2],max:2,draw:true,eq:true},
  /* صائد المتخفّين: قناص واحد و3 متخفّين بالأكثر (حتى لاعبين من كل فريق) */
- hnt: {sizes:null,max:2,draw:false,eq:false},
+ hnt: {sizes:null,max:3,draw:false,eq:false},
  /* رتّبها صح: 2-4 لاعبين، بالفرق ممثل واحد كل جولة */
- shf: {sizes:null,max:2,draw:false,eq:false},
+ shf: {sizes:null,max:3,draw:false,eq:false},
  /* منصة الألوان: 2-4 لاعبين */
- cpl: {sizes:null,max:2,draw:false,eq:false},
+ cpl: {sizes:null,max:3,draw:false,eq:false},
  /* جسر الحمم: 2-4 لاعبين */
  jsr: {sizes:null,max:3,draw:false,eq:false},
  /* جسر الحظ: أي عدد لين 6 */
  brg: {sizes:null,max:3,draw:false,eq:false},
  cut: {sizes:null,max:3,draw:false,eq:false},
- diff: {sizes:null,max:2,draw:false,eq:false},
+ diff: {sizes:null,max:3,draw:false,eq:false},
  cook: {sizes:[2],max:2,draw:false,eq:true,exact:true,why:"تحتاج لاعبين اثنين بكل فريق بالضبط (2 ضد 2)"}
 };
 const ar=x=>String(x);
@@ -92,8 +92,8 @@ function pickFair(list,k,part,last){const rnd=new Uint32Array(Math.max(1,list.le
  const L=list.map((p,i)=>({p,c:(part&&part[p.pid])|0,l:last&&last.includes(p.pid)?1:0,r:rnd[i]}));
  L.sort((x,y)=>x.c-y.c||x.l-y.l||x.r-y.r);return L.slice(0,k).map(x=>x.p)}
 /* r84: الوضع الفردي (2 إلى 4 لاعبين، كل لاعب لحاله). on = جاهزة فرديًا، والباقي تنفتح مرحلة مرحلة */
-/* r114: الأعداد المسموحة لكل لعبة بالوضع الفردي (2 أو 3 أو 4 لاعبين) */
-const IND={tob:{on:1,c:[2,3,4,5,6]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:1,c:[2,3,4]},meme:{on:1,c:[2,3,4,5,6]},pasha:{on:1,c:[2,3,4]},glass:{on:1,c:[2,3,4,5,6]},race:{on:1,c:[2,3,4]},trivia:{on:1,c:[2,3,4,5,6]},quiz:{on:1,c:[2,3,4,5,6]},ltr:{on:1,c:[2,3,4]},clip:{on:1,c:[2,3,4,5,6]},ball:{on:1,c:[2,3,4,5,6]},memo:{on:1,c:[2,3,4]},
+/* r114: الأعداد المسموحة لكل لعبة بالوضع الفردي (2 إلى 6 لاعبين) */
+const IND={tob:{on:1,c:[2,3,4,5,6]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4,5,6]},khl:{on:1,c:[2,3,4,5,6]},meme:{on:1,c:[2,3,4,5,6]},pasha:{on:1,c:[2,3,4,5,6]},glass:{on:1,c:[2,3,4,5,6]},race:{on:1,c:[2,3,4,5,6]},trivia:{on:1,c:[2,3,4,5,6]},quiz:{on:1,c:[2,3,4,5,6]},ltr:{on:1,c:[2,3,4,5,6]},clip:{on:1,c:[2,3,4,5,6]},ball:{on:1,c:[2,3,4,5,6]},memo:{on:1,c:[2,3,4,5,6]},
  /* ألعاب الفرق اللي تنلعب لاعب ضد لاعب (1 ضد 1) */
  pen:{on:1,c:[2]},thief:{on:1,c:[2]},eng:{on:1,c:[2]},
  /* وقفها صح!: كل لاعب لحاله */
@@ -103,17 +103,17 @@ const IND={tob:{on:1,c:[2,3,4,5,6]},mdq:{on:1,c:[4]},bra:{on:1,c:[3,4]},khl:{on:
  lzr:{on:1,c:[2,3,4,5,6]},
  fire:{on:1,c:[2,3,4,5,6]},
  tile:{on:1,c:[2,3,4,5,6]},
- bomb:{on:1,c:[2,3,4]},
+ bomb:{on:1,c:[2,3,4,5,6]},
  mng:{on:1,c:[4,5,6]},
  tbl:{on:1,c:[2,3,4,5,6]},
- run:{on:1,c:[2,3,4]},arc:{on:1,c:[3,4]},star:{on:1,c:[2,3,4]},snb:{on:1,c:[2,3,4]},
+ run:{on:1,c:[2,3,4,5,6]},arc:{on:1,c:[3,4,5,6]},star:{on:1,c:[2,3,4,5,6]},snb:{on:1,c:[2,3,4,5,6]},
  hnt:{on:1,c:[2,3,4,5,6]},
  shf:{on:1,c:[2,3,4,5,6]},
  cpl:{on:1,c:[2,3,4,5,6]},
- jsr:{on:1,c:[2,3,4]},
+ jsr:{on:1,c:[2,3,4,5,6]},
  brg:{on:1,c:[2,3,4,5,6]},
  cut:{on:1,c:[2,3,4,5,6]},
- diff:{on:1,c:[2,3,4]}};
+ diff:{on:1,c:[2,3,4,5,6]}};
 function evalInd(id,on){const c=IND[id];on=on|0;
  if(!c)return{st:"lock",why:"هذي اللعبة لنظام الفرق بس"};
  if(!c.on)return{st:"lock",why:"قريبًا في الوضع الفردي"};

@@ -15,7 +15,7 @@
     L: 118, HW: 2, PR: 0.3, /* طول المسار، نصف العرض (بلاطتين)، نصف عرض اللاعب */
     SPD: 4.3, ACC: 34, AIR: 0.55, JV: 6.4, G: 18, COY: 0.22, /* المهلة بعد الحافة: فرصة إنقاذ */
     DASH: 10, DT: 0.2, DCD: 3000, /* الاندفاع */
-    PCD: 950, PR2: 1.6, PKB: 6.6, PTH: 9.2, PSF: 560, SAFE: 1000, /* الدفع: التبريد، المدى، القوة، الحماية */
+    PCD: 950, PR2: 1.6, PKB: 6.6, PTH: 9.2, PSF: 950, SAFE: 1000, /* الدفع: التبريد، المدى، القوة، الحماية */
     T: 70000, AFTER: 12000, INTRO: 6000, RRES: 8000, RESP: 2000,
     EN: 4, REG: 2300, TCD: 7500, TGAP: 450, LEAD: 130, W: 0.62, /* المتحكم: طاقته، رجوع الشحنة، تبريد كل فخ، بين الفخين، مهلة الشبكة، والإنذار بالثواني */
   };
@@ -384,7 +384,7 @@
       b = B && B.s[B.s.length - 1],
       r = GR.grab(G.S, who.pid, B ? T.pid : "", now, b && Math.abs(b[5] - a[5]) < 0.9 ? Math.hypot(b[1] - a[1], b[2] - a[2]) : 99);
     if (!r) return 0;
-    event(G, ctx, { k: "g", a: who.pid, b: r === 2 ? T.pid : 0 });
+    event(G, ctx, { k: "g", a: who.pid, b: r === 2 ? T.pid : 0, dg: r === 2 ? 0 : GR.dgd(B, B && T.pid, now) });
     return true;
   }
   function push(G, who, d, ctx) {
@@ -392,7 +392,7 @@
       S = G.S[who.pid];
     if (G.ph !== "run" || !S || !d || d.r !== G.rd || now < G.t0 + 800 || GR.held(S, now) || now < (S.nop || 0)) return 0;
     const pv = GR.prey(G.S, who.pid, now);
-    if (!pv && now - S.pc < C.PCD - 250) return 0;
+    if ((!pv && now - S.pc < C.PCD - 250) || GR.early(G.S, pv, now)) return 0;
     S.pc = now;
     const me = G.pl.find((p) => p.pid === who.pid),
       a = S.s[S.s.length - 1];
@@ -406,11 +406,12 @@
       if (l < bd && Math.abs(b[5] - a[5]) < 0.9) (bd = l), (B = { p, Q, b });
     });
     if (!B) return event(G, ctx, { k: "p", a: who.pid }), true;
+    if (!pv && GR.safe(B.Q, now)) return event(G, ctx, { k: "p", a: who.pid, dg: B.p.pid }), true;
     B.Q.safe = now + C.PSF;
     B.Q.nop = now + 380; /* الأفضلية للي ضغط أول */
     GR.free(G.S, B.p.pid, now);
     if (GR.held(B.Q, now)) B.Q.gu = Math.round(now);
-    const KB = pv ? C.PTH : C.PKB;
+    const KB = (pv ? C.PTH : C.PKB) * GR.soft(B.Q, now);
     let dx = B.b[1] - a[1],
       dd = B.b[2] - a[2];
     const l = Math.hypot(dx, dd) || 1;
@@ -446,7 +447,7 @@
     },
     check(ctx) {
       const n = roster(ctx).length;
-      return n < 3 ? "تحتاج 3 لاعبين على الأقل: عدّائين ومتحكم بالفخاخ" : n > 4 ? "تنلعب بأربعة لاعبين بالأكثر" : "";
+      return n < 3 ? "تحتاج 3 لاعبين على الأقل: عدّائين ومتحكم بالفخاخ" : n > 6 ? "تنلعب حتى 6 لاعبين" : "";
     },
     live: (G) => G.pl.reduce((o, p) => ((o[p.t] = [G.pts[p.t] || 0, String(G.pts[p.t] || 0)]), o), {}),
     standing(G) {
@@ -489,6 +490,7 @@
       if (a === "trap") return trigger(G, who, d, ctx);
       if (a === "push") return push(G, who, d, ctx);
       if (a === "grab") return grabIt(G, who, d, ctx);
+      if (a === "dg") return GR.dodge(G.S, who.pid, ctx.now(), d);
       if (a === "esc") {
         const now = ctx.now(),
           r = GR.esc(G.S, who.pid, now, d && d.n),
@@ -512,7 +514,7 @@
     ctl(G, c, d, ctx) {
       if (c === "start" && G.ph === "ready") {
         const R = roster(ctx);
-        if (R.length < 3 || R.length > 4) return "تنلعب بثلاثة أو أربعة لاعبين";
+        if (R.length < 3 || R.length > 6) return "تنلعب من 3 إلى 6 لاعبين";
         G.pl = R;
         /* ترتيب الرماة عشوائي، وبالفرق يتبادل الفريقين */
         const sh = R.map((p) => [rint(1e6), p])
@@ -521,7 +523,9 @@
         const A = sh.filter((p) => p.t === sh[0].t),
           B = sh.filter((p) => p.t !== sh[0].t);
         if (R.length === 3 && G.rn > 2) G.rn = G.rn === 4 ? 3 : G.rn === 8 ? 6 : G.rn;
-        G.order = (team() && A.length === 2 && B.length === 2 ? [A[0], B[0], A[1], B[1]] : sh).map((p) => p.pid);
+        /* خمسة أو ستة: كل واحد ياخذ دور المتحكم بنفس العدد */
+        if (R.length > 4 && G.rn > 2) G.rn = R.length * (G.rn === 8 ? 2 : 1);
+        G.order = (team() && A.length === B.length ? A.flatMap((p, i) => [p, B[i]]) : sh).map((p) => p.pid);
         startRound(G, ctx);
         ctx.log("😈 تحدي الرامي: بدأ", "sys");
         return true;
@@ -761,6 +765,7 @@
       if (e.i <= st.evk) return;
       st.evk = e.i;
       if (now - e.t > 2000) return;
+      GR.dodged(e, me, L, (t, k) => pop(el, t, k));
       const fx = (id) => (st.sm[id] = st.sm[id] || {});
       if (e.k === "g") {
         if (e.a !== me) fx(e.a).gn = now;
@@ -842,6 +847,9 @@
     if (H.prey) return;
     L.dc = now + C.DCD;
     L.dash = ts;
+    L.kx = L.kd = 0;
+    L.stun = -9;
+    st.api.send("dg", { r: v.rd, t: Math.round(now) }); /* الاندفاع يتفادى الضرب والمسك */
     const [mx, mz] = input(st);
     const l = Math.hypot(mx, mz);
     (L.ux = l > 0.2 ? mx / l : 0), (L.ud = l > 0.2 ? mz / l : 1);

@@ -421,7 +421,7 @@
   function eligible(G) {
     const pk = PACKS[G.pack] || PACKS.all;
     const ids = G.pack === "mine" ? G.list : pk[2] || MINI;
-    const ok = (id) => N.games[id] && (id !== "arc" || humans(G).length === 4) && (!N.prepLineup || N.prepLineup(id).st !== "lock");
+    const ok = (id) => N.games[id] && (id !== "arc" || humans(G).length >= 4) && (!N.prepLineup || N.prepLineup(id).st !== "lock");
     const E = ids.filter(ok);
     return E.length ? E : MINI.filter(ok);
   }
@@ -661,11 +661,11 @@
     title: "رحلة النجوم",
     skin: "gx-fire",
     preload: () => load3d().catch(() => {}),
-    how: "خريطة لأربعة: قرعة، نرد، ولعبة مصغرة بعد كل جولة. اجمع الفلوس واشتر النجوم من البائع المتجول. <b>أكثر نجوم يفوز</b>، والفلوس تكسر التعادل.",
+    how: "خريطة وحدة: قرعة، نرد، ولعبة مصغرة بعد كل جولة. اجمع الفلوس واشتر النجوم من البائع المتجول. <b>أكثر نجوم يفوز</b>، والفلوس تكسر التعادل.",
     defaults: () => ({ rounds: 10, price: 10, prize: 10, every: 1, pack: "all", list: [] }),
     check(ctx) {
       const n = roster(ctx).length;
-      return n < 2 ? "تحتاج لاعبين اثنين على الأقل" : n > 4 ? "تنلعب حتى 4 لاعبين" : "";
+      return n < 2 ? "تحتاج لاعبين اثنين على الأقل" : n > 6 ? "تنلعب حتى 6 لاعبين" : "";
     },
     live: (G) => humans(G).reduce((o, p) => ((o[p.t] = [G.S[p.pid].s * 1000 + G.S[p.pid].c, `⭐${G.S[p.pid].s} ${money(G.S[p.pid].c)}`]), o), {}),
     standing: (G) => humans(G).reduce((o, p) => ((o[p.t] = G.S[p.pid].s * 1000 + G.S[p.pid].c), o), {}),
@@ -716,7 +716,7 @@
     ctl(G, c, d, ctx) {
       if (c === "start" && G.ph === "ready") {
         const R = roster(ctx);
-        if (R.length < 2 || R.length > 4) return "تنلعب بأربعة (من 2 إلى 4 لاعبين والباقي بوت)";
+        if (R.length < 2 || R.length > 6) return "تنلعب من 2 إلى 6 لاعبين (وأقل من 4 يكملهم بوت)";
         for (let k = 1; R.length < 4; k++) R.push({ pid: "bot" + k, t: "bot" + k, nm: "بوت " + k, av: "", bot: 1 });
         R.forEach((p, i) => (p.col = i));
         G.pl = R;
@@ -756,7 +756,7 @@
   N.reg(mod);
 
   /* ---------------- الواجهة ---------------- */
-  const COL = ["#2f86ff", "#31c54a", "#ffc928", "#f04444"];
+  const COL = ["#2f86ff", "#31c54a", "#ffc928", "#f04444", "#35e4ea", "#ff7ac8"];
   const paint = (v) => v.ps && window.TFM_PAL.fill(v.ps.map((p) => p.pid)).forEach((c, k) => (COL[v.ps[k].col] = c));
   const sfx = (api, k) => {
     try {

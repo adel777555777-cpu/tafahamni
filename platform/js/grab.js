@@ -7,7 +7,7 @@
    ===================================================================== */
 window.TFM_GRAB = (function () {
   "use strict";
-  const C = { R: 1.75, HOLD: 3000, MIN: 900, NEED: 9, /* أقل وقت قبل ما يفلت، وكم ضغطة تحتاج المقاومة */ CD: 4000, MISS: 600, IMM: 2000, D: 0.85, SPD: 0.5, TH: 1.35 };
+  const C = { R: 1.75, HOLD: 1700, MIN: 350, NEED: 6, /* أقل وقت قبل ما يفلت، وكم ضغطة تحتاج المقاومة */ CD: 5500, MISS: 700, IMM: 3500, GD: 900, /* حماية الممسوك وبعد ما يفلت */ TW: 400, /* أقل وقت قبل الرمية */ DI: 480, DCD: 1700, /* التفادي: مدة الحصانة والتبريد */ D: 0.85, SPD: 0.5, TH: 1.35 };
   const held = (S, now) => !!(S && S.gb && now < S.gu);
   /* مين ماسكه a الحين؟ */
   const prey = (M, a, now) => Object.keys(M).find((k) => M[k].gb === a && now < M[k].gu) || "";
@@ -16,13 +16,36 @@ window.TFM_GRAB = (function () {
     if (p) M[p].gu = Math.round(now);
     return p;
   };
+  /* ---- العدالة ----
+     التفادي: خطوة سريعة ما تنضرب ولا تنمسك وقتها، وتوقف اندفاع الضربة لو كنت مضروب. الهوست يحسبها.
+     والضرب المتكرر على نفس الشخص يضعف، والممسوك محمي من مخاطر الساحة لين يفلت ويلحق يتحرك. */
+  function dodge(M, a, now, d) {
+    const S = M && M[a];
+    if (!S || held(S, now) || prey(M, a, now) || now < (S.dc || 0) - 250) return 0;
+    const t = d && +d.t;
+    S.dg = Math.round(t === t && t ? Math.max(now - 220, Math.min(now, t)) : now);
+    S.dc = now + C.DCD;
+    S.kt = Math.max(S.kt || 0, now + 650);
+    S.kv = Math.max(S.kv || 0, 9);
+    return true;
+  }
+  const safe = (S, now) => !!(S && S.dg && now < S.dg + C.DI + 60);
+  const dgd = (S, pid, now) => (safe(S, now) ? pid : 0);
+  const guard = (S, t) => !!(S && S.gb && t >= S.gt && t < S.gu + C.GD);
+  const soft = (B, now) => {
+    const h = B.hk && now - B.hk[0] < 3500 ? B.hk[1] + 1 : 0;
+    B.hk = [now, h];
+    return [1, 0.72, 0.5][Math.min(2, h)];
+  };
+  /* الرمية ما تصير بنفس لحظة المسكة: الممسوك له وقت يقاوم */
+  const early = (M, p, now) => !!(p && M[p] && now - M[p].gt < C.TW);
   /* 0 ما تنحسب · 1 ما مسك أحد · 2 مسك */
   function grab(M, a, b, now, l) {
     const A = M[a],
       B = M[b];
     now = Math.round(now);
     if (!A || held(A, now) || prey(M, a, now) || now < (A.gc || 0) - 250) return 0;
-    if (!B || a === b || !(l <= C.R + 0.9) || held(B, now) || now < (B.gi || 0)) return (A.gc = now + C.MISS), 1;
+    if (!B || a === b || !(l <= C.R + 0.9) || held(B, now) || safe(B, now) || now < (B.gi || 0)) return (A.gc = now + C.MISS), 1;
     free(M, b, now); /* لو كان ماسك أحد يفلته */
     A.gc = now + C.CD;
     B.gb = a;
@@ -48,8 +71,8 @@ window.TFM_GRAB = (function () {
     if (e.a === me) L && ((L.pn = now), (L.hc = now + 300)), pop("💪 فلتّ ودفّيته!", "near");
     else if (e.b === me) pop("💪 قاومك ودفّك!", "bad");
   }
-  const out = (S, o, now) => (S.gb && now < S.gu + 300 && (o.gb = [S.gb, S.gt, S.gu, +((S.gf || 0) / C.NEED).toFixed(2)]), o);
-  const shift = (S, g) => ["gt", "gu", "gc", "gi"].forEach((k) => S[k] && (S[k] += g));
+  const out = (S, o, now) => (S.dg && now < S.dg + 900 && (o.dg = S.dg), S.gb && now < S.gu + C.GD + 100 && (o.gb = [S.gb, S.gt, S.gu, +((S.gf || 0) / C.NEED).toFixed(2)]), o);
+  const shift = (S, g) => ["gt", "gu", "gc", "gi", "dg", "dc"].forEach((k) => S[k] && (S[k] += g));
 
   /* ---------------- عند اللاعب ---------------- */
   const all = (v) => (v.np ? v.ps.concat(v.np) : v.ps);
@@ -65,6 +88,38 @@ window.TFM_GRAB = (function () {
       else if (p.gb[0] === pid) (r.prey = pidOf(p)), (r.u = p.gb[2]), (r.f = p.gb[3] || 0);
     });
     return r;
+  }
+  /* عند اللاعب: أنا محمي الحين؟ (ممسوك أو توّني فلت) */
+  const pguard = (p, now) => !!(p && p.gb && now >= p.gb[1] && now < p.gb[2] + C.GD);
+  let mine = -9e9;
+  /* زر التفادي: خطوة سريعة لجهة حركتك (أو لورا لو واقف)، وتلغي الدوخة واندفاع الضربة */
+  function evade(st, o) {
+    const L = st.loc,
+      api = st.api,
+      now = api.now();
+    if (!L) return;
+    const H = me(st.v, api.me, now);
+    if (H.by) return wiggle(L, api, st.v.rd);
+    if (!o.ok || H.prey || now < (L.dgc || 0)) return;
+    L.dgc = now + C.DCD;
+    L.dg = mine = now;
+    L.pn = 0;
+    let [x, z] = o.dir || [0, 0];
+    const l = Math.hypot(x, z);
+    if (l > 0.15) (x /= l), (z /= l);
+    else (x = -Math.sin(L.h || 0)), (z = -Math.cos(L.h || 0));
+    o.go(x, z);
+    try {
+      api.sfx.whoosh && api.sfx.whoosh();
+      navigator.vibrate && navigator.vibrate(15);
+    } catch (e) {}
+    api.send("dg", { r: st.v.rd, t: Math.round(now) });
+  }
+  /* حدث: فلان تفادى */
+  function dodged(e, me, L, pop) {
+    if (!e.dg) return;
+    if (e.dg === me) L && (L.hc = L.pc = 0), pop("💨 تفاديتها! رد عليه", "near");
+    else if (e.a === me) L && ["hc", "pc"].forEach((k) => L[k] && (L[k] += 450)), pop("💨 تفاداك!", "bad");
   }
   /* الممسوك يلحق ماسكه على بعد ذراع (تسحبه أو تدفعه قدامك) */
   function drag(L, P, by, dt, z) {
@@ -103,6 +158,11 @@ window.TFM_GRAB = (function () {
         (B.x += (A.x + (dx / l) * C.D - B.x) * u), (B[z] += (A[z] + (dz / l) * C.D - B[z]) * u);
       }
     });
+    all(v).forEach((p) => {
+      const o = P.find((q) => q.id === pidOf(p)),
+        d = o && (o.me ? mine : p.dg || -9e9);
+      if (o && now - d < 420) o.dg = Math.max(0, (now - d) / 1000);
+    });
     near(P, z);
     stick(P, now, z);
   }
@@ -135,9 +195,27 @@ window.TFM_GRAB = (function () {
       A.td = b < 2.6 ? b : 0;
     });
   }
-  const html = (kbd) => `<button type="button" class="fr-hit fr-grab" data-fr="grab" aria-label="امسك"><span>✊</span><b>امسك</b><kbd>${kbd || "G"}</kbd></button>`;
+  const html = (kbd) => `<button type="button" class="fr-hit fr-grab" data-fr="grab" aria-label="امسك"><span>✊</span><b>امسك</b><kbd>${kbd || "G"}</kbd></button><button type="button" class="fr-hit fr-dodge" data-fr="dodge" aria-label="تفادى"><span>💨</span><b>تفادى</b><kbd>C</kbd></button>`;
   /* الزر: تبريد، ويضوي لما يكون فيه أحد قريب، ويتغير حسب الحالة */
   function button(el, L, H, now, near, can) {
+    const dq = el.querySelector('[data-fr="dodge"]');
+    if (dq && L) {
+      if (!el._dgOn) {
+        el._dgOn = 1;
+        const kd = (e) => {
+          if (!el.isConnected) return document.removeEventListener("keydown", kd);
+          if (e.code !== "KeyC" || e.repeat || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
+          e.preventDefault();
+          el._dg && el._dg();
+        };
+        document.addEventListener("keydown", kd);
+        el.addEventListener("pointerdown", (e) => e.target.closest('[data-fr="dodge"]') && (e.preventDefault(), e.stopPropagation(), el._dg && el._dg()), true);
+      }
+      const q = Math.round(Math.max(0, Math.min(1, ((L.dgc || 0) - now) / C.DCD)) * 40),
+        m = H.by ? "e" : "d";
+      if (dq._q !== q) (dq._q = q), dq.style.setProperty("--cd", q * 9 + "deg"), dq.classList.toggle("wait", q > 0);
+      if (dq._m !== m) (dq._m = m), (dq.querySelector("b").textContent = m === "e" ? "قاوم!" : "تفادى"), (dq.querySelector("span").textContent = m === "e" ? "💪" : "💨"), dq.classList.toggle("esc", m === "e");
+    }
     const b = el.querySelector('[data-fr="grab"]'),
       h = el.querySelector('[data-fr="hit"],[data-fr="push"]');
     if (!b || !L) return;
@@ -227,5 +305,5 @@ window.TFM_GRAB = (function () {
     else window.addEventListener("pointerup", up), window.addEventListener("pointercancel", up), window.addEventListener("pointermove", mv);
     window.addEventListener("blur", end);
   }
-  return { latch, broke, C, held, prey, free, grab, esc, out, shift, me, drag, pose, html, button, wiggle };
+  return { dodge, safe, dgd, guard, pguard, soft, early, evade, dodged, latch, broke, C, held, prey, free, grab, esc, out, shift, me, drag, pose, html, button, wiggle };
 })();

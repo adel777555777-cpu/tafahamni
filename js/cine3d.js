@@ -510,7 +510,8 @@ vRoughnessMapUv=wU;
        يرجّع true لين يخلص المشهد. كله محسوب من k، فالأجهزة كلها تشوف نفس الشي */
     function die(c, d, dt) {
       const CH = window.TFM_CHAR,
-        k = d.k, t = performance.now() / 1000, cs = d.cs, root = c.root, u = c.hu;
+        k = d.k < 0.55 ? d.k * 0.38 : d.k < 1.25 ? 0.209 + (d.k - 0.55) * 1.487 : d.k, /* لقطة بطيئة أول الإقصاء ثم يلحق وقته */
+        t = performance.now() / 1000, cs = d.cs, root = c.root, u = c.hu;
       let S = c.dD;
       const fresh = k < 1.2;
       if (!S) {
@@ -518,6 +519,7 @@ vRoughnessMapUv=wU;
         if (c.ring) c.ring.visible = false;
         if (c.disc) c.disc.visible = false;
         if (fresh && !RM) shake = Math.max(shake, d.me ? 0.34 : 0.12);
+        if (d.k < 0.4 && d.me && !RM) zf.set(d.x, 0.8, d.z), (zk = Math.max(zk, 0.55));
         if (d.kind === "burn" && fresh) {
           splash(d.x, 0.5, d.z, "lava", 0.8);
           wave(d.x, d.z, 0xff7a1e, 2.6);

@@ -172,13 +172,13 @@
     const bots = Math.min(C.bots, Math.max(0, 4 - n));
     let body = "";
     if (C.on) {
-      const why = !ind ? "رحلة النجوم فردية: غيّر «نوع اللعب» إلى فردي" : n > 4 ? "رحلة النجوم لأربعة بالضبط" : "";
-      const ready = n >= 2 && n + bots === 4;
+      const why = !ind ? "رحلة النجوم فردية: غيّر «نوع اللعب» إلى فردي" : n > 6 ? "رحلة النجوم حتى 6 لاعبين" : "";
+      const ready = n >= 2 && n + bots >= 4;
       const pk = SIM.PACKS[C.pack] ? C.pack : "all";
       const games = pk === "mine" ? `<div class="stm-games">${SIM.MINI.map((id) => `<button type="button" data-stm="tog" data-v="${id}" aria-pressed="${C.list.includes(id)}">${esc(title(id))}</button>`).join("")}</div>` : `<div class="stm-games">${(SIM.PACKS[pk][2] || SIM.MINI).map((id) => `<span>${esc(title(id))}</span>`).join("")}</div>`;
       const label = api.pickPh ? "تأكيد رحلة النجوم ✓" : n < 2 ? "بانتظار لاعبين…" : n + bots < 4 ? `ناقص ${4 - n - bots}: أضف بوت أو انتظر` : "ابدأ الرحلة ▶";
-      body = `<div class="stm-box"><img src="img/g_star.webp" alt=""><p>خريطة لأربعة: قرعة، نرد، لعبة مصغرة بعد كل جولة، ونجوم تشتريها بالفلوس.</p>
-<b>اللاعبين ${Math.min(4, n + bots)}/4</b><div class="stm-bots">${n + bots < 4 ? '<button type="button" class="tf-btn tf-sm" data-stm="bot" data-v="1">🤖 أضف بوت</button>' : ""}${bots ? `<button type="button" class="tf-btn tf-ghost tf-sm" data-stm="bot" data-v="-1">إزالة بوت</button><span>${"🤖".repeat(bots)}</span>` : ""}</div>
+      body = `<div class="stm-box"><img src="img/g_star.webp" alt=""><p>خريطة وحدة حتى 6 لاعبين: قرعة، نرد، لعبة مصغرة بعد كل جولة، ونجوم تشتريها بالفلوس.</p>
+<b>اللاعبين ${n + bots}/${Math.max(4, n)}</b><div class="stm-bots">${n + bots < 4 ? '<button type="button" class="tf-btn tf-sm" data-stm="bot" data-v="1">🤖 أضف بوت</button>' : ""}${bots ? `<button type="button" class="tf-btn tf-ghost tf-sm" data-stm="bot" data-v="-1">إزالة بوت</button><span>${"🤖".repeat(bots)}</span>` : ""}</div>
 <b>عدد الجولات</b>${seg("rounds", [[5, "5 (سريعة)"], [10, "10"], [15, "15"], [20, "20"]])}<b>سعر النجمة</b>${seg("price", [[10, "$10,000"], [20, "$20,000"], [30, "$30,000"]])}<b>جائزة اللعبة المصغرة</b>${seg("prize", [[5, "$5,000"], [10, "$10,000"], [20, "$20,000"]])}<b>لعبة مصغرة</b>${seg("every", [[1, "كل جولة"], [2, "كل جولتين"], [0, "بدون"]])}
 <b>باكج الألعاب</b>${seg("pack", Object.entries(SIM.PACKS).map(([k, p]) => [k, p[0] + " " + p[1]]))}${games}
 ${why ? `<em>${why}</em>` : ""}<button type="button" class="tf-btn tf-go tf-block" data-stm="go"${why || (!api.pickPh && !ready) || (pk === "mine" && !C.list.length && C.every) ? " disabled" : ""}>${label}</button></div>`;

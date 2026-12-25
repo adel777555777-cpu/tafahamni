@@ -88,7 +88,7 @@
   MAP.push({ k: "pillar", x: 0, z: -5.6, r: 0.75, h: 3.0 });
   MAP.push({ k: "pillar", x: 0, z: -0.6, r: 0.6, h: C.H + 1.7, base: C.H });
   MAP.push({ k: "pillar", x: 0, z: 5.6, r: 0.65, h: 1.5 });
-  const SPAWN = [[-12.2, -5.6], [12.2, -5.6], [-12, 6.6], [12, 6.6]];
+  const SPAWN = [[-12.2, -5.6], [12.2, -5.6], [-12, 6.6], [12, 6.6], [0, -8.2], [0, 8]];
 
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
   /* ارتفاع سطح العنصر عند أقرب نقطة منه (الدرج مائل) */
@@ -202,7 +202,7 @@
     G.S = {};
     const spots = SPAWN.map((s) => [s, rint(1e6)]).sort((a, b) => a[1] - b[1]);
     G.pl.forEach((p, i) => {
-      const [x, z] = spots[i % 4][0];
+      const [x, z] = spots[i % 6][0];
       G.S[p.pid] = { s: [[G.t0, x, z, 0, 0, 0]], j: 0, l: G.lives, out: 0, sp: 0, off: 0 };
     });
     ctx.later && ctx.later(C.CD + 420);
@@ -338,7 +338,7 @@
     },
     check(ctx) {
       const R = roster(ctx);
-      return R.length < 2 ? "تحتاج لاعبين اثنين على الأقل" : R.length > 4 ? "تنلعب حتى 4 لاعبين" : "";
+      return R.length < 2 ? "تحتاج لاعبين اثنين على الأقل" : R.length > 6 ? "تنلعب حتى 6 لاعبين" : "";
     },
     live: (G) => G.pl.reduce((o, p) => ((o[p.t] = [G.pts[p.t] || 0, String(G.pts[p.t] || 0)]), o), {}),
     standing(G) {
@@ -401,7 +401,7 @@
       if (c === "start" && G.ph === "ready") {
         const R = roster(ctx);
         if (R.length < 2) return "تحتاج لاعبين اثنين على الأقل";
-        G.pl = R.slice(0, 4);
+        G.pl = R.slice(0, 6);
         startRound(G, ctx);
         ctx.log("💣 تبادل القنبلة: بدأت", "sys");
         return true;
@@ -802,7 +802,7 @@
       const o = { id: p.pid, col: colOf(v, p), me: p.pid === api.me ? 1 : 0, dead: p.d || 0, hold: B && B.h === p.pid ? 1 : 0, win: v.ph === "rres" && v.res && v.res.win.includes(p.t) && !p.d ? 1 : 0 };
       if (o.me && L) return Object.assign(o, { x: L.x, z: L.z, y: L.y, h: L.h, air: L.air, vy: L.vy });
       if (!p.s) {
-        const s = SPAWN[i % 4];
+        const s = SPAWN[i % 6];
         return Object.assign(o, { x: s[0], z: s[1], y: 0 });
       }
       const R = ((st.rem = st.rem || {})[p.pid] = st.rem[p.pid] || { x: p.s[1], z: p.s[2], y: p.s[5] || 0, vy: 0, air: 0, j: p.j || 0 });

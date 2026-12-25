@@ -1467,7 +1467,7 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
 
     /* ---------------- الشخصيات ---------------- */
     const chars = new Map();
-    const SIDE = [[-1.75, -0.7], [1.75, -0.7], [-0.85, -1.5], [0.85, -1.5]];
+    const SIDE = [[-1.75, -0.7], [1.75, -0.7], [-0.85, -1.5], [0.85, -1.5], [-1.9, 0.55], [1.9, 0.55]];
     const blobM = new THREE.MeshBasicMaterial({ map: softT, color: 0x120a20, transparent: true, opacity: 0.6, depthWrite: false });
     function getChar(p, col) {
       let c = chars.get(p.pid);
@@ -1719,7 +1719,7 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
           let q = [0, 0];
           if (v.ph === "order" || v.ph === "ready") q = [(pi - (v.ps.length - 1) / 2) * 2.45, 0.25];
           /* غير صاحب الدور يوقف على طرف الخانة، فما يغطي على اللي يمشي */
-          else if (!isAct || !alone) q = isAct ? [0, 0] : SIDE[p.col % 4];
+          else if (!isAct || !alone) q = isAct ? [0, 0] : SIDE[p.col % 6];
           /* المواجهة: يقرّبون من بعض على طرفي الدائرة */
           if (VS && (p.pid === VS.a || p.pid === VS.b)) {
             const m = NODES[(v.ps[v.ti] || p).n], k0 = p.pid === VS.a ? -1 : 1;
