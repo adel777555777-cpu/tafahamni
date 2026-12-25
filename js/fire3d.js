@@ -286,17 +286,17 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     const topF = flame(0, 2.0, 0, 0.9);
     /* ---- ذراع النار ---- */
     const barM = new THREE.ShaderMaterial({
-      uniforms: { t: uT, hot: uHot },
+      uniforms: { t: uT, hot: uHot, k: { value: 1 }, b: { value: 0 } },
       vertexShader: "varying vec2 v;varying vec3 nn;void main(){v=uv;nn=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `uniform float t,hot;varying vec2 v;varying vec3 nn;${NOISE}void main(){vec2 p=vec2(v.x*5.,v.y*16.-t*(2.2+hot*3.));float a=fb(p),b=fb(p*vec2(1.3,1.9)+a*2.4+t*.5);vec3 c=mix(vec3(.82,.07,.01),vec3(1.,.42,.04),smoothstep(.25,.55,b));c=mix(c,vec3(1.,.9,.38),smoothstep(.55,.78,b));c*=.75+.55*pow(max(nn.z,0.),1.5);gl_FragColor=vec4(c*(1.15+hot*.35),1.);}`,
+      fragmentShader: `uniform float t,hot,k,b;varying vec2 v;varying vec3 nn;${NOISE}void main(){vec2 p=vec2(v.x*5.,v.y*16.-t*(2.2+hot*3.));float a=fb(p),q=fb(p*vec2(1.3,1.9)+a*2.4+t*.5);vec3 c=mix(mix(vec3(.82,.07,.01),vec3(.02,.12,.85),b),mix(vec3(1.,.42,.04),vec3(.08,.55,1.),b),smoothstep(.25,.55,q));c=mix(c,mix(vec3(1.,.9,.38),vec3(.75,.97,1.),b),smoothstep(.55,.78,q));c=mix(vec3(.07,.045,.04)+c*.12,c,k);c*=.75+.55*pow(max(nn.z,0.),1.5);gl_FragColor=vec4(c*(1.15+hot*.35),1.);}`,
     });
     const haloM = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { t: uT, hot: uHot },
+      uniforms: { t: uT, hot: uHot, k: { value: 1 }, b: { value: 0 } },
       vertexShader: "varying vec2 v;varying vec3 nn;void main(){v=uv;nn=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `uniform float t,hot;varying vec2 v;varying vec3 nn;${NOISE}void main(){float f=fb(vec2(v.x*7.,v.y*13.-t*4.));float e=pow(max(nn.z,0.),2.2);float a=e*(.18+f*.42)*(.75+hot*.5)*smoothstep(0.,.04,v.y)*smoothstep(1.,.96,v.y);gl_FragColor=vec4(vec3(1.,.36,.05)*a,a);}`,
+      fragmentShader: `uniform float t,hot,k,b;varying vec2 v;varying vec3 nn;${NOISE}void main(){float f=fb(vec2(v.x*7.,v.y*13.-t*4.));float e=pow(max(nn.z,0.),2.2);float a=e*(.18+f*.42)*(.75+hot*.5)*smoothstep(0.,.04,v.y)*smoothstep(1.,.96,v.y);a*=k;gl_FragColor=vec4(mix(vec3(1.,.36,.05),vec3(.12,.5,1.),b)*a*(1.+b*.8),a);}`,
     });
     const glT = (() => {
       const c = document.createElement("canvas");
@@ -316,8 +316,10 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     })();
     const armsG = [0, 1].map(() => {
       const g = new THREE.Group(),
-        inn = new THREE.Group();
+        inn = new THREE.Group(),
+        lf = new THREE.Group(); /* الجزء اللي يطلع وينزل */
       g.add(inn);
+      inn.add(lf);
       scene.add(g);
       const L = C.BL - 0.7;
       const cyl = (rr, m, sh) => {
@@ -327,17 +329,26 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
         const e = new THREE.Mesh(ge, m);
         e.position.y = C.BY;
         e.castShadow = !!sh;
-        inn.add(e);
+        lf.add(e);
         return e;
       };
-      cyl(C.BR + 0.03, barM, 1);
-      cyl(C.BR + 0.24, haloM).renderOrder = 4;
+      const hmk = { value: 1 },
+        hmb = { value: 0 };
+      const bm = barM.clone();
+      bm.uniforms = { t: uT, hot: uHot, k: hmk, b: hmb };
+      cyl(C.BR + 0.03, bm, 1);
+      const hm = haloM.clone();
+      hm.uniforms.t = uT;
+      hm.uniforms.hot = uHot;
+      hm.uniforms.k = hmk;
+      hm.uniforms.b = hmb;
+      cyl(C.BR + 0.24, hm).renderOrder = 4;
       const cp = (x, w, rr, m) => {
         const e = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, w, 20), m);
         e.rotation.z = Math.PI / 2;
         e.position.set(x, C.BY, 0);
         e.castShadow = true;
-        inn.add(e);
+        lf.add(e);
       };
       cp(0.92, 0.32, 0.3, gold);
       cp(1.12, 0.1, 0.33, dark);
@@ -350,7 +361,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       gl.position.set((C.BL + 0.7) / 2, 0.03, 0);
       gl.renderOrder = 2;
       inn.add(gl);
-      return { g, inn, gl };
+      return { g, inn, gl, lf, hm };
     });
     const hotL = [0, 1].map(() => {
       const l = new THREE.PointLight(0xff6a1e, 0, 7, 1.6);
@@ -656,15 +667,30 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
         if (!q) return;
         A.g.rotation.y = -(ang + q[0]);
         A.inn.scale.x = q[1] / C.BL;
-        A.gl.material.opacity = 0.26 + uHot.value * 0.2;
+        /* الترنّح: يطلع وينزل بميلان وتموّج، أزرق وهو فوق، ومنطفي وقت الحركة */
+        const H = (s.lift && s.lift[i]) || { h: C.BY, on: 1, hi: 0, warn: 0 },
+          hv = (H.h - (A.lh == null ? H.h : A.lh)) / Math.max(dt, 1e-3);
+        A.lh = H.h;
+        A.k = (A.k == null ? 1 : A.k) + ((H.on ? 1 : 0.12) - (A.k == null ? 1 : A.k)) * Math.min(1, dt * 18);
+        A.b = (A.b || 0) + (H.hi - (A.b || 0)) * Math.min(1, dt * 12);
+        A.tl = (A.tl || 0) + (Math.max(-0.16, Math.min(0.16, hv * 0.018)) - (A.tl || 0)) * Math.min(1, dt * 10);
+        A.lf.position.y = H.h - C.BY + (H.warn ? Math.sin(t * 46) * 0.045 : 0);
+        A.lf.rotation.z = RM ? 0 : A.tl;
+        A.hm.uniforms.k.value = A.k;
+        A.hm.uniforms.b.value = A.b;
+        A.gl.material.color.setRGB(1 - A.b * 0.75, 1 - A.b * 0.45, 1 + A.b);
+        A.gl.material.opacity = (0.26 + uHot.value * 0.2) * A.k;
+        hotL[i].color.setRGB(1 - A.b * 0.8, 0.42, 0.12 + A.b * 0.9);
+        hotL[i].intensity *= A.k;
         const a = ang + q[0];
         hotL[i].position.set(Math.cos(a) * 5 * (q[1] / C.BL), 1.1, Math.sin(a) * 5 * (q[1] / C.BL));
+        hotL[i].position.y = H.h + 0.6;
         /* شرر ورا الذراع */
         const n = (mob ? 14 : 34) * dt * (0.5 + uHot.value);
         for (let j = 0; j < n || Math.random() < n - Math.floor(n); j++) {
           if (j > 3) break;
           const d = 1.2 + Math.random() * (q[1] - 1.2);
-          sparks.put(Math.cos(a) * d, C.BY + 0.1, Math.sin(a) * d, Math.sin(a) * 1.4 + rnd(0.5), 1.2 + Math.random() * 1.8, -Math.cos(a) * 1.4 + rnd(0.5), 0.35 + Math.random() * 0.5, 1, 0.5 + Math.random() * 0.4, 0.12, 2);
+          sparks.put(Math.cos(a) * d, H.h + 0.1, Math.sin(a) * d, Math.sin(a) * 1.4 + rnd(0.5), 1.2 + Math.random() * 1.8, -Math.cos(a) * 1.4 + rnd(0.5), 0.35 + Math.random() * 0.5, 1, 0.5 + Math.random() * 0.4, 0.12, 2);
         }
       });
       arrG.rotation.y = -t * 0.5;

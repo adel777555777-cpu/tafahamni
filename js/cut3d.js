@@ -223,7 +223,7 @@
       for (let i = steak.children.length - 1; i >= 0; i--) {
         const c = steak.children[i];
         steak.remove(c);
-        c.geometry.dispose();
+        c.traverse((o) => o.geometry && o.geometry.dispose());
       }
       halves = null;
     }
@@ -231,8 +231,9 @@
       clearSteak();
       steak.add(steakMesh(P));
     }
-    /* وجه القطع: شرائح على طول الخط داخل الستيك */
-    function faces(P, x) {
+    /* وجه القطع: شرائح على طول الخط داخل الستيك (P ملفوف عكس الزاوية) */
+    function faces(P, x, a) {
+      P = L.rot(P, a);
       const zs = [];
       P.forEach((p, i) => {
         const q = P[(i + 1) % P.length];
@@ -243,25 +244,28 @@
       for (let i = 0; i + 1 < zs.length; i += 2) out.push([zs[i] + 0.03, zs[i + 1] - 0.03]);
       return out;
     }
-    function buildSplit(P, x) {
+    /* نقطة على خط القطع: s على طول الخط، o بُعد عنه */
+    const on = (x, a, s, o) => [Math.cos(a) * (x + (o || 0)) - Math.sin(a) * s, Math.sin(a) * (x + (o || 0)) + Math.cos(a) * s];
+    function buildSplit(P, x, a) {
       clearSteak();
-      const f = faces(P, x);
+      const f = faces(P, x, a);
       halves = [1, -1].map((side) => {
-        const g = steakMesh(L.half(P, x, side));
-        steak.add(g);
-        const ff = f.map(([a, b]) => {
-          const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.01, b - a), TH - 0.08), cutM);
-          m.rotation.y = (side * Math.PI) / 2;
-          m.position.set(x + side * 0.004, TH / 2, (a + b) / 2);
-          steak.add(m);
-          return m;
+        const h = new THREE.Group();
+        h.add(steakMesh(L.halfA(P, x, a, side)));
+        f.forEach(([p, q]) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.01, q - p), TH - 0.08), cutM);
+          const c = on(x, a, (p + q) / 2, side * 0.004);
+          m.rotation.y = Math.atan2(Math.cos(a) * side, Math.sin(a) * side);
+          m.position.set(c[0], TH / 2, c[1]);
+          h.add(m);
         });
-        return { side: -side, g, ff, x: ff.map((m) => m.position.x) };
+        steak.add(h);
+        return { side: -side, h, n: [Math.cos(a), Math.sin(a)] };
       });
     }
 
     /* ---------------- خطوط القطع ---------------- */
-    function mkLine(col, k) {
+    function mkLine(col, k, grab) {
       const g = new THREE.Group(),
         m = glow(col, k || 1.5);
       m.transparent = true;
@@ -275,6 +279,13 @@
         a.rotation.x = (s * Math.PI) / 2;
         a.position.z = s * 1.82;
         g.add(a);
+        /* مقبض اللف: دائرة تمسكها من الطرف */
+        if (grab) {
+          const r = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 8, 28), m);
+          r.rotation.x = Math.PI / 2;
+          r.position.z = s * 1.86;
+          g.add(r);
+        }
       });
       g.position.y = TH + 0.09;
       g.visible = false;
@@ -282,7 +293,13 @@
       scene.add(g);
       return g;
     }
-    const myLine = mkLine(0xffd23a),
+    /* يحط الخط بمكانه وزاويته، ويمده على قد الاتجاه */
+    const lay = (g, x, a, y) => {
+      g.position.set(Math.cos(a) * x, y, Math.sin(a) * x);
+      g.rotation.y = -a;
+      g.scale.set(1, 1, L.ext(a) / 1.86);
+    };
+    const myLine = mkLine(0xffd23a, 1.5, 1),
       bestLine = mkLine(0xffe27a, 2.1);
     const lines = new Map();
 
@@ -308,21 +325,50 @@
       b.castShadow = true;
       return g;
     }
-    const chop = mkBlade(3.0);
-    chop.visible = false;
-    scene.add(chop);
+    /* أثر النصل وقت الضربة: لمعة بيضا على طول القطع */
+    const slash = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: K.glowC(0xffffff, 2.2), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    slash.visible = false;
+    scene.add(slash);
 
     /* ---------------- الشخصيات ---------------- */
     const chars = new Map();
     function mkChar(col) {
       const c = window.TFM_CHAR.build(THREE, { col, ring: col, rr: 0.36 });
       K.hero(c);
-      const knife = mkBlade(1.05);
-      knife.position.set(-0.36, 0.55, 0.33);
+      /* سيف طويل بيدينه: النصل على محور z لقدام، واليدين على المقبض */
+      const knife = new THREE.Group(),
+        bl = mkBlade(2.15);
+      bl.rotation.y = -Math.PI / 2;
+      knife.add(bl);
       c.up.add(knife);
+      c.gun = knife;
+      c.grip = [V3(0, 0, 0), V3(0, 0, 0)];
       const base = mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.14, 24), new THREE.MeshStandardMaterial({ color: 0x241a14, metalness: 0.6, roughness: 0.4 }), 0, 0.07, 0, true);
       scene.add(c.root);
-      return { c, col, knife, base, x: 0, ox: 0 };
+      return { c, col, knife, base, f: null, k: POSE.rest.slice(), kv: [0, 0, 0, 0, 0], x: 0, z: 0 };
+    }
+    /* وضعيات السيف بيد الشخصية: [y المقبض، z المقبض، ميلان النصل (0 أفقي لقدام، 1.57 فوق، 2.4 ورا)، لفته يمين، x المقبض] */
+    const POSE = {
+      rest: [0.6, 0.27, 1.12, -0.28, -0.05] /* حارس: النصل فوق قدامه */,
+      aim: [0.66, 0.34, 0.1, 0, 0] /* فوق الستيك على خط القطع */,
+      ready: [0.72, 0.3, 0.62, 0, 0],
+      up: [1.16, 0.1, 2.35, 0, 0] /* رفعة كاملة فوق الراس */,
+      down: [0.34, 0.44, -0.13, 0, 0] /* ضربة لتحت */,
+      draw: [0.36, 0.2, -0.1, 0, 0] /* يسحب النصل لعنده */,
+      win: [1.22, 0.16, 1.5, 0.25, -0.06],
+      sad: [0.36, 0.26, -0.75, 0.3, -0.05],
+    };
+    const HV = V3();
+    function hold(C, to, K1, D1, dt) {
+      for (let i = 0; i < 5; i++)
+        for (let n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; n--; ) (C.kv[i] += (K1 * (to[i] - C.k[i]) - D1 * C.kv[i]) * h), (C.k[i] += C.kv[i] * h);
+      const [y, z, r, w, x] = C.k;
+      C.knife.position.set(x, y, z);
+      C.knife.rotation.set(-r, w, 0, "YXZ");
+      C.knife.updateMatrix();
+      /* اليد اليمين تحت الواقي، واليسار بآخر المقبض */
+      C.c.grip[1].copy(HV.set(0, 0, -0.13).applyMatrix4(C.knife.matrix));
+      C.c.grip[0].copy(HV.set(0, 0, -0.31).applyMatrix4(C.knife.matrix));
     }
     function dropChar(C) {
       scene.remove(C.c.root);
@@ -360,12 +406,12 @@
       /* القطعة تنقطع على خطك أنت، أو على خط الأدق لو تتفرج */
       let row = null;
       if (rev) row = v.rows.find((r) => r.pid === me && r.x != null) || [...v.rows].filter((r) => r.x != null).sort((a, b) => a.err - b.err)[0];
-      const split = rev && row && now >= v.D + 260;
-      const want = sk + (split ? ":s" + row.x.toFixed(4) : "");
+      const split = rev && row && now >= v.D + 130;
+      const want = sk + (split ? ":s" + row.x.toFixed(4) + "_" + row.a : "");
       if (want !== shapeKey) {
         shapeKey = want;
         if (!v.poly) clearSteak();
-        else if (split) buildSplit(v.poly, row.x);
+        else if (split) buildSplit(v.poly, row.x, row.a);
         else buildWhole(v.poly);
       }
       /* دخول القطعة */
@@ -374,11 +420,13 @@
         steak.position.y = RM ? 0 : Math.pow(1 - u, 2) * 1.6;
       } else steak.position.y = 0;
       if (halves) {
-        const u = cl((now - v.D - 260) / 420, 0, 1),
-          gap = 0.17 * (1 - Math.pow(1 - u, 3));
+        /* النصين يتباعدون على اتجاه القطع ويميلون شوي، فوجه القطع يبان */
+        const u = cl((now - v.D - 170) / 620, 0, 1),
+          e1 = 1 - Math.pow(1 - u, 3),
+          gap = 0.3 * e1;
         halves.forEach((h) => {
-          h.g.position.x = h.side * gap;
-          h.ff.forEach((m, i) => (m.position.x = h.x[i] + h.side * gap));
+          h.h.position.set(h.n[0] * h.side * gap, Math.sin(Math.min(1, u * 1.6) * Math.PI) * 0.07, h.n[1] * h.side * gap);
+          h.h.rotation.set(h.n[1] * h.side * 0.05 * e1, 0, -h.n[0] * h.side * 0.05 * e1);
         });
       }
 
@@ -386,7 +434,7 @@
       const mineU = v.ph === "sel" ? c.u : null;
       myLine.visible = v.ph === "sel" && mineU != null;
       if (myLine.visible) {
-        myLine.position.x = mineU * L.TRACK;
+        lay(myLine, mineU * L.TRACK, c.a, TH + 0.09);
         myLine.userData.m.opacity = 0.75 + 0.25 * Math.sin(tt * 7);
       }
       /* خطوط الكشف */
@@ -405,39 +453,42 @@
           }
           const u = cl((now - v.R) / 450, 0, 1);
           l.visible = true;
-          l.position.set(r.x, TH + 0.09 + i * 0.012 + (1 - u) * 0.6, 0);
+          lay(l, r.x, r.a, TH + 0.09 + i * 0.012 + (1 - u) * 0.6);
+          if (r === row && now >= v.D + 130) l.visible = false;
           l.userData.m.opacity = u * (now >= v.Z && r !== row ? 0.85 : 1);
         });
       }
       lines.forEach((l, id) => {
         if (!seen.has(id)) l.visible = false;
       });
-      bestLine.visible = !!rev && now >= v.Z + 500;
+      bestLine.visible = !!rev && !!row && now >= v.Z + 1100;
       if (bestLine.visible) {
-        bestLine.position.set(v.best, TH + 0.16, 0);
+        lay(bestLine, row.b, row.a, TH + 0.16);
         bestLine.userData.m.opacity = 0.7 + 0.3 * Math.sin(tt * 8);
       }
-      /* نزلة السكين */
-      if (rev && row && now >= v.D - 350 && now < v.Z + 350) {
-        const u = cl((now - (v.D - 350)) / 350, 0, 1),
-          d = cl((now - v.D) / 260, 0, 1),
-          up = cl((now - v.Z) / 350, 0, 1);
-        chop.visible = true;
-        chop.position.set(row.x, 0.075 + (1 - d * d) * (1.2 + 0.4 * u) + up * 1.6, 1.5);
-        chop.rotation.set(0, Math.PI / 2, 0);
-      } else chop.visible = false;
+      /* لمعة الضربة */
+      const sl = rev && row ? (now - v.D - 40) / 300 : -1;
+      slash.visible = sl > 0 && sl < 1;
+      if (slash.visible) {
+        const p = on(row.x, row.a, 0);
+        slash.position.set(p[0], TH * 0.5 + 0.35, p[1]);
+        slash.rotation.y = Math.PI / 2 - row.a;
+        slash.scale.set(L.ext(row.a) * 2 * Math.min(1, sl * 3), 1.1 * (1 - sl), 1);
+        slash.material.opacity = 0.55 * (1 - sl);
+      }
       const pk = rev && row ? v.R + ":" + row.pid : "";
-      if (rev && row && now >= v.D + 260 && popped !== pk) {
+      if (rev && row && now >= v.D + 130 && popped !== pk) {
         popped = pk;
         if (now < v.D + 900) {
           if (!RM) K.shake(0.16);
           const good = row.err < 1;
-          faces(v.poly, row.x).forEach(([a, b]) => {
+          const P0 = (s) => on(row.x, row.a, s);
+          faces(v.poly, row.x, row.a).forEach(([a, b]) => {
             for (let i = 0; i < 26; i++) {
-              const z = a + Math.random() * (b - a);
-              K.spark(row.x, TH, z, K.rnd(2), 1.5 + Math.random() * (good ? 3.5 : 1.8), K.rnd(0.8), 0.4 + Math.random() * 0.5, 1, good ? 0.75 : 0.45, good ? 0.15 : 0.1);
+              const q = P0(a + Math.random() * (b - a));
+              K.spark(q[0], TH, q[1], K.rnd(2), 1.5 + Math.random() * (good ? 3.5 : 1.8), K.rnd(0.8), 0.4 + Math.random() * 0.5, 1, good ? 0.75 : 0.45, good ? 0.15 : 0.1);
             }
-            for (let i = 0; i < 5; i++) K.cloud(row.x + K.rnd(0.2), TH + 0.1, a + Math.random() * (b - a), K.rnd(0.3), 0.5, K.rnd(0.3), 0.3, 1.1, { a: 0.3 });
+            for (let i = 0; i < 5; i++) ((q) => K.cloud(q[0] + K.rnd(0.2), TH + 0.1, q[1], K.rnd(0.3), 0.5, K.rnd(0.3), 0.3, 1.1, { a: 0.3 }))(P0(a + Math.random() * (b - a)));
           });
         }
       }
@@ -454,28 +505,71 @@
         let C = chars.get(id);
         if (!C) {
           C = mkChar(c.colOf(S.p.t));
-          C.x = C.ox = S.home;
           chars.set(id, C);
         }
-        const r = rev ? v.rows.find((q) => q.pid === id) : null;
-        let tx = S.home;
-        if (id === me && mineU != null) tx = mineU * L.TRACK;
-        else if (r && r.x != null && now >= v.R) tx = r.x + (S.z < 0 ? (S.home / 1.3) * 0.35 : 0);
-        else if (v.ph === "sel" && S.p.pl && !S.p.ch) tx = S.home + Math.sin(tt * 1.3 + S.home * 3 + S.z) * 0.22; /* تذبذب شكلي ما يكشف شي */
-        C.x += (tx - C.x) * Math.min(1, dt * 9);
-        const sp = Math.abs(C.x - C.ox) / Math.max(dt, 1e-3);
-        C.ox = C.x;
-        const won = rev && now >= v.Z + 500 && r && r.win ? 1 : 0;
-        const lost = rev && now >= v.Z + 500 && r && !r.win;
-        const jump = won ? Math.abs(Math.sin(tt * 6)) * 0.25 : 0;
-        C.c.root.position.set(C.x, 0.14 + jump, S.z);
-        C.c.root.rotation.set(lost ? 0.16 : 0, S.face, 0, "YXZ");
+        const r = rev ? v.rows.find((q) => q.pid === id) : null,
+          mineNow = id === me && v.ph === "sel" && mineU != null;
+        /* يوقف عند طرف خط القطع: يدور حول الستيك على حسب الزاوية. زاوية الوقفة f على بيضاوي حول القطعة */
+        const RX = 2.78,
+          RZ = 2.1,
+          home = Math.atan2(S.home / RX, S.z / RZ);
+        const at = (x, a) => {
+          const E = L.ends(x, a),
+            fs = E.map((q) => Math.atan2(q[0] / RX, q[1] / RZ)),
+            ref = C.f == null ? home : C.f,
+            df = fs.map((q) => Math.abs(Math.atan2(Math.sin(q - ref), Math.cos(q - ref))));
+          return fs[df[0] <= df[1] + 0.05 ? 0 : 1];
+        };
+        let tf = home,
+          face = null;
+        if (mineNow) (tf = at(mineU * L.TRACK, c.a)), (face = c.a);
+        else if (r && r.x != null && now >= v.R) (tf = at(r.x, r.a)), (face = r.a);
+        else if (v.ph === "sel" && S.p.pl && !S.p.ch) tf = home + Math.sin(tt * 1.1 + S.home * 3 + S.z) * 0.13; /* تذبذب شكلي ما يكشف شي */
+        if (C.f == null) C.f = tf;
+        const df = Math.atan2(Math.sin(tf - C.f), Math.cos(tf - C.f)),
+          mv = cl(df * Math.min(1, dt * 9), -dt * 3.4, dt * 3.4);
+        C.f += mv;
+        const crowdOff = r && id !== (row && row.pid) && now >= v.D - 700 ? 0.34 : 0; /* الباقين يوخرون عن طريق السيف */
+        const X = Math.sin(C.f) * (RX + crowdOff),
+          Z = Math.cos(C.f) * (RZ + crowdOff);
+        C.sp = (C.sp || 0) + (Math.min(2.2, Math.abs(mv / Math.max(dt, 1e-3)) * 2.3) - (C.sp || 0)) * Math.min(1, dt * 10);
+        /* وجهه على خط القطع بالضبط، وإلا لنص الستيك */
+        let fy = Math.atan2(-X, -Z);
+        if (face != null) {
+          const d0 = Math.atan2(-Math.sin(face), Math.cos(face)),
+            o = Math.atan2(Math.sin(d0 - fy), Math.cos(d0 - fy));
+          fy = Math.abs(o) < Math.PI / 2 ? d0 : d0 + Math.PI;
+        }
+        C.ry = C.ry == null ? fy : C.ry + Math.atan2(Math.sin(fy - C.ry), Math.cos(fy - C.ry)) * Math.min(1, dt * 12);
+        const won = rev && now >= v.Z + 900 && r && r.win ? 1 : 0;
+        const lost = rev && now >= v.Z + 900 && r && !r.win;
+        const jump = won ? Math.abs(Math.sin(tt * 6)) * 0.22 : 0;
+        /* السيف: حراسة ← تصويب على الخط ← رفعة ← ضربة ← سحبة النصل ← رجوع */
+        let to = POSE.rest,
+          K1 = 120,
+          D1 = 18,
+          lean = 0,
+          stp = 0;
+        const k = now - v.D;
+        if (mineNow) to = c.done ? POSE.ready : POSE.aim;
+        else if (r && r.x != null && rev) {
+          if (k < -620) to = POSE.ready;
+          else if (k < 0) (to = POSE.up), (K1 = 170), (D1 = 21), (lean = -0.16);
+          else if (k < 210) (to = POSE.down), (K1 = 1500), (D1 = 62), (lean = 0.42), (stp = 0.3);
+          else if (k < 620) (to = POSE.draw), (K1 = 260), (D1 = 30), (lean = 0.3), (stp = 0.22);
+          else if (won) to = POSE.win;
+          else if (lost) to = POSE.sad;
+          else to = POSE.rest;
+        } else if (rev) to = POSE.sad;
+        hold(C, to, K1, D1, dt);
+        if (to === POSE.aim) C.knife.position.y += Math.sin(tt * 2.4) * 0.012;
+        C.st = (C.st || 0) + (stp - (C.st || 0)) * Math.min(1, dt * 16);
+        C.c.root.position.set(X + Math.sin(C.ry) * C.st, 0.14 + jump, Z + Math.cos(C.ry) * C.st);
+        C.c.root.rotation.set(0, C.ry, 0, "YXZ");
         C.c.root.scale.setScalar(0.95);
-        C.base.position.set(C.x, 0.07, S.z);
-        const raise = rev && now < v.D + 260 && now >= v.R + 300;
-        C.knife.position.y = raise ? 0.95 : 0.55;
-        C.knife.visible = !won;
-        window.TFM_CHAR.drive(THREE, C.c, { v: Math.min(1.2, sp * 0.6), carry: !won && !raise, win: won, ov: raise ? { A: [[-2.5, 0.1, -0.5], [-2.5, 0.1, -0.5]] } : null }, dt);
+        C.base.position.set(X, 0.07, Z);
+        const wide = k > -620 && k < 700 && r && r.x != null && rev;
+        window.TFM_CHAR.drive(THREE, C.c, { v: C.sp, aim: 1, look: 0, win: 0, ov: { T: [lean + (lost ? 0.22 : 0), 0, 0], L: wide ? [[-0.62, 0.7, -0.08], [0.45, 0.3, -0.5]] : null, h: lean > 0 ? -0.05 : 0, K: 400 } }, dt);
       });
 
       /* الكاميرا: شبه علوية، تضم الطاولة والشخصيتين */
@@ -495,8 +589,24 @@
       scene.fog.far = dist + 20;
       K.frame(dt);
     }
+    const ray = new THREE.Raycaster(),
+      v2 = new THREE.Vector2(),
+      pv = V3();
     return {
       update,
+      /* الشاشة ← الطاولة (مستوى سطح الستيك) والعكس */
+      pick(px, py) {
+        v2.set((px / (canvas.clientWidth || 1)) * 2 - 1, 1 - (py / (canvas.clientHeight || 1)) * 2);
+        ray.setFromCamera(v2, camera);
+        const o = ray.ray.origin,
+          d = ray.ray.direction,
+          t = (TH - o.y) / d.y;
+        return t > 0 ? [o.x + d.x * t, o.z + d.z * t] : null;
+      },
+      project(x, z) {
+        pv.set(x, TH + 0.15, z).project(camera);
+        return [((pv.x + 1) / 2) * canvas.clientWidth, ((1 - pv.y) / 2) * canvas.clientHeight];
+      },
       renderer,
       scene,
       camera,

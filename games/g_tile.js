@@ -18,7 +18,7 @@
     N: 8, T: 1.6, P: 1.65, H: 6.6, /* الشبكة: العدد، مقاس البلاطة، المسافة بين المراكز، نصف الضلع */
     PR: 0.23, M: 0.14, MH: 0.36, COY: 110, HCOY: 280, /* هامش الوقوف على الحافة (اللاعب والحكم) ومهلة الحافة */
     SPD: 4.2, AC: 24, DC: 30, AIR: 0.65, JV: 6.2, G: 18, JT: (2 * 6.2) / 18, CDJ: 0.1, BUF: 160,
-    SAFE0: 3, WARN: [2.2, 1.9, 1.6, 1.35], GAP: [4.5, 4.1, 3.7, 3.2], FR: [0.13, 0.13], SEQ: [3, 3], RW: [2.8, 2.5], LAST: 5, /* مراحل الصعوبة، ومدة آخر بلاطة */
+    SAFE0: 3, WARN: [2.2, 1.9, 1.6, 1.35], GAP: [3.6, 3.2, 3.2, 2.9], FR: [0.16, 0.17], TW: [2, 1.7], TD: 2.1, /* الموجات الراجعة: إنذارها، ومدة بقاء البلاطات تحت */ SEQ: [3, 3], RW: [2.8, 2.5], LAST: 5, /* مراحل الصعوبة، ومدة آخر بلاطة */
     CD: 3600, RRES: 6000, SAME: 60, LATE: 900,
     HR: 1.4, HCD: 850, HD: 0.85, HTD: 2, HDG: 2.7, HT: 0.2, STUN: 240, HWT: 90, HLK: 380, SAFE: 560, /* الدفعة: المدى، التبريد، المسافة (والقفاز الكبير)، الاندفاع، الدوخة، الحماية بعدها */
     KOT: 3000, SPK: 1.35, SPT: 5000, ITL: 7, ITR: 0.75,
@@ -67,7 +67,8 @@
       up = new Set(Array.from({ length: n2 }, (_, i) => i)),
       W = [],
       wa = Array(n2).fill(1e9),
-      fa = Array(n2).fill(1e9);
+      fa = Array(n2).fill(1e9),
+      tmp = Array.from({ length: n2 }, () => []);
     const pick = (S) => [...S][Math.floor(r() * S.size)];
     /* حلقة البلاطة: 0 = الطرف … 3 = الوسط */
     const ring = (i) => Math.min(i % C.N, C.N - 1 - (i % C.N), (i / C.N) | 0, C.N - 1 - ((i / C.N) | 0));
@@ -89,6 +90,56 @@
       out.forEach((j) => ((wa[j] = t), (fa[j] = f), up.delete(j)));
       W.push({ w: t, f, L: [...out], left: up.size, r: rg });
       t = +(t + gap).toFixed(3);
+    };
+    /* الموجات الراجعة: نقوش كبيرة تطيح مع بعض (أو تتابع مثل الموجة) ثم ترجع تطلع من الحمم.
+       كل نقشة ترجّع تأخير البلاطة بالثواني، أو −1 = تبقى */
+    let lastP = -1;
+    const pats = () => {
+      const p = r() < 0.5 ? 0 : 1,
+        a = 1 + Math.floor(r() * 5),
+        fl = r() < 0.5;
+      return [
+        (y, x) => (y % 2 === p ? 0 : -1) /* صفوف */,
+        (y, x) => (x % 2 === p ? 0 : -1) /* أعمدة */,
+        (y, x) => (((y >> 1) + (x >> 1)) % 2 === p ? 0 : -1) /* شطرنج */,
+        (y, x) => ((y + (fl ? x : 7 - x) + p * 2) % 4 < 2 ? 0 : -1) /* مايل */,
+        (y, x) => (ring(y * C.N + x) % 2 === p ? 0 : -1) /* حلقات */,
+        (y, x) => (y === 3 || y === 4 || x === 3 || x === 4 ? 0 : -1) /* صليب */,
+        (y, x) => ((y < 4) === (x < 4) === !!p ? 0 : -1) /* أرباع */,
+        (y, x) => (x === a || x === a + 1 ? -1 : (fl ? y : 7 - y) * 0.2) /* موجة تمشي بالطول وفيها ممر آمن */,
+        (y, x) => (y === a || y === a + 1 ? -1 : (fl ? x : 7 - x) * 0.2) /* موجة بالعرض */,
+      ];
+    };
+    const swing = (s) => {
+      const w = C.TW[s] * k,
+        D = Math.max(1, Math.floor(((w - 0.45) * C.SPD) / C.P));
+      for (let q = 0; q < 24; q++) {
+        const L = pats(),
+          pi = Math.floor(r() * L.length);
+        if (pi === lastP) continue;
+        const dl = new Map();
+        up.forEach((i) => {
+          const d = L[pi]((i / C.N) | 0, i % C.N);
+          if (d >= 0) dl.set(i, d);
+        });
+        /* فيه بر أمان كافي وقريب من كل بلاطة */
+        const safe = [...up].filter((i) => !dl.has(i));
+        if (dl.size < up.size * 0.3 || safe.length < 3) continue;
+        const far = new Set(safe);
+        let f = safe;
+        for (let d = 0; d < D && f.length; d++) {
+          const n = [];
+          f.forEach((i) => NB(i).forEach((j) => up.has(j) && !far.has(j) && (far.add(j), n.push(j))));
+          f = n;
+        }
+        if (far.size !== up.size) continue;
+        lastP = pi;
+        let mx = 0;
+        dl.forEach((d, i) => ((mx = Math.max(mx, d)), tmp[i].push([+(t + d).toFixed(3), +(t + w + d).toFixed(3), +(t + w + d + C.TD).toFixed(3)])));
+        W.push({ w: t, f: +(t + w).toFixed(3), L: [...dl.keys()], left: up.size - dl.size, r: 0, tmp: 1 });
+        t = +(t + w + mx + C.TD + 0.45).toFixed(3);
+        return;
+      }
     };
     /* المراحل: موجات عشوائية، ثم الطرف كامل يطيح والساحة تصغر، وهكذا */
     C.SEQ.forEach((cnt, s) => {
@@ -128,6 +179,7 @@
           }
         }
         if (out.size) put(out, w, C.GAP[s] * k, 0);
+        swing(s);
       }
       /* الطرف كامل: مهلته تطول لو الطريق للداخل أبعد */
       const out = new Set([...up].filter((i) => ring(i) === lv));
@@ -155,17 +207,27 @@
     }
     t += (C.LAST - C.GAP[3]) * k;
     put([...up], C.WARN[3] * k, 0, 0);
-    return (memo[seed] = { W, wa, fa, end: W[W.length - 1].f });
+    return (memo[seed] = { W, wa, fa, tmp, end: W[W.length - 1].f });
   }
+  /* حدث البلاطة بوقت t: [بداية الإنذار، السقوط، الرجوع (أو ما ترجع)] */
+  function evOf(P, i, t) {
+    if (t >= P.wa[i]) return [P.wa[i], P.fa[i], 1e9];
+    for (const e of P.tmp[i]) if (t >= e[0] && t < e[2]) return e;
+    return null;
+  }
+  const gone = (P, i, t) => {
+    const e = evOf(P, i, t);
+    return !!e && t >= e[1];
+  };
   /* البلاطة اللي تحت القدم بوقت t (وفيه هامش للحافة)، أو -1 */
   function under(seed, t, x, z, m) {
-    const { fa } = plan(seed);
+    const P = plan(seed);
     const at = (a, b) => {
       const c = Math.floor((a + C.H) / C.P),
         r = Math.floor((b + C.H) / C.P);
       if (c < 0 || r < 0 || c >= C.N || r >= C.N) return -1;
       const i = r * C.N + c;
-      return t < fa[i] ? i : -1;
+      return gone(P, i, t) ? -1 : i;
     };
     let i = at(x, z);
     if (i >= 0) return i;
@@ -191,7 +253,7 @@
       L = [];
     let t = 6 + q() * 2;
     while (t < P.end - 8) {
-      const ok = P.wa.map((w, i) => (w > t + C.ITL ? i : -1)).filter((i) => i >= 0),
+      const ok = P.wa.map((w, i) => (w > t + C.ITL && !P.tmp[i].some((e) => e[1] < t + C.ITL && e[2] > t) ? i : -1)).filter((i) => i >= 0),
         c = q(),
         d = q();
       if (ok.length > 3) {
@@ -204,7 +266,7 @@
   }
   const itemsAt = (seed, ts, tk) => items(seed).filter((o) => ts >= o.t && ts < o.t + C.ITL && !(tk && tk[o.i]));
   const WIN_PTS = 100;
-  const SIM = { C, plan, under, cen, waveAt, jumpY, clampR, IT, itemsAt };
+  const SIM = { evOf, C, plan, under, cen, waveAt, jumpY, clampR, IT, itemsAt };
 
   /* ---------------- الهوست ---------------- */
   const roster = (ctx) => N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
@@ -914,7 +976,7 @@
       lf = W ? W.f - ts : 0;
     nx.hidden = !(live && W);
     if (live && W) {
-      const a = red ? (W.r ? "الساحة تصغر خلال" : "المربعات تسقط خلال") : W.left ? "استعد…" : "آخر مربع!",
+      const a = red ? (W.r ? "الساحة تصغر خلال" : W.tmp ? "🌋 نص الساحة ينزل خلال" : "المربعات تسقط خلال") : W.left ? "استعد…" : "آخر مربع!",
         b = red ? Math.max(0, lf).toFixed(1) : "";
       if (nx.children[0].textContent !== a) nx.children[0].textContent = a;
       if (nx.children[1].textContent !== b) nx.children[1].textContent = b;
@@ -1001,7 +1063,7 @@
           const u = under(v.seed, ts, L.x, L.z, C.M);
           if (u >= 0) {
             L.un = 0;
-            if (plan(v.seed).wa[u] <= ts) L.wt = now;
+            if (evOf(plan(v.seed), u, ts)) L.wt = now;
           } else if (!L.un) L.un = now;
           else if (now - L.un > C.COY) L.burn = Math.round(now);
         }

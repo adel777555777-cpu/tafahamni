@@ -1,6 +1,7 @@
 /* =====================================================================
    جسر الحظ 🌉 — 6 جسور و6 جزر، والاختيار بالسر
-   منصة دائرية بالنص، كل جسر يوصل لجزيرة فيها كوينز. كل لاعب يختار رقم جسر بالسر:
+   منصة دائرية بالنص، كل جسر يوصل لجزيرة فيها كوينز. كل لاعب يضغط على الجسر نفسه بالسر ويمشي له على طول:
+   كل جولة تتبدل الكوينز، وفيه جزيرة ذهبية ×2 وجزيرة غامضة (؟) ما ينعرف وش فيها إلا بعد الكشف.
    • اللي اختار جسر لحاله يعبر بأمان وياخذ كوينز الجزيرة.
    • اللي تشابه اختيارهم (اثنين أو أكثر) ينهار فيهم الجسر ويطيحون.
    بعد آخر جولة: أكثر كوينز يفوز (بالفرق: مجموع كوينز الفريق).
@@ -16,7 +17,7 @@
     VALS = [1, 2, 7, 3, 2, 5], /* قيمة كل جزيرة (السادسة مؤقتة، وكلها تتغير من الإعدادات) */
     PICKS = [1, 2, 3, 5, 7, 10];
   /* INTRO ثم SEL (10 ثواني) ثم الكشف: التفاتة، مشي، وانهيار إن تشابهوا */
-  const TM = { INTRO: 4000, SEL: 10000, EARLY: 800, GRACE: 300, TURN: 600, WALK: 2400, ARRIVE: 3100, FALL0: 1700, FALL: 3800, SHOW: 2600 };
+  const TM = { INTRO: 4000, SEL: 10000, EARLY: 1100, GRACE: 300, TURN: 600, WALK: 2400, ARRIVE: 3100, FALL0: 1700, FALL: 3800, SHOW: 2600 };
   const endAt = (boom) => (boom ? TM.FALL0 + TM.FALL : TM.ARRIVE) + TM.SHOW;
 
   /* مين يعبر ومين يطيح: {pid: رقم الجسر 0..5 أو -1} */
@@ -46,8 +47,32 @@
   function newGame(G) {
     Object.assign(G, { ph: "ready", gid: N.rid(6), applied: [], res: null, pl: null, S: {}, pick: {}, rd: 0, R: 0, boom: [], paid: 0 });
   }
+  const rint = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+  /* كوينز الجولة: خلط، وذهبية ×2 (آخر جولة ثنتين)، ومن الجولة الثانية جزيرة غامضة */
+  function deal(G) {
+    const V = G.val.slice(),
+      last = G.rd >= G.rn;
+    G.jk = [];
+    G.my = -1;
+    if (G.mx) {
+      for (let i = 5; i; i--) {
+        const j = rint(i + 1);
+        [V[i], V[j]] = [V[j], V[i]];
+      }
+      while (G.jk.length < (last ? 2 : 1)) {
+        const i = rint(6);
+        if (!G.jk.includes(i)) G.jk.push(i), (V[i] *= 2);
+      }
+      if (G.rd > 1)
+        do G.my = rint(6);
+        while (G.jk.includes(G.my));
+      if (G.my >= 0) V[G.my] = 1 + rint(12);
+    }
+    G.cur = V;
+  }
   function startRound(G, ctx, now) {
     G.rd++;
+    deal(G);
     G.T = now;
     G.E = now + TM.SEL;
     G.R = 0;
@@ -63,7 +88,7 @@
     G.paid = 1;
     G.pl.forEach((p) => {
       const S = G.S[p.pid];
-      if (S.st === "safe") (S.got = G.val[S.pk]), (S.coins += S.got);
+      if (S.st === "safe") (S.got = G.cur[S.pk]), (S.coins += S.got);
     });
   }
   const sideCoins = (G) => {
@@ -96,12 +121,13 @@
     title: "جسر الحظ",
     skin: "gx-brg",
     preload: () => load3d().catch(() => {}),
-    how: "ستة جسور توصل لست جزر فيها كوينز. <b>اختر رقم الجسر بالسر</b>: لو ما أحد اختاره غيرك تعبر وتاخذ الكوينز، ولو اختاره اثنين أو أكثر <b>ينهار الجسر ويطيحون</b>. أكثر كوينز بعد آخر جولة يفوز بـ$300.",
-    defaults: () => ({ rn: 5, v1: 1, v2: 2, v3: 7, v4: 3, v5: 2, v6: 5 }),
+    how: "ستة جسور توصل لست جزر فيها كوينز. <b>اضغط على الجسر اللي تبيه بالسر</b> وتمشي له على طول. كل جولة تتبدل الكوينز، وفيه جزيرة ذهبية ×2 وجزيرة غامضة. لو ما أحد اختاره غيرك تعبر وتاخذ الكوينز، ولو اختاره اثنين أو أكثر <b>ينهار الجسر ويطيحون</b>. أكثر كوينز بعد آخر جولة يفوز بـ$300.",
+    defaults: () => ({ rn: 5, mx: 1, v1: 1, v2: 2, v3: 7, v4: 3, v5: 2, v6: 5 }),
     setupHTML(o) {
       const S = (k, L, t, d) => `<div class="nx-opts"><b>${t}</b><div class="seg2">${L.map(([v, x]) => `<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String((o && o[k]) || d) === String(v)}">${x}</button>`).join("")}</div></div>`;
       return (
         S("rn", [[3, "3"], [5, "5"], [7, "7"]], "عدد الجولات", 5) +
+        S("mx", [[1, "تتبدل كل جولة + ×2 وغامضة"], [2, "ثابتة"]], "الكوينز", 1) +
         VALS.map((d, i) => S("v" + (i + 1), PICKS.map((v) => [v, String(v)]), `كوينز الجزيرة ${i + 1}`, d)).join("")
       );
     },
@@ -123,14 +149,16 @@
       o = o || {};
       const G = {
         rn: [3, 5, 7].includes(+o.rn) ? +o.rn : 5,
+        mx: +o.mx === 2 ? 0 : 1,
         val: VALS.map((d, i) => (PICKS.includes(+o["v" + (i + 1)]) ? +o["v" + (i + 1)] : d)),
       };
       newGame(G);
       return G;
     },
     view(G, who, ctx) {
-      const v = { ph: G.ph, gid: G.gid, rd: G.rd || 0, rn: G.rn, val: G.val, team: team() ? 1 : 0, t0: G.t0 || 0, T: G.T || 0, E: G.E || 0, R: G.R || 0 };
+      const v = { ph: G.ph, gid: G.gid, rd: G.rd || 0, rn: G.rn, val: (G.cur && G.ph !== "intro" ? G.cur : G.val).slice(), jk: (G.ph !== "intro" && G.jk) || [], my: G.ph !== "intro" && G.my != null ? G.my : -1, mx: G.mx, team: team() ? 1 : 0, t0: G.t0 || 0, T: G.T || 0, E: G.E || 0, R: G.R || 0 };
       if (G.R) v.boom = G.boom;
+      else if (v.my >= 0) v.val[v.my] = -1; /* الغامضة ما ينرسل رقمها قبل الكشف */
       v.pl = (G.pl || roster(ctx)).map((p, i) => {
         const o = { pid: p.pid, t: p.t, i, nm: p.nm, av: p.av, on: ctx.online(p.pid), coins: 0 },
           S = G.S[p.pid];
@@ -156,8 +184,9 @@
         i = +(d && d.i);
       if (!G.pl.some((p) => p.pid === who.pid) || !d || d.r !== G.rd || ![0, 1, 2, 3, 4, 5].includes(i)) return 0;
       if (now > G.E + TM.GRACE) return "انتهى الوقت";
+      if (G.pick[who.pid] != null) return 0; /* ضغطت؟ خلاص مشيت، ما فيه رجعة */
       G.pick[who.pid] = i;
-      /* الكل اختار: نقفل بعد لحظة (تكفي للتغيير) */
+      /* الكل اختار: نقفل بعد لحظة */
       if (G.pl.every((p) => G.pick[p.pid] != null || ctx.online(p.pid) === false)) {
         G.E = Math.min(G.E, now + TM.EARLY);
         ctx.later && ctx.later(G.E + TM.GRACE - now + 10);
@@ -262,8 +291,8 @@
   /* ---------------- الواجهات ---------------- */
   function readyHTML(v) {
     return `<div class="br br-ready"><div class="br-cover"><img src="img/g_brg.webp" alt="جسر الحظ"></div>
-<ul class="br-rules"><li>🤫 اختر رقم الجسر بالسر خلال 10 ثواني</li><li>🪙 لحالك على الجسر؟ تعبر وتاخذ كوينز الجزيرة</li><li>💥 تشابه الاختيار؟ ينهار الجسر ويطيحون</li><li>🏆 ${v.rn} جولات · أكثر كوينز يفوز بـ${M$(PRIZE)}</li></ul>
-<div class="br-vals">${v.val.map((n, i) => `<span><b>${i + 1}</b>🪙 ${n}</span>`).join("")}</div>
+<ul class="br-rules"><li>👆 اضغط على الجسر نفسه، وشخصيتك تمشي له على طول (بالسر)</li><li>✨ كل جولة تتبدل الكوينز: جزيرة ذهبية ×2 وجزيرة غامضة ؟</li><li>🪙 لحالك على الجسر؟ تعبر وتاخذ كوينز الجزيرة</li><li>💥 تشابه الاختيار؟ ينهار الجسر ويطيحون</li><li>🏆 ${v.rn} جولات · أكثر كوينز يفوز بـ${M$(PRIZE)}</li></ul>
+<div class="br-vals">${v.val.map((n, i) => `<span>🪙 ${n}</span>`).join("")}</div>
 <div class="br-ros">${v.pl.map((p) => `<div class="br-p" style="--tc:${colOf(p.t)};--bc:${BODY[p.i]}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="br-muted">بانتظار بداية الهوست…</p></div>`;
   }
@@ -295,13 +324,13 @@
       cur = !sel ? (me && v.R ? me.pk : -1) : st.selRd === v.rd && st.sel != null ? st.sel : play && v.me.pk != null ? v.me.pk : -1,
       open = sel && play && now <= v.E + 50;
     const head =
-      v.ph === "intro" ? "استعدوا… كل جزيرة وكوينزها" : sel ? (play ? "اختر رقم الجسر سرًا" : "اللاعبين يختارون بالسر…") : v.ph === "final" ? "انتهت اللعبة" : "انكشف الاختيار!";
-    setH(
-      q("panel"),
-      `<div class="br-ph">${head}</div><div class="br-nums" dir="ltr">${v.val
-        .map((n, i) => `<button type="button" data-br="pk" data-i="${i}" class="${cur === i ? "on" : ""}${v.R && !sel && v.boom && v.boom.includes(i) ? " boom" : ""}" ${open ? "" : "disabled"} aria-label="جسر ${i + 1}، ${n} كوينز"><b>${i + 1}</b><small>🪙${n}</small></button>`)
-        .join("")}</div><div class="br-time"><span data-br="time" dir="ltr"></span><s><i data-br="bar"></i></s></div>`
-    );
+      v.ph === "intro" ? "استعدوا… كل جزيرة وكوينزها" : sel ? (play ? (v.rd === v.rn ? "🔥 آخر جولة: جزيرتين ذهبية ×2! اضغط جسرك" : "👆 اضغط على الجسر اللي تبيه") : "اللاعبين يختارون بالسر…") : v.ph === "final" ? "انتهت اللعبة" : "انكشف الاختيار!";
+    st.cur = cur;
+    st.open = open && cur < 0;
+    /* الأزرار بس لو الجهاز ما يدعم الرسم */
+    const nums = st.no3d ? `<div class="br-nums" dir="ltr">${v.val.map((n, i) => `<button type="button" data-br="pk" data-i="${i}" class="${cur === i ? "on" : ""}${v.R && !sel && v.boom && v.boom.includes(i) ? " boom" : ""}" ${st.open ? "" : "disabled"} aria-label="جسر ${i + 1}"><b>${i + 1}</b><small>🪙${n < 0 ? "؟" : n}</small></button>`).join("")}</div>` : "";
+    setH(q("panel"), `<div class="br-ph">${sel && play && cur >= 0 ? "🤫 مشيت لجسرك… ننتظر الباقين" : head}</div>${nums}<div class="br-time"><span data-br="time" dir="ltr"></span><s><i data-br="bar"></i></s></div>`);
+    el.querySelector(".br-stage").classList.toggle("pick", !!st.open);
     /* اللاعبين ورصيدهم */
     const chip = (p) =>
       `<div class="br-p${p.pid === api.me ? " me" : ""}${p.on === false ? " off" : ""}" style="--tc:${colOf(p.t)};--bc:${BODY[p.i]}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b><em>🪙 ${p.coins}</em>${sel ? `<u>${p.ch ? "✅" : "🤔"}</u>` : ""}</div>`;
@@ -345,7 +374,7 @@
       const s = Math.ceil((v.t0 - now) / 1000);
       b = s > 0 && s <= 3 ? String(s) : "";
       if (b) once("c" + s, "count");
-      m = "جسر لحالك = كوينز · جسر مشترك = سقوط";
+      m = "لحالك على الجسر = كوينز · مشترك = سقوط";
     } else if (v.ph === "sel") {
       const l = Math.max(0, v.E - now);
       t = "⏳ 00:" + String(Math.ceil(l / 1000)).padStart(2, "0");
@@ -389,21 +418,46 @@
     if (big && big._b !== b) (big._b = b), (big.textContent = b), (big.hidden = !b);
     if (rs) setH(rs, res), (rs.hidden = !res);
   }
+  function choose(el, i) {
+    const st = el._st,
+      v = st.v;
+    if (v.ph !== "sel" || !st.open || !(i >= 0 && i < 6)) return;
+    st.sel = i;
+    st.selRd = v.rd;
+    st.open = 0;
+    sfx(st.api, "lockIn");
+    st.api.send("pick", { i, r: v.rd });
+    paint(el);
+  }
   function bind(el) {
     if (el._brb) return;
     el._brb = 1;
+    const at = (e) => {
+      const st = el._st,
+        cv = e.target.closest && e.target.closest(".br-cv");
+      if (!cv || !st.g3 || !st.open) return -1;
+      const r = cv.getBoundingClientRect();
+      return st.g3.pick(e.clientX - r.left, e.clientY - r.top);
+    };
+    let dn = null;
+    el.addEventListener("pointermove", (e) => {
+      const i = at(e);
+      el._st.hov = i;
+      if (e.pointerType === "mouse") el.querySelector(".br-cv") && (el.querySelector(".br-cv").style.cursor = i >= 0 ? "pointer" : "");
+    });
+    el.addEventListener("pointerdown", (e) => {
+      dn = { i: at(e), x: e.clientX, y: e.clientY };
+      el._st.hov = dn.i;
+    });
+    el.addEventListener("pointerup", (e) => {
+      if (dn && dn.i >= 0 && at(e) === dn.i && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) < 30) choose(el, dn.i);
+      dn = null;
+      if (e.pointerType !== "mouse") el._st.hov = -1;
+    });
     el.addEventListener("click", (e) => {
       const b = e.target.closest('[data-br="pk"]');
       if (!b || !el.contains(b)) return;
-      const st = el._st,
-        v = st.v;
-      if (v.ph !== "sel" || b.disabled) return;
-      const i = +b.dataset.i;
-      st.sel = i;
-      st.selRd = v.rd;
-      sfx(st.api, "lockIn");
-      st.api.send("pick", { i, r: v.rd });
-      paint(el);
+      if (!b.disabled) choose(el, +b.dataset.i);
     });
   }
 
@@ -448,6 +502,8 @@
       st.g3 = window.BRG3D.create(window.THREE, el.querySelector(".br-cv"), { TM, body: BODY });
     } catch (e) {
       console.warn("brg3d", e);
+      st.no3d = 1;
+      if (st.v) paint(el);
     }
     if (ld) ld.hidden = true; /* بدون ثلاثي الأبعاد: الأزرار والنتائج تكفي للعب */
   }
@@ -467,7 +523,7 @@
       last = pn;
       const now = st.api.now();
       hud(el, now);
-      if (st.g3) st.g3.update(st.v, { now, dt, me: st.api.me });
+      if (st.g3) st.g3.update(st.v, { now, dt, me: st.api.me, open: st.open, hov: st.open ? st.hov : -1, pick: st.v.ph === "sel" || st.v.ph === "rev" ? st.cur : -1 });
     };
     requestAnimationFrame(fr);
   }

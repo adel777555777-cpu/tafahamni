@@ -20,6 +20,7 @@
     W0: 55, WMAX: 140, WEND: 185, /* سرعة الدوران بالدرجات/ثانية */
     LIM: 90000, ARM2: 35000, CD: 3600, RRES: 6000, SAME: 60, LATE: 900,
     HR: 1.75, HCD: 850, HD: 1.05, HTD: 2.7, HDG: 3.4, HT: 0.2, STUN: 240, HWT: 90, HLK: 380, SAFE: 560, /* الضربة: المدى، التبريد، مسافة الدفع (والقفاز الكبير)، زمن الاندفاع، الدوخة، الحماية بعدها */
+    HI: 2.62, BH: 2.1, LT: 0.5, /* النار العالية (فوق الراس): ارتفاعها، طول الجسم، ومدة طلوعها/نزولها (تكون فيها منطفية) */
     KOT: 3000, SPK: 1.45, SPT: 5000, IMM: 900, ITL: 9, ITR: 0.8, /* وقت احتساب التطييح، القوى */
   };
   /* ---------------- المحاكاة المشتركة (هوست وأجهزة) ---------------- */
@@ -83,17 +84,53 @@
     const u = t - C.ARM2 / 1000;
     return u > 0 ? [[0, C.BL], [Math.PI, Math.min(1, u / 1.4) * C.BL]] : [[0, C.BL]];
   }
+  /* ترنّح النار: كل ذراع مرة تحت (انقز) ومرة فوق الراس (لا تنقز). الجدول من الـseed فكل الأجهزة متطابقة.
+     وقت الطلوع والنزول النار منطفية وما تحرق، عشان ما تصير لمسة ظالمة بالنص. */
+  const lmemo = {};
+  function sways(seed) {
+    if (lmemo[seed]) return lmemo[seed];
+    const q = rng(seed ^ 0x51ed27),
+      L = [];
+    let t = 6 + q() * 2.5,
+      up = 1;
+    while (t < C.LIM / 1000) {
+      L.push([t, up]);
+      const k = Math.min(1, t / 60);
+      t += (up ? 1.7 + q() * 1.5 : 2.1 + q() * 2.1) * (1 - 0.25 * k) + C.LT;
+      up ^= 1;
+    }
+    return (lmemo[seed] = L);
+  }
+  /* h ارتفاع الذراع i، on مشتعلة، hi عالية، warn باقي أقل من 0.6 ثانية ويتغير */
+  function lift(seed, t, i) {
+    const L = sways(seed);
+    let j = -1;
+    while (j + 1 < L.length && L[j + 1][0] <= t) j++;
+    const inv = i && t > 9 ? 1 : 0, /* الذراع الثاني عكس الأول: وحدة تحت ووحدة فوق */
+      cur = j < 0 ? 0 : L[j][1],
+      u = j < 0 ? 9 : (t - L[j][0]) / C.LT,
+      n = L[j + 1],
+      a = cur ^ inv,
+      b = (j < 0 ? 0 : 1 - cur) ^ inv,
+      k = u >= 1 ? 1 : u * u * (3 - 2 * u),
+      bob = Math.sin(t * 5.2 + i * 2) * 0.05;
+    let h = (a ? C.HI : C.BY) * k + (b ? C.HI : C.BY) * (1 - k);
+    /* لحظة دخول الذراع الثاني بالعكس */
+    const g0 = i ? Math.min(1, Math.abs(t - 9) / C.LT) : 1;
+    return { h: h + bob, hi: a, on: u >= 1 && g0 >= 1 ? 1 : 0, warn: n && n[0] - t < 0.6 ? 1 : 0 };
+  }
   const jumpY = (tj, t) => {
     const u = (t - tj) / 1000;
     return u > 0 && u < C.JT ? C.JV * u - (C.G * u * u) / 2 : 0;
   };
   /* تصادم الجسم مع الذراع: قطعة شعاعية بسماكة. m = سماحية (موجبة = الحكم أشد) */
-  function touch(a, len, x, z, y, m) {
+  function touch(a, len, x, z, y, m, H) {
+    if (H && !H.on) return false;
     const ux = Math.cos(a),
       uz = Math.sin(a);
     const al = x * ux + z * uz;
     if (al < 0.7 || al > len + C.PR) return false;
-    return Math.abs(x * uz - z * ux) <= C.PR + C.BR + m && y <= C.BY + C.BR + m;
+    return Math.abs(x * uz - z * ux) <= C.PR + C.BR + m && (H && H.hi ? y + C.BH >= H.h - C.BR - m : y <= (H ? H.h : C.BY) + C.BR + m);
   }
   const clampR = (x, z) => {
     const r = Math.hypot(x, z) || 1e-6;
@@ -121,7 +158,7 @@
   }
   const itemsAt = (seed, ts, tk) => items(seed).filter((o) => ts >= o.t && ts < o.t + C.ITL && !(tk && tk[o.i]));
   const WIN_PTS = 100;
-  const SIM = { C, plan, fire, arms, jumpY, touch, clampR, IT, itemsAt };
+  const SIM = { lift, C, plan, fire, arms, jumpY, touch, clampR, IT, itemsAt };
 
   /* ---------------- الهوست ---------------- */
   const roster = (ctx) => N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
@@ -190,7 +227,7 @@
         arms(G.arm, ts).forEach(([o, len], k) => {
           /* بلاغ اللاعب نفسه «احترقت» يشد السماحية، وغيره نتساهل شوي لفرق التقريب */
           const m = S.b && Math.abs(t - S.b) < 80 ? 0.12 : -0.05;
-          if (touch(f.a + o, len, x, z, y, m)) hit = true;
+          if (touch(f.a + o, len, x, z, y, m, lift(G.seed, ts, k))) hit = true;
           /* عدّاد القفزات الناجحة: الذراع عبر زاوية اللاعب */
           const c = x * Math.sin(f.a + o) - z * Math.cos(f.a + o),
             al = x * Math.cos(f.a + o) + z * Math.sin(f.a + o),
@@ -857,6 +894,16 @@
       if (v.arm === "g" && ts > C.ARM2 / 1000 - 0.2 && st.a2 !== st.rk) (st.a2 = st.rk), pop(el, "🔥🔥 طلع الذراع الثاني!", "bad"), sfx(api, "boom");
       if (ts > 75 && st.fin !== st.rk) (st.fin = st.rk), pop(el, "⚡ التسارع النهائي!", "bad"), sfx(api, "suspense");
     }
+    /* النار تترنّح: إنذار قبل ما تطلع أو تنزل، وتذكير أول مرة */
+    if (live) {
+      const H = lift(v.seed, ts, 0),
+        k = H.hi ? "u" : "d";
+      if (H.warn && st.lw !== st.rk + Math.floor(ts)) (st.lw = st.rk + Math.floor(ts)), sfx(api, H.hi ? "fireDn" : "fireUp");
+      if (st.lk !== st.rk + k) {
+        if (st.lk) pop(el, H.hi ? "🔵 النار فوق: لا تنقز!" : "🟠 نزلت تحت: انقز!", H.hi ? "near" : "bad");
+        st.lk = st.rk + k;
+      }
+    }
     /* صوت النار المستمر: يعلى مع السرعة */
     if (live && !st.hum && window.TFH_SOUND && TFH_SOUND.fireHum) st.hum = TFH_SOUND.fireHum();
     if (st.hum) live ? st.hum.set(f.w / C.WEND) : (st.hum.stop(), (st.hum = null));
@@ -909,7 +956,8 @@
         /* لمستني؟ نوقف على طول، والهوست يأكد */
         A.forEach(([o, len], i) => {
           const a = f.a + o;
-          if (touch(a, len, L.x, L.z, y, 0) && now > Math.max(L.im, me.im || 0)) {
+          const H = lift(v.seed, ts, i);
+          if (touch(a, len, L.x, L.z, y, 0, H) && now > Math.max(L.im, me.im || 0)) {
             if (me.sh && !L.shT) {
               /* الدرع: ينقذني على طول والهوست يأكد */
               L.shT = now;
@@ -922,7 +970,7 @@
           const al = L.x * Math.cos(a) + L.z * Math.sin(a),
             c = L.x * Math.sin(a) - L.z * Math.cos(a);
           if (al > 0 && L.cr[i] != null && L.cr[i] * c < 0 && Math.abs(c) < 1 && !L.burn && len > 8) {
-            st.near = { t: now + 160, y, n: (st.near && st.near.n) || 0 };
+            if (!H.hi && H.on) st.near = { t: now + 160, y, n: (st.near && st.near.n) || 0 };
           }
           L.cr[i] = al > 0 ? c : null;
         });
@@ -998,7 +1046,7 @@
     if (run) GR.pose(v, P, now);
     st.P = P;
     if (!st.g3) return;
-    st.g3.update({ items: live ? itemsAt(v.seed, ts, v.tk).map((o) => ({ i: o.i, k: o.k, x: o.x, z: o.z, u: ts - o.t, l: C.ITL - (ts - o.t) })) : [], now, dt, f, arms: A, P, warn: live ? f.warn : 0, hot: live ? 1 : 0 });
+    st.g3.update({ lift: A.map((_, i) => (v.seed && ts > 0 ? lift(v.seed, ts, i) : { h: C.BY, on: 1, hi: 0, warn: 0 })), items: live ? itemsAt(v.seed, ts, v.tk).map((o) => ({ i: o.i, k: o.k, x: o.x, z: o.z, u: ts - o.t, l: C.ITL - (ts - o.t) })) : [], now, dt, f, arms: A, P, warn: live ? f.warn : 0, hot: live ? 1 : 0 });
   }
   function bind(el) {
     if (el._frB) return;

@@ -507,14 +507,31 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
       zero = new THREE.Matrix4().makeScale(0, 0, 0),
       jr = Array.from({ length: N2 }, ((r) => () => [r() * 2 - 1, r() * 2 - 1, r()])(rng(31)));
     let lts = -9;
+    const bk = new Uint8Array(N2);
     function drawTiles(s, t) {
       const P = s.plan,
         ts = s.ts;
       for (let i = 0; i < N2; i++) {
         const [x, z] = SIM.cen(i),
-          u = P ? ts - P.fa[i] : -1,
-          w = P ? (ts - P.wa[i]) / (P.fa[i] - P.wa[i]) : -1,
+          E = P && SIM.evOf(P, i, ts),
+          u = E ? ts - E[1] : -1,
+          w = E ? (ts - E[0]) / (E[1] - E[0]) : -1,
+          rs = E ? E[2] - ts : 1e9 /* باقي على رجوعها */,
           j = jr[i];
+        if (rs < 0.75) {
+          /* ترجع تطلع من الحمم وتستقر */
+          const q = rs / 0.75;
+          o3.position.set(x, -TH / 2 - 3.4 * q * q, z);
+          o3.rotation.set(j[0] * q * 0.35, 0, j[1] * q * 0.35);
+          o3.scale.setScalar(1);
+          o3.updateMatrix();
+          tiles.setMatrixAt(i, o3.matrix);
+          warnI.setMatrixAt(i, zero);
+          aK.array[i] = 0.5 * q;
+          if (rs < 0.1 && !bk[i]) (bk[i] = 1), dust.put(x + rnd(0.7), 0.02, z + rnd(0.7), rnd(0.8), 0.5, rnd(0.8), 0.5, 0.7, 0.55, 0.48, 0);
+          else if (rs > 0.2) bk[i] = 0;
+          continue;
+        }
         if (u > 1.05) {
           tiles.setMatrixAt(i, zero);
           warnI.setMatrixAt(i, zero);
@@ -538,7 +555,7 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
           rz = j[1] * (0.1 + q * 1.5) * Math.min(1, q * 8);
           dx = j[0] * q * 0.3;
           if (y < LVY && y > LVY - 0.9 && !splF[i]) (splF[i] = 1), K.splash(x, LVY, z, "lava", 0.22);
-          if (lts < P.fa[i] && u < 0.5) {
+          if (lts < E[1] && u < 0.5) {
             splF[i] = 0;
             for (let n = 0; n < (mob ? 2 : 4); n++) dust.put(x + rnd(0.8), 0.02, z + rnd(0.8), rnd(0.7), 0.5 + Math.random() * 0.9, rnd(0.7), 0.55, 0.62, 0.45, 0.4, 0);
             for (let n = 0; n < (mob ? 2 : 5); n++) sparks.put(x + rnd(0.8), 0, z + rnd(0.8), rnd(1), 1.5 + Math.random() * 3, rnd(1), 0.45 + Math.random() * 0.35, 1, 0.5, 0.12, 6);

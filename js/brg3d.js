@@ -263,7 +263,7 @@
     const dirty = () => [planks, beams, rails, ties].forEach((m) => (m.instanceMatrix.needsUpdate = true));
 
     /* ---------------- لوحات الأرقام (درع أسود بإطار ذهبي) ---------------- */
-    const shield = (n) =>
+    const shield = (n, jk) =>
       ctex(128, 160, (c) => {
         const path = () => {
           c.beginPath();
@@ -275,10 +275,10 @@
           c.closePath();
         };
         path();
-        c.fillStyle = "#130c0a";
+        c.fillStyle = jk ? "#8a4a00" : n === "؟" ? "#33125e" : "#130c0a";
         c.fill();
         c.lineWidth = 9;
-        c.strokeStyle = "#f2b63c";
+        c.strokeStyle = jk ? "#fff0a0" : n === "؟" ? "#c58bff" : "#f2b63c";
         c.stroke();
         c.fillStyle = "#ffc94a";
         c.beginPath();
@@ -293,10 +293,35 @@
         c.fillText(n, 64, 92);
       });
     const labels = [0, 1, 2, 3, 4, 5].map((i) => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: shield(i + 1), transparent: true, depthTest: false, toneMapped: false }));
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: shield(""), transparent: true, depthTest: false, toneMapped: false }));
       s.renderOrder = 20;
       scene.add(s);
       return s;
+    });
+
+    /* اللوحة تعرض كوينز الجزيرة (مو رقم الجسر)، والذهبية والغامضة بلون مختلف */
+    const tagT = {};
+    const tag = (n, jk) => tagT[n + "|" + (jk ? 1 : 0)] || (tagT[n + "|" + (jk ? 1 : 0)] = shield(n < 0 ? "؟" : String(n), jk));
+    let tagK = "";
+    function tags(v) {
+      const k = v.val.join() + "|" + (v.jk || []).join();
+      if (k === tagK) return;
+      tagK = k;
+      labels.forEach((s, b) => ((s.material.map = tag(v.val[b], (v.jk || []).includes(b))), (s.material.needsUpdate = true)));
+    }
+    /* إضاءة فوق كل جسر: تنبض وقت الاختيار، وتقوى تحت إصبعك، وتخضر على اختيارك */
+    const glowB = [0, 1, 2, 3, 4, 5].map(() => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(BW + 0.5, R1 - R0 + 0.2), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      m.renderOrder = 4;
+      scene.add(m);
+      return m;
+    });
+    const halo = [0, 1, 2, 3, 4, 5].map(() => {
+      const m = new THREE.Mesh(new THREE.RingGeometry(IR * 0.92, IR * 1.12, 44), new THREE.MeshBasicMaterial({ color: GL(0xffd24a, 1.7), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = 0.06;
+      scene.add(m);
+      return m;
     });
 
     /* ---------------- الجزر والكوينز ---------------- */
@@ -317,7 +342,7 @@
     const coinSide = new THREE.MeshStandardMaterial({ color: 0xffb81f, metalness: 0.7, roughness: 0.3, emissive: 0x8a5200, emissiveIntensity: 0.7 }),
       coinFace = new THREE.MeshStandardMaterial({ map: coinTex, metalness: 0.35, roughness: 0.35, emissive: 0xffffff, emissiveMap: coinTex, emissiveIntensity: 0.38 }),
       coinG = new THREE.CylinderGeometry(0.36, 0.36, 0.13, 20),
-      coins = inst(coinG, [coinSide, coinFace, coinFace], 60, 1);
+      coins = inst(coinG, [coinSide, coinFace, coinFace], 130, 1);
     const isles = [0, 1, 2, 3, 4, 5].map(() => new THREE.Group());
     isles.forEach((g, b) => {
       scene.add(g);
@@ -340,8 +365,9 @@
     const coinPos = (n, i) => {
       const L = n <= 1 ? [[0, 0]] : n === 2 ? [[-0.42, 0], [0.42, 0]] : n === 3 ? [[0, -0.42], [-0.42, 0.3], [0.42, 0.3]] : SPOT;
       if (i < Math.min(n, L.length)) return [L[i][0], 0.09, L[i][1]];
-      const p = SPOT[i - L.length] || [0, 0];
-      return [p[0] * 0.55, 0.23, p[1] * 0.55];
+      const k = i - L.length,
+        p = SPOT[k % 7];
+      return [p[0] * (0.55 + ((k / 7) | 0) * 0.2), 0.23 + ((k / 7) | 0) * 0.14, p[1] * (0.55 + ((k / 7) | 0) * 0.2)];
     };
     let val = null;
     function drawCoins(v, t, u) {
@@ -350,7 +376,7 @@
         const c = isles[b].position,
           got = v.R && u > T.ARRIVE && (v.pl || []).some((p) => p.st === "safe" && p.pk === b),
           k = got ? (u - T.ARRIVE) / 900 : 0;
-        for (let i = 0; i < v.val[b] && n < 60; i++) {
+        for (let i = 0; i < v.val[b] && n < 130; i++) {
           const [x, y, z] = coinPos(v.val[b], i),
             q = cl(k * 1.4 - i * 0.04, 0, 1),
             hop = Math.sin(q * Math.PI) * 2.2;
@@ -401,6 +427,9 @@
         /* اللوحة على يسار مدخل الجسر عشان ما تغطي طريق المشي */
         const lp = at(b, 0.3, -(BW / 2 + 0.62), 1.45);
         labels[b].position.copy(lp);
+        glowB[b].position.copy(at(b, 0.5, 0, 0.12));
+        glowB[b].rotation.set(-Math.PI / 2, 0, -d.a, "YXZ");
+        halo[b].position.set(d.x * RI, 0.06, d.z * RI);
         drawBridge(b, -1, 0);
       }
       posts.instanceMatrix.needsUpdate = caps.instanceMatrix.needsUpdate = true;
@@ -496,6 +525,18 @@
         fit();
       }
       const tau = (u - T.FALL0) / 1000;
+      tags(v);
+      for (let b = 0; b < 6; b++) {
+        const mine = c.pick === b,
+          jk = (v.jk || []).includes(b),
+          to = mine ? 0.42 : c.open ? (c.hov === b ? 0.5 : 0.12 + 0.07 * Math.sin(t * 4 + b)) : 0,
+          m = glowB[b].material;
+        m.opacity += (to * (rev ? Math.max(0, 1 - u / 500) : 1) - m.opacity) * Math.min(1, dt * 12);
+        m.color.setHex(mine ? 0x3cff8a : 0xffc23a);
+        halo[b].material.opacity = jk && v.ph !== "intro" ? 0.55 + 0.4 * Math.sin(t * 5) : 0;
+        halo[b].scale.setScalar(1 + 0.03 * Math.sin(t * 5));
+        if (jk && v.ph === "sel" && Math.random() < dt * (mob ? 4 : 9)) K.spark(halo[b].position.x + K.rnd(1.6), 0.1, halo[b].position.z + K.rnd(1.6), 0, 1.6 + Math.random() * 1.6, 0, 0.9, 1, 0.8, 0.25);
+      }
       let moved = false;
       for (let b = 0; b < 6; b++) {
         const bad = boom.includes(b),
@@ -504,7 +545,7 @@
         labels[b]._bad = bad && tau > -0.1;
         const red = bad && tau > -0.1 && tau < 1.6 && Math.sin(t * 22) > 0;
         labels[b].material.color.setHex(red ? 0xff3a2a : 0xffffff);
-        const k = 1.45 + (bad && tau > 0 && tau < 0.6 ? Math.sin(tau * 16) * 0.2 : 0);
+        const k = 1.75 + (bad && tau > 0 && tau < 0.6 ? Math.sin(tau * 16) * 0.2 : 0);
         labels[b].scale.set(k, k * 1.25, 1);
       }
       if (moved) dirty();
@@ -534,6 +575,22 @@
           hide = false,
           tilt = 0,
           got = 0;
+        /* ضغطت الجسر؟ شخصيتك تمشي له على طول وتوقف أوله تنتظر الكشف (تشوفها أنت بس) */
+        if (C.rd !== v.rd) (C.rd = v.rd), (C.pre = 0);
+        if (me && v.ph === "sel" && c.pick >= 0) {
+          const b = c.pick,
+            d = dirOf(b),
+            a = at(b, 0, 0),
+            L1 = H.distanceTo(a),
+            L2 = (R1 - R0) * 0.3;
+          C.pre = Math.min(L1 + L2, (C.pre || 0) + dt * 4.4);
+          if (C.pre <= L1) pos.lerpVectors(H, a, C.pre / L1), (face = Math.atan2(a.x - H.x, a.z - H.z));
+          else {
+            const s = (C.pre - L1) / (R1 - R0);
+            pos = at(b, s, 0, sag(s) + 0.05);
+            face = Math.atan2(d.x, d.z);
+          }
+        }
         if (rev && p.pk >= 0) {
           const b = p.pk,
             d = dirOf(b),
@@ -550,7 +607,8 @@
               L1 = H.distanceTo(a),
               L2 = a.distanceTo(z),
               L3 = z.distanceTo(end),
-              m = q * (L1 + L2 + L3);
+              pre = me ? C.pre || 0 : 0,
+              m = pre + q * (L1 + L2 + L3 - pre);
             if (m <= L1) pos.lerpVectors(H, a, m / L1);
             else if (m <= L1 + L2) {
               const s = (m - L1) / L2;
@@ -565,7 +623,8 @@
               a = at(b, 0, lane),
               L1 = H.distanceTo(a),
               L2 = (R1 - R0) * stop,
-              m = q * (L1 + L2);
+              pre = me ? Math.min(C.pre || 0, L1 + L2) : 0,
+              m = pre + q * (L1 + L2 - pre);
             if (m <= L1) pos.lerpVectors(H, a, m / L1);
             else {
               const s = (m - L1) / (R1 - R0);
@@ -644,8 +703,34 @@
       if (Math.random() < dt * (mob ? 7 : 18)) K.spark(K.rnd(14), -7.8, K.rnd(14), K.rnd(0.4), 3 + Math.random() * 3, K.rnd(0.4), 1.8, 1, 0.45, 0.1);
       K.frame(dt);
     }
+    const ray = new THREE.Raycaster(),
+      v2 = new THREE.Vector2();
     return {
       update,
+      /* أي جسر (أو جزيرته) تحت نقطة الشاشة؟ −1 = ولا واحد */
+      pick(px, py) {
+        v2.set((px / (canvas.clientWidth || 1)) * 2 - 1, 1 - (py / (canvas.clientHeight || 1)) * 2);
+        ray.setFromCamera(v2, camera);
+        const o = ray.ray.origin,
+          d = ray.ray.direction,
+          k = -o.y / d.y,
+          x = o.x + d.x * k,
+          z = o.z + d.z * k,
+          r = Math.hypot(x, z);
+        if (!(k > 0) || r < R0 * 0.72 || r > RI + IR + 0.9) return -1;
+        let best = -1,
+          bs = 0.86;
+        for (let b = 0; b < 6; b++) {
+          const q = dirOf(b),
+            s = (x * q.x + z * q.z) / r;
+          if (s > bs) (bs = s), (best = b);
+        }
+        return best;
+      },
+      where: (b, s) => {
+        const p = at(b, s == null ? 0.5 : s, 0, 0).project(camera);
+        return [((p.x + 1) / 2) * canvas.clientWidth, ((1 - p.y) / 2) * canvas.clientHeight];
+      },
       renderer,
       scene,
       camera,
