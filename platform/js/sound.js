@@ -529,7 +529,8 @@
       sync,
       /* o: {id, ph, left, last, paused, now} */
       scene(o) {
-        const id = o && TRK[o.id] ? o.id : "";
+        const oid = o && o.id === "bomb" ? "tile" : o && o.id; /* تبادل القنبلة تستخدم لحن أرض الحمم */
+        const id = oid && TRK[oid] ? oid : "";
         let l = 0;
         if (id && o.ph && !CALM.test(o.ph)) l = HOT[id] || 0.6;
         if (id === "lzr" && o.ph === "show") l = 0.9;

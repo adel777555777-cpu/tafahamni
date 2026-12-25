@@ -31,7 +31,7 @@
     } catch (e) {}
   };
   /* إعدادات أقصر للألعاب وهي داخل الرحلة */
-  const QUICK = { snb: { kills: 5, min: 3 }, arc: { rn: 2 }, fire: { rn: 2 }, tile: { rn: 2 }, run: { rn: 2 }, mng: { rn: 3 }, brg: { rn: 3 }, shf: { rounds: 3 }, cpl: { rounds: 2 }, khl: { rounds: 3 }, quiz: { n: 3, T: 7 }, trivia: { n: 1 } };
+  const QUICK = { snb: { kills: 5, min: 3 }, arc: { rn: 2 }, fire: { rn: 2 }, tile: { rn: 2 }, bomb: { rn: 1 }, run: { rn: 2 }, mng: { rn: 3 }, brg: { rn: 3 }, shf: { rounds: 3 }, cpl: { rounds: 2 }, khl: { rounds: 3 }, quiz: { n: 3, T: 7 }, trivia: { n: 1 } };
 
   /* ---------------- الجسر ---------------- */
   function launch(G, id) {

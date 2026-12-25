@@ -42,6 +42,7 @@
     run: { t: "سباق النجاة 🏃", d: "اهرب من الصخرة الوحشية: اقفز، تفادَ، اضرب خصمك… وأول واصل يفوز" },
     tbl: { t: "طاولة التصادم 🎯", d: "ارمِ قرصك للأحمر وأبعد أقراص خصومك… والنقاط تنحسب آخر الجولة" },
     mng: { t: "التجمّع 🚪", d: "أبواب بأعداد على قد الموجودين… ادخلوا بالعدد بالضبط واقفلوا، ودايم فيه أحد يبقى برّا" },
+    bomb: { t: "تبادل القنبلة 💣", d: "القنبلة معك؟ قرّب من أحد ومرّرها قبل ما تنفجر، وآخر واحد باقي يفوز" },
     tile: { t: "أرض الحمم 🔥", d: "موجات تطيّح نص الساحة وترجع… اقرأ الشكل واهرب، وآخر ناجي يفوز" },
     fire: { t: "حلقة النار 🔥", d: "النار تترنح: تحت تنقز فوقها، وفوق توقف مكانك… وآخر واحد يصمد يفوز" },
     lzr: { t: "ساحة الليزر 🔫", d: "اختر مكانك وصوّب بالسر… والليزر ينطلق من الكل بنفس اللحظة" },
@@ -83,6 +84,7 @@
     run: { g: "اهرب من الصخرة ووصل أول", s: ["🔥 اقفز فوق الحفر والشوك", "📦 تفادَ الصناديق", "⚡ المنصة الصفراء تسرّعك"], p: "أول واصل يفوز", k: { pc: [["A D", "يمين ويسار"], ["Space", "قفز"], ["J / كليك", "بوكس"], ["G / كليك يمين", "مسك"]], mb: [["🕹️", "يمين ويسار"], ["اقفز", "قفز"], ["🥊", "بوكس"], ["✊", "مسك"]] } },
     tbl: { g: "وقّف أقراصك بالوسط", s: ["🎯 اضغط مطوّل واترك للرمي", "💥 أبعد أقراص خصمك", "⏳ النقاط تنحسب آخر الجولة"], p: "أحمر 100 · أخضر 50 · أبيض 25", k: { pc: [["الماوس", "تصويب"], ["كليك مطوّل / Space", "قوة"]], mb: [["👆", "تصويب"], ["➤ مطوّل", "قوة"]] } },
     mng: { g: "ادخلوا غرفة بعددها واقفلوا الباب", s: ["🔢 الأبواب أعدادها من عددكم (6 لاعبين: باب 4 وباب 1)", "🔒 ادخلوا بالعدد بالضبط واضغطوا الزر", "🥊 بوكس لأي أحد وخذ مكانه"], p: "أعلى نقاط بعد الجولات يفوز", k: { pc: [["WASD", "مشي"], ["E", "بوكس"], ["G", "مسك"], ["Q", "الباب"]], mb: [["🕹️", "مشي"], ["🥊", "بوكس"], ["✊", "مسك"], ["🔒", "الباب"]] } },
+    bomb: { g: "لا تنفجر القنبلة بيدك", s: ["💣 واحد معه قنبلة وقتها يمشي", "🤝 قرّب من خصمك واضغط «مرّر» (الوقت ما يرجع من جديد)", "💥 اللي تنفجر بيده يطلع"], p: "آخر واحد باقي يفوز", k: { pc: [["WASD", "حركة"], ["Space", "قفز"], ["E / كليك", "تمرير"]], mb: [["🕹️", "حركة"], ["اقفز", "قفز"], ["💣", "مرّر"]] } },
     tile: { g: "اهرب من المربعات الحمراء", s: ["🟥 الأحمر يطيح… وأحيانًا يرجع يطلع", "🥊 بوكس لخصمك أو ✊ امسكه وارمِه", "🎁 التقط القوى"], p: "آخر ناجي يفوز", k: { pc: [["WASD", "حركة"], ["Space", "قفز"], ["F / كليك", "بوكس"], ["G / كليك يمين", "مسك"]], mb: [["🕹️", "حركة"], ["اقفز", "قفز"], ["🥊", "بوكس"], ["✊", "مسك"]] } },
     fire: { g: "النار تحت؟ انقز. فوق؟ لا تنقز!", s: ["🟠 نار برتقالية تحت = انقز", "🔵 نار زرقاء فوق = خلك واقف", "✊ ممسوك؟ قاوم بالضغط السريع وادفه"], p: "آخر ناجي يفوز", k: { pc: [["WASD", "حركة"], ["Shift", "ركض"], ["Space", "قفز"], ["F / كليك", "بوكس"], ["G / كليك يمين", "مسك"]], mb: [["🕹️", "حركة، وللآخر = ركض"], ["اقفز", "قفز"], ["🥊", "بوكس"], ["✊", "مسك"]] } },
     lzr: { g: "آخر واحد ما ينصاب", s: ["📡 الرادار يكشفكم بنص الوقت، غيّر مكانك", "💨 بعد الكشف لك قفزة تفادي وحدة بكل ماب", "👻 طحت؟ تصير مدفع وتنتقم"], p: "مابين = الفوز", k: { pc: [["WASD", "حركة"], ["الماوس", "تصويب"], ["كليك / Space", "إطلاق"], ["WASD بعد الكشف", "تفادي"]], mb: [["🕹️", "حركة"], ["🎯", "تصويب"], ["🔫", "إطلاق"]] } },
@@ -116,11 +118,12 @@
     run: "الجولة أقل من دقيقة، و3 جولات (1 أو 5 من الإعدادات)",
     tbl: "جولات بعدد اللاعبين، و18 ثانية لكل رمية",
     mng: "حوالي 3 دقائق (5 جولات، ومن الإعدادات 3 أو 7)",
+    bomb: "القنبلة 25 ثانية (20 أو 30 من الإعدادات)، و3 جولات (1 أو 5)",
     tile: "الجولة دقيقة تقريبًا، و3 جولات (1 أو 5 من الإعدادات)",
     fire: "الجولة 90 ثانية بالكثير، و3 جولات (1 أو 5 من الإعدادات)",
     lzr: "10 ثواني تحضير لكل جولة، والساحة تتقلص كل جولة",
     bln: "45 ثانية للنفخ (30 أو 60 من الإعدادات)، واللي ما يضغط «انتهيت» تتثبت بالونته",
   };
-  const COVER = {"run": "img/g_run.webp", "tbl": "img/cv_tbl.webp", "tile": "img/g_tile.webp", "fire": "img/cv_fire.webp", "jsr": "img/g_jsr.webp", "brg": "img/g_brg.webp", "arc": "img/cv_arc.webp", "snb": "img/cv_snb.webp", "star": "img/g_star.webp", "cut": "img/g_cut.webp", "diff": "img/g_diff.webp", "cook": "img/g_cook.webp", "mng": "img/cv_mng.webp", "cpl": "img/cv_cpl.webp", "shf": "img/g_shf.webp", "hnt": "img/cv_hnt.webp", "lzr": "img/g_lzr.webp", "bln": "img/g_bln.webp", "stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
+  const COVER = {"run": "img/g_run.webp", "tbl": "img/cv_tbl.webp", "tile": "img/g_tile.webp", "bomb": "img/cv_bomb.webp", "fire": "img/cv_fire.webp", "jsr": "img/g_jsr.webp", "brg": "img/g_brg.webp", "arc": "img/cv_arc.webp", "snb": "img/cv_snb.webp", "star": "img/g_star.webp", "cut": "img/g_cut.webp", "diff": "img/g_diff.webp", "cook": "img/g_cook.webp", "mng": "img/cv_mng.webp", "cpl": "img/cv_cpl.webp", "shf": "img/g_shf.webp", "hnt": "img/cv_hnt.webp", "lzr": "img/g_lzr.webp", "bln": "img/g_bln.webp", "stop": "img/c_stop.webp", "bra": "img/g_bra.webp", "tob": "img/g_tob.webp", "mdq": "img/g_mdq.webp", "khl": "img/g_khl.webp", "meme": "img/g_meme.webp", "pasha": "img/g_pasha.webp", "memo": "img/g_memo.png", "glass": "img/c_glass.webp", "quiz": "img/c_quiz.webp", "race": "img/c_race.webp", "trivia": "img/g_trivia.png", "words": "img/c_words.webp", "bet": "img/c_bet.webp", "sync": "img/c_sync.webp", "taste": "img/g_taste.png", "pen": "img/c_pen.webp", "thief": "img/g_thief2.webp", "clip": "img/c_clip.webp", "eng": "img/c_eng.webp", "ltr": "img/c_ltr.webp", "ball": "img/c_ball.webp"};
   window.TFH_GUIDE = { GAMES, GSHORT, GTIME, COVER };
 })();

@@ -742,9 +742,10 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
       ? [() => 0, () => setPr(1.5), () => setPr(1.2), () => setPr(1), () => (bloomOn = 0), () => setPr(0.8), () => shadows(0), flat, () => setPr(0.6)]
       : [() => 0, () => setPr(1.6), () => setPr(1.3), () => setPr(1), () => (bloomOn = 0), () => setPr(0.8), () => shadows(0), flat, () => setPr(0.6)];
     function setPr(v) {
+      v = Math.max(v, O.minPr || 0); /* ساحة خفيفة تقدر تحدد أقل دقة ترضى فيها */
       if (v >= pr) return;
       pr = v;
-      window.TFM_PRSET && window.TFM_PRSET(pr);
+      !O.minPr && window.TFM_PRSET && window.TFM_PRSET(pr);
       renderer.setPixelRatio(pr);
       renderer.setSize(W, H, false);
       if (post) targets();

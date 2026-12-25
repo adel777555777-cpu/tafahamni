@@ -118,7 +118,7 @@
   /* باكجات الألعاب المصغرة (كلها تنلعب بأربعة) */
   const PACKS = {
     all: ["🎉", "الكل", null],
-    action: ["🏃", "حركة وأكشن", ["tbl", "fire", "tile", "mng", "run", "arc"]],
+    action: ["🏃", "حركة وأكشن", ["tbl", "fire", "tile", "bomb", "mng", "run", "arc"]],
     aim: ["🎯", "تصويب ومعارك", ["lzr", "snb", "hnt", "ball", "arc"]],
     brain: ["🧠", "ذكاء وتركيز", ["cpl", "cut", "diff", "brg", "shf", "jsr"]],
     talk: ["💬", "أسئلة وكلام", ["trivia", "quiz", "ltr", "stop", "khl"]],
