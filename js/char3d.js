@@ -519,7 +519,10 @@ const e1 = U.r1 + t1;
     const ph = a.ph, am = a.am;
     /* هبوط: ثني ركب وارتداد خفيف */
     /* الهبوط: دفعة على نابض، فالجسم ينزل ويرجع بنعومة بدل ما ينط لتحت بفريم */
-    if (a.air && !s.air) a.sv = (a.sv || 0) + 24;
+    /* p108: قوة الهبوط حسب سرعة النزول، ومطّة خفيفة لحظة الانطلاق */
+    if (a.air && !s.air) a.sv = (a.sv || 0) + Math.min(34, 15 + (a.fall || 0) * 2.8);
+    else if (!a.air && s.air && (s.vy || 0) > 1) a.sv = (a.sv || 0) - 15;
+    a.fall = s.air ? Math.max(a.fall || 0, -(s.vy || 0)) : 0;
     a.air = s.air;
     a.sv = a.sv || 0;
     for (let n = Math.max(1, Math.ceil(dt / 0.012)), q = dt / n; n--; ) (a.sv += (-150 * a.sq - 17 * a.sv) * q), (a.sq += a.sv * q);
@@ -534,6 +537,8 @@ const e1 = U.r1 + t1;
       vz = Math.cos((ph * 2 - st) * TAU),
       h0 = ANK + Math.sqrt(R1 * R1 - Math.pow(stride * 0.5 * am, 2) * (0.5 + 0.1 * a.run)) - 0.004 - a.sq * 0.09 + vz * am * (0.026 * (1 - a.run) - (0.036 + 0.008 * a.spr) * a.run) + (ov && ov.h ? ov.h : 0);
     let h = h0;
+    /* وضعية الهوا تتدرج مع سرعة القفزة: طلوع ← قمة ← نزول، بدون نقلة مفاجئة */
+    const up = S3(-1.3, 1.3, a.vy), mix = (x, y) => x + (y - x) * up, apex = 1 - Math.abs(up * 2 - 1);
     /* وضعية أرجل مخصصة: الحوض ينزل لين تلمس القدم الأرض */
     if (c.fit !== 1) {
       const gd = ov && ov.L && !s.air ? 1 : 0;
@@ -551,7 +556,11 @@ const e1 = U.r1 + t1;
     c.legs.forEach((L, i) => {
       let r;
       /* بالهوا: ركبة مضمومة وركبة ممدودة وقت الطلوع، وتتمدد للأرض وقت النزول */
-      if (s.air) r = s.vy > 0 ? (i ? [-1.05, 1.5, 0.35] : [0.3, 0.95, 0.5]) : i ? [-0.75, 1.0, -0.1] : [-0.2, 0.55, 0.15];
+      if (s.air) {
+        r = i ? [mix(-0.75, -1.05), mix(1.0, 1.5), mix(-0.1, 0.35)] : [mix(-0.2, 0.3), mix(0.55, 0.95), mix(0.15, 0.5)];
+        r[0] -= 0.18 * apex;
+        r[1] += 0.28 * apex;
+      }
       else r = gait(h, ph + i * 0.5, st, stride * am, lift * am, c.LG, am, a.run);
       if (ov && ov.L && ov.L[i]) r = ov.L[i];
       /* المشي يتبع الخطوة بالضبط، وأي وضعية ثانية بنابض. وعند الانتقال نحتفظ بالفرق ونذوّبه، فما فيه أي نقزة */
@@ -647,7 +656,7 @@ const e1 = U.r1 + t1;
       /* الذراع بندول: تروح لقدام والكوع ينثني، وترجع لورا والكوع ينفتح بالمشي ويبقى مثني بالركض، واليد تدخل لجوا قدام */
       const fw = Math.max(0, -w), bk = Math.max(0, w);
       let x = 0.05 + (w * (0.52 + 0.42 * a.run + 0.2 * a.spr) + 0.1 * a.run) * am + br * 0.02, z = 0.21 + br * 0.03 + (0.07 * bk - 0.17 * fw) * (0.4 + 0.6 * a.run) * am, e = -0.26 - (0.16 + 1.15 * a.run + 0.15 * a.spr) * am - fw * (0.5 + 0.15 * a.run) * am + bk * 0.22 * a.run * am - br * 0.03, k = 1, S1 = 210, D1 = 17;
-      if (s.air) (x = s.vy > 0 ? (i ? -2.0 : -1.5) : i ? -0.9 : -0.65), (z = s.vy > 0 ? 0.42 : 0.95), (e = s.vy > 0 ? -0.75 : -0.45), (S1 = 260);
+      if (s.air) (x = i ? mix(-0.9, -2.0) : mix(-0.65, -1.5)), (z = mix(0.95, 0.42) + 0.12 * apex), (e = mix(-0.45, -0.75)), (S1 = 260);
       if (a.sq > 0.25 && !s.air) (x = 0.35), (z = 0.55), (e = -0.7);
       if (ht > 0.02) (x = i ? -1.0 : -0.6), (z = 1.0), (e = -0.8);
       if (cel) (x = -2.85 + Math.sin(t * 7 + i * 1.4) * 0.2), (z = 0.5), (e = -0.5 - Math.sin(t * 7 + i) * 0.3);
@@ -785,6 +794,7 @@ else{float u=clamp(-p.y/uL,0.,1.),a=k*smoothstep(.43,.57,u),e=p.y+u*uL,w=max(u-.
       e.lun = 0;
       e.gl = 1;
       if (p.hd) {
+        e.hdOn = t;
         /* ممسوك: ماسك يدين اللي ماسكه ويتلوى يحاول يفلت */
         const rs = p.rs || 0, w = t * (12 + 7 * rs), s1 = Math.sin(w) * (1 + 0.5 * rs), s2 = Math.sin(w * 0.73 + 1) * (1 + 0.6 * rs);
         ov = ov || {};
@@ -836,7 +846,33 @@ else{float u=clamp(-p.y/uL,0.,1.),a=k*smoothstep(.43,.57,u),e=p.y+u*uL,w=max(u-.
         e.lun = sm(0.09, 0.19, pn) * sm(0.78, 0.46, pn) * need - sm(0, 0.09, pn) * sm(0.17, 0.1, pn) * 0.1 * cs;
         return ov;
       }
+      /* p108: فك المسك: الماسك يفتح كفوفه ويدفع يدينه لبرا، والممسوك ينفض نفسه ويتوازن */
+      if (!p.gr && gn < 0 && pn < 0) {
+        const r1 = e.grOn == null ? 1 : (t - e.grOn) / 0.34,
+          r2 = e.hdOn == null ? 1 : (t - e.hdOn) / 0.42;
+        if (r1 > 0 && r1 < 1) {
+          const f = Math.sin(Math.PI * r1);
+          ov = ov || {};
+          ov.A = [[-1.25 + 0.85 * r1, 0.1 + 0.55 * f, -0.35, 1.1 - 0.1 * r1], [-1.25 + 0.85 * r1, 0.1 + 0.55 * f, -0.35, 1.1 - 0.1 * r1]];
+          ov.T = [base[0] - 0.1 * f, base[1], base[2]];
+          ov.F = 0;
+          ov.Y = 0.6 * f;
+          ov.K = 420;
+          ov.C = 30;
+          return ov;
+        }
+        if (r2 > 0 && r2 < 1) {
+          const f = 1 - r2, w = Math.sin(r2 * 15) * f;
+          ov = ov || {};
+          ov.A = [[-0.35 - w * 0.5, 0.35 + 0.65 * f, -0.6, 1], [-0.35 + w * 0.5, 0.35 + 0.65 * f, -0.6, 1]];
+          ov.T = [base[0] - 0.12 * f, base[1] + w * 0.22, base[2] + w * 0.12];
+          ov.K = 360;
+          ov.C = 24;
+          return ov;
+        }
+      }
       if (p.gr) {
+        e.grOn = t;
         /* ماسك: كفوفه على كتوف الخصم وذراعيه مثنية شوي، ويشد مع المقاومة */
         const rs = p.rs || 0, w = Math.sin(t * (6.5 + 8 * rs)) * (0.05 + 0.1 * rs), w2 = Math.sin(t * (9.3 + 9 * rs)) * (0.04 + 0.08 * rs);
         ov = ov || {};
@@ -844,7 +880,7 @@ else{float u=clamp(-p.y/uL,0.,1.),a=k*smoothstep(.43,.57,u),e=p.y+u*uL,w=max(u-.
         ov.T = [0.16 + w * 0.6, tw + w2, base[2]];
         ov.h = (ov.h || 0) - 0.03;
         ov.W = -0.35;
-        ov.F = 0.62;
+        ov.F = 0.86 + 0.1 * rs; /* قبضة محكمة تشتد مع المقاومة */
         ov.K = 620;
         ov.C = 44;
         return ov;

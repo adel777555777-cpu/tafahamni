@@ -2200,8 +2200,39 @@ ${jok && CDS().canDef(1, def.c) ? '<button class="tf-btn tf-go tf-cdkyes tf-cdkr
     const can = C && !mine.used && C.k !== "def";
     return `<div class="tf-cdwin"><b>🎴 وقت الكروت السرية</b><span>${can ? "تقدر تستخدم كرتك الحين، وأثره على اللعبة الجاية" : "اللي عنده كرت يقدر يستخدمه الحين"}</span>${can ? `<button type="button" class="tf-btn tf-cdwinb" data-r="card">⚡ استخدم كرتي</button>` : ""}</div>`;
   }
+  /* p108: إعلان بالتدريج: الأخير أول، وبعدين اللي قبله، لين المركز الأول. يرجع توقيت كل مركز بالثواني */
+  const POD_MS = 9000; /* نفس القيمة في engine.js */
+  const RK = ["", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن"];
+  function revealPlan(ranks, o) {
+    const g = [...new Set(ranks)].sort((a, b) => b - a),
+      step = Math.min(o.step, o.span / Math.max(1, g.length)),
+      at = {};
+    g.forEach((r, i) => (at[r] = o.from + i * step));
+    const top = g[g.length - 1];
+    at[top] += o.hold;
+    return { at, g, win: at[top], step, hold: o.hold, from: o.from };
+  }
+  /* المذيع: «المركز الرابع…» قبل كل اسم */
+  function announcer(P, off) {
+    return `<div class="rv-an" aria-hidden="true">${P.g
+      .map((r, i) => {
+        const last = i === P.g.length - 1,
+          a = i ? P.at[P.g[i - 1]] + 0.35 : 0,
+          b = P.at[r] + 0.3;
+        return `<span class="${last ? "top" : ""}" style="animation-delay:${(a - off).toFixed(2)}s;animation-duration:${Math.max(0.4, b - a).toFixed(2)}s">${last && i ? "والمركز الأول…" : `المركز ${RK[r] || r}…`}</span>`;
+      })
+      .join("")}</div>`;
+  }
+  function revealSounds(el, key, P, off) {
+    const at = (s, n) => s > off && setTimeout(() => el.isConnected && el[key.f] === key.v && play(n), (s - off) * 1000);
+    P.g.slice(0, -1).forEach((r) => at(P.at[r], "pick"));
+    /* طبل قبل المركز الأول */
+    for (let t = P.win - P.hold - 0.1; t < P.win - 0.12; t += 0.16) at(t, "tick");
+    at(P.win, "fanfare");
+  }
+  const dl = (s) => s.toFixed(2) + "s";
   /* منصة نتيجة اللعبة: كل لاعب بمركزه وكم كسب من هاللعبة بس */
-  function podiumHTML(room, cp, R, S) {
+  function podiumHTML(room, cp, R, S, off) {
     const pl = R.pl || [],
       worst = Math.max(0, ...S.map((t) => pl[t] || 0));
     const L = S.map((t) => ({ t, r: pl[t] || worst + 1, z: !pl[t] })).sort((a, b) => a.r - b.r || (R.gain[b.t] || 0) - (R.gain[a.t] || 0) || a.t - b.t);
@@ -2220,16 +2251,11 @@ ${jok && CDS().canDef(1, def.c) ? '<button class="tf-btn tf-go tf-cdkyes tf-cdkr
       const a = seatAvs(room, t);
       return `<span class="pd-av${a.length > 1 ? " two" : ""}">${(a.length ? a : [""]).map((k) => `<img src="${avSrc(k)}" alt="">`).join("")}</span>`;
     };
-    const card = (x) => `<div class="pd-p r${Math.min(3, x.r)}" style="--tc:${seatColor(x.t)};--o:${top.indexOf(x)}">${x.r === 1 ? '<span class="pd-cr" aria-hidden="true">👑</span>' : ""}${full(x)}<div class="pd-b"><span class="pd-rk"><b class="tf-num">${x.r}</b> ${nm[x.r] || ""}</span><b class="pd-n">${esc(seatName(room, x.t))}</b>${amt(x.t)}</div></div>`;
-    return `<div class="pd" style="--n:${top.length}"><header><small>${esc(gTitle(R.gid))} · الجولة <b class="tf-num">${cp.i + 1}</b> من <b class="tf-num">${cp.list.length}</b>${R.mult > 1 ? ` · <b class="tf-num">×${R.mult}</b>` : ""}</small><h1>🏆 ${W.length > 2 ? "تعادل!" : W.length > 1 ? `تعادل: ${W.join(" و")}` : `${W[0]} فاز!`}</h1></header>
-<div class="pd-l">${ord.map(card).join("")}</div>${L.length > 3 ? `<div class="pd-r">${L.slice(3).map((x) => `<div style="--tc:${seatColor(x.t)}"><b class="pd-k tf-num">${x.r}</b>${pics(x.t)}<b class="pd-n">${esc(seatName(room, x.t))}</b>${amt(x.t)}</div>`).join("")}</div>` : ""}${(R.cn || []).length ? `<p class="tf-cdnotes">🎴 ${R.cn.map(esc).join(" · ")}</p>` : ""}</div>`;
-  }
-  function podiumPlay(el, n) {
-    const k = el._pod,
-      at = (ms, s) => setTimeout(() => el.isConnected && el._pod === k && play(s), ms);
-    if (n > 2) at(250, "pick");
-    at(950, "pick");
-    at(1650, "fanfare");
+    const P = revealPlan(L.map((x) => x.r), { from: 0.6, step: 1.3, span: 5.2, hold: 0.9 });
+    const d = (x) => `--d:${dl(P.at[x.r] - off)}`;
+    const card = (x) => `<div class="pd-p r${Math.min(3, x.r)}" style="--tc:${seatColor(x.t)};${d(x)}">${x.r === 1 ? '<span class="pd-cr" aria-hidden="true">👑</span>' : ""}${full(x)}<div class="pd-b"><span class="pd-rk"><b class="tf-num">${x.r}</b> ${nm[x.r] || ""}</span><b class="pd-n">${esc(seatName(room, x.t))}</b>${amt(x.t)}</div></div>`;
+    return `<div class="pd rv" style="--n:${top.length};--w:${dl(P.win - off)}"><i class="rv-bg" aria-hidden="true"></i><header><small>${esc(gTitle(R.gid))} · الجولة <b class="tf-num">${cp.i + 1}</b> من <b class="tf-num">${cp.list.length}</b>${R.mult > 1 ? ` · <b class="tf-num">×${R.mult}</b>` : ""}</small><div class="rv-t"><h1>🏆 ${W.length > 2 ? "تعادل!" : W.length > 1 ? `تعادل: ${W.join(" و")}` : `${W[0]} فاز!`}</h1>${announcer(P, off)}</div></header>
+<div class="pd-l">${ord.map(card).join("")}</div>${L.length > 3 ? `<div class="pd-r">${L.slice(3).map((x) => `<div style="--tc:${seatColor(x.t)};${d(x)}"><b class="pd-k tf-num">${x.r}</b>${pics(x.t)}<b class="pd-n">${esc(seatName(room, x.t))}</b>${amt(x.t)}</div>`).join("")}</div>` : ""}${(R.cn || []).length ? `<p class="tf-cdnotes">🎴 ${R.cn.map(esc).join(" · ")}</p>` : ""}</div>`;
   }
   SCR["x-result"] = {
     mount(el) {
@@ -2297,12 +2323,15 @@ ${jok && CDS().canDef(1, def.c) ? '<button class="tf-btn tf-go tf-cdkyes tf-cdkr
       const nextId = cp.list[cp.i + 1];
       /* 1) منصة هاللعبة: المراكز وجائزة اللعبة بس. 2) بعدها الترتيب العام */
       const pk = R.gid + "|" + cp.t0,
-        left = cp.t0 + 7000 - hnow();
+        left = cp.t0 + POD_MS - hnow();
       if (left > 250 && !R.x && (R.pl || []).some((x) => x)) {
         if (el._pod !== pk) {
           el._pod = pk;
-          setHTML($("#sc", el), podiumHTML(room, cp, R, S));
-          podiumPlay(el, S.length);
+          /* لو وصل متأخر أو حدّث الصفحة: نكمل من نفس اللحظة */
+          const off = Math.max(0, (POD_MS - left) / 1000),
+            pl = R.pl || [];
+          setHTML($("#sc", el), podiumHTML(room, cp, R, S, off));
+          revealSounds(el, { f: "_pod", v: pk }, revealPlan(S.map((t) => pl[t] || Math.max(0, ...S.map((q) => pl[q] || 0)) + 1), { from: 0.6, step: 1.3, span: 5.2, hold: 0.9 }), off);
           setTimeout(() => el.isConnected && SCR["x-result"].update(el), left + 30);
         }
         return;
@@ -2505,15 +2534,17 @@ ${note}${window.TFM_HYPE_UI ? TFM_HYPE_UI.notes(R, room) : ""}<div class="rb-f">
       const k = JSON.stringify(rank) + cp.res.length;
       if (el._k === k) return;
       el._k = k;
+      const P = revealPlan(rank.map((x) => x.r), { from: 0.8, step: 1.6, span: 7.5, hold: 1.3 });
+      const d = (x) => `--d:${dl(P.at[x.r])}`;
       const pod = (x) => {
         if (!x) return "";
         const avs = seatAvs(room, x.t);
         const r = Math.min(4, x.r);
-        return `<div class="tf-pod2 tf-r${r}" style="--tc:${seatColor(x.t)}">${r === 1 ? '<span class="tf-crown" aria-hidden="true">👑</span>' : ""}<div class="tf-glass"><span class="tf-tname">${esc(seatName(room, x.t))}</span><div class="tf-pavs">${(avs.length ? avs : [""]).map((a) => `<img src="${avSrc(a)}" alt="">`).join("")}</div><div class="tf-rk">${laurel()}<b class="tf-num">${x.r}</b></div></div><div class="tf-amt tf-num"><span>${money(x.v)}</span></div><div class="tf-ped" aria-hidden="true"></div></div>`;
+        return `<div class="tf-pod2 tf-r${r}" style="--tc:${seatColor(x.t)};${d(x)}">${r === 1 ? '<span class="tf-crown" aria-hidden="true">👑</span>' : ""}<div class="tf-glass"><span class="tf-tname">${esc(seatName(room, x.t))}</span><div class="tf-pavs">${(avs.length ? avs : [""]).map((a) => `<img src="${avSrc(a)}" alt="">`).join("")}</div><div class="tf-rk">${laurel()}<b class="tf-num">${x.r}</b></div></div><div class="tf-amt tf-num"><span>${money(x.v)}</span></div><div class="tf-ped" aria-hidden="true"></div></div>`;
       };
       const order = rank.length > 4 ? [rank[1], rank[0], rank[2]] : rank.length >= 3 ? [rank[1], rank[0], rank[2], rank[3]] : [rank[1], rank[0]];
       /* فوق 4 لاعبين: المنصة لأول ثلاثة، والباقين تحتها */
-      const rest = rank.length > 4 ? `<div class="tf-rest">${rank.slice(3).map((x) => `<div style="--tc:${seatColor(x.t)}"><b class="tf-num">${x.r}</b><img src="${avSrc(seatAvs(room, x.t)[0])}" alt=""><span>${esc(seatName(room, x.t))}</span><em class="tf-num" dir="ltr">${money(x.v)}</em></div>`).join("")}</div>` : "";
+      const rest = rank.length > 4 ? `<div class="tf-rest">${rank.slice(3).map((x) => `<div style="--tc:${seatColor(x.t)};${d(x)}"><b class="tf-num">${x.r}</b><img src="${avSrc(seatAvs(room, x.t)[0])}" alt=""><span>${esc(seatName(room, x.t))}</span><em class="tf-num" dir="ltr">${money(x.v)}</em></div>`).join("")}</div>` : "";
       const w = rank[0];
       const tie = rank.length > 1 && rank[1].v === rank[0].v;
       const S = seats(room);
@@ -2523,13 +2554,12 @@ ${note}${window.TFM_HYPE_UI ? TFM_HYPE_UI.notes(R, room) : ""}<div class="rb-f">
       const who = w ? (tie ? "تعادل على القمة!" : room.md === "ind" ? `مبروك ${esc(seatName(room, w.t))}!` : `مبروك ${esc(lil(seatName(room, w.t)))}!`) : "انتهت المسابقة";
       setHTML(
         $("#sc", el),
-        `<div class="tf-final"><i class="tf-spot tf-spl" aria-hidden="true"></i><i class="tf-spot tf-spr" aria-hidden="true"></i><img class="tf-flogo" src="img/logo.webp" alt=""><div class="tf-kicker">🏆 النتائج النهائية</div><h1 class="tf-ftitle"><span class="tf-hl" aria-hidden="true">${laurel(1)}</span><span>${who}</span><span class="tf-hl tf-hr" aria-hidden="true">${laurel(1)}</span></h1>
+        `<div class="tf-final rv" style="--w:${dl(P.win || 0)}"><i class="rv-bg" aria-hidden="true"></i><i class="tf-spot tf-spl" aria-hidden="true"></i><i class="tf-spot tf-spr" aria-hidden="true"></i><img class="tf-flogo" src="img/logo.webp" alt=""><div class="tf-kicker">🏆 النتائج النهائية</div><div class="rv-t"><h1 class="tf-ftitle"><span class="tf-hl" aria-hidden="true">${laurel(1)}</span><span>${who}</span><span class="tf-hl tf-hr" aria-hidden="true">${laurel(1)}</span></h1>${rank.length ? announcer(P, 0) : ""}</div>
 <div class="tf-fcols"><div class="tf-floor"><div class="tf-pods tf-n${order.filter(Boolean).length}">${order.map(pod).join("")}</div>${rest}</div><div class="tf-fside">${window.TFM_HYPE_UI ? TFM_HYPE_UI.titles(room, cp) : ""}${hist}</div></div>
 <div class="tf-hostbar">${D.host ? '<button class="tf-btn tf-go" data-f="again">🔁 إعادة اللعب</button><button class="tf-btn tf-ghost" data-f="room">غرفة اللعبة</button><button class="tf-btn tf-ghost" data-f="home">العودة للرئيسية</button>' : '<p class="tf-muted" style="width:100%">بانتظار الهوست…</p><button class="tf-btn tf-ghost" data-f="home">العودة للرئيسية</button>'}</div></div>`,
       );
-      play("fanfare");
-      setTimeout(() => window.confetti && confetti({ n: 220 }), 400);
-      setTimeout(() => window.confetti && confetti({ n: 140 }), 1700);
+      el._rv = k;
+      if (rank.length) revealSounds(el, { f: "_rv", v: k }, P, 0);
     },
   };
 
