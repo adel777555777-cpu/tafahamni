@@ -701,9 +701,9 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       follow = camera.aspect < 1.25 ? 1 : 0;
-      /* بالطول نعرض حوالي 13 متر، وبالعرض حوالي 24 */
-      const hx = follow ? 6.6 : 11.6,
-        hz = follow ? 4 : 7.4;
+      /* بالطول نعرض حوالي 11 متر، وبالعرض حوالي 20 */
+      const hx = follow ? 5.5 : 9.6,
+        hz = follow ? 3.3 : 6.1;
       for (dist = 10; dist < 90; dist += 0.4) {
         place(0, 0, dist);
         camera.updateMatrixWorld();
