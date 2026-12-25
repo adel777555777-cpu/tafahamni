@@ -9,7 +9,7 @@
   "use strict";
   const TAU = Math.PI * 2;
   /* الهيكل: ارتفاع الحوض، طول كل جزء بالساق، الكاحل، الكتف، أجزاء الذراع */
-  const HIP = 0.375, ANK = 0.125, SHY = 0.7, SHX = 0.185, UP = 0.178, LO = 0.166, GUN = [0, 0.6, 0.33];
+  const HIP = 0.375, ANK = 0.125, SHY = 0.7, SHX = 0.177, UP = 0.178, LO = 0.166, GUN = [0, 0.6, 0.33];
   /* الساق بركبة والذراع بكوع لكل الألعاب. الساق الأطول ترفع الجسم، فنصغّر الهيكل شوي عشان يبقى الطول ومنطقة الإصابة مثل ما هي */
   const LGK = 0.205, HK = 0.522, FIT = 0.92;
   const PAL = { blue: 0x1769ff, green: 0x31c54a, red: 0xf04444, yellow: 0xffc928 };
@@ -26,6 +26,15 @@
       if (q <= (k === "yellow" ? 14 : 26)) return PAL[k];
     }
     return n;
+  }
+  /* لمعة ناعمة على الأطراف وظل خفيف من تحت: تعطي المجسم حجم حقيقي بدل اللون المسطح */
+  const RIM = "{vec3 rU=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;float rD=dot(normal,rU),rM=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);diffuseColor.rgb*=mix(.66,1.04,smoothstep(-.95,.35,rD));totalEmissiveRadiance+=mix(diffuseColor.rgb,vec3(1.),.3)*rM*(.22+.5*smoothstep(-.3,.9,rD));}";
+  function skin(m) {
+    m.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n" + RIM);
+    };
+    m.customProgramCacheKey = () => "tfmSkin";
+    return m;
   }
   let geo = null;
   /* دمج أجزاء بمجسم واحد (أقل أوامر رسم) */
@@ -67,16 +76,31 @@
     /* العيون ملزوقة على الجسم. مركزها محور الجسم عشان تلف يمين ويسار */
     const EY = 0.9, EZ = 0.171;
     const eye = merge(THREE, [-1, 1].map((s) => [cap(0.03, 0.078, 5, 14), mt(0.064 * s, EY, EZ, 1, 1, 0.42, 0, 0.36 * s)]));
-    const glint = merge(THREE, [-1, 1].map((s) => [sph(0.0155, 10, 8), mt(0.064 * s + 0.004, EY + 0.038, EZ + 0.0125, 1, 1.3, 0.4, 0, 0.36 * s)]));
-    /* القفاز: كف وإبهام وأصابع وحافة. الأصابع لتحت (-Y) والإبهام لقدام */
-    const glove = merge(THREE, [
-      [sph(0.062), mt(0, -0.052, 0, 0.82, 1.02, 0.98)],
-      [cap(0.024, 0.045), mt(0.004, -0.092, 0.03, 1, 1, 1, 0.12)],
-      [cap(0.0255, 0.05), mt(0.006, -0.099, 0, 1, 1, 1)],
-      [cap(0.0235, 0.042), mt(0.004, -0.092, -0.031, 1, 1, 1, -0.12)],
-      [cap(0.0215, 0.032), mt(0, -0.052, 0.063, 1, 1, 1, -0.62)],
-      [new THREE.TorusGeometry(0.041, 0.0185, 9, 20), mt(0, 0.004, 0, 1, 1, 1, Math.PI / 2)],
-    ]);
+    const glint = merge(THREE, [-1, 1].flatMap((s) => [[sph(0.0165, 12, 10), mt(0.064 * s + 0.005, EY + 0.036, EZ + 0.0125, 1, 1.35, 0.4, 0, 0.36 * s)], [sph(0.0075, 10, 8), mt(0.064 * s - 0.008, EY - 0.036, EZ + 0.0135, 1, 1, 0.4, 0, 0.36 * s)]]));
+    /* القفاز: كف ممتلي وأربع أصابع بمفصلين وإبهام وحافة. نفس المجسم له وضعية مقفولة (قبضة) ونتدرج بينهم.
+       الأصابع لتحت (-Y) والإبهام لقدام، والكف لجهة الجسم (s اليد: -1 أو 1) */
+    const hand = (s, k) => {
+      const L = [[sph(0.06, 18, 14), mt(0.004 * s, -0.05, -0.001, 0.72, 1, 1.02)], [sph(0.04, 14, 10), mt(-0.012 * s, -0.045, 0.034, 0.8, 1.15, 0.95)]];
+      const J = (x, y, z, rx, rz) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz, "ZXY")), new THREE.Vector3(1, 1, 1));
+      [[0.036, 0.16, 0.92], [0.012, 0.04, 1], [-0.013, -0.05, 0.97], [-0.036, -0.17, 0.82]].forEach(([z, sp, l]) => {
+        const c1 = -s * (0.16 + k * 1.25), c2 = -s * (0.28 + k * 1.35), a = J(0, -0.086, z, -sp * (1 - k * 0.8), c1), r = 0.0168;
+        L.push([cap(r, 0.026 * l, 4, 10), a.clone().multiply(mt(0, -0.015 * l, 0))]);
+        L.push([cap(r * 0.93, 0.022 * l, 4, 10), a.clone().multiply(J(0, -0.031 * l, 0, 0, c2 * 0.62)).multiply(mt(0, -0.013 * l, 0))]);
+      });
+      const th = J(-0.008 * s, -0.03, 0.044, -0.85 + k * 0.5, -s * (0.25 + k * 0.75));
+      L.push([cap(0.0185, 0.03, 4, 10), th.clone().multiply(mt(0, -0.018, 0))]);
+      L.push([cap(0.017, 0.018, 4, 10), th.clone().multiply(J(0, -0.04, 0, 0, -s * (0.15 + k * 0.7))).multiply(mt(0, -0.01, 0))]);
+      L.push([new THREE.TorusGeometry(0.0405, 0.0165, 10, 22), mt(0, 0.004, 0, 1, 1, 1, Math.PI / 2)]);
+      L.push([new THREE.CylinderGeometry(0.036, 0.045, 0.03, 18, 1, true), mt(0, -0.012, 0)]);
+      return merge(THREE, L);
+    };
+    const gloves = [-1, 1].map((s) => {
+      const a = hand(s, 0.12), b = hand(s, 1);
+      a.morphAttributes.position = [b.attributes.position];
+      a.morphAttributes.normal = [b.attributes.normal];
+      return a;
+    });
+    const glove = hand(1, 0.25);
     /* الحذاء: الكاحل عند الأصل، والأرض عند -ANK */
     const g = -ANK;
     const half = (r) => new THREE.SphereGeometry(r, 20, 12, 0, TAU, 0, Math.PI / 2);
@@ -89,10 +113,10 @@
     ]);
     const boxing = merge(THREE, [[sph(0.1, 18, 14), mt(0, -0.085, 0, 0.95, 1.18, 1)], [sph(0.045, 12, 10), mt(0, -0.06, 0.088)]]);
     const bcuff = merge(THREE, [[new THREE.CylinderGeometry(0.062, 0.07, 0.07, 18), mt(0, 0.012, 0)]]);
-    return (geo = { body, eye, glint, glove, shoeC, shoeW, boxing, bcuff, mt, merge });
+    return (geo = { body, eye, glint, glove, gloves, shoeC, shoeW, boxing, bcuff, mt, merge });
   }
   /* ---------- الأطراف المرنة: أنبوب واحد ينحني بنعومة عند المفصل (مو قطعتين صلبة) ---------- */
-  const RINGS = 13, SEG = 12;
+  const RINGS = 17, SEG = 14;
   const JN = (u) => ((u = Math.max(0, Math.min(1, (u - 0.14) / 0.72))), u * u * (3 - 2 * u)); /* توزيع الانحناء حول المفصل */
   function tube(THREE, r0, r1) {
     const g = new THREE.BufferGeometry(), n = (RINGS + 4) * (SEG + 1), idx = [];
@@ -110,7 +134,7 @@
   /* يرسم الأنبوب نازل لتحت بطول len وانحناء b (موجب = لقدام) ويرجع مكان وزاوية طرفه */
   const END = { y: 0, z: 0 };
   /* ركبة بمفصل واضح: الفخذ والساق مستقيمين والثني بالنص */
-  const jk = (u) => ((u = Math.max(0, Math.min(1, (u - 0.42) / 0.16))), u * u * (3 - 2 * u));
+  const jk = (u) => ((u = Math.max(0, Math.min(1, (u - 0.33) / 0.34))), u * u * (3 - 2 * u));
   const jb = (c) => (c >= 1 ? 0 : 2 * Math.acos(Math.max(0, c))); /* انحناء المفصل الواضح حسب المسافة */
   function setTube(g, len, b) {
     const U = g.userData, jn = U.j ? jk : JN, P = g.attributes.position.array, N = g.attributes.normal.array;
@@ -136,6 +160,7 @@
     for (let i = 0; i < RINGS; i++) {
       const u = i / (RINGS - 1), a = b * jn(u);
       if (!same) ring(y, z, a, U.r0 + (U.r1 - U.r0) * u, 0);
+      if (i === (RINGS - 1) / 2) (U.my = y), (U.mz = z);
       if (i < RINGS - 1)
         for (let k = 0; k < 3; k++) {
           const h = b * jn((i + (k + 0.5) / 3) / (RINGS - 1)), d = len / (RINGS - 1) / 3;
@@ -186,6 +211,8 @@
       black: new THREE.MeshStandardMaterial({ color: 0x060608, roughness: 0.18 }),
       glint: new THREE.MeshBasicMaterial({ color: 0xffffff }),
     };
+    skin(M.body);
+    skin(M.white);
     Object.values(M).forEach((m) => m.emissive && (m.userData.em = m.emissive.clone()));
     const mesh = (g, m, p) => {
       const e = new THREE.Mesh(g, m);
@@ -208,12 +235,12 @@
     const LG = LGK;
     const legs = [-1, 1].map((s) => {
       const hip = G(hips, 0.092 * s, 0, 0);
-      const tb = tube(THREE, o.knee ? 0.05 : 0.039, o.knee ? 0.037 : 0.033);
+      const tb = tube(THREE, 0.057, 0.043);
       tb.userData.j = o.knee ? 1 : 0;
       mesh(tb, M.body, hip).frustumCulled = false;
       const foot = G(hip, 0, -LG * 2, 0);
       let kn = null;
-      if (o.knee) (kn = mesh(new THREE.SphereGeometry(0.052, 16, 12), M.body, hip)), kn.scale.set(0.94, 1.05, 1);
+      if (o.knee) (kn = mesh(new THREE.SphereGeometry(0.0485, 16, 12), M.body, hip));
       foot.rotation.order = "XYZ";
       foot.rotation.y = 0.16 * s;
       mesh(S.shoeC, M.body, foot);
@@ -231,12 +258,12 @@
     mesh(S.glint, M.glint, face);
     const arms = [-1, 1].map((s) => {
       const sh = G(up, SHX * s, SHY, 0);
-      const tb = tube(THREE, 0.04, 0.032);
+      const tb = tube(THREE, 0.047, 0.036);
       tb.userData.j = 1;
       mesh(tb, M.body, sh).frustumCulled = false;
-      const el = mesh(new THREE.SphereGeometry(0.0415, 14, 10), M.body, sh);
+      const el = mesh(new THREE.SphereGeometry(0.0402, 14, 10), M.body, sh);
       const hand = G(sh, 0, -UP - LO, 0);
-      const gl = mesh(S.glove, M.white, hand);
+      const gl = mesh(S.gloves[s < 0 ? 0 : 1], M.white, hand);
       return { sh, tb, hand, gl, el, s, x: 0.05, z: 0.3 * s, e: -0.25, k: 1, vx: 0, vz: 0, ve: 0 };
     });
     const c = { knee: 1, fit, LG, H: HK, root, rig, hips, torso, up, face, fx, body: bodyM, b0: { p: S.body.attributes.position.array, n: S.body.attributes.normal.array }, legs, arms, mats: M, a: { ph: 0, am: 0, run: 0, air: 0, sq: 0, blink: 2 + Math.random() * 3, id: Math.random() * 9 }, size: 1.2 };
@@ -319,6 +346,8 @@
       p[k] += v[k] * h;
     }
   }
+  /* ممهّد الأهداف: يحوّل تغيّر الوضعية المفاجئ لمنحنى (تسارع ثم وصول)، فالنابض ما يستلم قفزة بفريم واحد */
+  const ease = (o, k, to, r, dt) => (o[k] = o[k] == null ? to : o[k] + (to - o[k]) * (1 - Math.exp(-dt * r)));
   let V = null;
   /* s.ov (اختياري): وضعيات مخصصة فوق الحركة الأساسية: {L:[[ورك،ركبة،كاحل]×2]، A:[[x،z،كوع،طول]×2]، T:[ميل،لفة،جنب]، h، K صلابة، C تخميد} */
   /* s: {v سرعة بوحدة الشخصية/ث، back، turn، air، vy، punch 0..1، hit 0..1، win، aim، carry، yaw (لف الجذع عن الساقين)، look} */
@@ -335,9 +364,12 @@
     a.ph += ((dt * st * Math.max(v, s.turn ? 0.35 : 0)) / stride) * (s.back ? -1 : 1);
     const ph = a.ph, am = a.am;
     /* هبوط: ثني ركب وارتداد خفيف */
-    if (a.air && !s.air) a.sq = 1;
+    /* الهبوط: دفعة على نابض، فالجسم ينزل ويرجع بنعومة بدل ما ينط لتحت بفريم */
+    if (a.air && !s.air) a.sv = (a.sv || 0) + 24;
     a.air = s.air;
-    a.sq *= Math.exp(-dt * 9);
+    a.sv = a.sv || 0;
+    for (let n = Math.max(1, Math.ceil(dt / 0.012)), q = dt / n; n--; ) (a.sv += (-150 * a.sq - 17 * a.sv) * q), (a.sq += a.sv * q);
+    ease(a, "vy", s.air ? s.vy || 0 : 0, 20, dt);
     const cel = s.win ? 1 : 0;
     const br = Math.sin(t * 2.3) * (1 - am);
     const bob = (Math.cos(ph * TAU * 2) * (0.01 + 0.012 * a.run) - 0.012) * am - a.sq * 0.05 - 0.006;
@@ -355,6 +387,8 @@
         h += (ANK + low + Math.max(0, (ov && ov.h) || 0) - h) * a.gd;
       }
     }
+    /* الحوض نفسه ما ينط: الفرق بين الحالات يذوب بسرعة */
+    h = ease(a, "hy", h, 38, dt);
     c.hips.position.y = h;
     if (kj) c.hips.rotation.set(0, Math.sin(ph * TAU) * 0.2 * am, Math.cos(ph * TAU) * 0.06 * am);
     c.legs.forEach((L, i) => {
@@ -363,20 +397,42 @@
       if (s.air) r = s.vy > 0 ? (i ? [-1.05, 1.5, 0.35] : [0.3, 0.95, 0.5]) : i ? [-0.75, 1.0, -0.1] : [-0.2, 0.55, 0.15];
       else r = gait(h, ph + i * 0.5, st, stride * am, lift * am, c.LG, am);
       if (ov && ov.L && ov.L[i]) r = ov.L[i];
-      const soft = s.air || (ov && ov.L && ov.L[i]) || (a.lb = (a.lb || 0) * Math.exp(-dt * 7)) > 0.06;
-      if (s.air) a.lb = 1;
-      for (let k = 0; k < 3; k++) soft ? spring(L.a, L.v, k, r[k], ov && ov.L ? 620 : 420, ov && ov.L ? 34 : 26, dt) : ((L.a[k] = r[k]), (L.v[k] = 0));
+      /* المشي يتبع الخطوة بالضبط، وأي وضعية ثانية بنابض. وعند الانتقال نحتفظ بالفرق ونذوّبه، فما فيه أي نقزة */
+      const soft = s.air || (ov && ov.L && ov.L[i]);
+      L.o = L.o || [0, 0, 0];
+      L.w = L.w || [0, 0, 0];
+      L.q = L.q || r.slice();
+      L.g = L.g || r.slice();
+      for (let k = 0; k < 3; k++) {
+        const p0 = L.a[k];
+        if (soft) {
+          if (!L.s) L.q[k] = p0;
+          ease(L.q, k, r[k], ov && ov.K > 2000 ? 60 : 30, dt);
+          spring(L.a, L.v, k, L.q[k], 520, 40, dt);
+        } else {
+          if (L.s) (L.o[k] = p0 - r[k]), (L.w[k] = L.v[k]);
+          spring(L.o, L.w, k, 0, 230, 29, dt);
+          L.a[k] = r[k] + L.o[k];
+          L.v[k] = Math.max(-25, Math.min(25, (L.a[k] - p0) / Math.max(dt, 1e-3)));
+        }
+      }
+      L.s = soft ? 1 : 0;
       const kn = Math.max(0, L.a[1]);
       L.hip.rotation.x = L.a[0];
       const E = setTube(L.tb, c.LG * 2, -kn);
-      if (L.kn) L.kn.position.set(0, -c.LG, 0.004 + kn * 0.006);
+      if (L.kn) L.kn.position.set(0, L.tb.userData.my, L.tb.userData.mz);
       L.foot.position.set(0, E.y, E.z);
       L.foot.rotation.x = kn + L.a[2];
     });
     /* الجذع */
-    const T = c.torso, pk = s.punch || 0, ht = s.hit || 0;
+    const T = c.torso, pk = ease(a, "pk", s.punch || 0, 34, dt), ht = ease(a, "ht", s.hit || 0, 26, dt);
     T.position.y = h;
-    const lean = s.air ? (s.vy > 0 ? 0.14 : -0.04) : (0.05 + 0.13 * a.run) * am * (s.back ? -1 : 1);
+    /* وزن الجسم ينتقل للرجل الثابتة */
+    T.position.x = Math.sin(ph * TAU) * -0.02 * am + Math.sin(t * 0.8) * 0.006 * (1 - am);
+    const kT = ov && ov.K > 2000 ? 70 : 22,
+      lean = ease(a, "ln", (s.air ? (s.vy > 0 ? 0.14 : -0.04) : (0.05 + 0.13 * a.run) * am * (s.back ? -1 : 1)) + (ov && ov.T ? ov.T[0] : 0), kT, dt),
+      tY = ease(a, "tY", ov && ov.T ? ov.T[1] : 0, kT, dt),
+      tZ = ease(a, "tZ", ov && ov.T ? ov.T[2] : 0, kT, dt);
     a.B = a.B || { p: [0, 0, 0, 1], v: [0, 0, 0, 0], yaw: null, w: 0, sp: 0 };
     const Q = a.B;
     /* الميلان داخل اللفة، والجسم يتأخر عن الانطلاق والوقوف */
@@ -388,14 +444,14 @@
     const acc = Math.max(-9, Math.min(9, (v - Q.sp) / Math.max(dt, 1e-3)));
     Q.sp = v;
     Q.ac = (Q.ac || 0) + (acc - (Q.ac || 0)) * K(12);
-    spring(Q.p, Q.v, 0, lean + pk * 0.2 - ht * 0.42 + (ov && ov.T ? ov.T[0] : 0), 190, 17, dt);
-    if (ov || Q.oy) spring((Q.op = Q.op || [0, 0]), (Q.ov = Q.ov || [0, 0]), 0, ov && ov.T ? ov.T[1] : 0, ov && ov.K > 2000 ? 1300 : 420, ov && ov.K > 2000 ? 56 : 27, dt), spring(Q.op, Q.ov, 1, ov && ov.T ? ov.T[2] : 0, 260, 20, dt), (Q.oy = Math.abs(Q.op[0]) + Math.abs(Q.op[1]) > 0.002 || !!ov);
-    spring(Q.p, Q.v, 1, -Q.ac * 0.035 + (s.air ? (s.vy || 0) * -0.05 : 0) - pk * 0.14 - ht * 0.3 + a.sq * 0.12, 120, 9, dt);
+    spring(Q.p, Q.v, 0, lean + pk * 0.2 - ht * 0.42, 210, 22, dt);
+    if (ov || Q.oy) spring((Q.op = Q.op || [0, 0]), (Q.ov = Q.ov || [0, 0]), 0, tY, ov && ov.K > 2000 ? 1300 : 420, ov && ov.K > 2000 ? 56 : 27, dt), spring(Q.op, Q.ov, 1, tZ, 260, 24, dt), (Q.oy = Math.abs(Q.op[0]) + Math.abs(Q.op[1]) > 0.002 || !!ov);
+    spring(Q.p, Q.v, 1, -Q.ac * 0.035 + a.vy * -0.05 - pk * 0.14 - ht * 0.3 + a.sq * 0.12, 120, 9, dt);
     spring(Q.p, Q.v, 2, Q.w * -0.045 * Math.min(1, v), 120, 10, dt);
     const sway = Math.sin(ph * TAU) * am;
-    T.rotation.set(Q.p[0], (s.yaw || 0) + (s.aim ? 0 : sway * (kj ? -0.26 : -0.17)) + pk * 0.6 + (Q.oy ? Q.op[0] : 0), (Q.oy ? Q.op[1] : 0) + sway * 0.035 + Q.p[2] * 0.7 + Math.sin(t * 0.9) * 0.018 * (1 - am) + (cel ? Math.sin(t * 7) * 0.07 : 0));
+    T.rotation.set(Q.p[0], (s.yaw || 0) + (s.aim ? 0 : sway * (kj ? -0.26 : -0.17)) + pk * 0.6 + (Q.oy ? Q.op[0] : 0), (Q.oy ? Q.op[1] : 0) + sway * 0.035 + Q.p[2] * 0.7 + Math.sin(t * 0.9) * 0.018 * (1 - am) + Math.sin(t * 7) * 0.07 * ease(a, "ce", cel, 9, dt));
     flex(c, Math.max(-0.5, Math.min(0.5, Q.p[1])), Math.max(-0.4, Math.min(0.4, Q.p[2] - sway * 0.05)));
-    const sy = 1 + br * 0.012 - a.sq * 0.05 + (s.air ? Math.max(-0.04, Math.min(0.055, (s.vy || 0) * 0.014)) : 0);
+    const sy = 1 + br * 0.012 - a.sq * 0.05 + Math.max(-0.04, Math.min(0.055, a.vy * 0.014));
     T.scale.set(2 - sy > 1 ? 1 + (1 - sy) * 0.5 : 1 - (sy - 1) * 0.5, sy, 1 + (1 - sy) * 0.5);
     /* النظرة والرمش */
     a.blink -= dt;
@@ -421,14 +477,15 @@
         V.e.set(-b / 2, 0, 0);
         A.sh.quaternion.copy(V.q).multiply(V.q2.setFromAxisAngle(V.x, b / 2)).multiply(V.q3.identity());
         const E = setTube(A.tb, len, b);
-        A.el.position.set(0, -len / 2, 0.004);
-        A.el.scale.setScalar(1);
+        A.el.position.set(0, A.tb.userData.my, A.tb.userData.mz);
         A.hand.position.set(0, E.y, E.z);
         A.hand.rotation.set(-b, 0, 0);
         A.hand.scale.setScalar(1);
+        if (A.gl.morphTargetInfluences) A.gl.morphTargetInfluences[0] = A.f = 0.85;
+        A.hand.rotation.y = 0;
         return;
       }
-      let x = 0.06 + w * (0.5 + 0.55 * a.run) * am, z = 0.24 + br * 0.025 - 0.08 * a.run * am, e = -0.32 - (0.4 + 0.95 * a.run) * am - Math.max(0, -w) * 0.35 * am, k = 1, S1 = 210, D1 = 17;
+      let x = 0.06 + (w * (0.5 + 0.4 * a.run) + 0.16 * a.run) * am + br * 0.02, z = 0.22 + br * 0.03 - 0.06 * a.run * am, e = -0.3 - (0.34 + 0.95 * a.run) * am - Math.max(0, -w) * 0.3 * am - br * 0.03, k = 1, S1 = 210, D1 = 17;
       if (s.air) (x = s.vy > 0 ? (i ? -2.0 : -1.5) : i ? -0.9 : -0.65), (z = s.vy > 0 ? 0.42 : 0.95), (e = s.vy > 0 ? -0.75 : -0.45), (S1 = 260);
       if (a.sq > 0.25 && !s.air) (x = 0.35), (z = 0.55), (e = -0.7);
       if (ht > 0.02) (x = i ? -1.0 : -0.6), (z = 1.0), (e = -0.8);
@@ -438,7 +495,13 @@
       else if (pk > 0) (x = 0.45), (e = -1.7);
       else if (s.gl) (x = -0.8), (e = -1.5), (z = 0.3);
       if (ov && ov.A && ov.A[i]) (x = ov.A[i][0]), (z = ov.A[i][1]), (e = ov.A[i][2]), (k = ov.A[i][3] || 1), (S1 = ov.K || 320), (D1 = ov.C || 22);
+      /* قبضة الكف: مرتخية بالوقوف، شبه مقفولة بالركض، ومفتوحة بالدف والهوا */
+      const fst = ov && ov.F != null ? ov.F : pk > 0.05 ? 1 : cel ? 0 : s.air ? 0.05 : 0.22 + 0.62 * a.run * am + 0.12 * am;
+      if (A.gl.morphTargetInfluences) A.gl.morphTargetInfluences[0] = ease(A, "f", fst, 14, dt);
       A.p = A.p || [A.x, A.z, A.e];
+      A.t = A.t || [x, z, e];
+      const kA = Math.max(15, Math.min(130, S1 / 11));
+      (x = ease(A.t, 0, x, kA, dt)), (z = ease(A.t, 1, z, kA, dt)), (e = ease(A.t, 2, e, kA, dt));
       A.v = A.v || [0, 0, 0];
       spring(A.p, A.v, 0, x, S1, D1, dt);
       /* الذراع المرفوعة تنفتح لبرا، مو تدخل بالراس */
@@ -446,13 +509,15 @@
       /* الساعد يتأخر عن العضد (متابعة الحركة) */
       spring(A.p, A.v, 2, e - Math.max(-1, Math.min(1, A.v[0] * 0.03)), S1 * 0.7, D1 * 0.75, dt);
       [A.x, A.z, A.e] = A.p;
-      A.k += (k - A.k) * K(45);
+      A.k += (k - A.k) * K(Math.min(45, kA));
       const al = (UP + LO) * (A.k > 1 ? 1 + (A.k - 1) * 0.55 : A.k),
         E = setTube(A.tb, al, Math.max(0, Math.min(2.4, -A.e)));
-      A.el.position.set(0, -al / 2, 0.004);
-      A.el.scale.setScalar(A.k > 1 ? Math.max(0.86, 1.1 - A.k * 0.1) : 1);
+      A.el.position.set(0, A.tb.userData.my, A.tb.userData.mz);
+      
       A.hand.position.set(0, E.y, E.z);
       A.hand.rotation.x = Math.min(0.2, A.e) - Math.max(-0.5, Math.min(0.5, A.v[2] * 0.035)) + (A.w = (A.w || 0) + (((ov && ov.W) || 0) - (A.w || 0)) * K(26));
+      /* لفّة المعصم: ov.Y = 1 الكف مواجه لقدام (دفة) */
+      A.hand.rotation.y = -A.s * 1.35 * ease(A, "y", (ov && ov.Y) || 0, 40, dt) - A.v[1] * 0.012;
       A.sh.rotation.set(A.x, 0, A.z, "ZXY");
       A.hand.scale.setScalar(1 + (A.k - 1) * 0.6);
     });
@@ -565,6 +630,8 @@ else{float u=clamp(-p.y/uL,0.,1.),a=k*smoothstep(.43,.57,u),e=p.y+u*uL,w=max(u-.
         /* الكف اليمين يسبق اليسار بلحظة: حركة بشرية مو نسخة مراية */
         ov.A = [key(PB, Math.max(0, pn - 0.018)), a];
         ov.W = q[1];
+        ov.F = 0;
+        ov.Y = sm(0.04, 0.14, pn) * sm(0.72, 0.5, pn);
         ov.T = [base[0] + q[0], base[1] + tw * sm(0, 0.12, pn) * sm(0.76, 0.5, pn) + 0.1 * sm(0.1, 0.2, pn) * sm(0.6, 0.38, pn), base[2]];
         if (!air && !(e.sp > 2.4) && pn > 0.02 && pn < 0.6) ov.L = [l.slice(0, 3), l.slice(3)];
         ov.h = (ov.h || 0) + q[2];
@@ -581,6 +648,7 @@ else{float u=clamp(-p.y/uL,0.,1.),a=k*smoothstep(.43,.57,u),e=p.y+u*uL,w=max(u-.
         ov.T = [0.16 + w * 0.6, tw + w2, base[2]];
         ov.h = (ov.h || 0) - 0.03;
         ov.W = -0.35;
+        ov.F = 0.62;
         ov.K = 620;
         ov.C = 44;
         return ov;
@@ -590,6 +658,7 @@ else{float u=clamp(-p.y/uL,0.,1.),a=k*smoothstep(.43,.57,u),e=p.y+u*uL,w=max(u-.
         ov = ov || {};
         ov.A = [a, a];
         ov.W = -0.35 * f;
+        ov.F = 0.6 * sm(0.12, 0.22, gn);
         ov.T = [base[0] + 0.3 * f, base[1] + tw * f, base[2]];
         ov.h = (ov.h || 0) - 0.03 * f;
         ov.K = 1200;
@@ -636,5 +705,5 @@ else{float u=clamp(-p.y/uL,0.,1.),a=k*smoothstep(.43,.57,u),e=p.y+u*uL,w=max(u-.
     };
     return { touch, contact, end };
   }
-  window.TFM_CHAR = { combat, build, drive, crowd, soft, tone, PAL, HIP, GUN, size: 1.2 };
+  window.TFM_CHAR = { skin, RIM, combat, build, drive, crowd, soft, tone, PAL, HIP, GUN, size: 1.2 };
 })();

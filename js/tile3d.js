@@ -410,21 +410,22 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
         air = y > 0.001;
       if (air && !e.air) {
         e.air = 1;
-        e.sq = -0.16;
+        e.sqv = -4;
         for (let i = 0; i < 7; i++) {
           const a = (i / 7) * TAU;
           dust.put(e.x, 0.12, e.z, Math.cos(a) * 1.5, 0.5, Math.sin(a) * 1.5, 0.35, 0.86, 0.78, 0.68, 0);
         }
       } else if (!air && e.air) {
         e.air = 0;
-        e.sq = 0.24;
+        e.sqv = 6;
         for (let i = 0; i < 12; i++) {
           const a = (i / 12) * TAU + rnd(0.2);
           dust.put(e.x, 0.1, e.z, Math.cos(a) * 2.3, 0.7 + Math.random(), Math.sin(a) * 2.3, 0.45, 0.95, 0.88, 0.78, 2);
         }
         wave(e.x, e.z, 0xfff0d8, 1);
       }
-      e.sq *= Math.exp(-dt * 11);
+      e.sqv = (e.sqv || 0) + (-240 * e.sq - 17 * (e.sqv || 0)) * Math.min(dt, 0.03);
+      e.sq = Math.max(-0.2, Math.min(0.24, e.sq + e.sqv * dt));
       const vy = air ? (y - (e.py || 0)) / Math.max(dt, 1e-3) : 0; /* يتمدد وهو طالع وينضغط وهو نازل */
       e.py = y;
       e.sv = (e.sv || 0) + (Math.max(-0.07, Math.min(0.13, vy * 0.016)) - (e.sv || 0)) * Math.min(1, dt * 14);

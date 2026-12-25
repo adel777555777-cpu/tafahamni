@@ -398,7 +398,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
             `uniform float uD,uB,uW,uGl;uniform vec3 uDC;varying vec3 vDp;${NOISE}\n` +
             s.fragmentShader.replace(
               "#include <emissivemap_fragment>",
-              `if(uB>0.||uD>0.){float dn=fb(vDp.xy*9.+vDp.z*7.);float cr=smoothstep(.52,.7,fb(vDp.yz*13.+vDp.x*9.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.028,.026),uB*.94);totalEmissiveRadiance+=vec3(1.,.32,.05)*cr*uB*(1.-uD)*mix(.7,2.6,uGl);if(uD>0.){float q=dn-uD*1.05;if(q<0.)discard;totalEmissiveRadiance+=uDC*smoothstep(.09,0.,q)*mix(1.2,6.,uGl);}}totalEmissiveRadiance+=vec3(1.,.95,.88)*uW*mix(.8,2.2,uGl);\n#include <emissivemap_fragment>`,
+              `if(uB<=0.)${window.TFM_CHAR.RIM}if(uB>0.||uD>0.){float dn=fb(vDp.xy*9.+vDp.z*7.);float cr=smoothstep(.52,.7,fb(vDp.yz*13.+vDp.x*9.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.028,.026),uB*.94);totalEmissiveRadiance+=vec3(1.,.32,.05)*cr*uB*(1.-uD)*mix(.7,2.6,uGl);if(uD>0.){float q=dn-uD*1.05;if(q<0.)discard;totalEmissiveRadiance+=uDC*smoothstep(.09,0.,q)*mix(1.2,6.,uGl);}}totalEmissiveRadiance+=vec3(1.,.95,.88)*uW*mix(.8,2.2,uGl);\n#include <emissivemap_fragment>`,
             );
         };
         m.customProgramCacheKey = () => "tfmHero";
@@ -406,7 +406,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       };
       const B = c.mats.body.color;
       const map = new Map([
-        [c.mats.body, fx(new THREE.MeshPhysicalMaterial({ color: B.clone().multiplyScalar(0.94), roughness: 0.44, clearcoat: mob ? 0 : 0.5, clearcoatRoughness: 0.35, envMapIntensity: 0.7, emissive: B.clone().multiplyScalar(0.07) }))],
+        [c.mats.body, fx(new THREE.MeshPhysicalMaterial({ color: B.clone().multiplyScalar(0.94), roughness: 0.44, clearcoat: mob ? 0 : 0.6, clearcoatRoughness: 0.28, envMapIntensity: 0.8, emissive: B.clone().multiplyScalar(0.07) }))],
         [c.mats.white, fx(new THREE.MeshStandardMaterial({ color: 0xeae3da, roughness: 0.6, envMapIntensity: 0.85 }))],
         [c.mats.black, fx(new THREE.MeshStandardMaterial({ color: 0x050507, roughness: 0.08, envMapIntensity: 1.6 }))],
       ]);

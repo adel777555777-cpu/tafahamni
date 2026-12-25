@@ -491,7 +491,7 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
           for (let i = 0; i < 5; i++) K.cloud(x + K.rnd(0.25), y + 0.1, z + K.rnd(0.25), K.rnd(1), 0.3, K.rnd(1), 0.26, 0.55, { a: 0.35 });
         }
         if (!air && C.air) {
-          C.sq = 0.2;
+          C.sqv = 5;
           for (let i = 0; i < 9; i++) {
             const a = (i / 9) * TAU;
             K.cloud(x + Math.cos(a) * 0.2, y + 0.1, z + Math.sin(a) * 0.2, Math.cos(a) * 1.7, 0.25, Math.sin(a) * 1.7, 0.3, 0.6, { a: 0.4 });
@@ -499,7 +499,8 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
         }
         C.air = air;
         C.at = (C.at || 0) + dt;
-        C.sq = (C.sq || 0) * Math.exp(-dt * 11);
+        C.sqv = (C.sqv || 0) + (-240 * (C.sq || 0) - 17 * (C.sqv || 0)) * Math.min(dt, 0.03);
+        C.sq = Math.max(-0.2, Math.min(0.24, (C.sq || 0) + C.sqv * dt));
         const q = (c.P || []).find((o) => o.id === p.pid) || {};
         C.e.sp = C.sp;
         const hit = q.ht >= 0 && q.ht < 0.75;
