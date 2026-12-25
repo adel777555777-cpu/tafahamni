@@ -6141,3 +6141,7 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 /* خمسة وستة لاعبين: الأسماء بصفين بدون VS */
 .mrx-vs:has(.mrx-x~.mrx-x~.mrx-x~.mrx-x){flex-wrap:wrap!important;justify-content:center;gap:8px!important}
 @media(max-width:700px){.mrx-vs:has(.mrx-x~.mrx-x~.mrx-x~.mrx-x)>.mrx-p{flex:0 1 calc(33% - 8px)!important;padding:6px 8px!important}}.mrx-vs:has(.mrx-x~.mrx-x~.mrx-x~.mrx-x) .mrx-x{display:none}
+.trx-tm{display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:16px;background:#120a33;border:3px solid #8b5cf6;color:#fff}
+.trx-tm span{font-size:22px}.trx-tm b{min-width:2.1em;text-align:center;font:400 30px/1 Lalezar,sans-serif;color:#ffd66b;font-variant-numeric:tabular-nums}
+.trx-tm>i{flex:1;height:12px;border-radius:9px;background:#0008;overflow:hidden}.trx-tm u{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#8b5cf6,#ffd66b);transform-origin:right;transition:transform .2s linear}
+.trx-tm.low{border-color:#ff4d5e}.trx-tm.low b{color:#ff6b78}.trx-tm.low u{background:#ff4d5e}
