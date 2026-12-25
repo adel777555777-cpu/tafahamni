@@ -5518,3 +5518,11 @@ html,body,#app,main{overflow-x:clip!important}
 .tf-pod2 .tf-pavs img:not(:only-child){width:clamp(62px,5.6vw,84px);height:clamp(62px,5.6vw,84px)}
 .tf-pod2.tf-r1 .tf-pavs img:not(:only-child){width:clamp(76px,7vw,104px);height:clamp(76px,7vw,104px)}
 .tf-pod2 .tf-glass{padding-bottom:36px}.tf-pod2 .tf-rk{width:clamp(62px,5.6vw,80px);margin-top:4px}.tf-pod2 .tf-rk b{font-size:clamp(34px,3.2vw,46px)}
+
+/* رحلة النجوم: طور لعب لحاله، مو لعبة بالقائمة */
+.tf-gsec{width:min(1100px,100%);margin:14px auto 10px;font-size:clamp(1.05rem,1.8vw,1.4rem);color:#ffe08a;text-align:start}
+.tf-tripcard{display:flex;align-items:stretch;width:min(1100px,100%);margin:0 auto;padding:0;border:2.5px solid #ffc93a;border-radius:20px;overflow:hidden;background:linear-gradient(90deg,#141a3c,#2a1a4e);color:#fff;cursor:pointer;text-align:start;font:inherit;box-shadow:0 0 26px #ffc93a40}
+.tf-tripcard .tf-cv{flex:0 0 42%;min-height:clamp(120px,17vw,190px);background:center/cover no-repeat}.tf-tripcard .tf-bd{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:14px 20px}.tf-tripcard b{font-size:clamp(1.4rem,3vw,2.3rem);line-height:1.35;color:#ffe08a}.tf-tripcard .tf-bd span{font-size:clamp(.88rem,1.4vw,1.08rem);line-height:1.6;color:#dfe2f5}
+.tf-tripcard:hover,.tf-tripcard:focus-visible{border-color:#fff}.tf-triptag{font-size:.62em;color:#ffe08a;border:1.5px solid #ffc93a;border-radius:99px;padding:2px 10px;vertical-align:middle}
+.tf-tripcv{display:block;margin:0 auto 12px;width:min(430px,82%);border-radius:20px;border:3px solid #ffc93a;box-shadow:0 0 34px #ffc93a55}
+@media (max-width:560px){.tf-tripcard .tf-bd{padding:10px 12px}}

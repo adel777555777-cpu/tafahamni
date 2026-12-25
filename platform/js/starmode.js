@@ -159,8 +159,10 @@
     if (!top) {
       top = document.createElement("div");
       top.id = "stmode";
-      const flt = el.querySelector("#flt");
-      flt.parentNode.insertBefore(top, flt);
+      /* الطور أول شي، وتحته قائمة ألعاب الطور الكلاسيكي */
+      const tag = el.querySelector("#mdTag"),
+        at = tag && tag.parentNode.querySelector("#flt") ? el.querySelector("#flt") : tag ? tag.parentNode : el.querySelector("#flt");
+      at.parentNode.insertBefore(top, at);
     }
     const n = (room.ros || []).filter((p) => typeof p.sd === "number" && p.on).length;
     const ind = room.md === "ind";
@@ -181,7 +183,7 @@
 <b>باكج الألعاب</b>${seg("pack", Object.entries(SIM.PACKS).map(([k, p]) => [k, p[0] + " " + p[1]]))}${games}
 ${why ? `<em>${why}</em>` : ""}<button type="button" class="tf-btn tf-go tf-block" data-stm="go"${why || (!api.pickPh && !ready) || (pk === "mine" && !C.list.length && C.every) ? " disabled" : ""}>${label}</button></div>`;
     }
-    const html = `<div class="stm-pick"><span>نمط اللعب</span>${seg("on", [[0, "🏆 النظام الكلاسيكي"], [1, "⭐ رحلة النجوم"]])}</div>${body}`;
+    const html = `<div class="stm-pick"><span>طور اللعب</span>${seg("on", [[0, "🏆 الطور الكلاسيكي"], [1, "⭐ رحلة النجوم"]])}</div>${body}`;
     if (top._h !== html) (top._h = html), (top.innerHTML = html);
     /* بنمط الرحلة نخفي اختيار الألعاب (ترجع لحالها لما تختار الكلاسيكي) */
     el.classList.toggle("stm-on", !!C.on);

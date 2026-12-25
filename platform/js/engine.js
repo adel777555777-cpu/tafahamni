@@ -1560,7 +1560,7 @@
     const sv = H.sv,
       cp = sv && sv.cp;
     if (!cp) return null;
-    const o = { hy: hyPub(), on: !!cp.on, st: cp.st, list: cp.list.slice(), i: cp.i, tot: cp.tot.slice(), n: cp.n, base: cpVal(cp), vals: (cp.vals || []).slice(), mult: cp.mult || 1, auto: cp.auto !== false, t0: cp.t0 || 0, until: cp.until || 0, res: cp.res.map((r) => ({ id: r.id, gain: r.gain, mult: r.mult })), rank: cpRank(cp.tot) };
+    const o = { hy: hyPub(), so: (cp.opt && cp.opt.star) || null, on: !!cp.on, st: cp.st, list: cp.list.slice(), i: cp.i, tot: cp.tot.slice(), n: cp.n, base: cpVal(cp), vals: (cp.vals || []).slice(), mult: cp.mult || 1, auto: cp.auto !== false, t0: cp.t0 || 0, until: cp.until || 0, res: cp.res.map((r) => ({ id: r.id, gain: r.gain, mult: r.mult })), rank: cpRank(cp.tot) };
     if (cp.st === "intro" && cp.intro) {
       const I = cp.intro;
       o.intro = { gid: I.gid, ph: I.ph, t0: I.t0, until: I.until, msg: I.msg || "", lab: I.lab || "" };
