@@ -56,7 +56,7 @@
   const avSrc = (k) => window.TFM_PAL.src(k);
 
   /* ---------------- games catalog ---------------- */
-  const ORDER = ["run", "tbl", "tile", "fire", "quiz", "pasha", "khl", "stop", "bln", "lzr", "hnt", "shf", "cpl", "brg", "jsr", "cut", "diff", "cook", "mng", "ltr", "trivia", "race", "memo", "clip", "meme", "words", "bet", "sync", "taste", "glass", "pen", "thief", "eng", "ball", "tob", "mdq", "bra", "arc", "snb"];
+  const ORDER = ["run", "tbl", "tile", "bomb", "fire", "quiz", "pasha", "khl", "stop", "bln", "lzr", "hnt", "shf", "cpl", "brg", "jsr", "cut", "diff", "cook", "mng", "ltr", "trivia", "race", "memo", "clip", "meme", "words", "bet", "sync", "taste", "glass", "pen", "thief", "eng", "ball", "tob", "mdq", "bra", "arc", "snb"];
   const gids = () => ORDER.filter((id) => NET.games[id]).concat(Object.keys(NET.games).filter((id) => !ORDER.includes(id)));
   const gTitle = (id) => {
     const m = NET.games[id];
@@ -2040,7 +2040,7 @@ ${jok && CDS().canDef(1, def.c) ? '<button class="tf-btn tf-go tf-cdkyes tf-cdkr
   };
   /* كل شي بصفحة وحدة: لو المحتوى أطول من الشاشة نصغّره شوي بدل النزول.
      ألعاب الرسم واللمس المباشر على اللوحة مستثناة (عشان ما تختلف نقطة اللمس) */
-  const NOFIT = new Set(["star", "snb", "arc", "brg", "mng", "glass", "bra", "eng", "pen", "ball", "run", "tbl", "tile", "fire", "lzr", "hnt", "bln", "stop"]);
+  const NOFIT = new Set(["star", "snb", "arc", "brg", "mng", "glass", "bra", "eng", "pen", "ball", "run", "tbl", "tile", "bomb", "fire", "lzr", "hnt", "bln", "stop"]);
   function fitOne(e, lo) {
     const r = e.getBoundingClientRect(),
       z = e._z || 1,

@@ -32,7 +32,7 @@
       g: [
         ["quiz", "duel"], ["pasha", "duel"], ["khl", "duel"], ["ltr", "duel"], ["trivia", "duel"],
         ["race", "duel"], ["memo", "duel"], ["clip", "duel"], ["meme", "duel"], ["glass", "duel"],
-        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"], ["bln", "duel"], ["lzr", "duel"], ["hnt", "duel"], ["snb", "duel"], ["shf", "duel"], ["cpl", "duel"], ["jsr", "duel"], ["brg", "duel"], ["cut", "duel"], ["diff", "duel"], ["fire", "duel"], ["tile", "duel"], ["tbl", "duel"], ["run", "duel"],
+        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"], ["bln", "duel"], ["lzr", "duel"], ["hnt", "duel"], ["snb", "duel"], ["shf", "duel"], ["cpl", "duel"], ["jsr", "duel"], ["brg", "duel"], ["cut", "duel"], ["diff", "duel"], ["fire", "duel"], ["tile", "duel"], ["bomb", "duel"], ["tbl", "duel"], ["run", "duel"],
       ],
       how: {},
     },
@@ -47,7 +47,7 @@
       g: [
         ["quiz", "solo"], ["pasha", "solo"], ["khl", "solo"], ["ltr", "solo"], ["trivia", "solo"],
         ["race", "draw"], ["memo", "solo"], ["clip", "solo"], ["meme", "solo"], ["glass", "solo"],
-        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["snb", "solo"], ["hnt", "solo"], ["shf", "solo"], ["cpl", "solo"], ["jsr", "solo"], ["brg", "solo"], ["cut", "solo"], ["diff", "solo"], ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["run", "solo"],
+        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["snb", "solo"], ["hnt", "solo"], ["shf", "solo"], ["cpl", "solo"], ["jsr", "solo"], ["brg", "solo"], ["cut", "solo"], ["diff", "solo"], ["fire", "solo"], ["tile", "solo"], ["bomb", "solo"], ["tbl", "solo"], ["run", "solo"],
       ],
       how: {
         race: "قرعة مواجهات: كل لاعب يواجه الاثنين الباقين (مواجهتين لكل واحد).",
@@ -66,7 +66,7 @@
       g: [
         ["glass", "solo"], ["quiz", "solo"], ["ball", "solo"], ["shf", "solo"], ["cut", "solo"], ["tob", "draw"],
         ["meme", "solo"], ["brg", "solo"], ["arc", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["snb", "solo"], ["hnt", "solo"], ["cpl", "solo"],
-        ["fire", "solo"], ["tile", "solo"], ["tbl", "solo"], ["trivia", "solo"], ["clip", "solo"], ["mng", "solo"],
+        ["fire", "solo"], ["tile", "solo"], ["bomb", "solo"], ["tbl", "solo"], ["trivia", "solo"], ["clip", "solo"], ["mng", "solo"],
       ],
       how: {
         mng: "ادخلوا غرفة بعددها بالضبط واقفلوا الباب، وادفعوا اللي يزاحمكم.",
@@ -88,7 +88,7 @@
         ["race", "rot"], ["memo", "coop"], ["clip", "coop"], ["meme", "coop"], ["glass", "team"],
         ["pen", "turn"], ["thief", "coop"], ["eng", "coop"], ["ball", "team"], ["tob", "vote"], ["bra", "coop"],
         /* ألعاب مصممة أصلًا لـ2 ضد 2 */
-        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"], ["bln", "team"], ["lzr", "team"], ["hnt", "team"], ["shf", "team"], ["cpl", "team"], ["arc", "team"], ["jsr", "team"], ["brg", "team"], ["cut", "team"], ["diff", "team"], ["cook", "coop"], ["mng", "team"], ["fire", "team"], ["tile", "team"], ["tbl", "team"], ["run", "team"],
+        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"], ["bln", "team"], ["lzr", "team"], ["hnt", "team"], ["shf", "team"], ["cpl", "team"], ["arc", "team"], ["jsr", "team"], ["brg", "team"], ["cut", "team"], ["diff", "team"], ["cook", "coop"], ["mng", "team"], ["fire", "team"], ["tile", "team"], ["bomb", "team"], ["tbl", "team"], ["run", "team"],
       ],
       how: {
         quiz: "أعضاء الفريق يتعاونون في الإجابة، والنتيجة للفريق.",
@@ -125,6 +125,7 @@
         arc: "كل لاعب ياخذ دور المتحكم بالفخاخ، وصيد الزميل ما ينحسب. نقاط الزميلين تنجمع لفريقهم.",
         tbl: "كل لاعب يرمي أقراصه بدوره، ونقاط الزميلين تنجمع لفريقهم.",
         mng: "ادخلوا غرفة بعددها المكتوب بالضبط واقفلوا الباب، وادفعوا اللي يزاحمكم. نقاط لاعبي الفريق تنجمع.",
+        bomb: "الكل بنفس الساحة، وتمرر القنبلة للفريق الثاني بس. آخر فريق باقي يفوز بالجولة.",
         tile: "الأربعة بنفس الساحة، والفريق باقي ما دام واحد منه ما طاح. آخر فريق يصمد يفوز بالجولة.",
         fire: "الأربعة بنفس الساحة، والفريق باقي ما دام واحد منه ما لمسته النار. آخر فريق يصمد يفوز بالجولة.",
         lzr: "كل لاعب يتحرك ويصوّب لحاله، والليزر ما يصيب زميلك. آخر فريق باقي له لاعب يفوز.",

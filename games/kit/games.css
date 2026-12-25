@@ -1,5 +1,4 @@
-/* =====================================================================
-   تفهمني — أنماط الألعاب (معزولة)
+/* ==============================================================   تفهمني — أنماط الألعاب (معزولة)
    هذا الملف مستخرج آليًا من أنماط النسخة r141 ويحتوي فقط القواعد اللي تستهدف
    عناصر الألعاب نفسها (شاشات الألعاب وأغلفتها)، عشان كل لعبة تبقى بنفس شكلها.
    واجهة المنصة الجديدة ما تستخدم أي اسم من هذي الأسماء (كل أسمائها تبدأ بـ tf-).
@@ -3950,8 +3949,7 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 .mm-fr:has(img.mm-wait),.mm-solo-fr:has(img.mm-wait){position:relative}
 .mm-fr:has(img.mm-wait)::after,.mm-solo-fr:has(img.mm-wait)::after{content:"⏳ جاري تحميل الميم…";position:absolute;inset:0;display:grid;place-items:center;font:800 16px Tajawal,sans-serif;color:#d9d3ff;pointer-events:none}
 
-/* =====================================================================
-   وقفها صح! (stop) — كحلي داكن، حواف سماوية، عناوين ذهبية، مؤقت أحمر رقمي
+/* ==============================================================   وقفها صح! (stop) — كحلي داكن، حواف سماوية، عناوين ذهبية، مؤقت أحمر رقمي
    الكمبيوتر أفقي يملأ المسرح، والجوال عمودي مستقل
    ===================================================================== */
 .gx-stop{--sx-cy:#2fd3ff;--sx-gold:#ffd25a;--sx-red:#ff2a3d;--sx-bg:#070b18}
@@ -4151,8 +4149,7 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
   .stx-res{height:calc(100dvh - 200px)}
 }
 
-/* =====================================================================
-   وقفها صح! — تصميم اللعب v2 (حسب تصاميم المستخدم)
+/* ==============================================================   وقفها صح! — تصميم اللعب v2 (حسب تصاميم المستخدم)
    شعار تفهمني + العنوان · الوقت المطلوب · بطاقات اللاعبين · مؤقت أحمر رقمي · زر أصفر
    ===================================================================== */
 .stx-v2{position:relative;gap:clamp(6px,1.2dvh,14px);background:radial-gradient(ellipse at 50% 108%,rgba(47,211,255,.16),transparent 45%),radial-gradient(ellipse at 50% 0%,rgba(255,190,60,.08),transparent 50%),linear-gradient(180deg,#0a1226,#050814)}
@@ -6100,3 +6097,14 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 /* لون الشخصية الفاتح (أبيض، أصفر، سماوي) يغمق شوي تحت الكلام الأبيض */
 .tsx-team,.mrx-tag,.psx-board span.c,.psx-parts span,.wdx-r>div>b,.eg-reel h4,.stj-p,.stj-turn div,.stj-res>div,.stj-vs section>div,.stj-call div,.stj-who .stj-btn{--tk:var(--tc)}
 @supports (color:oklch(from red l c h)){.tsx-team,.mrx-tag,.psx-board span.c,.psx-parts span,.wdx-r>div>b,.eg-reel h4,.stj-p,.stj-turn div,.stj-res>div,.stj-vs section>div,.stj-call div,.stj-who .stj-btn{--tk:oklch(from var(--tc) min(l,.64) c h)}}
+/* تبادل القنبلة */
+.bm-tm{display:flex;align-items:center;gap:6px;padding:3px 16px;border-radius:14px;border:2px solid #d79a35;background:#160a12e8;box-shadow:0 4px 18px #0008;line-height:1.1}
+.bm-tm[hidden]{display:flex;visibility:hidden}.bm-tm span{font-size:22px}
+.bm-tm b{font:900 30px/1.1 Tajawal,sans-serif;color:#ffd23c;font-variant-numeric:tabular-nums;min-width:38px}.bm-tm small{font-size:13px;font-weight:800;color:#ffe2c4;max-width:110px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bm-tm.mine{border-color:#ff5a3a}.bm-tm.hot{background:#a8121ce8;border-color:#fff;animation:frPulse .3s infinite alternate}.bm-tm.hot b{color:#fff}
+.bm-calm{cursor:pointer;font:inherit;touch-action:manipulation}.bm-calm[aria-pressed="true"]{opacity:.45}
+.bm .fr-pc.bm-hold{box-shadow:0 0 0 2px #ff5a1e,0 0 14px #ff5a1e}
+.bm .fr-hit.bm-off{opacity:.38;filter:grayscale(.7)}.bm .fr-hit{background:radial-gradient(circle at 50% 30%,#ffb13a,#c0240e)}
+.bm .fr-hit.wait{animation:none}
+.bm-arrow{position:absolute;z-index:4;font-size:34px;line-height:1;color:#ff5a1e;text-shadow:0 0 10px #000,0 0 4px #fff;pointer-events:none}
+.bm-arrow[hidden]{display:none}
