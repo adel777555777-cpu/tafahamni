@@ -3433,6 +3433,8 @@
   }
   NET.send = send;  /* ============================================================ PUBLIC API (للواجهة) */
   const T = { room: null, code: "", role: null, via: "", self: null, ui: "" };
+  /* فيه لعبة شغالة على هالجهاز الحين؟ */
+  NET.inGame = () => !!((H.sv && H.sv.game) || (C.view && C.view.room && C.view.room.gk));
   NET.isHost = () => T.role === "host" && !!H.sv;
   NET.clientStop = () => {
     clearInterval(C.hi);

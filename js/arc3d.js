@@ -259,43 +259,40 @@
     /* ---------------- الشخصيات ---------------- */
     const CH = window.TFM_CHAR,
       chars = new Map();
+    /* رمح: عصا طويلة، سن حديد عريض، وشرّابة حمرا */
+    const spM = new THREE.MeshStandardMaterial({ color: 0xc9d2dc, metalness: 0.85, roughness: 0.28, emissive: 0x2a3038 }),
+      tasM = new THREE.MeshStandardMaterial({ color: 0xd8202c, roughness: 0.8, emissive: 0x3a0508 });
     const arrowG = () => {
       const g = new THREE.Group();
-      const shaft = mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.2, 6), woodM, 0, 0, 0, g);
+      const shaft = mesh(new THREE.CylinderGeometry(0.032, 0.026, 2.1, 8), woodM, 0, 0, 0, g);
       shaft.rotation.x = Math.PI / 2;
-      const tip = mesh(new THREE.ConeGeometry(0.09, 0.24, 8), new THREE.MeshBasicMaterial({ color: GL(0xffd24a, 2.4), toneMapped: false }), 0, 0, 0.68, g);
+      const tip = mesh(new THREE.ConeGeometry(0.095, 0.46, 4), spM, 0, 0, 1.26, g);
       tip.rotation.x = Math.PI / 2;
-      for (let i = 0; i < 2; i++) {
-        const f = box(0.02, 0.18, 0.26, new THREE.MeshBasicMaterial({ color: 0xf4ead8 }), 0, 0, -0.55, g, 0);
-        f.rotation.z = (i * Math.PI) / 2;
-      }
+      tip.scale.z = 0.42;
+      const neck = mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.14, 8), goldM, 0, 0, 1.0, g);
+      neck.rotation.x = Math.PI / 2;
+      const tas = mesh(new THREE.ConeGeometry(0.085, 0.24, 8, 1, true), tasM, 0, 0, 0.86, g);
+      tas.rotation.x = Math.PI / 2;
+      const butt = mesh(new THREE.ConeGeometry(0.035, 0.16, 6), spM, 0, 0, -1.12, g);
+      butt.rotation.x = -Math.PI / 2;
       return g;
     };
     function archerKit(c) {
-      const root = c.root;
-      const hood = mesh(new THREE.SphereGeometry(0.235, 18, 12, 0, TAU, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0x1c1a45, roughness: 0.8, side: THREE.DoubleSide }), 0, 0.99, -0.03, root);
+      const up = c.up;
+      const hood = mesh(new THREE.SphereGeometry(0.235, 18, 12, 0, TAU, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0x1c1a45, roughness: 0.8, side: THREE.DoubleSide }), 0, 0.99, -0.03, up);
       hood.rotation.x = -0.45;
-      const cape = mesh(new THREE.ConeGeometry(0.33, 0.66, 14, 1, true), hood.material, 0, 0.55, -0.07, root);
+      const cape = mesh(new THREE.ConeGeometry(0.33, 0.66, 14, 1, true), hood.material, 0, 0.55, -0.07, up);
       cape.scale.z = 0.7;
-      const bow = new THREE.Group();
-      bow.position.set(0.06, 0.73, 0.43);
-      root.add(bow);
-      const arc = mesh(new THREE.TorusGeometry(0.42, 0.025, 8, 28, Math.PI * 0.95), goldM, 0, 0, -0.3, bow);
-      arc.rotation.set(0, -Math.PI / 2, -Math.PI * 0.475);
-      const str = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.82, 4), lampM, 0, 0, -0.27, bow);
       const a = arrowG();
-      a.scale.setScalar(0.62);
-      a.position.z = -0.02;
-      bow.add(a);
-      const quiver = mesh(new THREE.CylinderGeometry(0.075, 0.06, 0.42, 10), woodM, -0.12, 0.66, -0.24, root);
-      quiver.rotation.z = 0.35;
-      return { bow, str, a };
+      a.scale.setScalar(1.1);
+      scene.add(a);
+      return { a };
     }
     function getChar(p) {
       const key = p.id + "|" + p.role + "|" + p.col;
       let c = chars.get(p.id);
       if (c && c.key === key) return c;
-      if (c) scene.remove(c.c.root), scene.remove(c.mark);
+      if (c) scene.remove(c.c.root), scene.remove(c.mark), c.bow && scene.remove(c.bow.a);
       const col = p.role === "archer" ? "#3b4cc0" : p.col;
       const ch = CH.build(THREE, { col, ring: p.role === "archer" ? "#ffd24a" : col, rr: 0.34, boxing: 0 });
       ch.root.scale.setScalar(CS * (p.role === "archer" ? 1.35 : 1));
@@ -322,22 +319,6 @@
       }
       return flying[i];
     };
-    const retM = new THREE.MeshBasicMaterial({ color: 0x49c8ff, toneMapped: false, depthTest: false, transparent: true, side: THREE.DoubleSide });
-    const ret = new THREE.Group();
-    mesh(new THREE.RingGeometry(0.55, 0.68, 32), retM, 0, 0, 0, ret);
-    mesh(new THREE.RingGeometry(0.07, 0.14, 16), retM, 0, 0, 0, ret);
-    for (let i = 0; i < 4; i++) {
-      const b = mesh(new THREE.PlaneGeometry(0.1, 0.4), retM, 0, 0, 0, ret);
-      b.rotation.z = (i * Math.PI) / 2;
-      b.position.set(-Math.sin((i * Math.PI) / 2) * 0.8, Math.cos((i * Math.PI) / 2) * 0.8, 0);
-    }
-    ret.renderOrder = 9;
-    ret.traverse((m) => (m.renderOrder = 9));
-    scene.add(ret);
-    const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 6, 5), new THREE.MeshBasicMaterial({ color: 0xbfe6ff, toneMapped: false, transparent: true, opacity: 0.85, depthWrite: false }), 16);
-    dots.frustumCulled = false;
-    scene.add(dots);
-
     /* ---------------- الكاميرا ---------------- */
     const cam = { p: V3(0, 5, 8), l: V3(0, 0, -6), fov: 50, set: 0 };
     let W = 0,
@@ -355,6 +336,17 @@
         want.p.set(x * 0.65, y * 0.7 + (port ? 4.6 : 3.3), -(me.d - (port ? 6.4 : 5.6)));
         want.l.set(x * 0.8, y * 0.5 + 0.3, -(me.d + (port ? 5 : 5.5)));
         fov = port ? 62 : 52;
+      } else if (s.w) {
+        /* الرامي: كاميرا خلف كتفه تمشي وتلف معه، والتصويب وسط الشاشة. التقريب يدخلها جنب عينه */
+        const y = s.w.yaw, q = s.w.pit, cp = Math.cos(q), z = (cam.z = (cam.z || 0) + ((s.zoom ? 1 : 0) - (cam.z || 0)) * (1 - Math.exp(-s.dt * 14))),
+          fx = -Math.cos(y) * cp, fy = Math.sin(q), fz = -Math.sin(y) * cp, /* النظرة */
+          rx = Math.sin(y), rz = -Math.cos(y), /* يمينه */
+          bk = 3.3 - 2.6 * z, sd = 1 - 0.6 * z,
+          ex = C.AX, ey = C.AY - 1.2 + 1.95 - 0.1 * z, ez = -s.w.d;
+        want.p.set(ex - fx * bk + rx * sd, ey - fy * bk * 0.7 + 0.18, ez - fz * bk + rz * sd);
+        want.l.set(want.p.x + fx * 20, want.p.y + fy * 20, want.p.z + fz * 20);
+        fov = (asp < 0.9 ? 68 : 56) - (asp < 0.9 ? 38 : 32) * z;
+        cam.set = 0; /* بدون تأخير: الحركة تطابق يده */
       } else {
         /* عرضية: نضمن عرض مشهد ثابت تقريبًا مهما كان شكل الشاشة */
         const wm = (asp < 0.9 ? 19 : 30) * (s.zoom ? 0.68 : 1),
@@ -436,11 +428,29 @@
             ty = s.va[2];
           ch.root.position.set(C.AX, C.AY - 1.2, -ad);
           ch.root.rotation.y = Math.atan2(-C.AX, -(td - ad));
-          const pull = s.va[3] || 0,
-            ov = { A: [[-1.55, 0.08, -0.05, 1.15], [-1.3, 0.55 + pull * 0.35, -1.9 - pull * 0.3, 1]], T: [0, 0.25, 0] };
-          CH.drive(THREE, ch, { v: 0, air: false, vy: 0, win: 0, hit: 0, ov }, dt);
-          c.bow.a.position.z = -0.02 - pull * 0.2;
-          c.bow.bow.rotation.x = -Math.atan2(ty + 0.8 - C.AY, Math.hypot(C.AX, td - ad));
+          /* يمشي على طول المنصة والجذع باقي لجهة الهدف */
+          const pull = s.va[3] || 0, v = e.ad == null ? 0 : (ad - e.ad) / Math.max(dt, 1e-3);
+          e.ad = ad;
+          c.v += (cl(v, -9, 9) - c.v) * Math.min(1, dt * 10);
+          const sp = Math.abs(c.v), face = ch.root.rotation.y, mvA = c.v > 0 ? Math.PI : 0;
+          let tw = sp > 0.6 ? Math.atan2(Math.sin(mvA - face), Math.cos(mvA - face)) * 0.72 : 0;
+          e.tw = (e.tw || 0) + (tw - (e.tw || 0)) * (1 - Math.exp(-dt * 10));
+          ch.root.rotation.y = face + e.tw;
+          /* الذراع: تجهيز ← سحب لورا مع القوة ← رمية تكمل لقدام */
+          const th = s.thr == null ? 9 : s.thr, f = th < 0.5 ? 1 - Math.max(0, (th - 0.22) / 0.28) : 0,
+            m = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k),
+            rdy = m([-2.05, 0.62, -2.05, 1.05], [-2.55, 0.9, -1.95, 1.12], pull),
+            ov = { A: [m(rdy, [-1.75, 0.02, -0.05, 1.25], f), m([-0.7, 0.35, -0.9, 1], [-1.6, 0.12, -0.12, 1.1], Math.max(pull, 0.25) * (1 - f))], T: [0.05 - pull * 0.16 + f * 0.36, -0.12 - pull * 0.42 + f * 0.6, 0], K: f ? 1500 : 420, C: f ? 60 : 32 };
+          CH.drive(THREE, ch, { v: Math.min(2.6, sp / (CS * 1.35)), air: false, vy: 0, win: 0, hit: 0, yaw: -e.tw, aim: 0, look: 0, ov }, dt);
+          /* الرمح بيده، ويختفي بعد الرمية لين يجهز اللي بعده */
+          const sg = c.bow.a;
+          ch.root.updateMatrixWorld(true);
+          ch.arms[0].hand.getWorldPosition(sg.position);
+          const A0 = S.arrow({ ad, td, ty, c: pull }), p1 = A0.pos(0.12), p0 = A0.pos(0);
+          sg.lookAt(sg.position.x + p1[0] - p0[0], sg.position.y + p1[1] - p0[1], sg.position.z - (p1[2] - p0[2]));
+          sg.visible = th > 0.95 && !(s.w && cam.z > 0.4);
+          ch.root.visible = !(s.w && cam.z > 0.4); /* بالتقريب ما يغطي جسمه الشاشة */
+          sg.scale.setScalar(1.1 * Math.min(1, Math.max(0.01, (th - 0.95) / 0.2)));
           if (ch.disc) ch.disc.visible = false;
           c.mark.visible = false;
           return;
@@ -475,7 +485,7 @@
         c.mark.position.set(p.x, p.y + (far ? 2.25 : 1.85) + Math.sin(t * 4 + i) * 0.05, -p.d);
       });
       chars.forEach((c, id) => {
-        if (!seen.has(id)) scene.remove(c.c.root), scene.remove(c.mark), chars.delete(id);
+        if (!seen.has(id)) scene.remove(c.c.root), scene.remove(c.mark), c.bow && scene.remove(c.bow.a), chars.delete(id);
       });
       /* السهام الطايرة (نفس المسار على كل الأجهزة) */
       let n = 0;
@@ -490,30 +500,9 @@
         if (u >= a.end && !a.puf) (a.puf = 1), K.spark && burst("hit", g.position.x, -g.position.z, g.position.y);
       });
       for (let i = n; i < flying.length; i++) flying[i].visible = false;
-      /* المؤشر وخط المسار */
-      const aim = s.aim;
-      ret.visible = dots.visible = !!aim;
-      if (aim) {
-        const A = S.arrow(aim.a),
-          u1 = Math.min(aim.end, A.T0),
-          p = A.pos(u1);
-        ret.position.set(p[0], p[1], -p[2]);
-        ret.quaternion.copy(camera.quaternion);
-        ret.scale.setScalar((s.zoom ? 0.8 : 1) * (1 - aim.c * 0.28));
-        retM.color.set(aim.blocked ? 0xff3b30 : aim.on ? 0xffd24a : 0x49c8ff);
-        for (let i = 0; i < 16; i++) {
-          const q = A.pos((u1 * (i + 2)) / 18);
-          O3.position.set(q[0], q[1], -q[2]);
-          O3.scale.setScalar(0.5 + i / 16);
-          O3.updateMatrix();
-          dots.setMatrixAt(i, O3.matrix);
-        }
-        dots.instanceMatrix.needsUpdate = true;
-      }
       const fz = s.role === "runner" && s.me ? s.me.d + 6 : s.focus;
       sun.position.set(8, 18, -(fz - 7));
       sun.target.position.set(0, 0, -fz);
-      window.TFM_SHOVE && window.TFM_SHOVE.draw(THREE, scene, (id) => ((chars.get(id) || {}).c || {}).root);
       K.frame(dt);
     }
     function burst(kind, x, d, y) {

@@ -415,7 +415,7 @@
     },
     act(G, who, a, d, ctx) {
       if (a === "hit" || a === "grab") return strike(G, who, d, ctx, a === "grab");
-      if (a === "esc") return GR.esc(G.S, who.pid, ctx.now());
+      if (a === "esc") return GR.esc(G.S, who.pid, ctx.now(), d && d.n);
       if (a === "rel") return GR.free(G.S, who.pid, ctx.now()) ? true : 0;
       if (a !== "mv") return "";
       const S = G.S[who.pid];
@@ -704,6 +704,7 @@
       if (e.k === "g") {
         if (e.a !== me) A.gn = now;
         if (!e.b) return;
+        if (e.a === me && L) (L.gw = GR.C.CD), (L.gc = e.t + L.gw);
         TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
         if (e.b === me && L) {
           L.pn = L.kx = L.kz = 0;
@@ -791,7 +792,8 @@
     }
     st.api.send("hit", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
   }
-  function doGrab(el) {
+  /* au: إعادة محاولة والزر مضغوط (بدون صوت ولا حركة لو ما فيه أحد) */
+  function doGrab(el, au) {
     const st = el._st,
       L = st.loc,
       v = st.v,
@@ -799,12 +801,14 @@
     const me = v.ps.find((p) => p.pid === st.api.me);
     if (v.ph !== "run" || !L || !me || me.d || L.burn || now < v.t0) return;
     const H = GR.me(v, st.api.me, now);
+    if (au && (H.by || H.prey)) return;
     if (H.by) return GR.wiggle(L, st.api, v.rd);
     if (H.prey) return st.api.send("rel", { r: v.rd });
     if (now < (L.gc || 0) || now < L.st) return;
     const T = aim(st, GR.C.R);
+    if (au && !T) return;
     L.gn = now;
-    L.gw = T ? GR.C.CD : GR.C.MISS;
+    L.gw = GR.C.MISS; /* التبريد الكامل بس لما الهوست يأكد المسكة */
     L.gc = now + L.gw;
     if (T) L.h = T.h;
     st.api.send("grab", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
@@ -817,6 +821,7 @@
     if (!H.prey) st.loc.want = st.api.now();
   }
   function frame(el, dt) {
+    GR.C.D = 1.12; /* بُعد الممسوك حسب مقاس الشخصية */
     const st = el._st,
       v = st.v,
       api = st.api,
@@ -1011,7 +1016,7 @@
         if (!e.repeat) doHit(el);
       } else if (e.code === "KeyG") {
         e.preventDefault();
-        if (!e.repeat) doGrab(el);
+        doGrab(el, e.repeat ? 1 : 0);
       } else if (KM[e.code]) {
         e.preventDefault();
         st.keys[KM[e.code]] = 1;
@@ -1039,7 +1044,7 @@
       if (e.target.closest('[data-fr="grab"]') || (e.pointerType === "mouse" && e.button === 2 && e.target.closest(".fr-stage"))) {
         e.preventDefault();
         doGrab(el);
-        GR.latch(e, () => { const v = st.v; if (el.isConnected && v && v.ps && GR.me(v, st.api.me, st.api.now()).prey) st.api.send("rel", { r: v.rd }); }, () => doHit(el));
+        GR.latch(e, () => { const v = st.v; if (el.isConnected && v && v.ps && GR.me(v, st.api.me, st.api.now()).prey) st.api.send("rel", { r: v.rd }); }, () => doHit(el), () => el.isConnected && doGrab(el, 1));
         return;
       }
       if (e.target.closest('[data-fr="hit"]') || (e.pointerType === "mouse" && e.button === 0 && e.target.closest(".fr-stage") && !el.querySelector(".is-touch"))) {

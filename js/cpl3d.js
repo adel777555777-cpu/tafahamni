@@ -505,13 +505,6 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
         const hit = q.ht >= 0 && q.ht < 0.75;
         if (q.gh != null) C.hh = q.gh;
         if (hit) C.hh = Math.atan2(-q.hx, -q.hz);
-        if (hit && q.ht < 0.25 && !C.hz) {
-          C.hz = 1;
-          K.pow(x - q.hx * 0.1, y + 1.05 * CS, z - q.hz * 0.1, 0.62);
-          K.wave(x, z, 0xffffff, 1.1, null, y + 0.05);
-          for (let i = 0; i < 12; i++) K.spark(x, y + 0.7, z, q.hx * 3 + K.rnd(3), 1 + Math.random() * 3, q.hz * 3 + K.rnd(3), 0.4, 1, 0.9, 0.4);
-          if (mine) K.shake(0.2);
-        } else if (!hit) C.hz = 0;
         const ov = K.act(C.e, { p: q, air, ju: C.at / 0.7, pn: q.pn, ht: hit ? q.ht : -1, hs: 1 });
         K.contact(C.e, q, x, y, z, C.hh, CS, dt);
         const lu = C.e.lun || 0;
@@ -528,7 +521,6 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
           chars.delete(pid);
         }
       });
-      window.TFM_SHOVE && window.TFM_SHOVE.draw(THREE, scene, (id) => (chars.get(id) || {}).root);
       K.frame(dt);
     }
     return {

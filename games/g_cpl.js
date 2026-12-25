@@ -415,7 +415,7 @@
         ctx.later && ctx.later(HWT + 6);
         return 0;
       }
-      if (a === "esc") return G.st ? GR.esc(G.st, who.pid, ctx.now()) : 0;
+      if (a === "esc") return G.st ? GR.esc(G.st, who.pid, ctx.now(), d && d.n) : 0;
       if (a === "rel") return G.st && GR.free(G.st, who.pid, ctx.now()) ? true : 0;
       if (a !== "mv") return "";
       if (!N.isSeat(who.side)) return 0;
@@ -688,8 +688,9 @@
       const A = (st.fx[e.a] = st.fx[e.a] || {}),
         B = e.b && (st.fx[e.b] = st.fx[e.b] || {});
       if (e.k === "g") {
-        A.gn = now;
+        if (e.a !== me) A.gn = now;
         if (!e.b) return;
+        if (e.a === me && L) (L.gw = GR.C.CD), (L.gc = e.t + L.gw);
         TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
         if (e.b === me) pop(el, "اضغط بسرعة عشان تفلت!", "bad");
         return;
@@ -731,7 +732,7 @@
       });
     return b;
   }
-  function strike(el, g) {
+  function strike(el, g, au) {
     const st = el._st,
       L = st.loc,
       v = st.v,
@@ -739,18 +740,21 @@
       me = v.ps.find((p) => p.pid === st.api.me);
     if (!open(v, now) || !L || L.f || !me || me.dead) return;
     const H = GR.me(v, st.api.me, now);
+    if (au && (H.by || H.prey)) return;
     if (H.by) return GR.wiggle(L, st.api, v.rd);
     if (g && H.prey) return st.api.send("rel", { r: v.rd });
     if (!H.prey && now < Math.max(L.sn || 0, (g ? L.gc : L.hc) || 0)) return;
     const pq = H.prey && (st.P || []).find((o) => o.id === H.prey),
       T = pq ? { id: pq.id, h: Math.atan2(pq.x - L.x, pq.z - L.z) } : nearest(st, g ? GR.C.R : HR);
-    if (g) (L.gn = now), (L.gw = T ? GR.C.CD : GR.C.MISS), (L.gc = now + L.gw);
+    if (au && !T) return;
+    if (g) (L.gn = now), (L.gw = GR.C.MISS), (L.gc = now + L.gw);
     else (L.pn = now), (L.hw = T ? (now >= v.E ? BCD : HCD) : 600), (L.hc = now + L.hw);
     if (T) L.h = T.h;
     st.api.send(g ? "grab" : "hit", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
   }
   /* مواقع الكل للعب والرسم (نفس تنعيم الباقين) */
   function bodies(el, now) {
+    GR.C.D = 0.95; /* بُعد الممسوك حسب مقاس الشخصية */
     const st = el._st,
       v = st.v,
       L = st.loc;
@@ -1127,6 +1131,7 @@
           if (el.isConnected && v && v.ps && GR.me(v, st.api.me, st.api.now()).prey) st.api.send("rel", { r: v.rd });
         },
         () => strike(el, 0),
+        () => el.isConnected && strike(el, 1, 1),
       );
     let jp = null;
     el.addEventListener("pointerdown", (e) => {

@@ -19,6 +19,7 @@
     T: 105000, AFTER: 15000, INTRO: 6000, RRES: 8000, RESP: 2000,
     AMMO: 6, FCD: 2000, REG: 5000, /* السهام: المخزن، بين الرمية والثانية، رجوع سهم */
     AX: 12.5, AY: 4.6, AG: 7, V0: 24, V1: 40, KB: 6.5, KB1: 11,
+    ASP: 7.5, YM: 1.2, PD: -0.95, PU: 0.3, /* الرامي: سرعة مشيه على المنصة، وحدود لفّ النظرة يمين ويسار وتحت وفوق */
   };
   const WIN_PTS = 300;
   function rng(s) {
@@ -286,7 +287,7 @@
     };
     G.ph = "rres";
     G.resAt = ctx.now() + C.RRES;
-    ctx.log(`🏹 تحدي الرامي · الجولة ${G.rd}: ${rw ? `فاز العدّاؤون (${nFin} وصلوا)` : `فاز الرامي ${ar.nm}`}`, "sys");
+    ctx.log(`🔱 تحدي الرامي · الجولة ${G.rd}: ${rw ? `فاز العدّاؤون (${nFin} وصلوا)` : `فاز الرامي ${ar.nm}`}`, "sys");
   }
   function advance(G, ctx) {
     if (G.ph !== "run") return false;
@@ -354,7 +355,7 @@
     refill(G, now);
     if (A.am <= 0 || now - A.cd < C.FCD - 300) return 0;
     if (![d.t, d.ad, d.td, d.ty, d.c].every(num)) return 0;
-    const a = { i: ++G.evi, t: Math.round(cl(d.t, now - 900, now)), ad: +cl(d.ad, -14, C.L + 8).toFixed(2), td: +cl(d.td, -4, C.L + 8).toFixed(2), ty: +cl(d.ty, -2.5, 5).toFixed(2), c: +cl(d.c, 0, 1).toFixed(2), lag: Math.round(cl(+d.lag || 0, 0, 700)), tm: G.pl.find((p) => p.pid === G.who).t, u: 0, done: 0 };
+    const a = { i: ++G.evi, t: Math.round(cl(d.t, now - 900, now)), ad: +cl(d.ad, 0, C.L).toFixed(2), td: +cl(d.td, -45, C.L + 45).toFixed(2), ty: +cl(d.ty, -8, 9).toFixed(2), c: +cl(d.c, 0, 1).toFixed(2), lag: Math.round(cl(+d.lag || 0, 0, 700)), tm: G.pl.find((p) => p.pid === G.who).t, u: 0, done: 0 };
     if (A.am === C.AMMO) A.at = now;
     A.am--;
     A.cd = now;
@@ -431,7 +432,7 @@
         if (p && p.s && q.s[0] > p.s[0]) p.s = q.s;
       },
     },
-    how: "ثلاثة <b>عدّائين</b> يحاولون يوصلون آخر المسار، ورابعهم <b>رامي سهام</b> على منصة جانبية. يفوز العدّاؤون لو <b>وصل اثنين</b> قبل نهاية الوقت. السهم يدفعك لليسار ناحية الحمم، فعاكسه واقفز. دور الرامي يدور على الكل.",
+    how: "ثلاثة <b>عدّائين</b> يحاولون يوصلون آخر المسار، ورابعهم <b>رامي رماح</b> على منصة فوق. يفوز العدّاؤون لو <b>وصل اثنين</b> قبل نهاية الوقت. الرمح يدفعك لليسار ناحية الحمم، فعاكسه واقفز. دور الرامي يدور على الكل.",
     defaults: () => ({ rn: 4 }),
     setupHTML(o) {
       const S = (k, L, t, d) => `<div class="nx-opts"><b>${t}</b><div class="seg2">${L.map(([v, x]) => `<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String((o && o[k]) || d) === String(v)}">${x}</button>`).join("")}</div></div>`;
@@ -472,7 +473,7 @@
       if (who.role === "host") {
         v.status = list.map((p) => {
           const S = G.S[p.pid];
-          return { pid: p.pid, sd: p.t, r: "", x: G.ph === "ready" ? "جاهز" : p.pid === G.who ? "🏹 الرامي" : !S ? "" : S.fin ? "🏁 وصل" : `${Math.round(S.s[S.s.length - 1][2])} م`, ok: true, now: false };
+          return { pid: p.pid, sd: p.t, r: "", x: G.ph === "ready" ? "جاهز" : p.pid === G.who ? "🔱 الرامي" : !S ? "" : S.fin ? "🏁 وصل" : `${Math.round(S.s[S.s.length - 1][2])} م`, ok: true, now: false };
         });
         v.ctl = G.ph === "ready" ? [{ c: "start", t: "▶ ابدأ تحدي الرامي" }] : G.ph === "rres" ? [{ c: "next", t: "⏩ التالي الحين", ghost: true }] : G.ph === "final" ? [{ c: "redo", t: "🔁 إعادة اللعبة", ghost: true }] : [];
       }
@@ -483,7 +484,7 @@
       if (a === "shot") return shoot(G, who, d, ctx);
       if (a === "push") return push(G, who, d, ctx);
       if (a === "grab") return grabIt(G, who, d, ctx);
-      if (a === "esc") return GR.esc(G.S, who.pid, ctx.now());
+      if (a === "esc") return GR.esc(G.S, who.pid, ctx.now(), d && d.n);
       if (a === "rel") return GR.free(G.S, who.pid, ctx.now()) ? true : 0;
       if (a === "am") {
         if (G.ph !== "run" || who.pid !== G.who || !d || d.r !== G.rd || !Array.isArray(d.am) || !d.am.every(num)) return 0;
@@ -506,7 +507,7 @@
           B = sh.filter((p) => p.t !== sh[0].t);
         G.order = (team() && A.length === 2 && B.length === 2 ? [A[0], B[0], A[1], B[1]] : sh).map((p) => p.pid);
         startRound(G, ctx);
-        ctx.log("🏹 تحدي الرامي: بدأ", "sys");
+        ctx.log("🔱 تحدي الرامي: بدأ", "sys");
         return true;
       }
       if (c === "next" && G.ph === "rres") return (G.resAt = ctx.now()), true;
@@ -538,7 +539,7 @@
           S.filter((t) => D[t] === D[S[0]]).forEach((t) => {
             if (ctx.add(t, WIN_PTS, "تحدي الرامي: المركز الأول", `arc:${G.gid}:${t}`)) G.applied.push([t, WIN_PTS]);
           });
-          ctx.log("🏹 تحدي الرامي: انتهت اللعبة", "sys");
+          ctx.log("🔱 تحدي الرامي: انتهت اللعبة", "sys");
         }
         return true;
       }
@@ -602,11 +603,13 @@
 <button type="button" class="ar-b ar-push" data-fr="push"><span>🖐️</span><b>ادفع</b></button>
 <button type="button" class="ar-b ar-grab" data-fr="grab"><span>✊</span><b>امسك</b></button>
 <div class="ar-ammo" data-fr="ammo"></div>
-<div class="ar-cam" data-fr="cam"><button type="button" data-cam="l" aria-label="الكاميرا للخلف">◀</button><button type="button" data-cam="z" aria-label="تقريب">🔍</button><button type="button" data-cam="r" aria-label="الكاميرا لقدام">▶</button></div>
-<button type="button" class="ar-fire" data-fr="fire"><b>🏹 ارمِ</b><small>اضغط مطوّل للقوة</small></button>
+<div class="ar-cam" data-fr="cam"><button type="button" data-cam="z" aria-label="تقريب">🔍</button></div>
+<div class="ar-x" data-fr="x"><i></i><i></i><i></i><i></i><b></b></div><div class="ar-lock" data-fr="lock" hidden>اضغط عشان تتحكم بالتصويب بالماوس</div>
+<button type="button" class="ar-fire" data-fr="fire"><b>🔱 ارمِ</b><small>اضغط مطوّل للقوة</small></button>
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
 <p class="fr-help" data-fr="help"></p></div>`;
   }
+  const now0 = (api) => api.now();
   function newRound(el, rk) {
     const st = el._st,
       v = st.v,
@@ -624,7 +627,9 @@
     st.joy = [0, 0];
     st.lag = 150;
     st.aim = { td: 10, ty: 0.7 };
-    st.cam = { off: 0, zoom: 0, f: 10 };
+    st.cam = { zoom: 0, f: 10 };
+    /* الرامي: مكانه على المنصة ونظرته، كلها من تحكمه */
+    st.w = { d: v.aim && now0(api) > v.t0 ? cl(v.aim[0], 0, C.L) : 4, v: 0, yaw: 0.35, pit: -0.3 };
     st.ch = 0;
     st.cd = 0;
     st.loc = null;
@@ -636,9 +641,9 @@
     }
     const q = el.querySelector(".frx");
     q.dataset.role = st.role;
-    if (st.role === "archer" && matchMedia("(pointer:coarse) and (orientation:portrait)").matches) setTimeout(() => el.isConnected && pop(el, "📱 بالعرض تشوف أوسع", "near"), 6500);
+    if (st.role === "archer" && matchMedia("(pointer:coarse) and (orientation:portrait)").matches) setTimeout(() => el.isConnected && pop(el, "📱 لف الجوال بالعرض أحسن", "near"), 6500);
     el.querySelector('[data-fr="help"]').innerHTML =
-      st.role === "archer" ? "صوّب بالماوس · اضغط مطوّل للقوة وأفلت للرمي · <kbd>A</kbd><kbd>D</kbd> تحريك الكاميرا" : st.role === "runner" ? "الحركة <kbd>WASD</kbd> · القفز <kbd>مسافة</kbd> · الاندفاع <kbd>Shift</kbd> · الدفع <kbd>J</kbd> أو كليك · المسك <kbd>G</kbd> أو كليك يمين" : "أنت تتفرج على الساحة";
+      st.role === "archer" ? "المشي على المنصة <kbd>A</kbd><kbd>D</kbd> · التصويب بالماوس · كليك مطوّل للقوة وأفلت للرمي · كليك يمين تقريب" : st.role === "runner" ? "الحركة <kbd>WASD</kbd> · القفز <kbd>مسافة</kbd> · الاندفاع <kbd>Shift</kbd> · الدفع <kbd>J</kbd> أو كليك · المسك <kbd>G</kbd> أو كليك يمين" : "أنت تتفرج على الساحة";
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');
@@ -662,7 +667,7 @@
     if (v.ph === "ready") m = "استعدوا…";
     else if (v.ph === "rres" && v.res) {
       const R = v.res;
-      m = `<strong>${R.rw ? "🏁 فاز العدّاؤون!" : "🏹 فاز الرامي!"}</strong><ol>${R.L.map((r, i) => `<li style="--tc:${TC[r.t]}"><i>${i + 1}</i><b>${esc(r.nm)}</b><span>${r.f ? `🏁 ${r.f} ث` : `وصل ${r.d} م`}</span><em>${r.falls ? `🔥${r.falls}` : ""}</em></li>`).join("")}</ol><small>🏹 الرامي ${nmOf(v, R.who)}: ${R.hits} إصابة · ${R.more ? "الجولة الجاية برامي جديد…" : "النتيجة النهائية بعد شوي…"}</small>`;
+      m = `<strong>${R.rw ? "🏁 فاز العدّاؤون!" : "🔱 فاز الرامي!"}</strong><ol>${R.L.map((r, i) => `<li style="--tc:${TC[r.t]}"><i>${i + 1}</i><b>${esc(r.nm)}</b><span>${r.f ? `🏁 ${r.f} ث` : `وصل ${r.d} م`}</span><em>${r.falls ? `🔥${r.falls}` : ""}</em></li>`).join("")}</ol><small>🔱 الرامي ${nmOf(v, R.who)}: ${R.hits} إصابة · ${R.more ? "الجولة الجاية برامي جديد…" : "النتيجة النهائية بعد شوي…"}</small>`;
       if (st.rs !== v.gid + v.rd) {
         st.rs = v.gid + v.rd;
         sfx(api, (R.rw ? api.me !== R.who : api.me === R.who) ? "win" : "reveal");
@@ -676,7 +681,7 @@
     const F = v.final || [],
       nm = (t) => esc(N.teamName(t)),
       av = (t) => avI((v.ps.find((p) => p.t === t) || {}).av);
-    return `<div class="frx fr-final"><h2>تحدي <b>الرامي</b></h2><h3>👑 ${F[0] ? nm(F[0].t) : ""}</h3><table><thead><tr><th>#</th><th>${v.team ? "الفريق" : "اللاعب"}</th><th>النقاط</th><th>مرات الوصول</th><th>إصابات/سهام</th><th>دفعات</th></tr></thead><tbody>${F.map((r, i) => `<tr class="${i ? "" : "win"}" style="--tc:${TC[r.t]}"><td>${i + 1}</td><td><img src="${av(r.t)}" alt=""> ${nm(r.t)}</td><td>${r.p}</td><td>${r.f}</td><td>${r.h}/${r.s}</td><td>${r.k}</td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="frx fr-final"><h2>تحدي <b>الرامي</b></h2><h3>👑 ${F[0] ? nm(F[0].t) : ""}</h3><table><thead><tr><th>#</th><th>${v.team ? "الفريق" : "اللاعب"}</th><th>النقاط</th><th>مرات الوصول</th><th>إصابات/رماح</th><th>دفعات</th></tr></thead><tbody>${F.map((r, i) => `<tr class="${i ? "" : "win"}" style="--tc:${TC[r.t]}"><td>${i + 1}</td><td><img src="${av(r.t)}" alt=""> ${nm(r.t)}</td><td>${r.p}</td><td>${r.f}</td><td>${r.h}/${r.s}</td><td>${r.k}</td></tr>`).join("")}</tbody></table></div>`;
   }
 
   /* ---------------- التشغيل ---------------- */
@@ -747,14 +752,15 @@
       if (now - e.t > 2000) return;
       const fx = (id) => (st.sm[id] = st.sm[id] || {});
       if (e.k === "g") {
-        fx(e.a).gn = now;
+        if (e.a !== me) fx(e.a).gn = now;
         if (!e.b) return;
+        if (e.a === me && L) (L.gw = GR.C.CD), (L.gc = e.t + L.gw);
         TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
         if (e.b === me) pop(el, "اضغط بسرعة عشان تفلت!", "bad"), buzz(60);
         return;
       }
       if (e.k === "h" || e.k === "p") {
-        if (e.k === "p") fx(e.a).pn = now;
+        if (e.k === "p" && e.a !== me) fx(e.a).pn = now - 100;
         if (e.k === "h") {
           const a = st.ar.find((q) => q.i === e.ar || q.srv === e.ar);
           if (a) a.hit = 1;
@@ -770,7 +776,7 @@
           L.stun = ts + 0.25;
           L.safe = ts + 1;
           if (e.k === "h") (L.vy = Math.max(L.vy, 2.6)), (L.gr = Math.max(0.001, Math.min(L.gr, 0.99)));
-          if (e.k === "h") pop(el, "🏹 انصبت! عاكس واقفز", "bad");
+          if (e.k === "h") pop(el, "🔱 انصبت! عاكس واقفز", "bad");
           buzz(e.k === "h" ? 130 : 60);
         } else if (e.a === me && e.k === "h") pop(el, `🎯 أصبت ${nmOf(v, e.b)}!`, "near");
       } else if (e.k === "f") {
@@ -805,10 +811,10 @@
     st.ch = 0;
     if (st.role !== "archer" || v.ph !== "run" || now < v.t0) return;
     const [n, at] = ammo(st, now);
-    if (n <= 0) return pop(el, "خلصت السهام، انتظر شوي", "bad");
+    if (n <= 0) return pop(el, "خلصت الرماح، انتظر شوي", "bad");
     if (now - st.cd < C.FCD) return;
     st.cd = now;
-    const a = { t: Math.round(now), ad: +st.ad.toFixed(2), td: +st.aim.td.toFixed(2), ty: +st.aim.ty.toFixed(2), c: +c.toFixed(2) };
+    const a = { t: Math.round(now), ad: +st.w.d.toFixed(2), td: +st.aim.td.toFixed(2), ty: +st.aim.ty.toFixed(2), c: +c.toFixed(2) };
     st.used = { cd: now, n: n - 1, at: n === C.AMMO ? now : at };
     st.ar.push(Object.assign({ mine: 1, end: arrowStop(a, v.seed).u }, a));
     sfx(api, "swing");
@@ -856,18 +862,21 @@
     });
     return to;
   }
-  function doGrab(el) {
+  /* au: إعادة محاولة والزر مضغوط (بدون صوت ولا حركة لو ما فيه أحد) */
+  function doGrab(el, au) {
     const st = el._st,
       L = st.loc,
       v = st.v,
       now = st.api.now();
     if (!L || v.ph !== "run" || L.fin || L.dead || now < v.t0 + 800) return;
     const H = GR.me(v, st.api.me, now);
+    if (au && (H.by || H.prey)) return;
     if (H.by) return GR.wiggle(L, st.api, v.rd);
     if (H.prey) return st.api.send("rel", { r: v.rd });
     if (now < (L.gc || 0)) return;
     const to = nearest(st, GR.C.R + 0.1);
-    L.gw = to ? GR.C.CD : GR.C.MISS;
+    if (au && !to) return;
+    L.gw = GR.C.MISS; /* التبريد الكامل بس لما الهوست يأكد المسكة */
     L.gc = now + L.gw;
     (st.sm[st.api.me] = st.sm[st.api.me] || {}).gn = now;
     sfx(st.api, "swing");
@@ -964,6 +973,7 @@
     }
   }
   function frame(el, dt) {
+    GR.C.D = 0.74; /* بُعد الممسوك حسب مقاس الشخصية */
     const st = el._st,
       v = st.v,
       api = st.api,
@@ -974,7 +984,7 @@
     if (!st.role) return;
     /* بطاقة الدور ثم العد التنازلي */
     let ct = "";
-    if (run && ts < 0.9) ct = ts < -3 ? (st.role === "archer" ? "أنت الرامي 🏹" : st.role === "runner" ? "أنت عدّاء 🏃" : `الرامي: ${(v.ps.find((p) => p.pid === v.who) || {}).nm || ""}`) : ts < 0 ? String(Math.ceil(-ts)) : "انطلق!";
+    if (run && ts < 0.9) ct = ts < -3 ? (st.role === "archer" ? "أنت الرامي 🔱" : st.role === "runner" ? "أنت عدّاء 🏃" : `الرامي: ${(v.ps.find((p) => p.pid === v.who) || {}).nm || ""}`) : ts < 0 ? String(Math.ceil(-ts)) : "انطلق!";
     if (st.cdn !== ct) {
       st.cdn = ct;
       const cd = el.querySelector('[data-fr="cd"]');
@@ -1011,43 +1021,52 @@
       al = R.filter((o) => !o.fin),
       pack = (al.length ? al : R).reduce((s, o) => s + o.d, 0) / Math.max(1, al.length || R.length);
     const cam = st.cam;
-    if (st.role === "archer") cam.off = cl(cam.off + ((st.keys.r ? 1 : 0) - (st.keys.l ? 1 : 0)) * dt * 14, -30, 30);
-    if (!st.ch) cam.f += (cl(pack + 3 + cam.off, 6, C.L - 3) - cam.f) * Math.min(1, dt * 2.2);
-    st.narrow = el.clientWidth < el.clientHeight * 1.2 || el.clientWidth < 600;
-    st.ad = cam.f - (cam.zoom ? 3 : st.narrow ? 2.6 : 5.2);
+    if (st.role === "archer" && run) {
+      /* مشيه على طول المنصة: على حسب جهة نظره، ومن تحكمه بس */
+      const W = st.w,
+        [ix, iy] = input(st),
+        go = ts >= 0 || ts > -3 ? cl(ix * Math.cos(W.yaw) + iy * Math.sin(W.yaw), -1, 1) * C.ASP * (st.ch ? 0.55 : 1) : 0;
+      W.v += (go - W.v) * (1 - Math.exp(-dt * 12));
+      W.d = cl(W.d + W.v * dt, 0, C.L);
+      if (W.d <= 0 || W.d >= C.L) W.v = 0;
+    }
+    cam.f += (cl(pack + 3, 6, C.L - 3) - cam.f) * Math.min(1, dt * 2.2);
     /* التصويب */
     let aim = null;
     if (st.role === "archer" && live) {
-      /* المؤشر يبدأ وسط الشاشة ويبقى داخلها */
-      const cv = el.querySelector(".fr-cv");
-      if (!st.scr && st.g3 && cv.clientWidth) {
-        const q = st.g3.project(cam.f + 2, 0.7);
-        st.scr = [cv.clientWidth * 0.6, cl(q[1], cv.clientHeight * 0.3, cv.clientHeight * 0.75)];
-      }
-      if (st.g3 && st.scr) {
-        st.scr = [cl(st.scr[0], 8, cv.clientWidth - 8), cl(st.scr[1], 8, cv.clientHeight - 8)];
-        const q = st.g3.pick(st.scr[0], st.scr[1]);
-        if (q) (st.aim.td = cl(q[0], -2, C.L + 6)), (st.aim.ty = cl(q[1], -1.2, 3.6));
-      }
+      /* نقطة التصويب = وسط الشاشة بالضبط */
+      const cv = el.querySelector(".fr-cv"),
+        q = st.g3 && cv.clientWidth && st.g3.pick(cv.clientWidth / 2, cv.clientHeight / 2);
+      if (q) (st.aim.td = cl(q[0], st.w.d - 44, st.w.d + 44)), (st.aim.ty = cl(q[1], -7.5, 8.5));
       const c = st.ch ? Math.min(1, (performance.now() - st.ch) / 700) : 0,
-        a = { ad: st.ad, td: st.aim.td, ty: st.aim.ty, c },
+        a = { ad: st.w.d, td: st.aim.td, ty: st.aim.ty, c },
         s = arrowStop(a, v.seed);
       aim = { a, end: s.u, blocked: s.early, c, on: !!st.ch };
       if (now - (st.amS || 0) > (api.ms ? Math.max(120, api.ms()) : 150)) {
         st.amS = now;
-        api.fast && api.fast("am", { r: v.rd, am: [+st.ad.toFixed(2), +st.aim.td.toFixed(2), +st.aim.ty.toFixed(2), +c.toFixed(1)] });
+        api.fast && api.fast("am", { r: v.rd, am: [+st.w.d.toFixed(2), +st.aim.td.toFixed(2), +st.aim.ty.toFixed(2), +c.toFixed(1)] });
       }
     } else if (run && v.aim) {
       st.va = st.va || v.aim.slice();
       v.aim.forEach((x, i) => (st.va[i] += (x - st.va[i]) * Math.min(1, dt * 9)));
     }
-    const va = st.role === "archer" ? [st.ad, st.aim.td, st.aim.ty, aim ? aim.c : 0] : st.va || [4, 10, 0.7, 0];
+    const va = st.role === "archer" ? [st.w.d, st.aim.td, st.aim.ty, aim ? aim.c : 0] : st.va || [4, 10, 0.7, 0];
+    const xh = el.querySelector('[data-fr="x"]');
+    if (xh && st.role === "archer") {
+      const c = aim ? aim.c : 0;
+      xh.style.setProperty("--g", Math.round(15 - c * 10) + "px");
+      xh.classList.toggle("block", !!(aim && aim.blocked));
+      xh.classList.toggle("full", c >= 1);
+      const lk = el.querySelector('[data-fr="lock"]');
+      lk.hidden = !live || !!st.noLock || !!document.pointerLockElement || matchMedia("(pointer:coarse)").matches;
+    }
+    if (document.pointerLockElement && el.contains(document.pointerLockElement) && (st.role !== "archer" || !run)) document.exitPointerLock();
     st.ar = st.ar.filter((a) => now - a.t < 2200);
     live && bar(el, P, ts, now);
     if (st.role === "archer" && run) {
       const [n] = ammo(st, now),
         cool = Math.max(0, 1 - (now - st.cd) / C.FCD);
-      set(el, "ammo", Array.from({ length: C.AMMO }, (_, i) => `<i class="${i < n ? "on" : ""}">➶</i>`).join(""));
+      set(el, "ammo", Array.from({ length: C.AMMO }, (_, i) => `<i class="${i < n ? "on" : ""}">🔱</i>`).join(""));
       const b = el.querySelector('[data-fr="fire"]'),
         c = st.ch ? Math.min(1, (performance.now() - st.ch) / 700) : 0;
       b.style.setProperty("--ch", Math.round(c * 360) + "deg");
@@ -1064,7 +1083,7 @@
     const me = P.find((o) => o.me);
     st.g3 &&
       st.g3.update({
-        dt, ts: run ? Math.max(0, ts) : 0, now, seed: v.seed, P, me, role: st.role, ars: st.ar, aim, va, ad: va[0], focus: cam.f, zoom: cam.zoom,
+        dt, ts: run ? Math.max(0, ts) : 0, now, seed: v.seed, P, me, role: st.role, ars: st.ar, aim, va, ad: va[0], focus: cam.f, zoom: cam.zoom, w: st.role === "archer" ? st.w : null, thr: Math.min(9, ...st.ar.map((a) => (now - a.t) / 1000).filter((x) => x >= 0)),
         whoName: (v.ps.find((p) => p.pid === v.who) || {}).nm || "",
       });
   }
@@ -1104,9 +1123,10 @@
         if (e.repeat) return;
         if (st.role === "archer") st.ch = performance.now();
         else doJump(el);
-      } else if (e.code === "ShiftLeft" || e.code === "ShiftRight") e.preventDefault(), !e.repeat && dash(el);
+      } else if (e.code === "KeyQ" && st.role === "archer") !e.repeat && (st.cam.zoom ^= 1);
+      else if (e.code === "ShiftLeft" || e.code === "ShiftRight") e.preventDefault(), !e.repeat && dash(el);
       else if (e.code === "KeyJ" || e.code === "KeyF" || e.code === "KeyE") e.preventDefault(), !e.repeat && doPush(el);
-      else if (e.code === "KeyG") e.preventDefault(), !e.repeat && doGrab(el);
+      else if (e.code === "KeyG") e.preventDefault(), doGrab(el, e.repeat ? 1 : 0);
     };
     const ku = (e) => {
       if (KM[e.code]) st.keys[KM[e.code]] = 0;
@@ -1133,42 +1153,68 @@
       jp.j.querySelector("i").style.transform = `translate(${dx}px,${dy}px)`;
       st.joy = l < jp.R * 0.18 ? [0, 0] : [cl((dx / jp.R) * 1.25, -1, 1), cl((-dy / jp.R) * 1.25, -1, 1)];
     };
-    const at = (e) => {
-      const r = el.querySelector(".fr-cv").getBoundingClientRect();
-      return [e.clientX - r.left, e.clientY - r.top, r];
+    /* نظرة الرامي: يمين/يسار/فوق/تحت بحريته، وأبطأ وقت التقريب عشان الدقة */
+    const look = (dx, dy, k) => {
+      const W = st.w;
+      if (!W || st.role !== "archer" || Math.abs(dx) > 400 || Math.abs(dy) > 400) return;
+      k *= st.cam.zoom ? 0.45 : 1;
+      W.yaw = cl(W.yaw + dx * k, -C.YM, C.YM);
+      W.pit = cl(W.pit - dy * k, C.PD, C.PU);
     };
+    const mine = () => st.key === "live" && st.role === "archer" && st.v && st.v.ph === "run";
+    const lockd = () => document.pointerLockElement && el.contains(document.pointerLockElement);
+    const mm = (e) => {
+      if (!el.isConnected) return document.removeEventListener("mousemove", mm), window.removeEventListener("mouseup", mu);
+      if (mine() && (lockd() || (st.noLock && e.target.closest && e.target.closest(".fr-stage")))) look(e.movementX, e.movementY, 0.0024);
+    };
+    const mu = (e) => {
+      if (st.role !== "archer") return;
+      if (e.button === 0 && st.ch) fire(el);
+      if (e.button === 2) st.cam.zoom = 0;
+    };
+    document.addEventListener("mousemove", mm);
+    window.addEventListener("mouseup", mu);
+    el.addEventListener("mousedown", (e) => {
+      if (!mine() || el.querySelector(".is-touch") || !e.target.closest(".fr-stage") || e.target.closest("[data-cam]")) return;
+      e.preventDefault();
+      const cv = el.querySelector(".fr-cv");
+      if (!lockd() && !st.noLock) {
+        try {
+          const p = cv.requestPointerLock ? cv.requestPointerLock() : ((st.noLock = 1), null);
+          p && p.catch && p.catch(() => (st.noLock = 1));
+        } catch (_) {
+          st.noLock = 1;
+        }
+        return;
+      }
+      if (e.button === 2) st.cam.zoom = 1;
+      else if (e.button === 0) st.ch = performance.now();
+    });
     el.addEventListener("pointerdown", (e) => {
       const t = e.target;
       if (t.closest('[data-fr="jump"]')) return e.preventDefault(), doJump(el);
-      if (st.role === "runner" && (t.closest('[data-fr="grab"]') || (e.pointerType === "mouse" && e.button === 2 && t.closest(".fr-stage")))) return e.preventDefault(), doGrab(el), GR.latch(e, () => { const v = st.v; if (el.isConnected && v && v.ps && GR.me(v, st.api.me, st.api.now()).prey) st.api.send("rel", { r: v.rd }); }, () => doPush(el));
+      if (st.role === "runner" && (t.closest('[data-fr="grab"]') || (e.pointerType === "mouse" && e.button === 2 && t.closest(".fr-stage")))) return e.preventDefault(), doGrab(el), GR.latch(e, () => { const v = st.v; if (el.isConnected && v && v.ps && GR.me(v, st.api.me, st.api.now()).prey) st.api.send("rel", { r: v.rd }); }, () => doPush(el), () => el.isConnected && doGrab(el, 1));
       if (t.closest('[data-fr="dash"]')) return e.preventDefault(), dash(el);
       if (t.closest('[data-fr="push"]')) return e.preventDefault(), doPush(el);
       const cb = t.closest("[data-cam]");
       if (cb) {
         e.preventDefault();
         if (cb.dataset.cam === "z") st.cam.zoom ^= 1;
-        else st.cam.off = cl(st.cam.off + (cb.dataset.cam === "l" ? -7 : 7), -30, 30);
         return;
       }
       if (st.role === "archer") {
-        if (t.closest('[data-fr="fire"]')) return e.preventDefault(), (st.ch = performance.now()), void (ch = e.pointerId);
-        if (!t.closest(".fr-stage")) return;
-        e.preventDefault();
-        const [x, y] = at(e);
-        if (e.pointerType === "mouse") {
-          if (e.button !== 0) return;
-          st.scr = [x, y];
-          st.ch = performance.now();
-          ch = e.pointerId;
-        } else {
-          /* باللمس: السحب يحرك المؤشر بدل ما يغطيه الإصبع */
-          ap = { id: e.pointerId, x, y };
-          if (!st.scr && st.g3) st.scr = st.g3.project(st.aim.td, st.aim.ty);
+        if (e.pointerType === "mouse") return; /* الماوس من mousedown تحت */
+        /* اللمس: عصا المشي يسار، زر الرمي (والسحب عليه يحرك التصويب)، وباقي الشاشة تصويب */
+        if (t.closest('[data-fr="fire"]')) (st.ch = performance.now()), (ch = e.pointerId);
+        else if (!t.closest(".fr-stage")) return;
+        if (ch === e.pointerId || !t.closest('[data-fr="jz"],[data-fr="joy"]')) {
+          e.preventDefault();
+          if (!ap || ch === e.pointerId) ap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          return;
         }
-        return;
       }
-      if (st.role !== "runner") return;
-      if (e.pointerType === "mouse" && e.button === 0 && t.closest(".fr-stage") && !el.querySelector(".is-touch")) return e.preventDefault(), doPush(el);
+      if (st.role === "watch") return;
+      if (st.role === "runner" && e.pointerType === "mouse" && e.button === 0 && t.closest(".fr-stage") && !el.querySelector(".is-touch")) return e.preventDefault(), doPush(el);
       if (jp || !t.closest('[data-fr="jz"],[data-fr="joy"]')) return;
       e.preventDefault();
       const j = el.querySelector('[data-fr="joy"]'),
@@ -1188,12 +1234,10 @@
     el.addEventListener("pointermove", (e) => {
       if (jp && e.pointerId === jp.id) return mv(e);
       if (st.role !== "archer") return;
-      const [x, y, r] = at(e);
-      if (e.pointerType === "mouse") st.scr = [x, y];
-      else if (ap && e.pointerId === ap.id && st.scr) {
-        st.scr = [cl(st.scr[0] + (x - ap.x) * 1.15, 0, r.width), cl(st.scr[1] + (y - ap.y) * 1.15, 0, r.height)];
-        ap.x = x;
-        ap.y = y;
+      if (ap && e.pointerId === ap.id) {
+        look(e.clientX - ap.x, e.clientY - ap.y, 0.0052);
+        ap.x = e.clientX;
+        ap.y = e.clientY;
       }
     });
     const up = (e) => {

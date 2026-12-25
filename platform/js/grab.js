@@ -6,7 +6,7 @@
    ===================================================================== */
 window.TFM_GRAB = (function () {
   "use strict";
-  const C = { R: 1.25, HOLD: 2400, MIN: 450, CD: 5500, MISS: 1500, IMM: 2600, ESC: 130, D: 0.78, SPD: 0.5, TH: 1.35 };
+  const C = { R: 1.75, HOLD: 3000, MIN: 500, CD: 4000, MISS: 600, IMM: 2000, ESC: 130, D: 0.85, SPD: 0.5, TH: 1.35 };
   const held = (S, now) => !!(S && S.gb && now < S.gu);
   /* مين ماسكه a الحين؟ */
   const prey = (M, a, now) => Object.keys(M).find((k) => M[k].gb === a && now < M[k].gu) || "";
@@ -30,11 +30,12 @@ window.TFM_GRAB = (function () {
     B.gi = now + C.HOLD + C.IMM;
     return 2;
   }
-  function esc(M, b, now) {
+  /* n عدد الضغطات من آخر رسالة (تنرسل مجمّعة عشان ما يتكدس الاتصال) */
+  function esc(M, b, now, n) {
     const B = M[b];
     if (!held(B, now) || now - (B.ge || 0) < 70) return 0;
     B.ge = now;
-    B.gu = Math.round(Math.max(B.gt + C.MIN, B.gu - C.ESC));
+    B.gu = Math.round(Math.max(B.gt + C.MIN, B.gu - C.ESC * Math.max(1, Math.min(3, n | 0))));
     return true;
   }
   const out = (S, o, now) => (S.gb && now < S.gu + 300 && (o.gb = [S.gb, S.gt, S.gu]), o);
@@ -82,6 +83,28 @@ window.TFM_GRAB = (function () {
       B.hd = Math.max(0.01, (p.gb[2] - now) / C.HOLD);
       A.gh = A.h = h;
       B.gh = B.h = h + Math.PI;
+      /* نرسم الاثنين لاصقين ببعض: الممسوك على بعد ذراع بالضبط مهما تأخر الاتصال */
+      const dx = B.x - A.x,
+        dz = B[z] - A[z],
+        l = Math.hypot(dx, dz);
+      if (l > 0.05 && l < 3.2) {
+        const u = Math.min(1, (now - p.gb[1]) / 160);
+        (B.x += (A.x + (dx / l) * C.D - B.x) * u), (B[z] += (A[z] + (dz / l) * C.D - B[z]) * u);
+      }
+    });
+    near(P, z);
+  }
+  /* بُعد أقرب شخص للي يدف أو يمسك: منه نعرف كم يتقدم بجسمه */
+  function near(P, z) {
+    P.forEach((A) => {
+      if (!((A.pn >= 0 && A.pn < 0.12) || (A.gn >= 0 && A.gn < 0.12))) return;
+      let b = 2.6;
+      P.forEach((B) => {
+        if (B === A || B.dead || B.fin || B.x == null || B[z] == null) return;
+        const l = Math.hypot(B.x - A.x, B[z] - A[z]);
+        if (l < b) b = l;
+      });
+      A.td = b < 2.6 ? b : 0;
     });
   }
   const html = (kbd) => `<button type="button" class="fr-hit fr-grab" data-fr="grab" aria-label="امسك"><span>✊</span><b>امسك</b><kbd>${kbd || "G"}</kbd></button>`;
@@ -117,11 +140,22 @@ window.TFM_GRAB = (function () {
     try {
       api.sfx.tick && api.sfx.tick();
     } catch (e) {}
-    api.send("esc", { r });
+    /* ضغط سريع = رسالة وحدة كل خمس ثانية بعدد الضغطات (كانت كل ضغطة رسالة، فيختنق الاتصال وينقطع اللاعب) */
+    L.wn = (L.wn || 0) + 1;
+    if (L.wt) return;
+    const go = () => {
+      L.wt = 0;
+      if (!L.wn) return;
+      api.send("esc", { r, n: L.wn });
+      L.wn = 0;
+      L.wt = setTimeout(go, 200);
+    };
+    go();
   }
-  /* ضغطة مطولة = يبقى ماسك لين تفلت الزر. ضغطة سريعة = مسكة قصيرة (ثانية).
+  /* ضغطة = يمسك لين ينتهي الوقت أو تضغط مرة ثانية أو ترميه. بالماوس والكيبورد: ضغطة مطولة ثم إفلات = يتركه.
+     وطول ما الزر مضغوط نعيد المحاولة (again)، فأول ما يقرب أحد ينمسك.
      release يفلت الممسوك، hit ترمي (كليك يسار وأنت ماسك باليمين). */
-  function latch(ev, release, hit) {
+  function latch(ev, release, hit, again) {
     const t0 = performance.now(),
       key = ev.type === "keydown",
       right = !key && ev.button === 2;
@@ -137,11 +171,11 @@ window.TFM_GRAB = (function () {
     const end = () => {
       if (done) return;
       done = 1;
+      clearInterval(tm);
       off();
-      const d = performance.now() - t0;
-      if (d >= 350) release();
-      else setTimeout(release, 1100 - d);
+      if (ev.pointerType !== "touch" && performance.now() - t0 >= 700) release();
     };
+    const tm = setInterval(() => (performance.now() - t0 > 6000 ? clearInterval(tm) : again && again()), 90);
     const up = (e) => {
       if (key ? e.type === "keyup" && e.code === ev.code : e.pointerId === ev.pointerId) end();
     };

@@ -573,16 +573,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       c.arms.forEach((a) => a.hand.scale.setScalar((p.gl ? 1.5 : 1.08) * e.gl));
       /* المضروب: وميض، يميل لورا، ونجوم */
       const hit = p.ht >= 0 && p.ht < 0.9;
-      if (p.ht >= 0 && p.ht < 0.3 && !e.hz) {
-        e.hz = 1;
-        for (let i = 0; i < (p.hm ? 26 : 14); i++) sparks.put(e.x, 0.9, e.z, p.hx * 3 + rnd(3.4), 1 + Math.random() * 3.5, p.hz * 3 + rnd(3.4), 0.4 + Math.random() * 0.3, 1, 0.9, 0.35, 9);
-        wave(e.x, e.z, 0xffffff, p.hm ? 2.2 : 1.5);
-        K.pow(e.x - p.hx * 0.1, 1.5, e.z - p.hz * 0.1, p.hm ? 1.1 : 0.5);
-        if (!RM) shake = Math.max(shake, p.me ? 0.3 : p.hm ? 0.2 : 0.08);
-      } else if (p.ht > 0.4) e.hz = 0;
-      if (hit && p.ht < 0.45 && Math.random() < 0.6) dust.put(e.x + rnd(0.2), 0.1, e.z + rnd(0.2), rnd(0.5), 0.6, rnd(0.5), 0.4, 0.9, 0.82, 0.72, 0);
-      e.sr.visible = hit;
-      e.sr.rotation.y = t * 7;
+      e.sr.visible = false;
       e.bb.visible = !!p.sh || p.sv < 0.5;
       e.bb.material.uniforms.k.value = p.sv < 0.5 ? 1 - p.sv * 2 : 1;
       e.bb.scale.setScalar(p.sv < 0.5 ? 1 + p.sv * 2 : 1);
@@ -590,9 +581,9 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       if (p.sp && e.sp > 1 && Math.random() < 0.7) sparks.put(e.x + rnd(0.25), 0.15 + Math.random() * 0.8, e.z + rnd(0.25), rnd(0.3), 0.3, rnd(0.3), 0.35, 1, 0.8, 0.1, 0);
       const w = p.win ? Math.abs(Math.sin(t * 6)) * 0.55 : 0;
             const hu = hit ? Math.min(1, p.ht / 0.62) : 1,
-        tl = hu < 1 ? Math.sin(Math.pow(hu, 0.62) * Math.PI) * (p.hm ? 1.25 : 0.95) : 0,
-        hp = hu < 1 ? Math.sin(Math.min(1, hu / 0.75) * Math.PI) * (p.hm ? 0.95 : 0.55) : 0;
-      c.ring.visible = c.disc.visible = tl < 0.1;
+        tl = hu < 1 ? Math.sin(Math.pow(hu, 0.62) * Math.PI) * (p.hm ? 1.1 : 0.62) : 0,
+        hp = hu < 1 ? Math.sin(Math.min(1, hu / 0.75) * Math.PI) * (p.hm ? 0.75 : 0.2) : 0;
+      c.ring.visible = c.disc.visible = tl < 0.7;
       if (p.gh != null) e.h = lerpA(e.h, p.gh, 1 - Math.exp(-dt * 26));
       if (tl) e.h = Math.atan2(-p.hx, -p.hz); /* وجهه لليم اللي ضربه */
       c.root.position.set(e.x + Math.sin(e.h) * e.lun, y + w + hp, e.z + Math.cos(e.h) * e.lun);
@@ -691,7 +682,6 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       dust.step(dt);
       if (shake) K.shake(shake * 0.7), (shake = 0);
       camera.position.copy(cam0);
-      window.TFM_SHOVE && window.TFM_SHOVE.draw(THREE, scene, (id) => ((ents.get(id) || {}).c || {}).root);
       K.frame(dt);
     }
     return {

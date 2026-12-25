@@ -995,10 +995,6 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
       if (p.ht >= 0 && p.ht < 0.25 && !e.hz) {
         e.hz = 1;
         e.hs = p.hs || 1;
-        for (let i = 0; i < (mob ? 14 : 26); i++) spark(e.x - e.hs * 0.25, 1.45, e.d + 0.25, e.hs * (1 + Math.random() * 5) + rnd(2), rnd(3) + 1.5, rnd(3) + 1, 0.25 + Math.random() * 0.25, 1, 0.86, 0.5);
-        wave(e.x - e.hs * 0.2, e.d + 0.5, 0xfff0d0, 0.62, 1.45);
-        for (let i = 0; i < 4; i++) cloud(e.x, 1.3, e.d + 0.2, e.hs * 1.6 + rnd(1), rnd(0.6), rnd(0.6), 0.4, 0.45, { a: 0.35, b: 1.3 });
-        if (!RM) shake = Math.max(shake, p.me ? 0.34 : 0.1);
       } else if (p.ht > 0.5) e.hz = 0;
       if (hit) {
         const u = p.ht / 0.75,
@@ -1378,7 +1374,6 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
       const zm = 1 - kick * (RM ? 0 : 0.055);
       if (Math.abs(camera.zoom - zm) > 0.0005) (camera.zoom = zm), camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
-      window.TFM_SHOVE && window.TFM_SHOVE.draw(THREE, scene, (id) => ((ents.get(id) || {}).c || {}).root);
       draw(s.near || 0);
       CB.end();
       /* نقيس بالوقت الفعلي: البطيء شوي ينزل درجة، والبطيء جدًا ينزل عدة درجات مرة وحدة */

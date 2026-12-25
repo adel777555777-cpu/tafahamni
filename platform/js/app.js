@@ -2710,6 +2710,25 @@ ${TF.hostPlays ? `<p class="tf-muted" style="font-size:13.5px">🎮 أنت هو�
   setInterval(() => {
     if (TF.realRole === "host" && TF.code) LS.set("tfm-host", { code: TF.code, at: now(), hp: TF.hostPlays ? 1 : 0, hpr: U.hpReady ? 1 : 0 });
   }, 20000);
+  /* حماية من الخروج بالغلط: السحب من طرف الشاشة، وزر الرجوع بالجوال أو الماوس، وإيماءات المتصفح بالكليك اليمين
+     كانت تطلّع اللاعب من الموقع كامل وهو يدف ويمسك. الحين يبقى مكانه، والخروج من الزر اللي فوق. */
+  const guard = () => {
+    try {
+      if (TF.role && !(history.state && history.state.tfmIn)) history.pushState({ tfmIn: 1 }, "", location.href);
+    } catch (e) {}
+  };
+  document.addEventListener("pointerup", guard, true);
+  document.addEventListener("keyup", guard, true);
+  addEventListener("popstate", () => {
+    if (!TF.role) return;
+    guard();
+    toast("أنت داخل الغرفة. للخروج اضغط زر الخروج فوق");
+  });
+  addEventListener("beforeunload", (e) => {
+    if (!TF.role || !NET.inGame()) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
   window.TFM_UI = { render, go, U };
   boot();
 })();

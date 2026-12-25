@@ -716,16 +716,13 @@
       if (p.ht >= 0 && p.ht < 0.2) {
         if (!e.hz) {
           e.hz = 1;
-          K.wave(e.x, e.z, 0xffffff, 1.3);
-          K.pow(e.x, 1.15, e.z, 0.7);
-          if (!RM && p.me) K.shake(0.16);
         }
       } else e.hz = 0;
       if (p.gh != null) e.h = lerpA(e.h, p.gh, 1 - Math.exp(-dt * 26));
       if (hit) e.h = Math.atan2(-p.hx, -p.hz);
       const jump = p.v > 0 ? Math.abs(Math.sin(t * 6 + e.x)) * 0.35 : 0;
-      c.root.position.set(e.x + Math.sin(e.h) * (e.lun || 0) * 0.8, jump + hit * 0.25, e.z + Math.cos(e.h) * (e.lun || 0) * 0.8);
-      c.root.rotation.set(-hit * 0.75 + (p.v < 0 ? 0.3 : 0), e.h, 0, "YXZ");
+      c.root.position.set(e.x + Math.sin(e.h) * (e.lun || 0) * 0.8, jump + hit * 0.1, e.z + Math.cos(e.h) * (e.lun || 0) * 0.8);
+      c.root.rotation.set(-hit * 0.5 + (p.v < 0 ? 0.3 : 0), e.h, 0, "YXZ");
       const ov = K.act(e, { p, air: false, ju: 0, pn: p.pn, ht: -1 });
       K.contact(e, p, e.x, 0, e.z, e.h, e.s, dt);
       CH.drive(THREE, c, { v: e.sp / e.s, ov, hit: hit * 0.3, win: p.v > 0 }, dt);
@@ -918,7 +915,6 @@
       });
       aimCam(me, dt, t);
       seeThrough(me);
-      window.TFM_SHOVE && window.TFM_SHOVE.draw(THREE, scene, (id) => ((ents.get(id) || {}).c || {}).root);
       K.frame(dt);
     }
     return {
