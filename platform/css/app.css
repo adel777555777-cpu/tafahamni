@@ -5526,3 +5526,16 @@ html,body,#app,main{overflow-x:clip!important}
 .tf-tripcard:hover,.tf-tripcard:focus-visible{border-color:#fff}.tf-triptag{font-size:.62em;color:#ffe08a;border:1.5px solid #ffc93a;border-radius:99px;padding:2px 10px;vertical-align:middle}
 .tf-tripcv{display:block;margin:0 auto 12px;width:min(430px,82%);border-radius:20px;border:3px solid #ffc93a;box-shadow:0 0 34px #ffc93a55}
 @media (max-width:560px){.tf-tripcard .tf-bd{padding:10px 12px}}
+/* p107: واجهة البداية الجديدة */
+.tf-screen > .tf-start { width: min(100%, 1480px, calc((100dvh - var(--tf-top) - 40px) * 1672 / 941)); max-width: none; container-type: inline-size; }
+.tf-start img { aspect-ratio: 1672 / 941; }
+.tf-start-go { position: absolute; left: 33.8%; width: 32%; top: 79%; height: 12.2%; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; animation: tfStartGlow 1.6s ease-in-out infinite; }
+.tf-start-go:hover { background: rgba(255, 255, 255, 0.12); }
+.tf-start-go:active { background: rgba(0, 0, 0, 0.18); }
+.tf-start-go:focus-visible { outline: 3px solid #fff; }
+@keyframes tfStartGlow { 50% { box-shadow: 0 0 6cqw 1cqw rgba(255, 205, 80, 0.55); } }
+@media (max-aspect-ratio: 4/5) {
+  .tf-screen > .tf-start { width: min(100%, calc((100dvh - var(--tf-top) - 24px) * 936 / 1680)); }
+  .tf-start img { aspect-ratio: 936 / 1680; }
+  .tf-start-go { left: 18%; width: 64%; top: 81.8%; height: 11.4%; }
+}

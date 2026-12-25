@@ -945,7 +945,7 @@
   }
   function readyHTML(v, api) {
     return `<div class="hn hn-ready">${head(v)}
-<div class="hn-cover"><img src="img/g_hnt.webp" alt=""></div>
+<div class="hn-cover"><img src="img/cv_hnt.webp" alt=""></div>
 <div class="hn-ros">${v.ps.map((p) => `<div class="hn-pc" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="hn-muted">بانتظار بداية الهوست…</p></div>`;
   }

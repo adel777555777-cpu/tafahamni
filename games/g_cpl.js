@@ -610,7 +610,7 @@
     .join("")}</i>`;
   function readyHTML(v) {
     return `<div class="cp cp-ready"><div class="cp-title">${LOGO}<span>منصة الألوان</span></div>
-<div class="cp-cover"><img src="img/g_cpl.webp" alt=""></div>
+<div class="cp-cover"><img src="img/cv_cpl.webp" alt=""></div>
 <ul class="cp-rules"><li>⬅️ القطعة المعزولة يسار الشاشة تتلوّن… روح للمنصة اللي بنفس لونها بسرعة</li><li>🌊 باقي المنصات تنزل بالماء · 🥊 بوكس لخصمك أو ✊ امسكه</li><li>🎭 انتبه: اللون ممكن يتبدل بآخر لحظة</li><li>🦶 لازم تكون <b>واقف</b> عليها لحظة انتهاء الوقت (اللي بالهوا ما ينجو)</li><li>🏆 آخر ناجي يفوز بالجولة: ${M$(PRIZE)}</li></ul>
 <div class="cp-ros">${v.ps.map((p) => `<div class="cp-pc" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="cp-muted">بانتظار بداية الهوست…</p></div>`;
