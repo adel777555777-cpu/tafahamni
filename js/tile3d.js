@@ -334,7 +334,7 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
     function ent(p) {
       let e = ents.get(p.id);
       if (e) return e;
-      const c = CH.build(THREE, { col: p.col, ring: p.col, rr: 0.4, boxing: 1 });
+      const c = CH.build(THREE, { pid: p.id, col: p.col, ring: p.col, rr: 0.4, boxing: 1 });
       K.hero(c);
       c.root.scale.setScalar(CS);
       scene.add(c.root);

@@ -151,7 +151,7 @@
     const v = Math.round((+p || 0) * r);
     return T ? T.fmt(v) : "$" + v;
   };
-  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp");
+  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/ui/av_blue.webp");
   const colOf = (t) => TC[t] || "#ffd25a";
   const team = () => N.MODE && N.MODE.md !== "ind";
   function roster(ctx) {
@@ -384,17 +384,8 @@
     pre.src = ATLAS;
   }
   const art = (s) => `<i class="df-art${s[1] ? " fl" : ""}" style="background-position:${((s[0] % 8) / 7) * 100}% ${(Math.floor(s[0] / 8) / 7) * 100}%"></i>`;
-  const hero = (t, i) => `<i class="df-hero" style="background-position:${(i / 3) * 100}% 0"></i>`;
-  function heroIx(t) {
-    /* أقرب لون مجسم للون الطرف: أزرق، أخضر، أصفر، أحمر */
-    const n = parseInt(colOf(t).replace("#", ""), 16),
-      r = n >> 16,
-      g = (n >> 8) & 255,
-      b = n & 255;
-    if (b > r && b > g) return 0;
-    if (g > r) return 1;
-    return g > 140 ? 2 : 3;
-  }
+  /* الشخصية اللي اختارها اللاعب نفسها، ويحتفل إذا جاوب صح */
+  const hero = (k, win) => `<i class="df-hero" style="background-image:url('${(window.TFM_PAL.get(k) || window.TFM_PAL.get("blue"))[win ? "win" : "full"]}')"></i>`;
 
   /* ---------------- الواجهات ---------------- */
   function readyHTML(v) {
@@ -457,7 +448,7 @@
           let tag = `${p.tot || 0} نقطة`;
           if (v.ph === "ans" || v.ph === "show") tag = p.ch ? `⚡ اختار <bdi dir="ltr">#${p.ch}</bdi>` : p.pid === api.me && st.mine >= 0 ? "⚡ اختار" : "🤔";
           if (v.ph === "res") tag = p.got ? `✅ <bdi dir="ltr">#${p.got.rank + 1}</bdi> <em dir="ltr">+${p.got.pts}</em>` : p.pk >= 0 ? "❌" : "⌛";
-          return `<div class="df-h${p.pid === api.me ? " me" : ""}${p.on === false ? " off" : ""}" style="--tc:${colOf(p.t)}">${hero(p.t, heroIx(p.t))}<b dir="rtl">${esc(p.nm)}</b><span dir="rtl">${tag}</span></div>`;
+          return `<div class="df-h${p.pid === api.me ? " me" : ""}${p.on === false ? " off" : ""}" style="--tc:${colOf(p.t)}">${hero(p.av, v.ph === "res" && p.got)}<b dir="rtl">${esc(p.nm)}</b><span dir="rtl">${tag}</span></div>`;
         })
         .join("")
     );

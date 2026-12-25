@@ -1472,7 +1472,7 @@ totalEmissiveRadiance+=vec3(1.,.30,.05)*vE*(2.2+1.3*sin(t*5.+vL.y*4.));`);
     function getChar(p, col) {
       let c = chars.get(p.pid);
       if (c) return c;
-      const ch = CH.build(THREE, { col, ring: col, rr: 0.36, knee: 1 });
+      const ch = CH.build(THREE, { pid: p.pid, col, ring: col, rr: 0.36, knee: 1 });
       K.hero(ch);
       ch.root.scale.setScalar(CS);
       scene.add(ch.root);

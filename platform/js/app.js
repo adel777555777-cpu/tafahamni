@@ -52,17 +52,8 @@
   const GD = () => window.TFH_GUIDE || { GAMES: {}, GSHORT: {}, GTIME: {}, COVER: {} };
 
   /* ---------------- characters ---------------- */
-  const AVS = [
-    ["tomato", "طماطم"],
-    ["pickle", "خيارة"],
-    ["potato", "بطاطس"],
-    ["fish", "سمكة"],
-    ["donut", "دونات"],
-    ["crab", "سلطعون"],
-    ["olive", "زيتونة"],
-    ["eggplant", "باذنجان"],
-  ].map(([k, n]) => ({ k, n, src: "img/ui/av_" + k + ".webp" }));
-  const avSrc = (k) => (AVS.find((a) => a.k === k) || { src: "img/duck.webp" }).src;
+  const AVS = window.TFM_PAL.keys.map((k) => window.TFM_PAL.get(k));
+  const avSrc = (k) => window.TFM_PAL.src(k);
 
   /* ---------------- games catalog ---------------- */
   const ORDER = ["run", "tbl", "tile", "fire", "quiz", "pasha", "khl", "stop", "bln", "lzr", "hnt", "shf", "cpl", "brg", "jsr", "cut", "diff", "cook", "mng", "ltr", "trivia", "race", "memo", "clip", "meme", "words", "bet", "sync", "taste", "glass", "pen", "thief", "eng", "ball", "tob", "mdq", "bra", "arc", "snb"];
@@ -555,7 +546,7 @@ ${U.custom ? customHTML(c, nums) : ""}
   /* «هوست ولاعب»: جهاز الهوست يدخل غرفته كلاعب (اتصال ثاني مستقل)، ويتنقل بين شاشته كلاعب ولوحة الهوست */
   async function selfStart(code, restore) {
     const sv = LS.get("tfm-self", null);
-    const saved = restore && sv && sv.code === code && sv.nm && sv.av;
+    const saved = restore && sv && sv.code === code && sv.nm && window.TFM_PAL.get(sv.av);
     U.code = code;
     U.joinAt = now();
     U.profiled = !!saved;
@@ -734,7 +725,7 @@ ${U.custom ? customHTML(c, nums) : ""}
       (A.avs || []).forEach(([k, n]) => {
         if (n !== U.nm) taken[k] = n;
       });
-      if (U.av && taken[U.av]) U.av = "";
+      if (U.av && (taken[U.av] || !window.TFM_PAL.get(U.av))) U.av = ""; /* محجوزة، أو من الشخصيات القديمة */
       $("#sub", el).textContent = `غرفة ${TF.code} · ${A.md === "ind" ? "لعب فردي" : "لعب فرق"}`;
       setHTML($("#avs", el), AVS.map((a) => `<button type="button" class="tf-av" data-av="${a.k}" style="background-image:url('${a.src}')" aria-pressed="${U.av === a.k}"${taken[a.k] ? " disabled" : ""} aria-label="${esc(a.n)}${taken[a.k] ? " (مع " + esc(taken[a.k]) + ")" : ""}"><span>${esc(taken[a.k] || a.n)}</span></button>`).join(""));
     },
@@ -2204,11 +2195,16 @@ ${jok && CDS().canDef(1, def.c) ? '<button class="tf-btn tf-go tf-cdkyes tf-cdkr
       ord = top.length > 2 ? [top[1], top[0], top[2]] : top.length > 1 ? [top[0], top[1]] : top;
     const nm = ["", "المركز الأول", "المركز الثاني", "المركز الثالث", "المركز الرابع", "المركز الخامس", "المركز السادس"];
     const amt = (t) => `<b class="pd-m tf-num${R.gain[t] < 0 ? " neg" : R.gain[t] ? "" : " z"}" dir="ltr">${R.gain[t] ? plus(R.gain[t]) : "$0"}</b>`;
+    /* الشخصية كاملة واقفة على المنصة، والفائز يحتفل */
+    const full = (x) => {
+      const a = seatAvs(room, x.t).filter((k) => window.TFM_PAL.get(k));
+      return `<span class="pd-ch${a.length > 1 ? " two" : ""}">${(a.length ? a : ["blue"]).map((k) => `<img src="${window.TFM_PAL.get(k)[x.r === 1 ? "win" : "full"]}" alt="">`).join("")}</span>`;
+    };
     const pics = (t) => {
       const a = seatAvs(room, t);
       return `<span class="pd-av${a.length > 1 ? " two" : ""}">${(a.length ? a : [""]).map((k) => `<img src="${avSrc(k)}" alt="">`).join("")}</span>`;
     };
-    const card = (x, i) => `<div class="pd-p r${Math.min(3, x.r)}" style="--tc:${seatColor(x.t)};--o:${top.indexOf(x)}">${x.r === 1 ? '<span class="pd-cr" aria-hidden="true">👑</span>' : ""}${pics(x.t)}<b class="pd-n">${esc(seatName(room, x.t))}</b>${amt(x.t)}<div class="pd-b"><b class="tf-num">${x.r}</b><span>${nm[x.r] || ""}</span></div></div>`;
+    const card = (x) => `<div class="pd-p r${Math.min(3, x.r)}" style="--tc:${seatColor(x.t)};--o:${top.indexOf(x)}">${x.r === 1 ? '<span class="pd-cr" aria-hidden="true">👑</span>' : ""}${full(x)}<div class="pd-b"><span class="pd-rk"><b class="tf-num">${x.r}</b> ${nm[x.r] || ""}</span><b class="pd-n">${esc(seatName(room, x.t))}</b>${amt(x.t)}</div></div>`;
     return `<div class="pd" style="--n:${top.length}"><header><small>${esc(gTitle(R.gid))} · الجولة <b class="tf-num">${cp.i + 1}</b> من <b class="tf-num">${cp.list.length}</b>${R.mult > 1 ? ` · <b class="tf-num">×${R.mult}</b>` : ""}</small><h1>🏆 ${W.length > 2 ? "تعادل!" : W.length > 1 ? `تعادل: ${W.join(" و")}` : `${W[0]} فاز!`}</h1></header>
 <div class="pd-l">${ord.map(card).join("")}</div>${L.length > 3 ? `<div class="pd-r">${L.slice(3).map((x) => `<div style="--tc:${seatColor(x.t)}"><b class="pd-k tf-num">${x.r}</b>${pics(x.t)}<b class="pd-n">${esc(seatName(room, x.t))}</b>${amt(x.t)}</div>`).join("")}</div>` : ""}${(R.cn || []).length ? `<p class="tf-cdnotes">🎴 ${R.cn.map(esc).join(" · ")}</p>` : ""}</div>`;
   }

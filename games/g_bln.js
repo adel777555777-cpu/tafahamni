@@ -26,7 +26,7 @@
   const VMAX = 30; /* أقصى حجم مرسوم (نفس المقياس للكل) */
   const REV = 3400; /* مدة الكشف الجماعي */
   const WIN_PTS = 100;
-  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp");
+  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/ui/av_blue.webp");
   const rint = (k) => {
     try {
       const a = new Uint32Array(1);

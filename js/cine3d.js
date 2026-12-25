@@ -410,7 +410,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
         [c.mats.body, fx(new THREE.MeshPhysicalMaterial({ color: B.clone().multiplyScalar(0.94), roughness: 0.44, clearcoat: mob ? 0 : 0.6, clearcoatRoughness: 0.28, envMapIntensity: 0.8, emissive: B.clone().multiplyScalar(0.07) }))],
         [c.mats.cloth, fx(Object.assign(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85, envMapIntensity: 0.55 }), { userData: { cloth: 1 } }))],
         [c.mats.white, fx(new THREE.MeshStandardMaterial({ color: 0xeae3da, roughness: 0.6, envMapIntensity: 0.85 }))],
-        [c.mats.black, fx(new THREE.MeshStandardMaterial({ color: 0x050507, roughness: 0.08, envMapIntensity: 1.6 }))],
+        [c.mats.black, fx(new THREE.MeshStandardMaterial({ color: c.dark ? 0xe9ecf2 : 0x050507, roughness: 0.08, envMapIntensity: 1.6 }))],
       ]);
       c.root.traverse((o) => {
         if (!o.isMesh || !map.has(o.material)) return;

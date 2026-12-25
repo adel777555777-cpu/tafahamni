@@ -115,7 +115,7 @@ N.reg({
   paint();pp();if((v.ph==="play"&&!v.hz)||v.ph==="pick"||v.ph==="reveal")st.ti=setInterval(()=>{paint();pp()},100)}
 });
 /* ---------- واجهة اللاعبين (تصميم سباق الوقت) ---------- */
-const AVK=k=>/^[a-z]+$/.test(k||"")?`img/ui/av_${k}.webp`:"img/ui/av_potato.webp";
+const AVK=k=>/^[a-z]+$/.test(k||"")?`img/ui/av_${k}.webp`:"img/ui/av_blue.webp";
 const TL=["#3dff8a","#3ed8ff"];
 /* r84: الوضع الفردي = دوري: كل مواجهة واحد ضد واحد (جولة وحدة، الفايز 30). داخل المواجهة الطرفين «خانة 0 و1» وتنربط بلاعبين حقيقيين */
 const IND=()=>N.MODE.md==="ind",IWIN=30;

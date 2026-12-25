@@ -681,7 +681,7 @@
     function ent(p) {
       let e = ents.get(p.id);
       if (e) return e;
-      const c = CH.build(THREE, { col: p.col, ring: p.col, rr: 0.36, boxing: 0 });
+      const c = CH.build(THREE, { pid: p.id, col: p.col, ring: p.col, rr: 0.36, boxing: 0 });
       if (p.human) K.hero(c);
       else c.root.traverse((o) => (o.castShadow = false));
       const s = p.human ? 1.45 : 1.22;

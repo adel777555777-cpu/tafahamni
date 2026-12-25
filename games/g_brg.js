@@ -37,10 +37,11 @@
     const v = Math.round((+p || 0) * (T ? T.rate("brg") : 1));
     return T ? T.fmt(v) : "$" + v;
   };
-  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp");
+  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/ui/av_blue.webp");
   const colOf = (t) => TC[t] || "#ffd25a";
   /* ألوان الأجسام ثابتة طول اللعبة */
   const BODY = ["#1769ff", "#31c54a", "#ffc928", "#f04444", "#9b59ff", "#22d3c5"];
+  const paintB = (v) => v.pl && window.TFM_PAL.fill(v.pl.map((p) => p.pid)).forEach((c, k) => (BODY[v.pl[k].i == null ? k : v.pl[k].i] = c));
   const team = () => N.MODE && N.MODE.md !== "ind";
   const roster = (ctx) => N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
 
@@ -250,6 +251,7 @@
       return false;
     },
     render(el, v, api) {
+      v && v.ph != null && paintB(v);
       const st = el._st || (el._st = {});
       st.v = v;
       st.api = api;

@@ -602,8 +602,9 @@
       navigator.vibrate && navigator.vibrate(n);
     } catch (e) {}
   };
-  const avI = (k) => (/^[a-z]+$/.test(k || "") ? `img/ui/av_${k}.webp` : "img/ui/av_potato.webp");
-  const RC = ["#31c54a", "#2f86ff", "#f04444"]; /* ألوان العدّائين الثلاثة ثابتة طول الجولة */
+  const avI = (k) => (/^[a-z]+$/.test(k || "") ? `img/ui/av_${k}.webp` : "img/ui/av_blue.webp");
+  const RCF = ["#31c54a", "#2f86ff", "#f04444"],
+    rcOf = (p) => window.TFM_PAL.ui(p.pid, RCF[p.i || 0]); /* كل عدّاء بلون شخصيته */
   const nmOf = (v, pid) => esc((v.ps.find((p) => p.pid === pid) || {}).nm || "");
   const roleOf = (v, me) => (!v.ps.some((p) => p.pid === me) ? "watch" : me === v.who ? "master" : "runner");
   function shell() {
@@ -1018,7 +1019,7 @@
     const P = v.ps.map((p) => {
       const F = st.sm[p.pid] || (st.sm[p.pid] = {}),
         mine = p.pid === api.me,
-        o = { id: p.pid, me: mine ? 1 : 0, role: p.pid === v.who ? "master" : "runner", col: RC[p.i || 0], nm: p.nm, pn: (now - (F.pn || 0)) / 1000, gn: (now - (F.gn || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hs: F.hs || 1, hm: F.hm, x: p.x0 || 0, d: 1, y: 0, vx: 0, vd: 0, fin: p.fin ? 1 : 0, falls: p.falls || 0 };
+        o = { id: p.pid, me: mine ? 1 : 0, role: p.pid === v.who ? "master" : "runner", col: rcOf(p), nm: p.nm, pn: (now - (F.pn || 0)) / 1000, gn: (now - (F.gn || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hs: F.hs || 1, hm: F.hm, x: p.x0 || 0, d: 1, y: 0, vx: 0, vd: 0, fin: p.fin ? 1 : 0, falls: p.falls || 0 };
       if (o.role === "master") return o;
       if (mine && L) Object.assign(o, { x: L.x, d: L.d, y: L.y, vx: L.dead ? 0 : L.vx, vd: L.dead ? 0 : L.vd, air: L.gr < 0.99, dead: L.dead ? L.why : "", fin: L.fin, dash: ts - L.dash < C.DT ? 1 : 0, safe: ts < L.safe ? 1 : 0 });
       else if (p.s) {

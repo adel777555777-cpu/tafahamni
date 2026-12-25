@@ -428,7 +428,7 @@
       api.sfx[k] && api.sfx[k](a);
     } catch (e) {}
   };
-  const avI = (k) => (/^[a-z]+$/.test(k || "") ? `img/ui/av_${k}.webp` : "img/ui/av_potato.webp");
+  const avI = (k) => (/^[a-z]+$/.test(k || "") ? `img/ui/av_${k}.webp` : "img/ui/av_blue.webp");
   /* الفرق: كل لاعب بلون فريقه */
   const colOf = (p) => TC[p.t] || "#ffd25a";
   const SYM = ["★", "●", "▲", "■", "◆", "✚"];

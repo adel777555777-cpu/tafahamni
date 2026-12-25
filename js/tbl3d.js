@@ -392,7 +392,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     function ent(p) {
       let e = ents.get(p.id);
       if (e) return e;
-      const c = CH.build(THREE, { col: p.col, ring: p.col, rr: 0.36, boxing: 0 });
+      const c = CH.build(THREE, { pid: p.id, col: p.col, ring: p.col, rr: 0.36, boxing: 0 });
       c.root.scale.setScalar(CS);
       c.ring.visible = c.disc.visible = false;
       scene.add(c.root);

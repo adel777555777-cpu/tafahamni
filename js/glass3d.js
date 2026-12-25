@@ -758,7 +758,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     function ent(p) {
       let e = ents.get(p.id);
       if (e) return e;
-      const c = CH.build(THREE, { col: p.col, ring: p.col, rr: 0.34, boxing: 0 });
+      const c = CH.build(THREE, { pid: p.id, col: p.col, ring: p.col, rr: 0.34, boxing: 0 });
       /* لمعة طلاء خفيفة وانعكاسات بدل اللون المسطح */
       const bm = CH.skin(new THREE.MeshPhysicalMaterial({ color: c.mats.body.color.clone().multiplyScalar(0.92), roughness: 0.46, clearcoat: mob ? 0 : 0.55, clearcoatRoughness: 0.35, envMapIntensity: 0.7, emissive: c.mats.body.color.clone().multiplyScalar(0.07) })),
         wm = CH.skin(new THREE.MeshStandardMaterial({ color: 0xe9e1d8, roughness: 0.62, envMapIntensity: 0.9 })),

@@ -368,7 +368,7 @@
       if (c && c.key === key) return c;
       if (c) scene.remove(c.c.root), scene.remove(c.mark);
       const col = p.col;
-      const ch = CH.build(THREE, { col, ring: col, rr: 0.34, boxing: 0 });
+      const ch = CH.build(THREE, { pid: p.id, col, ring: col, rr: 0.34, boxing: 0 });
       ch.root.scale.setScalar(CS);
       scene.add(ch.root);
       const mark = mesh(new THREE.ConeGeometry(0.17, 0.28, 3), new THREE.MeshBasicMaterial({ color: GL(new THREE.Color(col).getHex(), 1.7), toneMapped: false }));

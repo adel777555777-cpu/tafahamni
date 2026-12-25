@@ -276,6 +276,11 @@ const e1 = U.r1 + t1;
   function outfit(THREE, col) {
     const h = {}, C3 = (H, S, L) => new THREE.Color().setHSL(H, S, L, THREE.SRGBColorSpace);
     col.getHSL(h, THREE.SRGBColorSpace);
+    if (h.s < 0.08 && (h.l > 0.75 || h.l < 0.2)) {
+      /* أبيض وأسود: لبس بنفس اللون بدرجات واضحة */
+      const w = h.l > 0.75, G = (L) => C3(0.6, w ? 0.03 : 0.04, L);
+      return w ? [G(0.8), G(0.62), G(0.3), C3(0.07, 0.35, 0.11), C3(0.12, 0.75, 0.6), col.clone(), G(0.8)] : [G(0.2), G(0.27), G(0.9), C3(0.07, 0.35, 0.11), C3(0.12, 0.75, 0.6), col.clone(), G(0.5)];
+    }
     const s = h.s < 0.08 ? 0 : 1, y = h.h > 0.1 && h.h < 0.19 ? 1 : 0;
     return [
       C3(h.h - y * 0.018, Math.min(0.95, h.s * 0.95) * s, Math.max(0.16, Math.min(0.42, h.l * (y ? 0.72 : 0.66)))),
@@ -334,12 +339,16 @@ const e1 = U.r1 + t1;
   function build(THREE, o) {
     o = o || {};
     const S = shapes(THREE);
-    const col = new THREE.Color(tone(o.col == null ? PAL.blue : o.col));
+    /* لون الجسم = لون شخصية صاحبها (بالفرق الحلقة بس بلون الفريق) */
+    const P0 = window.TFM_PAL, c0 = o.col == null ? PAL.blue : P0 ? P0.body(o.col, o.pid) : o.col;
+    const col = new THREE.Color(tone(c0)), hl = {};
+    col.getHSL(hl, THREE.SRGBColorSpace);
+    const dark = hl.l < 0.16; /* الشخصية السوداء: عيونها بيضاء عشان تبان */
     const M = {
       body: new THREE.MeshStandardMaterial({ color: col, roughness: 0.38, metalness: 0, emissive: col.clone().multiplyScalar(0.2) }),
       white: new THREE.MeshStandardMaterial({ color: 0xf6f0ea, roughness: 0.5, emissive: 0x18140f }),
-      black: new THREE.MeshStandardMaterial({ color: 0x060608, roughness: 0.18 }),
-      glint: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      black: new THREE.MeshStandardMaterial({ color: dark ? 0xf2f4f8 : 0x060608, roughness: 0.18 }),
+      glint: new THREE.MeshBasicMaterial({ color: dark ? 0x101014 : 0xffffff }),
     };
     M.cloth = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85, metalness: 0, emissive: 0x0a0a0c });
     M.cloth.userData.cloth = 1;
@@ -403,7 +412,7 @@ const e1 = U.r1 + t1;
       const gl = mesh(S.gloves[s < 0 ? 0 : 1], M.white, hand);
       return { sh, tb, hand, gl, el, s, x: 0.05, z: 0.3 * s, e: -0.25, k: 1, vx: 0, vz: 0, ve: 0 };
     });
-    const c = { knee: 1, fit, LG, H: HK, root, rig, hips, torso, up, face, fx, body: bodyM, bend, legs, arms, mats: M, a: { ph: 0, am: 0, run: 0, air: 0, sq: 0, blink: 2 + Math.random() * 3, id: Math.random() * 9 }, size: 1.2 };
+    const c = { knee: 1, dark, fit, LG, H: HK, root, rig, hips, torso, up, face, fx, body: bodyM, bend, legs, arms, mats: M, a: { ph: 0, am: 0, run: 0, air: 0, sq: 0, blink: 2 + Math.random() * 3, id: Math.random() * 9 }, size: 1.2 };
     /* القفاز الأحمر الكبير (قوة) */
     if (o.boxing) {
       const r = (M.box = new THREE.MeshStandardMaterial({ color: 0xe8222c, roughness: 0.3, emissive: 0x4a0206 }));

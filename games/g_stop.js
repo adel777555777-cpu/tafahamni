@@ -26,7 +26,7 @@
   const STEP = 1500; /* كشف بطاقة كل 1.5 ثانية */
   const WIN_PTS = 100;
   const TARGETS = [8000, 10000, 12000, 12500, 15000, 17500, 20000];
-  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp");
+  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/ui/av_blue.webp");
   const pad = (v, k) => String(v).padStart(k, "0");
   const fmt = (ms) => {
     ms = Math.max(0, Math.round(ms));

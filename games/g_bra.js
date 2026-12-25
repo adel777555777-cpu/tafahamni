@@ -26,7 +26,7 @@ const NRM=t=>String(t||"").toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,
 const COLS=["#2f7bff","#22c55e","#ff3b52","#ffc21a"];
 const M$=v=>{const T=window.TFH_MONEY;return T?T.fmt(v):"$"+Math.round(+v||0)};
 const G$=v=>{const T=window.TFH_MONEY;return T?T.gain(v):(v>0?"+":"")+M$(v)};
-const AVS=k=>/^[a-z]+$/.test(k||"")?`img/ui/av_${k}.webp`:"img/ui/av_potato.webp";
+const AVS=k=>/^[a-z]+$/.test(k||"")?`img/ui/av_${k}.webp`:"img/ui/av_blue.webp";
 const rnd=()=>{try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296}catch(e){return Math.random()}};
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function seatPlayers(ctx){const out=[];N.SD().forEach(t=>ctx.team(t).forEach(p=>{if(!p.manual)out.push(Object.assign({},p,{side:t}))}));return out}
@@ -54,8 +54,8 @@ N.reg({
  view(G,who,ctx){const host=who.role==="host";const me=G.pl.indexOf(who.pid);const now=ctx.now();const imp=G.imp;
   const rv=G.ph==="rev"||G.ph==="next"||G.ph==="over";
   const v={ph:G.ph,rd:G.rd,R:G.R,dl:G.dl,at:G.at,cat:G.cat,turn:G.turn,step:G.step,steps:G.ord.length*2,me,x:G.x,
-   pl:G.pl.map((pid,i)=>({pid,nm:ctx.pname(pid),av:G.av[i],c:(N.MODE.md==="ind"&&TC[G.sd[i]])||COLS[i%4],on:ctx.online(pid)?1:0,vt:G.ph==="vote"?(G.vote[i]!=null?1:0):0,tot:G.tot[i]})),
-   cur:G.ph==="draw"?G.ord[G.step%G.ord.length]:-1,wait:G.ph==="draw"&&G.offAt?1:0,sk:G.sk.map(s=>[s.p,s.w,(N.MODE.md==="ind"&&TC[G.sd[s.d]])||COLS[s.d%4]]),sn:G.sk.length,
+   pl:G.pl.map((pid,i)=>({pid,nm:ctx.pname(pid),av:G.av[i],c:window.TFM_PAL.ui(pid,COLS[i%4]),on:ctx.online(pid)?1:0,vt:G.ph==="vote"?(G.vote[i]!=null?1:0):0,tot:G.tot[i]})),
+   cur:G.ph==="draw"?G.ord[G.step%G.ord.length]:-1,wait:G.ph==="draw"&&G.offAt?1:0,sk:G.sk.map(s=>[s.p,s.w,window.TFM_PAL.ui(G.pl[s.d],COLS[s.d%4])]),sn:G.sk.length,
    nv:G.vote.filter(x=>x!=null).length};
   /* السر: الكلمة لكل لاعب ما عدا المتخفي، والهوست يشوفها بس إذا ضغط العين */
   if(me>=0){v.role=me===imp?"imp":"in";if(me!==imp)v.word=G.word;if(G.vote[me]!=null)v.myv=G.vote[me]}

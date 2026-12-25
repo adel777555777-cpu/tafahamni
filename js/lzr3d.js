@@ -674,7 +674,7 @@
       let e = ents.get(d.id);
       if (!e || e.type !== d.col) {
         if (e) scene.remove(e.c.root);
-        const c = window.TFM_CHAR.build(THREE, { col: d.col, ring: d.col, rr: 0.47, gun: 1 });
+        const c = window.TFM_CHAR.build(THREE, { pid: d.id, col: d.col, ring: d.col, rr: 0.47, gun: 1 });
         if (K) K.hero(c);
         scene.add(c.root);
         /* بدون أسماء فوق الرؤوس (الأسماء بلوحة اللاعبين). سهم صغير فوق شخصيتي أنا بس */

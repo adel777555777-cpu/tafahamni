@@ -564,7 +564,7 @@
       api.sfx[k] && api.sfx[k](a);
     } catch (e) {}
   };
-  const avI = (k) => (/^[a-z]+$/.test(k || "") ? `img/ui/av_${k}.webp` : "img/ui/av_potato.webp");
+  const avI = (k) => (/^[a-z]+$/.test(k || "") ? `img/ui/av_${k}.webp` : "img/ui/av_blue.webp");
   const colOf = (v, p) => (v.team ? (v.ps.filter((q) => q.t === p.t).indexOf(p) ? ["#7fc4ff", "#ff9a8a"][p.t] || "#fff" : TC[p.t]) : TC[p.t]) || "#ffd25a";
   const nmOf = (v, pid) => esc((v.ps.find((p) => p.pid === pid) || {}).nm || "");
   function shell() {

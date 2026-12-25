@@ -332,8 +332,8 @@
 
     /* ---------------- الشخصيات ---------------- */
     const chars = new Map();
-    function mkChar(col) {
-      const c = window.TFM_CHAR.build(THREE, { col, ring: col, rr: 0.36 });
+    function mkChar(col, pid) {
+      const c = window.TFM_CHAR.build(THREE, { pid, col, ring: col, rr: 0.36 });
       K.hero(c);
       /* سيف طويل بيدينه: النصل على محور z لقدام، واليدين على المقبض */
       const knife = new THREE.Group(),
@@ -504,7 +504,7 @@
       seats.forEach((S, id) => {
         let C = chars.get(id);
         if (!C) {
-          C = mkChar(c.colOf(S.p.t));
+          C = mkChar(c.colOf(S.p.t), S.p.pid);
           chars.set(id, C);
         }
         const r = rev ? v.rows.find((q) => q.pid === id) : null,

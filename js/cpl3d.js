@@ -354,9 +354,9 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
 
     /* ---------------- الشخصيات ---------------- */
     const chars = new Map();
-    function mkChar(col) {
+    function mkChar(col, pid) {
       /* الشخصية الموحدة لكل الألعاب الحركية */
-      const c = window.TFM_CHAR.build(THREE, { col, ring: col, rr: 0.36, boxing: 0 });
+      const c = window.TFM_CHAR.build(THREE, { pid, col, ring: col, rr: 0.36, boxing: 0 });
       K.hero(c);
       c.root.scale.setScalar(CS);
       const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 4), new THREE.MeshBasicMaterial({ color: K.glowC(new THREE.Color(col).getHex(), 1.5), toneMapped: false }));
@@ -420,7 +420,7 @@ float r=length(p);c=mix(c,vec3(.045,.13,.22),smoothstep(12.,34.,r));gl_FragColor
         keep.add(p.pid);
         let C = chars.get(p.pid);
         if (!C) {
-          C = mkChar(c.colOf ? c.colOf(p.t) : ["#3a7bff", "#ff4a4a", "#4fd84a", "#ffc93a"][p.t % 4] || "#3a7bff");
+          C = mkChar(c.colOf ? c.colOf(p.t) : ["#3a7bff", "#ff4a4a", "#4fd84a", "#ffc93a"][p.t % 4] || "#3a7bff", p.pid);
           C.x = p.x;
           C.z = p.z;
           C.h = p.h;

@@ -69,7 +69,7 @@
     const v = Math.round((+p || 0) * (T ? T.rate("jsr") : 1));
     return T ? T.fmt(v) : "$" + v;
   };
-  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp");
+  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/ui/av_blue.webp");
   const colOf = (t) => TC[t] || "#ffd25a";
   const team = () => N.MODE && N.MODE.md !== "ind";
   const roster = (ctx) => N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));

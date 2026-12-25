@@ -342,8 +342,8 @@
 
     /* ---------------- الشخصيات ---------------- */
     const chars = new Map();
-    function mkC(col) {
-      const c = window.TFM_CHAR.build(THREE, { col, ring: col, rr: 0.36, boxing: 0 });
+    function mkC(col, pid) {
+      const c = window.TFM_CHAR.build(THREE, { pid, col, ring: col, rr: 0.36, boxing: 0 });
       K.hero(c);
       c.root.scale.setScalar(CS);
       const ar = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.25, 4), new THREE.MeshBasicMaterial({ color: GL(new THREE.Color(col).getHex(), 1.6), toneMapped: false }));
@@ -467,7 +467,7 @@
 
         /* الشخصية */
         let C = chars.get(p.pid);
-        if (!C) chars.set(p.pid, (C = mkC(c.colOf(p.t))));
+        if (!C) chars.set(p.pid, (C = mkC(c.colOf(p.t), p.pid)));
         const f0 = rev && p.f ? p.f : [p.c, p.r];
         let x = X(f0[0]) - (f0[0] ? 0 : 0.25),
           z = cz(f0[1]),

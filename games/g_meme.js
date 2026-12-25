@@ -247,7 +247,7 @@ function tealHd(v,tm){return`<div class="mm-thd"><span class="mm-pl1 rd">الج�
 const rdKind=v=>`<span class="mm-kind${v.vid?" v":""}">${v.vid?"🎬 جولة مقطع: رد بمقطع فيديو 15 ثانية أو أقل":"🖼️ جولة صورة: رد بصورة أو GIF"}</span>`;
 /* قائمة اللاعبين: الصورة والاسم والحالة، وتنطوي على الجوال */
 const PST={pick:["🟡","جاري الاختيار"],sent:["🟢","تم الإرسال"],off:["🔴","غير متصل"],wait:["⚪","انتظار"]};
-const AVS=new Set(["tomato","pickle","potato","donut","fish","crab","olive","eggplant"]);
+const AVS=new Set(window.TFM_PAL.keys);
 function plItems(v){return(v.auto?"":`<li class="host"><i class="av">👑</i><b>الهوست</b><em class="st">👑 يدير الجولة</em></li>`)+(v.pl||[]).map(p=>`<li class="s-${p.st}${p.me?" me":""}" style="--tc:${TC[p.t]||"#b9b3ff"}">${AVS.has(p.av)?`<img class="av" src="img/ui/av_${p.av}.webp" alt="">`:`<i class="av">${esc((p.nm||"?").slice(0,1))}</i>`}<b>${esc(p.nm)}${p.me?" (أنت)":""}</b><em class="st">${PST[p.st][0]} ${PST[p.st][1]}</em></li>`).join("")}
 function plSum(v){const pl=v.pl||[];return`👥 اللاعبين: ${AR(pl.filter(p=>p.st==="sent").length)} من ${AR(pl.length)} أرسلوا`}
 function plist(v){const open=!(window.matchMedia&&matchMedia("(max-width:860px)").matches);return`<details class="mm-plist"${open?" open":""}><summary>${plSum(v)}</summary><ul>${plItems(v)}</ul></details>`}

@@ -27,8 +27,8 @@
     SIZE = 28;
   const KINDS = ["star", "heart", "circle", "car"];
   const KNAME = { star: "نجمة", heart: "قلب", circle: "دائرة", car: "سيارة" };
-  const COL = ["#3b8bff", "#2fd05a"],
-    TNAME = ["الفريق الأزرق", "الفريق الأخضر"];
+  const COL = ["#3b8bff", "#ff4d5e"],
+    TNAME = ["الفريق الأزرق", "الفريق الأحمر"];
 
   function rng(s) {
     return () => {
@@ -85,7 +85,7 @@
     const v = Math.round((+p || 0) * r);
     return T ? T.fmt(v) : "$" + v;
   };
-  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp");
+  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/ui/av_blue.webp");
   const rint = (k) => {
     try {
       const a = new Uint32Array(1);
@@ -425,7 +425,7 @@
   function liveHTML(mt) {
     const col = (t, small) => `<section class="ck-side${small ? " mini" : ""}" data-t="${t}" style="--tc:${COL[t]}"><header><b class="ck-tn">${TNAME[t]}</b><span data-ck="pl${t}"></span></header><div class="ck-board">${boardSVG(t)}</div><div class="ck-prog"><i data-ck="bar${t}"></i></div></section>`;
     return `<div class="ck ck-live${mt < 0 ? " watch" : ""}">
-<div class="ck-top" dir="ltr"><div class="ck-score" style="--tc:${COL[0]}"><small>أزرق</small><b data-ck="w0">0</b></div><div class="ck-mid"><div class="ck-time" data-ck="time">00:40</div><small data-ck="rd"></small></div><div class="ck-score" style="--tc:${COL[1]}"><small>أخضر</small><b data-ck="w1">0</b></div></div>
+<div class="ck-top" dir="ltr"><div class="ck-score" style="--tc:${COL[0]}"><small>أزرق</small><b data-ck="w0">0</b></div><div class="ck-mid"><div class="ck-time" data-ck="time">00:40</div><small data-ck="rd"></small></div><div class="ck-score" style="--tc:${COL[1]}"><small>أحمر</small><b data-ck="w1">0</b></div></div>
 <div class="ck-order" data-ck="order" dir="rtl"></div>
 <div class="ck-role" data-ck="role"></div>
 <div class="ck-boards" dir="ltr">${mt < 0 ? col(0) + col(1) : col(mt)}<div class="ck-big" data-ck="big" hidden></div></div>

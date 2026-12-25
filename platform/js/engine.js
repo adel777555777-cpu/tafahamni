@@ -33,7 +33,14 @@
   const SD = () => (MODE.md === "ind" ? Array.from({ length: MODE.n }, (_, i) => i) : [0, 1]);
   const ZZ = () => SD().map(() => 0);
   const isSeat = (s) => typeof s === "number" && s >= 0;
-  function applyMode(md, nn) {
+  /* الفردي: لون كل خانة = لون الشخصية اللي اختارها صاحبها */
+  function skins(ros) {
+    if (!window.TFM_PAL) return;
+    const c = window.TFM_PAL.sync(ros);
+    c.forEach((x, i) => (PAL.ind[i] = x));
+  }
+  function applyMode(md, nn, ros) {
+    if (ros) skins(ros);
     md = md === "ind" ? "ind" : "team";
     const n2 = md === "ind" ? Math.max(2, Math.min(IND_MAX, nn | 0 || 2)) : 2;
     const ch = md !== MODE.md || n2 !== MODE.n;
@@ -204,7 +211,7 @@
   function hostMode() {
     const sv = H.sv;
     if (!sv) return false;
-    return applyMode(sv.mode || "team", hostSeatN());
+    return applyMode(sv.mode || "team", hostSeatN(), Object.values(sv.players).map((p) => ({ pid: p.pid, sd: p.side, av: p.av || "" })));
   }
   NET.seatN = () => (hostMode(), MODE.n);
   /* تبديل الوضع (بين الألعاب فقط): فردي = أول 4 لاعبين بالترتيب ياخذون الخانات، الباقي متفرجين. فرق = الخانة الزوجية للأخضر والفردية للأزرق */
@@ -3412,7 +3419,7 @@
     }
     C.view = v;
     if (v.room) {
-      applyMode(v.room.md, v.room.n);
+      applyMode(v.room.md, v.room.n, v.room.ros);
     }
     if (v.me) {
       if (C.sd !== v.me.sd) C.sd = v.me.sd;

@@ -427,6 +427,7 @@
       return false;
     },
     render(el, v, api) {
+      v && v.ph != null && paint(v);
       const st = el._st || (el._st = { keys: {}, joy: [0, 0], fx: {} });
       st.v = v;
       st.api = api;
@@ -483,8 +484,9 @@
       navigator.vibrate && navigator.vibrate(n);
     } catch (e) {}
   };
-  const avI = (k) => (/^[a-z]+$/.test(k || "") ? `img/ui/av_${k}.webp` : "img/ui/av_potato.webp");
+  const avI = (k) => (/^[a-z]+$/.test(k || "") ? `img/ui/av_${k}.webp` : "img/ui/av_blue.webp");
   const COL = ["#2f86ff", "#31c54a", "#f04444", "#ffc928"];
+  const paint = (v) => window.TFM_PAL.fill(v.ps.map((p) => p.pid)).forEach((c, k) => (COL[v.ps[k].i == null ? k : v.ps[k].i] = c));
   const isTouch = () => matchMedia("(pointer:coarse)").matches;
   const svg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const BUL = '<path d="M9 21V10c0-4 1.500-6.500 3-8 1.500 1.500 3 4 3 8v11z" fill="currentColor" stroke="none"/><path d="M8 21h8"/>';

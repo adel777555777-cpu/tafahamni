@@ -736,6 +736,7 @@
       return advance(G, ctx);
     },
     render(el, v, api) {
+      v && v.ph != null && paint(v);
       const st = el._st || (el._st = {});
       st.v = v;
       st.api = api;
@@ -756,6 +757,7 @@
 
   /* ---------------- الواجهة ---------------- */
   const COL = ["#2f86ff", "#31c54a", "#ffc928", "#f04444"];
+  const paint = (v) => v.ps && window.TFM_PAL.fill(v.ps.map((p) => p.pid)).forEach((c, k) => (COL[v.ps[k].col] = c));
   const sfx = (api, k) => {
     try {
       api.sfx[k] && api.sfx[k]();
@@ -794,7 +796,7 @@
     glove: '<svg viewBox="0 0 64 64"><path d="M16 30V17c0-5 7-5 7 0V12c0-5 7-5 7 0v-1c0-5 8-5 8 0v4c0-5 7-5 7 0v20l3-5c3-5 9-2 7 3l-8 16c-2 4-6 6-11 6h-9c-7 0-11-5-11-12z" fill="#fff" stroke="#2a1050" stroke-width="3" stroke-linejoin="round"/><path d="M23 17v12M30 12v16M38 13v15" stroke="#2a1050" stroke-width="2.500" stroke-linecap="round"/><rect x="17" y="49" width="29" height="10" rx="4" fill="#8a3cf0" stroke="#2a1050" stroke-width="3"/><circle cx="31" cy="39" r="8.500" fill="#ffc21c" stroke="#8a4a00" stroke-width="2.500"/><path d="M31 34v10M28.500 36.500h4c2 0 2 2.500 0 2.500h-3c-2 0-2 2.500 0 2.500h4" stroke="#8a4a00" stroke-width="1.600" fill="none" stroke-linecap="round"/></svg>',
     portal: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="33" rx="22" ry="27" fill="#2a0a5a" stroke="#c08aff" stroke-width="5"/><path d="M32 14c13 0 15 12 13 20s-9 13-16 10-8-13-2-17 13 1 10 7" fill="none" stroke="#8ae8ff" stroke-width="4.500" stroke-linecap="round"/><path d="M50 4l2.300 5 5.400.7-4 3.700 1 5.400-4.700-2.700-4.800 2.700 1-5.400-4-3.700 5.500-.7z" fill="#ffd23a" stroke="#8a4a00" stroke-width="1.300"/></svg>',
   };
-  const avOf = (p) => (p.bot ? `<span class="stj-av">${IC.bot}</span>` : `<span class="stj-av"><img src="${p.av ? "img/ui/av_" + String(p.av).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp"}" alt=""></span>`);
+  const avOf = (p) => (p.bot ? `<span class="stj-av">${IC.bot}</span>` : `<span class="stj-av"><img src="${p.av ? "img/ui/av_" + String(p.av).replace(/[^a-z]/g, "") + ".webp" : "img/ui/av_blue.webp"}" alt=""></span>`);
   const nmOf = (v, pid) => (v.ps.find((p) => p.pid === pid) || {}).nm || "";
   const places = (v) => {
     const L2 = v.ps.slice().sort((a, b) => b.s - a.s || b.c - a.c);

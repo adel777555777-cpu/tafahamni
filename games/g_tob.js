@@ -24,7 +24,7 @@ const DUR={enter:2600,spin:6000,collect:3200,rdone:6500};
 const DRAWT=8200;const SPIN_WAIT=12000,NEGS=[10,15,25],DECT=12000,RV1=2400,RV2=2900,RVX=1200;
 const M$=v=>{const T=window.TFH_MONEY;return T?T.fmt(v):"$"+Math.round(+v||0)};
 const G$=v=>{const T=window.TFH_MONEY;return T?T.gain(v):(v>0?"+":"")+M$(v)};
-const AVS=k=>/^[a-z]+$/.test(k||"")?`img/ui/av_${k}.webp`:"img/ui/av_potato.webp";
+const AVS=k=>/^[a-z]+$/.test(k||"")?`img/ui/av_${k}.webp`:"img/ui/av_blue.webp";
 const rnd=()=>{try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296}catch(e){return Math.random()}};
 function pickW(w){const tot=w.reduce((a,b)=>a+b,0);let r=rnd()*tot;for(let i=0;i<w.length;i++){if((r-=w[i])<0)return i}return w.length-1}
 function seatPlayers(ctx){const out=[];N.SD().forEach(t=>ctx.team(t).forEach(p=>{if(!p.manual)out.push(Object.assign({},p,{side:t}))}));return out}

@@ -379,7 +379,7 @@
       let c = chars.get(p.id);
       if (c && c.col === p.col) return c;
       if (c) scene.remove(c.c.root);
-      const ch = CH.build(THREE, { col: p.col, ring: p.col, rr: 0.36, gun: true });
+      const ch = CH.build(THREE, { pid: p.id, col: p.col, ring: p.col, rr: 0.36, gun: true });
       K.hero && K.hero(ch);
       ch.grip = [new THREE.Vector3(), new THREE.Vector3()];
       ch.root.scale.setScalar(CS);

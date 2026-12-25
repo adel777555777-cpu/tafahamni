@@ -96,7 +96,7 @@
     const v = Math.round((+p || 0) * r);
     return T ? T.fmt(v) : "$" + v;
   };
-  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp");
+  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/ui/av_blue.webp");
   const colOf = (t) => TC[t] || "#ffd25a";
   const rint = (k) => {
     try {

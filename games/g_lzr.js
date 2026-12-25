@@ -59,7 +59,7 @@
   const MAXR = 9,
     MAXWIPE = 3,
     WIN_PTS = 100;
-  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/duck.webp");
+  const av = (k) => (k ? "img/ui/av_" + String(k).replace(/[^a-z]/g, "") + ".webp" : "img/ui/av_blue.webp");
   const rint = (k) => {
     try {
       const a = new Uint32Array(1);
