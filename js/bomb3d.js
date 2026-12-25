@@ -33,7 +33,7 @@
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 11, bottom: -11, near: 4, far: 44 });
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.03;
-    scene.add(sun);
+    scene.add(sun, sun.target);
     const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM, sun, exposure: 0.86, pr: 0, minPr: Math.min(dpr, 1.4) });
     const std = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75 }, o || {}));
     const add = (g, m, x, y, z, o) => {
@@ -274,19 +274,18 @@
       put(boxG(s + 0.2, 0.18, s + 0.2), stone, x, h + 0.09, z);
       lantern(x, h + 0.18, z, 1.15);
     };
-    [-1, -0.46, 0.46, 1].forEach((k) => (post(k * (C.X + 0.35), -C.Z - 0.35, 2.0, 0.95), post(k * (C.X + 0.35), C.Z + 0.35, 0.75, 0.95)));
-    post(-C.X - 0.35, 0.1, 1.5, 0.95);
-    post(C.X + 0.35, 0.1, 1.5, 0.95);
-    [-0.64, -0.24, 0.24, 0.64].forEach((k) => (banner(k * C.X, 0.88, -C.Z + 0.03, 1), pool(k * C.X, -C.Z + 0.5, 1.2)));
-    [-0.84, 0.84].forEach((k) => banner(k * C.X, 0.83, -C.Z + 0.04, 0));
+    [-1, -0.6, -0.2, 0.2, 0.6, 1].forEach((k) => (post(k * (C.X + 0.35), -C.Z - 0.35, 2.0, 0.95), post(k * (C.X + 0.35), C.Z + 0.35, 0.75, 0.95)));
+    [-0.45, 0, 0.45].forEach((k) => [-1, 1].forEach((s) => post(s * (C.X + 0.35), k * C.Z, 1.5, 0.95)));
+    [-0.88, -0.72, -0.48, -0.32, 0.32, 0.48, 0.72, 0.88].forEach((k) => (banner(k * C.X, 0.88, -C.Z + 0.03, 1), pool(k * C.X, -C.Z + 0.5, 1.2)));
+    [-0.8, -0.4, 0.4, 0.8].forEach((k) => banner(k * C.X, 0.83, -C.Z + 0.04, 0));
     plaque(0, 0.9, -C.Z + 0.03, 0.8);
-    [-1, 1].forEach((s) => [-4.6, -2.3, 3.0, 5.2].forEach((z, i) => (banner(s * (C.X - 0.03), 0.68, z, i % 2, -s * (Math.PI / 2)), pool(s * (C.X - 0.4), z, 1))));
+    [-1, 1].forEach((s) => [-10.6, -8.2, -3.8, -1.9, 1.9, 3.8, 8.2, 10.6].forEach((z, i) => (banner(s * (C.X - 0.03), 0.68, z, i % 2, -s * (Math.PI / 2)), pool(s * (C.X - 0.4), z, 1))));
     [-1, 1].forEach((a) => [-1, 1].forEach((b) => (pool(a * (C.X - 0.5), b * (C.Z - 0.5), 2.2), pool(a * C.X * 0.46, b * (C.Z - 0.4), 1.8))));
     /* ---- برّا الساحة: صخور ونخل ---- */
-    flat(put(new THREE.PlaneGeometry(90, 70), std(0x0f0d18, { roughness: 1 }), 0, -1.2, 0, { ns: 1 }));
+    flat(put(new THREE.PlaneGeometry(130, 100), std(0x0f0d18, { roughness: 1 }), 0, -1.2, 0, { ns: 1 }));
     const rockM = std(0x3a2a2e, { roughness: 1, flatShading: true });
-    for (let i = 0; i < 90; i++) {
-      const a = (i / 90) * TAU + R() * 0.05,
+    for (let i = 0; i < 150; i++) {
+      const a = (i / 150) * TAU + R() * 0.05,
         c = Math.cos(a),
         s = Math.sin(a),
         k = 1 / Math.max(Math.abs(c) / (C.X + 1.8), Math.abs(s) / (C.Z + 1.7)),
@@ -339,7 +338,7 @@
       for (let i = 0; i < 7; i++) add(new THREE.CylinderGeometry(0.17, 0.23, 0.55, 8), trunk, Math.sin(i * 0.4) * 0.08, 0.27 + i * 0.5, 0, { p: g });
       for (let i = 0; i < 9; i++) add(frondG, frondM, 0, 3.6, 0, { p: g }).rotation.y = (i / 9) * TAU + R() * 0.3;
     };
-    [-1, 1].forEach((a) => (palm(a * (C.X + 2.0), -C.Z - 0.2, 1.1), palm(a * (C.X + 2.7), -2.6, 0.8), palm(a * (C.X + 2.2), 3.6, 0.75)));
+    [-1, 1].forEach((a) => (palm(a * (C.X + 2.0), -C.Z - 0.2, 1.1), palm(a * C.X * 0.4, -C.Z - 1.9, 1), palm(a * (C.X + 2.7), -6.5, 0.85), palm(a * (C.X + 2.4), 0.6, 0.8), palm(a * (C.X + 2.2), 7.4, 0.75)));
     /* ---- عناصر الماب ---- */
     const woodT = tex(256, (x) => {
       const plank = (px, py, w, h, c) => {
@@ -461,11 +460,11 @@
         side.lineTo(d / 2, C.H + 0.22);
         side.lineTo(-d / 2, 0.22);
         const sg = new THREE.ExtrudeGeometry(side, { depth: 0.16, bevelEnabled: false });
-        [o.x0, o.x1 - 0.16].forEach((px) => (put(sg, stone, px, 0, z).rotation.y = dir < 0 ? Math.PI / 2 : -Math.PI / 2));
+        [o.x0, o.x1 - 0.16].forEach((px) => (put(sg, stone, dir < 0 ? px : px + 0.16, 0, z).rotation.y = dir < 0 ? Math.PI / 2 : -Math.PI / 2));
         pool(x, o.z1 + 0.3, 1.3);
       } else if (o.k === "deck") {
         platform(o);
-        arch(x - Math.sign(x) * 0.6, o.z1 - 0.03, 1);
+        if (!o.na) arch(x - Math.sign(x) * 0.6, o.z1 - 0.03, 1);
         [o.x0 + 0.28, o.x1 - 0.28].forEach((px) => (put(boxG(0.5, 0.42, 0.5), stone2, px, o.h + 0.2, o.z0 + 0.28), lantern(px, o.h + 0.41, o.z0 + 0.28, 0.85)));
       } else if (o.k === "bridge") {
         platform(o);
@@ -659,19 +658,36 @@
       K.wave(x, z, 0xffa030, 2.2);
       if (!calm && !RM) shake = 0.22;
     };
-    /* ---- الكاميرا: بالعرض الساحة كاملة، وبالطول تلحقك بهدوء ضمن حدود الماب ---- */
+    /* ---- الكاميرا: تلحقك بهدوء ضمن حدود الماب، بنفس القرب القديم ---- */
     let W = 0,
       H = 0,
       TC = 0,
       dist = 30,
       follow = 0,
-      zm = 1;
+      zm = 1,
+      lim = [0, 0, 0],
+      seen = 0;
     const look = new THREE.Vector3(0, 0, 0.3),
       tmp = new THREE.Vector3(),
       el = (52 * Math.PI) / 180;
     const place = (lx, lz, d) => {
       camera.position.set(lx, Math.sin(el) * d, lz + Math.cos(el) * d);
       camera.lookAt(lx, 0, lz);
+    };
+    /* الظل يلحق الكاميرا بخطوات بقدر بكسل الظل عشان ما يرجف */
+    const sR = new THREE.Vector3(),
+      sU = new THREE.Vector3(),
+      sD = sun.position.clone().normalize(),
+      sP = new THREE.Vector3();
+    sR.crossVectors(new THREE.Vector3(0, 1, 0), sD).normalize();
+    sU.crossVectors(sD, sR);
+    const aimSun = () => {
+      const a = 28 / 2048,
+        b = 22 / 2048,
+        q = (v, s) => Math.round(v / s) * s;
+      sP.copy(sR).multiplyScalar(q(look.dot(sR), a)).addScaledVector(sU, q(look.dot(sU), b)).addScaledVector(sD, look.dot(sD));
+      sun.target.position.copy(sP);
+      sun.position.copy(sP).addScaledVector(sD, 21.7);
     };
     function resize() {
       const w = canvas.clientWidth || 300,
@@ -685,14 +701,22 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       follow = camera.aspect < 1.25 ? 1 : 0;
-      /* بالطول نعرض حوالي 13 متر، وبالعرض كل الساحة */
-      const hx = follow ? 6.6 : C.X + 0.9,
-        hz = follow ? 4 : C.Z + 0.4;
+      /* بالطول نعرض حوالي 13 متر، وبالعرض حوالي 24 */
+      const hx = follow ? 6.6 : 11.6,
+        hz = follow ? 4 : 7.4;
       for (dist = 10; dist < 90; dist += 0.4) {
         place(0, 0, dist);
         camera.updateMatrixWorld();
         if ([[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([a, b]) => (tmp.set(a * hx, b < 0 ? 1.4 : 0, b * hz).project(camera), Math.abs(tmp.x) < 0.99 && tmp.y < 0.86 && tmp.y > -0.99))) break;
       }
+      /* وش يبان من الأرض؟ عشان ما نتعدى أطراف الماب */
+      const gnd = (nx, ny) => {
+        tmp.set(nx, ny, 0.5).unproject(camera).sub(camera.position);
+        const k = -camera.position.y / tmp.y;
+        return [camera.position.x + tmp.x * k, camera.position.z + tmp.z * k];
+      };
+      lim = [Math.max(0, C.X + 1.3 - gnd(1, 0)[0]), Math.min(0, -(C.Z + 1.6) - gnd(0, 0.8)[1]), Math.max(0, C.Z + (tc ? (follow ? 5 : 3) : 1) - gnd(0, -1)[1])];
+      seen = 0;
       scene.fog.near = dist + 14;
       scene.fog.far = dist + 55;
     }
@@ -751,10 +775,12 @@
       /* الكاميرا */
       const me = s.P.find((p) => p.me && !p.dead) || h;
       const kf = 1 - Math.exp(-dt * 4);
-      const lx = follow && me ? Math.max(-(C.X - 5.6), Math.min(C.X - 5.6, me.x)) : 0,
-        lz = follow && me ? Math.max(-1.8, Math.min(1.8, me.z * 0.6)) : 0.3;
+      const lx = me ? Math.max(-lim[0], Math.min(lim[0], me.x)) : 0,
+        lz = me ? Math.max(lim[1], Math.min(lim[2], me.z)) : 0;
+      if (!seen) look.set(lx, 0, lz), (seen = 1);
       look.x += (lx - look.x) * kf;
       look.z += (lz - look.z) * kf;
+      aimSun();
       zm += ((s.zoom && !s.calm ? 0.96 : 1) - zm) * Math.min(1, dt * 8);
       place(look.x, look.z, dist * zm);
       if (shake) K.shake(shake), (shake = 0);

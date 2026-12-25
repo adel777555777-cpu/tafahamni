@@ -14,10 +14,10 @@
 
   /* كل الأرقام هنا قابلة للضبط (وحدة = متر) */
   const C = {
-    X: 11.5, Z: 7.5, H: 1.8, /* نصف عرض وعمق الساحة، وارتفاع الجسر */
+    X: 20, Z: 13, H: 1.8, /* نصف عرض وعمق الساحة (٣ أضعاف المساحة الأولى 11.5×7.5)، وارتفاع الجسر */
     PR: 0.43, SUP: 0.16, STEP: 0.36,
     SPD: 4.4, AC: 26, DC: 30, AIR: 0.7, JV: 6.6, G: 19, BUF: 160, COY: 110,
-    HSPD: 1.06, BOOST: 1.16, BOOSTT: 800, /* حامل القنبلة أسرع شوي، ودفعة قصيرة للمستلم */
+    HSPD: 1.13, BOOST: 1.16, BOOSTT: 800, /* حامل القنبلة أسرع شوي، ودفعة قصيرة للمستلم */
     PASS: 2.0, LAG: 0.7, PDY: 1.1, PCD: 750, BACK: 1500, /* مدى التمرير، سماحة الاتصال، فرق الارتفاع، مهلة التمرير، منع الإرجاع الفوري */
     CD: 3600, NEXT: 3200, ENDW: 2600, RRES: 6000, OFF: 8000, OFFH: 3000, STUN: 1100,
   };
@@ -49,6 +49,38 @@
     MAP.push(box("plant", ...xs(5.6, 7.8), -5.9, -5.1, 0.65));
     MAP.push(box("plant", ...xs(6.3, 8.7), 5.4, 6.2, 0.65));
   });
+  /* ---- التوسعة حول الساحة القديمة: برج بكل جنب، سطح ورا، حوش قدّام، وزوايا للّف والاختباء ---- */
+  [-1, 1].forEach((s) => {
+    const xs = (a, b) => (s < 0 ? [-b, -a] : [a, b]);
+    /* برج الجنب بدرجين (قدّام وورا)، وبينه وبين السطح القديم فتحة تنقفز */
+    MAP.push(Object.assign(box("deck", ...xs(14.2, 17.8), -2.2, 1.6, C.H), { na: 1 }));
+    MAP.push(box("bridge", ...xs(12.6, 14.2), -1.35, 0.35, C.H));
+    MAP.push(Object.assign(box("stair", ...xs(15.2, 16.8), 1.6, 5.0, C.H), { lo: 5.0, hi: 1.6 }));
+    MAP.push(Object.assign(box("stair", ...xs(15.2, 16.8), -5.6, -2.2, C.H), { lo: -5.6, hi: -2.2 }));
+    /* درج السطح الخلفي */
+    MAP.push(Object.assign(box("stair", ...xs(1.7, 3.3), -10.4, -7.4, C.H), { lo: -7.4, hi: -10.4 }));
+    /* الزاوية الخلفية */
+    MAP.push(box("wall", ...xs(13.2, 16.5), -8.9, -8.45, 1.15));
+    MAP.push(box("wall", ...xs(13.2, 13.65), -8.45, -7.0, 1.15));
+    MAP.push(box("plant", ...xs(15.0, 17.4), -11.7, -10.9, 0.65));
+    MAP.push(box("crate", ...xs(18.0, 18.85), -7.0, -6.15, 0.85));
+    MAP.push(box("crate", ...xs(6.6, 7.45), -10.6, -9.75, 0.85));
+    MAP.push(box("crate", ...xs(7.55, 8.4), -10.6, -9.75, 0.85));
+    MAP.push({ k: "pillar", x: s * 10.9, z: -8.6, r: 0.65, h: 2.4 });
+    /* الزاوية الأمامية */
+    MAP.push(box("wall", ...xs(12.8, 16.1), 8.3, 8.75, 1.15));
+    MAP.push(box("wall", ...xs(12.8, 13.25), 8.75, 10.3, 1.15));
+    MAP.push(box("plant", ...xs(17.0, 19.0), 7.0, 7.8, 0.65));
+    MAP.push(box("crate", ...xs(16.8, 17.65), 10.7, 11.55, 0.85));
+    MAP.push(box("crate", ...xs(17.75, 18.6), 10.7, 11.55, 0.85));
+    MAP.push(box("low", ...xs(7.2, 9.8), 8.4, 8.85, 0.7));
+    MAP.push(box("crate", ...xs(8.0, 8.85), 10.6, 11.45, 0.85));
+    MAP.push({ k: "pillar", x: s * 5.2, z: 9.4, r: 0.6, h: 1.5 });
+    /* الحوش الأمامي */
+    MAP.push(box("low", ...xs(2.4, 2.85), 9.0, 10.8, 0.7));
+  });
+  MAP.push(box("deck", -4.2, 4.2, -12.3, -10.4, C.H));
+  MAP.push(box("low", -1.2, 1.2, 11.3, 11.75, 0.7));
   MAP.push(box("low", -1.4, 1.4, 2.2, 2.65, 0.7));
   MAP.push(box("low", -1.4, 1.4, 3.45, 3.9, 0.7));
   MAP.push(box("core", -2.1, 2.1, -2.0, 1.0, C.H));
@@ -56,7 +88,7 @@
   MAP.push({ k: "pillar", x: 0, z: -5.6, r: 0.75, h: 3.0 });
   MAP.push({ k: "pillar", x: 0, z: -0.6, r: 0.6, h: C.H + 1.7, base: C.H });
   MAP.push({ k: "pillar", x: 0, z: 5.6, r: 0.65, h: 1.5 });
-  const SPAWN = [[-8.2, -3.2], [8.2, -3.2], [-7.6, 4.2], [7.6, 4.2]];
+  const SPAWN = [[-12.2, -5.6], [12.2, -5.6], [-12, 6.6], [12, 6.6]];
 
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
   /* ارتفاع سطح العنصر عند أقرب نقطة منه (الدرج مائل) */
@@ -497,7 +529,7 @@
 <div class="fr-stage" data-fr="stage"><canvas class="fr-cv" aria-label="ساحة تبادل القنبلة"></canvas>
 <div class="fr-top"><div class="fr-chip" data-fr="rd"></div><div class="bm-tm" data-fr="tm" hidden><span>💣</span><b dir="ltr"></b><small></small></div><button type="button" class="fr-chip bm-calm" data-fr="calm" aria-pressed="${calm()}" title="تقليل المؤثرات">✨</button></div>
 <div class="fr-ros" data-fr="ros"></div>
-<div class="bm-arrow" data-fr="arrow" hidden>➤</div>
+<canvas class="bm-map" data-fr="map" aria-label="خريطة الساحة"></canvas><div class="bm-arrow" data-fr="arrow" hidden>➤</div>
 <div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div><div class="fr-burn" data-fr="burn"></div>
 <div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button><button type="button" class="fr-hit" data-fr="pass" aria-label="مرّر القنبلة"><span>💣</span><b>مرّر</b><kbd>E</kbd></button>
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
@@ -800,9 +832,10 @@
     if (to && v.pm === "a") doPass(el);
     if (!st.g3) return;
     st.g3.update({ now, dt, P, left, fuse: v.fuse, calm: calm(), zoom: performance.now() - (st.pt || -1e9) < 350 });
-    /* سهم يدلّك على حامل القنبلة لو طلع برا الشاشة */
+    minimap(el, P, B);
+    /* سهم على حامل القنبلة لو طلع برا الشاشة، ولو هي معك: على أقرب واحد تمررها له */
     const ar = el.querySelector('[data-fr="arrow"]'),
-      H = B && B.h !== api.me ? P.find((o) => o.id === B.h) : null,
+      H = B && B.h !== api.me ? P.find((o) => o.id === B.h) : mine && L ? near(v, P, L, me) : null,
       s = H ? st.g3.screen(H.x, H.y + 1, H.z) : null,
       off = !!(s && (Math.abs(s[0]) > 0.96 || Math.abs(s[1]) > 0.96));
     ar.hidden = !off;
@@ -812,6 +845,67 @@
       ar.style.top = 50 - cl(s[1], -0.62, 0.62) * 50 + "%";
       ar.style.transform = `translate(-50%,-50%) rotate(${a}rad)`;
     }
+  }
+  /* أقرب خصم باقي (أي مسافة) */
+  function near(v, P, L, me) {
+    let b = null,
+      bd = 1e9;
+    P.forEach((o) => {
+      const p = v.ps.find((q) => q.pid === o.id);
+      if (o.me || o.dead || !p || p.t === me.t) return;
+      const d = Math.hypot(o.x - L.x, o.z - L.z);
+      if (d < bd) (bd = d), (b = o);
+    });
+    return b;
+  }
+  /* خريطة صغيرة: الساحة كاملة، كل لاعب بلونه، وحامل القنبلة ينبض */
+  function minimap(el, P, B) {
+    const c = el.querySelector('[data-fr="map"]'),
+      st = el._st,
+      t = performance.now();
+    if (!c || t - (st.mt || 0) < 66) return;
+    st.mt = t;
+    const S = 10,
+      W = C.X * 2 * S,
+      H = C.Z * 2 * S,
+      px = (x) => (x + C.X) * S,
+      pz = (z) => (z + C.Z) * S;
+    if (!st.mb) {
+      const b = (st.mb = document.createElement("canvas")),
+        g = b.getContext("2d");
+      b.width = W;
+      b.height = H;
+      g.fillStyle = "#1b1220";
+      g.fillRect(0, 0, W, H);
+      MAP.forEach((o) => {
+        g.fillStyle = { stair: "#c98a45", deck: "#94673f", bridge: "#94673f", core: "#94673f", plant: "#3f7a34", crate: "#7a5230" }[o.k] || "#6b5a5e";
+        if (o.r) g.beginPath(), g.arc(px(o.x), pz(o.z), o.r * S, 0, TAU), g.fill();
+        else g.fillRect(px(o.x0), pz(o.z0), (o.x1 - o.x0) * S, (o.z1 - o.z0) * S);
+      });
+    }
+    if (c.width !== W) (c.width = W), (c.height = H);
+    const g = c.getContext("2d");
+    g.drawImage(st.mb, 0, 0);
+    P.slice()
+      .sort((a, b) => (a.me || 0) - (b.me || 0))
+      .forEach((o) => {
+        if (o.dead) return;
+        const x = px(o.x),
+          z = pz(o.z);
+        if (B && B.h === o.id) {
+          g.fillStyle = `rgba(255,70,20,${0.35 + 0.3 * Math.sin(t / 110)})`;
+          g.beginPath();
+          g.arc(x, z, 31, 0, TAU);
+          g.fill();
+        }
+        g.beginPath();
+        g.arc(x, z, o.me ? 15 : 13, 0, TAU);
+        g.fillStyle = o.col;
+        g.fill();
+        g.lineWidth = o.me ? 6 : 3;
+        g.strokeStyle = o.me ? "#fff" : "#000";
+        g.stroke();
+      });
   }
   function bind(el) {
     if (el._frB) return;

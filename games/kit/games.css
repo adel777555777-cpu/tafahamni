@@ -6111,3 +6111,8 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 
 /* صور اللاعبين بالنتائج والنقاط: دائرية مثل اختيار الشخصية */
 .st-p img,.stx-wav img,.stx-who img,.stx-v2 .stx-pc img{border-radius:50%!important}
+
+/* تبادل القنبلة: خريطة صغيرة */
+.bm-map{position:absolute;z-index:4;top:62px;left:12px;width:clamp(120px,15vw,200px);aspect-ratio:20/13;border:2px solid #d79a35;border-radius:10px;opacity:.9;pointer-events:none;box-shadow:0 4px 14px #0008}
+@media (max-width:700px){.bm-map{top:162px;left:6px;width:104px;border-radius:8px}.bm:not(:has(.fr-pc:nth-child(3))) .bm-map{top:114px}}
+@media (max-height:500px) and (orientation:landscape){.bm-map{top:46px;left:max(10px,env(safe-area-inset-left,0px));width:112px}}
