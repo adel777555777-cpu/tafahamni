@@ -574,7 +574,7 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
   /* ---------------- الواجهات ---------------- */
   function readyHTML(v) {
     return `<div class="pc pc-ready"><div class="pc-pill">تفهمني</div><h2 class="pc-title">🔪 القطع المثالي 🔪</h2>
-<div class="pc-cover"><img src="img/g_cut.webp" alt=""></div>
+<div class="pc-cover"><img src="img/cv_cut.webp" alt=""></div>
 <ul class="pc-rules"><li>🥩 كل جولة ستيك بشكل مختلف… ارسم خط القطع بأي زاوية وثبّته</li><li>⚖️ الأقرب إلى 50% / 50% من مساحة الستيك يفوز (مو منتصف الشاشة!)</li><li>👥 4 لاعبين أو 6: قرعة ثنائيات، وثلاث قطع بأحجام مختلفة، وكل ثنائي بشاشته</li><li>⏱ 13 ثانية للجولة · 5 جولات</li><li>🏆 الأدق بمجموع الجولات يفوز ${M$(PRIZE)}${v.team ? " · يقطع واحد من كل فريق بالتناوب" : ""}</li></ul>
 <div class="pc-ros">${v.pl.map((p) => `<div class="pc-p" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="pc-muted">بانتظار بداية الهوست…</p></div>`;

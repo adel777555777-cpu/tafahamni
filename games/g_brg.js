@@ -292,7 +292,7 @@
 
   /* ---------------- الواجهات ---------------- */
   function readyHTML(v) {
-    return `<div class="br br-ready"><div class="br-cover"><img src="img/g_brg.webp" alt="جسر الحظ"></div>
+    return `<div class="br br-ready"><div class="br-cover"><img src="img/cv_brg.webp" alt="جسر الحظ"></div>
 <ul class="br-rules"><li>👆 اضغط على الجسر نفسه، وشخصيتك تمشي له على طول (بالسر)</li><li>✨ كل جولة تتبدل الكوينز: جزيرة ذهبية ×2 وجزيرة غامضة ؟</li><li>🪙 لحالك على الجسر؟ تعبر وتاخذ كوينز الجزيرة</li><li>💥 تشابه الاختيار؟ ينهار الجسر ويطيحون</li><li>🏆 ${v.rn} جولات · أكثر كوينز يفوز بـ${M$(PRIZE)}</li></ul>
 <div class="br-vals">${v.val.map((n, i) => `<span>🪙 ${n}</span>`).join("")}</div>
 <div class="br-ros">${v.pl.map((p) => `<div class="br-p" style="--tc:${colOf(p.t)};--bc:${BODY[p.i]}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>

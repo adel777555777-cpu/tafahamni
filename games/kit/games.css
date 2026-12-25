@@ -6111,3 +6111,6 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 
 /* صور اللاعبين بالنتائج والنقاط: دائرية مثل اختيار الشخصية */
 .st-p img,.stx-wav img,.stx-who img,.stx-v2 .stx-pc img{border-radius:50%!important}
+
+/* p106: أغلفة الألعاب المربعة داخل شاشة الاستعداد */
+.br-cover img,.pc-cover img,.cp-cover img,.hn-cover img{max-width:420px;margin:0 auto;display:block;height:auto}
