@@ -12,7 +12,7 @@ async function create(THREE,canvas,opt){opt=opt||{};
  const mob=opt.mobile!=null?opt.mobile:matchMedia("(pointer:coarse)").matches||Math.min(screen.width,screen.height)<700;
  const base=opt.base||"tex/";
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mob?1.6:2));
+ renderer.setPixelRatio((window.TFM_PR ? window.TFM_PR(mob) : Math.min(window.devicePixelRatio||1,mob?1.6:2)));
  renderer.setClearColor(0x000000,1);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const L3=window.LaserArena3D;const scene=new THREE.Scene();scene.background=L3.skyTex(THREE);

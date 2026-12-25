@@ -6,7 +6,7 @@
     opt = opt || {};
     const mob = matchMedia("(pointer:coarse)").matches || Math.min(screen.width, screen.height) < 700;
     const R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-    R.setPixelRatio(Math.min(devicePixelRatio || 1, mob ? 1.7 : 2));
+    R.setPixelRatio((window.TFM_PR ? window.TFM_PR(mob) : Math.min(devicePixelRatio || 1, mob ? 1.7 : 2)));
     R.toneMapping = THREE.ACESFilmicToneMapping;
     R.toneMappingExposure = 1.15;
     R.shadowMap.enabled = true;

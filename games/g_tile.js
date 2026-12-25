@@ -20,7 +20,7 @@
     SPD: 4.2, AC: 24, DC: 30, AIR: 0.65, JV: 6.2, G: 18, JT: (2 * 6.2) / 18, CDJ: 0.1, BUF: 160,
     SAFE0: 3, WARN: [2.2, 1.9, 1.6, 1.35], GAP: [3.6, 3.2, 3.2, 2.9], FR: [0.16, 0.17], TW: [2, 1.7], TD: 2.1, /* الموجات الراجعة: إنذارها، ومدة بقاء البلاطات تحت */ SEQ: [3, 3], RW: [2.8, 2.5], LAST: 5, /* مراحل الصعوبة، ومدة آخر بلاطة */
     CD: 3600, RRES: 6000, SAME: 60, LATE: 900,
-    HR: 1.4, HCD: 850, HD: 0.85, HTD: 2, HDG: 2.7, HT: 0.2, STUN: 240, HWT: 90, HLK: 380, SAFE: 560, /* الدفعة: المدى، التبريد، المسافة (والقفاز الكبير)، الاندفاع، الدوخة، الحماية بعدها */
+    HR: 1.4, HCD: 850, HD: 1.45, HTD: 2.5, HDG: 3.1, HT: 0.23, STUN: 240, HWT: 90, HLK: 380, SAFE: 560, /* الدفعة: المدى، التبريد، المسافة (والقفاز الكبير)، الاندفاع، الدوخة، الحماية بعدها */
     KOT: 3000, SPK: 1.35, SPT: 5000, ITL: 7, ITR: 0.75,
   };
   /* ---------------- المحاكاة المشتركة (هوست وأجهزة) ---------------- */
@@ -479,6 +479,26 @@
     S.gl = 0;
     return true;
   }
+  /* الممسوك يقاوم: لو كسر المسكة يدف ماسكه عنه */
+  function resist(G, pid, ctx, d) {
+    const now = ctx.now(),
+      r = GR.esc(G.S, pid, now, d && d.n);
+    if (r !== 3) return r;
+    const S = G.S[pid],
+      A = G.S[S.gb];
+    if (!A || A.dead || S.dead) return true;
+    const p = S.s[S.s.length - 1],
+      q = A.s[A.s.length - 1],
+      dx = q[1] - p[1],
+      dz = q[2] - p[2],
+      l = Math.hypot(dx, dz) || 1,
+      D = C.HD;
+    A.hb = { by: pid, t: now };
+    A.kt = now + 1100;
+    A.kv = D / C.HT;
+    event(G, ctx, { k: "h", a: pid, b: S.gb, dx: +(dx / l).toFixed(3), dz: +(dz / l).toFixed(3), D, m: 0, th: 0, ct: 1 });
+    return true;
+  }
   const num = (v) => (v = +v) === v && Math.abs(v) < 1e14;
 
   N.reg({
@@ -544,7 +564,7 @@
     },
     act(G, who, a, d, ctx) {
       if (a === "hit" || a === "grab") return strike(G, who, d, ctx, a === "grab");
-      if (a === "esc") return GR.esc(G.S, who.pid, ctx.now(), d && d.n);
+      if (a === "esc") return resist(G, who.pid, ctx, d);
       if (a === "rel") return GR.free(G.S, who.pid, ctx.now()) ? true : 0;
       if (a !== "mv") return "";
       const S = G.S[who.pid];
@@ -834,7 +854,7 @@
         TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
         if (e.b === me && L) {
           L.pn = L.kx = L.kz = 0;
-          pop(el, `✊ ${nmOf(v, e.a)} مسكك! اضغط بسرعة`, "bad");
+          pop(el, `✊ ${nmOf(v, e.a)} مسكك! قاوم: اضغط بسرعة`, "bad");
           try {
             navigator.vibrate && navigator.vibrate([40, 40, 40]);
           } catch (_) {}
@@ -850,6 +870,7 @@
         B.hz = e.dz;
         B.hm = e.m || e.th;
         A.gu = e.m ? now : 0;
+        GR.broke(e, me, L, now, (t, k) => pop(el, t, k));
         TFM_SHOVE.show(el, api, v, e.a, e.b, e.th || e.m ? "t" : "h");
         if (e.b === me && L && !L.burn) {
           L.kx = (e.dx * e.D) / C.HT;

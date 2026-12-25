@@ -56,7 +56,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     const mob = matchMedia("(pointer:coarse)").matches || Math.min(screen.width, screen.height) < 700;
     const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
-    let pr = Math.min(window.devicePixelRatio || 1, mob ? 1.5 : 1.75),
+    let pr = window.TFM_PR ? window.TFM_PR(mob) : Math.min(window.devicePixelRatio || 1, mob ? 1.5 : 1.75),
       post = renderer.capabilities.isWebGL2 && renderer.extensions.has("EXT_color_buffer_float") ? 1 : 0;
     renderer.setPixelRatio(pr);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1231,6 +1231,7 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
     function setPr(v) {
       if (v >= pr) return;
       pr = v;
+      window.TFM_PRSET && window.TFM_PRSET(pr);
       renderer.setPixelRatio(pr);
       renderer.setSize(W, H, false);
       if (post) targets();

@@ -298,6 +298,39 @@ const e1 = U.r1 + t1;
     g.setAttribute("cuv", new THREE.Float32BufferAttribute(cu, 2));
     return g;
   }
+  function blobT(THREE) {
+    if (blobT.t) return blobT.t;
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+    g.addColorStop(0, "rgba(255,255,255,.95)");
+    g.addColorStop(0.35, "rgba(255,255,255,.55)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = g;
+    x.fillRect(0, 0, 64, 64);
+    return (blobT.t = new THREE.CanvasTexture(c));
+  }
+  /* دقة الرسم لكل الألعاب: أعلى من الشاشة شوي عشان الحواف تطلع ناعمة. مراقب الجودة ينزّلها لو الجهاز ما لحق، ونتذكرها لباقي اليوم */
+  const Q0 = "tfmQ";
+  const qlv = () => {
+    try {
+      const q = JSON.parse(localStorage.getItem(Q0) || "0");
+      return q && Date.now() - q.t < 864e5 ? q.v : 0;
+    } catch (e) {
+      return 0;
+    }
+  };
+  window.TFM_PR = (mob) => {
+    const d = window.devicePixelRatio || 1,
+      hi = mob ? Math.min(2, d) : Math.min(2, d * 1.3),
+      m = qlv();
+    return m ? Math.min(hi, m) : hi;
+  };
+  window.TFM_PRSET = (pr) => {
+    try {
+      localStorage.setItem(Q0, JSON.stringify({ v: Math.max(1, pr), t: Date.now() }));
+    } catch (e) {}
+  };
   function build(THREE, o) {
     o = o || {};
     const S = shapes(THREE);
@@ -384,6 +417,11 @@ const e1 = U.r1 + t1;
       });
     }
     if (o.gun) addGun(THREE, c, o.ring || col.getHex());
+    /* ظل تلامس ناعم تحت القدمين: يثبّت الشخصية على الأرض */
+    c.blob = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.05), new THREE.MeshBasicMaterial({ map: blobT(THREE), color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    c.blob.rotation.x = -Math.PI / 2;
+    c.blob.position.y = 0.007;
+    root.add(c.blob);
     if (o.ring != null) {
       const rr = o.rr || 0.4;
       c.ring = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.03, 8, 40), new THREE.MeshBasicMaterial({ color: o.ring }));
@@ -424,20 +462,21 @@ const e1 = U.r1 + t1;
   }
   /* مشية بركبة: كعب يلمس أول ← قدم ثابتة ← دفعة بأطراف الأصابع ← رفعة ركبة */
   const S3 = (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
-  function gait(h, p, st, stride, lift, LG, am) {
+  function gait(h, p, st, stride, lift, LG, am, run) {
     p -= Math.floor(p);
-    const FT = 0.1, off = 0.85 * am;
+    const FT = 0.1, off = (0.72 + 0.28 * run) * am, hl = 0.42 * am * (1 - 0.6 * run);
     let z, y, toe;
     if (p < st) {
       const u = p / st;
       z = stride * (0.5 - u);
-      toe = -0.38 * am * (1 - S3(0, 0.2, u)) + off * S3(0.58, 1, u);
-      y = Math.max(0, Math.sin(toe)) * FT + 0.02 * am * (1 - S3(0, 0.2, u));
+      toe = -hl * (1 - S3(0, 0.22, u)) + off * S3(0.55, 1, u);
+      y = Math.max(0, Math.sin(toe)) * FT + 0.02 * am * (1 - S3(0, 0.22, u));
     } else {
       const u = (p - st) / (1 - st);
-      z = stride * (S3(0, 0.96, u) - 0.5);
-      toe = off * (1 - S3(0, 0.42, u)) - 0.38 * am * S3(0.55, 1, u);
-      y = Math.sin(off) * FT * (1 - S3(0, 0.6, u)) + lift * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.82)), 1.15) + 0.02 * am * u;
+      /* القدم تتأخر ورا أول الرفعة، ثم تنطلق لقدام وتتعدى شوي قبل ما تنزل (بدون فرملة على الأرض) */
+      z = stride * (S3(0.03, 0.9, u) * 1.07 - 0.07 * S3(0.82, 1, u) - 0.5);
+      toe = off * (1 - S3(0, 0.5, u)) + 0.3 * run * am * Math.sin(Math.PI * Math.min(1, u * 1.5)) - hl * S3(0.55, 1, u);
+      y = Math.sin(off) * FT * (1 - S3(0, 0.6, u)) + lift * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8 - 0.14 * run)), 1.2) + 0.02 * am * u;
     }
     const dn = Math.max(0.05, h - ANK - y), D = Math.hypot(z, dn), q = D / (2 * LG);
     const kn = Math.max(0.07, q >= 1 ? 0 : 2 * Math.acos(q)), th = Math.atan2(z, dn) + kn / 2;
@@ -464,7 +503,9 @@ const e1 = U.r1 + t1;
     a.am += ((s.air ? 0 : Math.max(Math.min(1, v / 0.35), s.turn ? 0.4 : 0)) - a.am) * K(16);
     a.run += (Math.max(0, Math.min(1, (v - 0.9) / 0.9)) - a.run) * K(10);
     /* الركض: ارتكاز أقصر وخطوة أوسع وفترة طيران */
-    const kj = c.knee, st = 0.56 - 0.2 * a.run, stride = kj ? 0.25 + 0.3 * Math.min(1, v / 2.4) : 0.2 + 0.17 * Math.min(1, v / 1.7), lift = kj ? 0.06 + 0.13 * a.run : 0.055 + 0.05 * a.run;
+    /* spr: السبرنت (أسرع من الركض العادي): ميلان أكثر وخطوة أوسع وذراع أقوى */
+    a.spr = (a.spr || 0) + (Math.max(0, Math.min(1, (v - 2.9) / 0.9)) - (a.spr || 0)) * K(7);
+    const kj = c.knee, st = 0.58 - 0.23 * a.run - 0.05 * a.spr, stride = 0.27 + 0.3 * Math.min(1, v / 2.3) + 0.08 * a.spr, lift = 0.05 + 0.14 * a.run + 0.04 * a.spr;
     a.ph += ((dt * st * Math.max(v, s.turn ? 0.35 : 0)) / stride) * (s.back ? -1 : 1);
     const ph = a.ph, am = a.am;
     /* هبوط: ثني ركب وارتداد خفيف */
@@ -480,7 +521,9 @@ const e1 = U.r1 + t1;
     const ov = s.ov || null,
       R1 = 2 * c.LG * 0.993,
       /* الحوض ينزل بقدر ما تفتح الرجلين، ويرتفع وقت الطيران بالركض */
-      h0 = kj ? ANK + Math.sqrt(R1 * R1 - Math.pow(stride * 0.5 * am, 2) * 0.5) - 0.006 - a.sq * 0.09 + Math.cos((ph * 2 - st) * TAU) * -0.026 * a.run * am + (ov && ov.h ? ov.h : 0) : HIP + bob + (ov && ov.h ? ov.h : 0);
+      /* المشي: الحوض يرتفع فوق الرجل الثابتة وينزل بين الخطوتين (رجل شبه مستقيمة). الركض: العكس، ينضغط ثم يطير */
+      vz = Math.cos((ph * 2 - st) * TAU),
+      h0 = ANK + Math.sqrt(R1 * R1 - Math.pow(stride * 0.5 * am, 2) * (0.5 + 0.1 * a.run)) - 0.004 - a.sq * 0.09 + vz * am * (0.026 * (1 - a.run) - (0.036 + 0.008 * a.spr) * a.run) + (ov && ov.h ? ov.h : 0);
     let h = h0;
     /* وضعية أرجل مخصصة: الحوض ينزل لين تلمس القدم الأرض */
     if (c.fit !== 1) {
@@ -494,12 +537,13 @@ const e1 = U.r1 + t1;
     /* الحوض نفسه ما ينط: الفرق بين الحالات يذوب بسرعة */
     h = ease(a, "hy", h, 38, dt);
     c.hips.position.y = h;
-    if (kj) c.hips.rotation.set(0, Math.sin(ph * TAU) * 0.2 * am, Math.cos(ph * TAU) * 0.06 * am);
+    if (c.blob) (c.blob.material.opacity = ease(a, "bl", s.air ? 0 : 0.5, 18, dt)), (c.blob.visible = c.blob.material.opacity > 0.03 && Math.abs(c.root.rotation.x) < 0.3);
+    if (kj) c.hips.rotation.set(0, Math.sin(ph * TAU + 0.5) * (0.2 + 0.08 * a.run) * am, Math.cos(ph * TAU) * (0.085 - 0.03 * a.run) * am), (c.hips.position.x = Math.sin((ph - st / 2 + 0.25) * TAU) * -0.02 * am * (1 - 0.4 * a.run));
     c.legs.forEach((L, i) => {
       let r;
       /* بالهوا: ركبة مضمومة وركبة ممدودة وقت الطلوع، وتتمدد للأرض وقت النزول */
       if (s.air) r = s.vy > 0 ? (i ? [-1.05, 1.5, 0.35] : [0.3, 0.95, 0.5]) : i ? [-0.75, 1.0, -0.1] : [-0.2, 0.55, 0.15];
-      else r = gait(h, ph + i * 0.5, st, stride * am, lift * am, c.LG, am);
+      else r = gait(h, ph + i * 0.5, st, stride * am, lift * am, c.LG, am, a.run);
       if (ov && ov.L && ov.L[i]) r = ov.L[i];
       /* المشي يتبع الخطوة بالضبط، وأي وضعية ثانية بنابض. وعند الانتقال نحتفظ بالفرق ونذوّبه، فما فيه أي نقزة */
       const soft = s.air || (ov && ov.L && ov.L[i]);
@@ -532,9 +576,9 @@ const e1 = U.r1 + t1;
     const T = c.torso, pk = ease(a, "pk", s.punch || 0, 34, dt), ht = ease(a, "ht", s.hit || 0, 26, dt);
     T.position.y = h;
     /* وزن الجسم ينتقل للرجل الثابتة */
-    T.position.x = Math.sin(ph * TAU) * -0.02 * am + Math.sin(t * 0.8) * 0.006 * (1 - am);
+    T.position.x = Math.sin((ph - st / 2 + 0.25) * TAU) * -0.026 * am * (1 - 0.4 * a.run) + Math.sin(t * 0.8) * 0.006 * (1 - am);
     const kT = ov && ov.K > 2000 ? 70 : 22,
-      lean = ease(a, "ln", (s.air ? (s.vy > 0 ? 0.14 : -0.04) : (0.05 + 0.13 * a.run) * am * (s.back ? -1 : 1)) + (ov && ov.T ? ov.T[0] : 0), kT, dt),
+      lean = ease(a, "ln", (s.air ? (s.vy > 0 ? 0.14 : -0.04) : (0.035 + 0.13 * a.run + 0.12 * a.spr) * am * (s.back ? -1 : 1)) + (ov && ov.T ? ov.T[0] : 0), kT, dt),
       tY = ease(a, "tY", ov && ov.T ? ov.T[1] : 0, kT, dt),
       tZ = ease(a, "tZ", ov && ov.T ? ov.T[2] : 0, kT, dt);
     a.B = a.B || { p: [0, 0, 0, 1], v: [0, 0, 0, 0], yaw: null, w: 0, sp: 0 };
@@ -550,12 +594,12 @@ const e1 = U.r1 + t1;
     Q.ac = (Q.ac || 0) + (acc - (Q.ac || 0)) * K(12);
     spring(Q.p, Q.v, 0, lean + pk * 0.2 - ht * 0.42, 210, 22, dt);
     if (ov || Q.oy) spring((Q.op = Q.op || [0, 0]), (Q.ov = Q.ov || [0, 0]), 0, tY, ov && ov.K > 2000 ? 1300 : 420, ov && ov.K > 2000 ? 56 : 27, dt), spring(Q.op, Q.ov, 1, tZ, 260, 24, dt), (Q.oy = Math.abs(Q.op[0]) + Math.abs(Q.op[1]) > 0.002 || !!ov);
-    spring(Q.p, Q.v, 1, -Q.ac * 0.035 + a.vy * -0.05 - pk * 0.14 - ht * 0.3 + a.sq * 0.12, 120, 9, dt);
+    spring(Q.p, Q.v, 1, -Q.ac * 0.035 + a.vy * -0.05 - pk * 0.14 - ht * 0.3 + a.sq * 0.12 + Math.sin((ph * 2 - st) * TAU) * (0.025 + 0.055 * a.run) * am, 120, 9, dt);
     spring(Q.p, Q.v, 2, Q.w * -0.045 * Math.min(1, v), 120, 10, dt);
-    const sway = Math.sin(ph * TAU) * am;
-    T.rotation.set(Q.p[0], (s.yaw || 0) + (s.aim ? 0 : sway * (kj ? -0.26 : -0.17)) + pk * 0.6 + (Q.oy ? Q.op[0] : 0), (Q.oy ? Q.op[1] : 0) + sway * 0.035 + Q.p[2] * 0.7 + Math.sin(t * 0.9) * 0.018 * (1 - am) + Math.sin(t * 7) * 0.07 * ease(a, "ce", cel, 9, dt));
+    const sway = Math.sin(ph * TAU + 0.35) * am;
+    T.rotation.set(Q.p[0], (s.yaw || 0) + (s.aim ? 0 : sway * -(0.2 + 0.12 * a.run)) + pk * 0.6 + (Q.oy ? Q.op[0] : 0), (Q.oy ? Q.op[1] : 0) + Math.sin((ph - st / 2 + 0.25) * TAU) * 0.055 * am + Q.p[2] * 0.85 + Math.sin(t * 0.9) * 0.018 * (1 - am) + Math.sin(t * 7) * 0.07 * ease(a, "ce", cel, 9, dt));
     flex(c, Math.max(-0.5, Math.min(0.5, Q.p[1])), Math.max(-0.4, Math.min(0.4, Q.p[2] - sway * 0.05)));
-    const sy = 1 + br * 0.012 - a.sq * 0.05 + Math.max(-0.04, Math.min(0.055, a.vy * 0.014));
+    const sy = 1 + br * 0.012 - a.sq * 0.05 - vz * 0.022 * a.run * am + Math.max(-0.04, Math.min(0.055, a.vy * 0.014));
     T.scale.set(2 - sy > 1 ? 1 + (1 - sy) * 0.5 : 1 - (sy - 1) * 0.5, sy, 1 + (1 - sy) * 0.5);
     /* النظرة والرمش */
     a.blink -= dt;
@@ -564,10 +608,12 @@ const e1 = U.r1 + t1;
     c.face.scale.y += (bl - c.face.scale.y) * K(40);
     c.face.position.y = -0.9 * c.face.scale.y;
     const lk = s.look == null ? Math.sin(t * 0.7) * Math.sin(t * 0.31) * 0.5 * (1 - am) * (s.aim ? 0 : 1) : s.look;
-    c.face.rotation.y += (lk - c.face.rotation.y) * K(7);
+    a.lk = (a.lk || 0) + (lk - (a.lk || 0)) * K(7);
+    /* الوجه ثابت لقدام مهما لف الجذع مع الخطوة */
+    c.face.rotation.y = a.lk + (s.aim ? 0 : sway * (0.14 + 0.08 * a.run));
     /* الذراعين */
     c.arms.forEach((A, i) => {
-      const w = Math.sin(ph * TAU + (i ? Math.PI : 0) + Math.PI);
+      const w = Math.sin(ph * TAU + (i ? Math.PI : 0) + Math.PI - 0.25);
       if (s.aim && c.gun && !cel) {
         /* اليدين على المسدس: الذراع تتجه لنقطة المسك */
         /* اليدين على المسدس: الذراع تنثني بنعومة لنقطة المسك */
@@ -589,7 +635,9 @@ const e1 = U.r1 + t1;
         A.hand.rotation.y = 0;
         return;
       }
-      let x = 0.06 + (w * (0.5 + 0.4 * a.run) + 0.16 * a.run) * am + br * 0.02, z = 0.22 + br * 0.03 - 0.06 * a.run * am, e = -0.3 - (0.34 + 0.95 * a.run) * am - Math.max(0, -w) * 0.3 * am - br * 0.03, k = 1, S1 = 210, D1 = 17;
+      /* الذراع بندول: تروح لقدام والكوع ينثني، وترجع لورا والكوع ينفتح بالمشي ويبقى مثني بالركض، واليد تدخل لجوا قدام */
+      const fw = Math.max(0, -w), bk = Math.max(0, w);
+      let x = 0.05 + (w * (0.52 + 0.42 * a.run + 0.2 * a.spr) + 0.1 * a.run) * am + br * 0.02, z = 0.21 + br * 0.03 + (0.07 * bk - 0.17 * fw) * (0.4 + 0.6 * a.run) * am, e = -0.26 - (0.16 + 1.15 * a.run + 0.15 * a.spr) * am - fw * (0.5 + 0.15 * a.run) * am + bk * 0.22 * a.run * am - br * 0.03, k = 1, S1 = 210, D1 = 17;
       if (s.air) (x = s.vy > 0 ? (i ? -2.0 : -1.5) : i ? -0.9 : -0.65), (z = s.vy > 0 ? 0.42 : 0.95), (e = s.vy > 0 ? -0.75 : -0.45), (S1 = 260);
       if (a.sq > 0.25 && !s.air) (x = 0.35), (z = 0.55), (e = -0.7);
       if (ht > 0.02) (x = i ? -1.0 : -0.6), (z = 1.0), (e = -0.8);
@@ -729,7 +777,7 @@ else{float u=clamp(-p.y/uL,0.,1.),a=k*smoothstep(.43,.57,u),e=p.y+u*uL,w=max(u-.
       e.gl = 1;
       if (p.hd) {
         /* ممسوك: ماسك يدين اللي ماسكه ويتلوى يحاول يفلت */
-        const w = t * 12, s1 = Math.sin(w), s2 = Math.sin(w * 0.73 + 1);
+        const rs = p.rs || 0, w = t * (12 + 7 * rs), s1 = Math.sin(w) * (1 + 0.5 * rs), s2 = Math.sin(w * 0.73 + 1) * (1 + 0.6 * rs);
         ov = ov || {};
         ov.A = [[-1.15 + s1 * 0.22, 0.12, -1.05 - s2 * 0.25, 1], [-1.15 - s1 * 0.22, 0.12, -1.05 + s2 * 0.25, 1]];
         if (!air) ov.L = [[-0.42 + s1 * 0.22, 0.72 - s1 * 0.25, -0.25], [0.12 - s1 * 0.22, 0.5 + s1 * 0.25, -0.4]];
@@ -781,7 +829,7 @@ else{float u=clamp(-p.y/uL,0.,1.),a=k*smoothstep(.43,.57,u),e=p.y+u*uL,w=max(u-.
       }
       if (p.gr) {
         /* ماسك: كفوفه على كتوف الخصم وذراعيه مثنية شوي، ويشد مع المقاومة */
-        const w = Math.sin(t * 6.5) * 0.05, w2 = Math.sin(t * 9.3) * 0.04;
+        const rs = p.rs || 0, w = Math.sin(t * (6.5 + 8 * rs)) * (0.05 + 0.1 * rs), w2 = Math.sin(t * (9.3 + 9 * rs)) * (0.04 + 0.08 * rs);
         ov = ov || {};
         ov.A = [[-1.34 + w, -0.02, -0.42 + w2, 1.12], [-1.34 - w2, -0.02, -0.42 - w, 1.12]];
         ov.T = [0.16 + w * 0.6, tw + w2, base[2]];

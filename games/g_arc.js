@@ -15,7 +15,7 @@
     L: 118, HW: 2, PR: 0.3, /* طول المسار، نصف العرض (بلاطتين)، نصف عرض اللاعب */
     SPD: 4.3, ACC: 34, AIR: 0.55, JV: 6.4, G: 18, COY: 0.22, /* المهلة بعد الحافة: فرصة إنقاذ */
     DASH: 10, DT: 0.2, DCD: 3000, /* الاندفاع */
-    PCD: 950, PR2: 1.6, PKB: 4.2, PTH: 7.6, PSF: 560, SAFE: 1000, /* الدفع: التبريد، المدى، القوة، الحماية */
+    PCD: 950, PR2: 1.6, PKB: 6.6, PTH: 9.2, PSF: 560, SAFE: 1000, /* الدفع: التبريد، المدى، القوة، الحماية */
     T: 70000, AFTER: 12000, INTRO: 6000, RRES: 8000, RESP: 2000,
     EN: 4, REG: 2300, TCD: 7500, TGAP: 450, LEAD: 130, W: 0.62, /* المتحكم: طاقته، رجوع الشحنة، تبريد كل فخ، بين الفخين، مهلة الشبكة، والإنذار بالثواني */
   };
@@ -489,7 +489,22 @@
       if (a === "trap") return trigger(G, who, d, ctx);
       if (a === "push") return push(G, who, d, ctx);
       if (a === "grab") return grabIt(G, who, d, ctx);
-      if (a === "esc") return GR.esc(G.S, who.pid, ctx.now(), d && d.n);
+      if (a === "esc") {
+        const now = ctx.now(),
+          r = GR.esc(G.S, who.pid, now, d && d.n),
+          b = r === 3 && G.S[who.pid].gb,
+          Q = b && G.S[b];
+        if (Q && !Q.fin) {
+          const p = G.S[who.pid].s.slice(-1)[0],
+            q = Q.s.slice(-1)[0],
+            dx = q[1] - p[1],
+            dd = q[2] - p[2],
+            l = Math.hypot(dx, dd) || 1;
+          Q.nop = now + 380;
+          event(G, ctx, { k: "p", a: who.pid, b, kx: +((dx / l) * C.PKB).toFixed(2), kd: +((dd / l) * C.PKB).toFixed(2), th: 0, ct: 1 });
+        }
+        return r ? true : 0;
+      }
       if (a === "rel") return GR.free(G.S, who.pid, ctx.now()) ? true : 0;
       if (a !== "mv" || G.ph !== "run") return 0;
       return move(G, who, d, ctx);
@@ -751,7 +766,7 @@
         if (!e.b) return;
         if (e.a === me && L) (L.gw = GR.C.CD), (L.gc = e.t + L.gw);
         TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
-        if (e.b === me) pop(el, "اضغط بسرعة عشان تفلت!", "bad"), buzz(60);
+        if (e.b === me) pop(el, "قاوم! اضغط بسرعة", "bad"), buzz(60);
         return;
       }
       if (e.k === "p") {
@@ -760,6 +775,7 @@
         fx(e.b).ht = now;
         fx(e.b).hm = e.th;
         fx(e.b).hs = (e.kx || 0) >= 0 ? 1 : -1;
+        GR.broke(e, me, L, now, (t, k) => pop(el, t, k));
         TFM_SHOVE.show(el, api, v, e.a, e.b, e.th ? "t" : "h");
         if (e.b === me && L) {
           const ts = (now - v.t0) / 1000;

@@ -47,15 +47,15 @@
   /* الدفة: المدى، التبريد، المسافة، الاندفاع، الدوخة، الحماية */
   const HR = 1.35,
     HCD = 850,
-    HD = 1,
-    HTD = 2.05,
-    HT = 0.2,
+    HD = 1.6,
+    HTD = 2.5,
+    HT = 0.23,
     STUN = 240,
     HSAFE = 560,
     HWT = 120,
     /* بالمضاربة: تبريد أقصر ودفعة أخف */
     BCD = 850,
-    BD = 1.05;
+    BD = 1.7;
   const SPD = 5.0;
   const R = 2.0; /* نصف قطر المنصة (من المركز للرأس) */
   const RI = (R * Math.sqrt(3)) / 2; /* نصف القطر الداخلي */
@@ -416,7 +416,20 @@
         ctx.later && ctx.later(HWT + 6);
         return 0;
       }
-      if (a === "esc") return G.st ? GR.esc(G.st, who.pid, ctx.now(), d && d.n) : 0;
+      if (a === "esc") {
+        const now = ctx.now(),
+          r = G.st ? GR.esc(G.st, who.pid, now, d && d.n) : 0,
+          S = r === 3 && G.st[who.pid],
+          B = S && G.st[S.gb];
+        if (B && !B.dead && now < G.U) {
+          const l = Math.hypot(B.x - S.x, B.z - S.z) || 1;
+          B.sn = now + STUN;
+          B.nop = now + 380;
+          B.kt = now + 900;
+          event(G, ctx, { k: "h", a: who.pid, b: S.gb, dx: +((B.x - S.x) / l).toFixed(3), dz: +((B.z - S.z) / l).toFixed(3), D: HD, th: 0, ct: 1 });
+        }
+        return r ? true : 0;
+      }
       if (a === "rel") return G.st && GR.free(G.st, who.pid, ctx.now()) ? true : 0;
       if (a !== "mv") return "";
       if (!N.isSeat(who.side)) return 0;
@@ -693,7 +706,7 @@
         if (!e.b) return;
         if (e.a === me && L) (L.gw = GR.C.CD), (L.gc = e.t + L.gw);
         TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
-        if (e.b === me) pop(el, "اضغط بسرعة عشان تفلت!", "bad");
+        if (e.b === me) pop(el, "قاوم! اضغط بسرعة", "bad");
         return;
       }
       if (e.a !== me) A.pn = now - (e.k === "h" ? 90 : 0);
@@ -702,6 +715,7 @@
       B.hm = e.th;
       B.hx = e.dx;
       B.hz = e.dz;
+      GR.broke(e, me, L, now, (t, k) => pop(el, t, k));
       TFM_SHOVE.show(el, api, v, e.a, e.b, e.th ? "t" : "h");
       if (e.b === me && L && !L.f) {
         L.kx = (e.dx * e.D) / HT;

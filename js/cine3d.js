@@ -55,7 +55,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
   function make(THREE, O) {
     const { renderer, scene, camera, mob, RM, sun } = O;
     let W = 0, H = 0, kick = 0, shake = 0,
-      pr = renderer.getPixelRatio(),
+      pr = O.pr === 0 || !window.TFM_PR ? renderer.getPixelRatio() : window.TFM_PR(mob),
       post = O.post !== 0 && renderer.capabilities.isWebGL2 && renderer.extensions.has("EXT_color_buffer_float") ? 1 : 0;
     renderer.info.autoReset = false;
     const uT = { value: 0 }, uL = { value: post };
@@ -119,7 +119,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
         q.magFilter = THREE.LinearFilter;
         q.minFilter = THREE.LinearMipmapLinearFilter;
         q.generateMipmaps = true;
-        q.anisotropy = mob ? 4 : 8;
+        q.anisotropy = mob ? 8 : 16;
         if (cs) q.colorSpace = THREE.SRGBColorSpace;
         q.needsUpdate = true;
         return q;
@@ -668,10 +668,13 @@ vRoughnessMapUv=wU;
     const mB = fx({ s: { value: null }, p: { value: new THREE.Vector2() } }, "uniform sampler2D s;uniform vec2 p;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);c+=min(texture2D(s,v+o*p).rgb,vec3(14.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.95,1.9,l),1.);}"),
       mG = fx({ s: { value: null }, p: { value: new THREE.Vector2() } }, "uniform sampler2D s;uniform vec2 p;void main(){vec3 c=texture2D(s,v).rgb*.227;c+=(texture2D(s,v+p*1.385).rgb+texture2D(s,v-p*1.385).rgb)*.316;c+=(texture2D(s,v+p*3.231).rgb+texture2D(s,v-p*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}"),
       mC = fx(
-        { s: { value: null }, b1: { value: null }, b2: { value: null }, k: { value: 0 }, bo: { value: 1 }, near: { value: 0 }, t: uT, ex: { value: O.exposure || 1 } },
-        `uniform sampler2D s,b1,b2;uniform float k,bo,near,t,ex;
+        { s: { value: null }, b1: { value: null }, b2: { value: null }, k: { value: 0 }, bo: { value: 1 }, near: { value: 0 }, px: { value: new THREE.Vector2(0.001, 0.001) }, t: uT, ex: { value: O.exposure || 1 } },
+        `uniform sampler2D s,b1,b2;uniform float k,bo,near,t,ex;uniform vec2 px;
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 d=v-.5;float r=dot(d,d);vec3 c=texture2D(s,v).rgb;
+/* حدّة خفيفة: تبرز تفاصيل الخامات بدون هالات (محدودة بألوان الجيران) */
+{vec3 a=texture2D(s,v+vec2(px.x,0.)).rgb,b=texture2D(s,v-vec2(px.x,0.)).rgb,e=texture2D(s,v+vec2(0.,px.y)).rgb,f=texture2D(s,v-vec2(0.,px.y)).rgb;
+vec3 lo=min(c,min(min(a,b),min(e,f))),hi=max(c,max(max(a,b),max(e,f)));c=clamp(c+(c-(a+b+e+f)*.25)*.55,lo*.96,hi*1.04);}
 if(k>.01){float w=smoothstep(.03,.4,r)*k*.016;for(int i=1;i<5;i++)c+=texture2D(s,v-d*w*float(i)).rgb;c*=.2;}
 if(bo>.5)c+=texture2D(b1,v).rgb*${(O.bloom||.2).toFixed(2)}+texture2D(b2,v).rgb*${(O.bloom||.2).toFixed(2)};
 c*=ex;c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.09);
@@ -729,17 +732,19 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
       u.bo.value = bloomOn;
       u.k.value = RM || mob ? 0 : kick;
       u.near.value = near;
+      u.px.value.set(1 / RTm.width, 1 / RTm.height);
       pass(mC, null);
       renderer.shadowMap.autoUpdate = true;
     }
     /* مستويات الجودة: نبدأ من الأعلى وننزل خطوة خطوة لو ما لحق، ونرجع نطلع لو صار فيه مجال */
     const Q = { t: 0, n: 0, lv: 0, ok: 0 };
     const LV = mob
-      ? [() => 0, () => setPr(1.2), () => setPr(1), () => (bloomOn = 0), () => setPr(0.8), () => shadows(0), flat, () => setPr(0.6)]
-      : [() => 0, () => setPr(Math.min(pr, 1.35)), () => 0, () => setPr(1), () => (bloomOn = 0), () => setPr(0.8), () => shadows(0), flat, () => setPr(0.6)];
+      ? [() => 0, () => setPr(1.5), () => setPr(1.2), () => setPr(1), () => (bloomOn = 0), () => setPr(0.8), () => shadows(0), flat, () => setPr(0.6)]
+      : [() => 0, () => setPr(1.6), () => setPr(1.3), () => setPr(1), () => (bloomOn = 0), () => setPr(0.8), () => shadows(0), flat, () => setPr(0.6)];
     function setPr(v) {
       if (v >= pr) return;
       pr = v;
+      window.TFM_PRSET && window.TFM_PRSET(pr);
       renderer.setPixelRatio(pr);
       renderer.setSize(W, H, false);
       if (post) targets();

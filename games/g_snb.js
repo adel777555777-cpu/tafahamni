@@ -14,7 +14,7 @@
     H: 20, PR: 0.34, /* نصف طول الساحة، نصف عرض اللاعب */
     WALK: 4.6, SPRINT: 6.8, CROUCH: 2.2, AIM: 2.4, ACC: 34, JV: 6, G: 17,
     HT: 1.38, HC: 0.98, EYE: 1.14, EYEC: 0.76, /* طول ومستوى العين: واقف / منحني */
-    MAG: 5, RS: 5, MAXR: 15, PACK: 5, AMCD: 14000, RATE: 1500, RELOAD: 2400, SCOPE: 130, BODY: 60, HEAD: 100, HP: 100,
+    MAG: 5, RS: 5, MAXR: 15, PACK: 5, AMCD: 14000, RATE: 1500, RELOAD: 2400, SCOPE: 130, BODY: 100, /* أي إصابة = إقصاء */ HEAD: 100, HP: 100,
     INTRO: 4500, RESP: 3000, PROT: 2000, MED: 50, MEDCD: 15000, END: 5000,
   };
   const WIN_PTS = 300;
@@ -33,7 +33,7 @@
   [[-16, 13], [16, -13], [13, 16], [-13, -16]].forEach(([x, z]) => add(x, z, 1.3, 1.3, 1, "crate"));
   [[-6, -15], [6, 15], [-15, 6], [15, -6]].forEach(([x, z]) => add(x, z, 0.6, 0.6, 5, "palm"));
   const SPAWN = [[-16, -14.5], [16, 14.5], [16, -15.5], [-16, 15.5], [0, -16.5], [0, 16.5], [-16.5, 0], [16.5, 0]];
-  const MEDS = [[-7.5, 1.5], [7.5, -1.5]];
+  const MEDS = []; /* الطلقة الوحدة تقصي، فما عاد فيه علاج */
   /* ذخيرة على الأرض: تمشي فوقها وتاخذها */
   const AMMO = [[0, -6.5], [0, 6.5], [-14, -9], [14, 9], [9, -14.5], [-9, 14.5]];
   /* ---------------- الهندسة المشتركة ---------------- */
@@ -342,7 +342,7 @@
         if (p && p.s && p.spn === q.n && !p.dead && q.s[0] >= p.s[0]) (p.s = q.s), (p.yaw = q.yaw), (p.pit = q.pit), (p.fl = q.fl);
       },
     },
-    how: "كل لاعب لنفسه. <b>كليك يمين يفتح السكوب ويسار يطلق</b>، وبعد كل طلقة لازم تسحب الترباس. <b>رصاصتين بالجسم أو وحدة بالرأس</b> تقصي الخصم. ذخيرتك محدودة: امشِ فوق صناديق الطلقات تاخذها. أول واحد يوصل لعدد الإقصاءات، أو الأكثر لما يخلص الوقت.",
+    how: "كل لاعب لنفسه. <b>كليك يمين يفتح السكوب ويسار يطلق</b>، وبعد كل طلقة لازم تسحب الترباس. <b>طلقة وحدة تقصي الخصم</b> وين ما صابته. ذخيرتك محدودة: امشِ فوق صناديق الطلقات تاخذها. أول واحد يوصل لعدد الإقصاءات، أو الأكثر لما يخلص الوقت.",
     defaults: () => ({ kills: 8, min: 4 }),
     setupHTML(o) {
       const S = (k, L, t, d) => `<div class="nx-opts"><b>${t}</b><div class="seg2">${L.map(([v, x]) => `<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String((o && o[k]) || d) === String(v)}">${x}</button>`).join("")}</div></div>`;
@@ -501,14 +501,14 @@
 <div class="fr-top"><div class="fr-chip" data-fr="score"></div><div class="sn-feed" data-fr="feed"></div><div class="fr-chip" data-fr="tm"></div></div>
 <div class="sn-tip" data-fr="tip" hidden></div><div class="sn-rot">📱 لف جوالك بالعرض، الرؤية أوسع</div>
 <div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div>
-<div class="sn-hp" data-fr="hp"><i></i><b></b></div><div class="sn-am" data-fr="am"></div>
+<div class="sn-hp" data-fr="hp" hidden><i></i><b></b></div><div class="sn-am" data-fr="am"></div>
 <div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div>
 ${BTNS.map(([k, ic, t]) => `<button type="button" class="sn-b sn-${k}" data-b="${k}" aria-label="${t}"><span>${ic}</span><small>${t}</small></button>`).join("")}
 <button type="button" class="sn-gear" data-b="gear" aria-label="إعدادات التحكم">⚙️</button>
 <div class="sn-set" data-fr="set" hidden></div>
 <div class="sn-lock" data-fr="lock" hidden>🖱️ اضغط على الساحة لتفعيل الماوس</div>
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
-<p class="fr-help">الحركة <kbd>WASD</kbd> · سكوب <kbd>كليك يمين</kbd> · إطلاق <kbd>كليك يسار</kbd> · تقريب أكثر <kbd>عجلة</kbd> · ركض <kbd>Shift</kbd> · انحناء <kbd>C</kbd> · قفز <kbd>مسافة</kbd> · تلقيم <kbd>R</kbd> · الذخيرة والإسعاف: امشِ فوقها</p></div>`;
+<p class="fr-help">الحركة <kbd>WASD</kbd> · سكوب <kbd>كليك يمين</kbd> · إطلاق <kbd>كليك يسار</kbd> · تقريب أكثر <kbd>عجلة</kbd> · ركض <kbd>Shift</kbd> · انحناء <kbd>C</kbd> · قفز <kbd>مسافة</kbd> · تلقيم <kbd>R</kbd> · الذخيرة: امشِ فوقها</p></div>`;
   }
   /* تطبيق مكان وحجم وشفافية الأزرار المحفوظة */
   function layout(el) {

@@ -554,7 +554,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       const v = Math.hypot(nx - e.x, nz - e.z) / Math.max(dt, 1e-3);
       e.x = nx;
       e.z = nz;
-      e.sp += (Math.min(4, v) - e.sp) * Math.min(1, dt * 12);
+      e.sp += (Math.min(6.5, v) - e.sp) * Math.min(1, dt * 12);
       if (p.h != null) e.h = lerpA(e.h, p.h, 1 - Math.exp(-dt * 14));
       const y = p.y || 0,
         air = y > 0.001;
@@ -591,10 +591,12 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       e.bb.scale.setScalar(p.sv < 0.5 ? 1 + p.sv * 2 : 1);
       e.cw.visible = !!p.cr;
       if (p.sp && e.sp > 1 && Math.random() < 0.7) sparks.put(e.x + rnd(0.25), 0.15 + Math.random() * 0.8, e.z + rnd(0.25), rnd(0.3), 0.3, rnd(0.3), 0.35, 1, 0.8, 0.1, 0);
+      /* غبار خفيف ورا اللي يركض */
+      if (!air && e.sp > 3.9 && Math.random() < dt * 16) K.cloud(e.x - Math.sin(e.h) * 0.3 + rnd(0.15), 0.1, e.z - Math.cos(e.h) * 0.3 + rnd(0.15), rnd(0.3), 0.45, rnd(0.3), 0.26, 0.5, { a: 0.32 });
       const w = p.win ? Math.abs(Math.sin(t * 6)) * 0.55 : 0;
             const hu = hit ? Math.min(1, p.ht / 0.62) : 1,
-        tl = hu < 1 ? Math.sin(Math.pow(hu, 0.62) * Math.PI) * (p.hm ? 1 : 0.26) : 0,
-        hp = hu < 1 ? Math.sin(Math.min(1, hu / 0.75) * Math.PI) * (p.hm ? 0.6 : 0.05) : 0;
+        tl = hu < 1 ? Math.sin(Math.pow(hu, 0.62) * Math.PI) * (p.hm ? 1 : 0.4) : 0,
+        hp = hu < 1 ? Math.sin(Math.min(1, hu / 0.75) * Math.PI) * (p.hm ? 0.6 : 0.16) : 0;
       c.ring.visible = c.disc.visible = tl < 0.7;
       c.ring.rotation.x = c.disc.rotation.x = -Math.PI / 2 + tl; /* الحلقة تبقى مسطحة على الأرض */
       if (p.gh != null) e.h = lerpA(e.h, p.gh, 1 - Math.exp(-dt * 26));

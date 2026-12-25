@@ -16,7 +16,7 @@
     ND: 10, R: 7, D: 2.3, W: 1.45, DW: 1.0, PR: 0.34,
     SPD: 4.5, AC: 26, DC: 32,
     INTRO: 5000, SPIN: [6000, 10000], RUSH: 12000, WARN: 2000, LOCK: 900, RES: 5500,
-    HR: 1.45, HCD: 900, HD: 0.9, HTD: 1.9, HT: 0.18, STUN: 250, SAFE: 560,
+    HR: 1.45, HCD: 900, HD: 1.5, HTD: 2.4, HT: 0.22, STUN: 250, SAFE: 560,
     MISS: 0.18, NCD: 5000,
   };
   const NUMW = { 1: "كل واحد لحاله", 2: "اثنين", 3: "ثلاثة", 4: "أربعة", 5: "خمسة" };
@@ -375,7 +375,7 @@
     b.hv = 0;
     b.react = now + 600;
   }
-  function land(G, ctx, a, b, dx, dz, npcT, th) {
+  function land(G, ctx, a, b, dx, dz, npcT, th, ct) {
     const D = th ? C.HTD : C.HD;
     const now = ctx.now();
     let l = Math.hypot(dx, dz);
@@ -389,7 +389,7 @@
       S.st = now + C.STUN;
       S.nop = now + 380; /* الأفضلية للي ضغط أول */
     }
-    event(G, ctx, { k: "h", a, b, dx: +dx.toFixed(3), dz: +dz.toFixed(3), D, th: th ? 1 : 0 });
+    event(G, ctx, { k: "h", a, b, dx: +dx.toFixed(3), dz: +dz.toFixed(3), D, th: th ? 1 : 0, ct: ct || 0 });
   }
   /* كل اللي ينمسكون: لاعبين وشخصيات آلية */
   const bodies = (G) => G.npc.reduce((o, b) => ((o[b.id] = b), o), Object.assign({}, G.S));
@@ -579,7 +579,17 @@
     act(G, who, a, d, ctx) {
       if (a === "hit") return hit(G, who, d, ctx);
       if (a === "grab") return grabIt(G, who, d, ctx);
-      if (a === "esc") return GR.esc(G.S, who.pid, ctx.now(), d && d.n);
+      if (a === "esc") {
+        const now = ctx.now(),
+          r = GR.esc(G.S, who.pid, now, d && d.n),
+          b = r === 3 && G.S[who.pid].gb;
+        if (b && G.S[b]) {
+          const p = humanPos(G, who.pid, now),
+            q = humanPos(G, b, now);
+          land(G, ctx, who.pid, b, q[0] - p[0], q[1] - p[1], null, false, 1);
+        }
+        return r ? true : 0;
+      }
       if (a === "rel") return GR.free(bodies(G), who.pid, ctx.now()) ? true : 0;
       if (a === "door") return door(G, who, d, ctx);
       if (a !== "mv") return "";
@@ -873,7 +883,7 @@
         if (!e.b) return;
         if (e.a === me && L) (L.gw = GR.C.CD), (L.gc = e.t + L.gw);
         TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
-        if (e.b === me && L) (L.kx = L.kz = 0), pop(el, `✊ ${nmOf(v, e.a)} مسكك! اضغط بسرعة`, "bad");
+        if (e.b === me && L) (L.kx = L.kz = 0), pop(el, `✊ ${nmOf(v, e.a)} مسكك! قاوم: اضغط بسرعة`, "bad");
         else if (e.a === me) pop(el, "✊ مسكته! ارمِه", "near");
         return;
       }
@@ -884,6 +894,7 @@
       B.hm = e.th;
       B.hx = e.dx;
       B.hz = e.dz;
+      GR.broke(e, me, L, now, (t, k) => pop(el, t, k));
       TFM_SHOVE.show(el, api, v, e.a, e.b, "h");
       if (e.b === me && L) {
         const h = el.querySelector('[data-fr="hurt"]');

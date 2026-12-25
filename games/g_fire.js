@@ -19,8 +19,9 @@
     SPD: 3.1, JV: 8.6, G: 26.5, JT: (2 * 8.6) / 26.5, CDJ: 0.06, BUF: 170,
     W0: 55, WMAX: 140, WEND: 185, /* سرعة الدوران بالدرجات/ثانية */
     LIM: 90000, ARM2: 35000, CD: 3600, RRES: 6000, SAME: 60, LATE: 900,
-    HR: 1.75, HCD: 850, HD: 1.05, HTD: 2.7, HDG: 3.4, HT: 0.2, STUN: 240, HWT: 90, HLK: 380, SAFE: 560, /* الضربة: المدى، التبريد، مسافة الدفع (والقفاز الكبير)، زمن الاندفاع، الدوخة، الحماية بعدها */
+    HR: 1.75, HCD: 850, HD: 1.8, HTD: 3.3, HDG: 4, HT: 0.24, STUN: 240, HWT: 90, HLK: 380, SAFE: 560, /* الضربة: المدى، التبريد، مسافة الدفع (والقفاز الكبير)، زمن الاندفاع، الدوخة، الحماية بعدها */
     HI: 2.62, BH: 2.1, LT: 0.5, /* النار العالية (فوق الراس): ارتفاعها، طول الجسم، ومدة طلوعها/نزولها (تكون فيها منطفية) */
+    RUN: 1.5, RUNT: 2.6, RUNR: 4.2, /* الركض: السرعة، كم ثانية يكفي النفس، وكم يحتاج يرجع */
     KOT: 3000, SPK: 1.45, SPT: 5000, IMM: 900, ITL: 9, ITR: 0.8, /* وقت احتساب التطييح، القوى */
   };
   /* ---------------- المحاكاة المشتركة (هوست وأجهزة) ---------------- */
@@ -387,6 +388,26 @@
     S.gl = 0;
     return true;
   }
+  /* الممسوك يقاوم: لو كسر المسكة يدف ماسكه عنه */
+  function resist(G, pid, ctx, d) {
+    const now = ctx.now(),
+      r = GR.esc(G.S, pid, now, d && d.n);
+    if (r !== 3) return r;
+    const S = G.S[pid],
+      A = G.S[S.gb];
+    if (!A || A.dead || S.dead) return true;
+    const p = S.s[S.s.length - 1],
+      q = A.s[A.s.length - 1],
+      dx = q[1] - p[1],
+      dz = q[2] - p[2],
+      l = Math.hypot(dx, dz) || 1,
+      D = C.HD;
+    A.hb = { by: pid, t: now };
+    A.kt = now + 1100;
+    A.kv = D / C.HT;
+    event(G, ctx, { k: "h", a: pid, b: S.gb, dx: +(dx / l).toFixed(3), dz: +(dz / l).toFixed(3), D, m: 0, th: 0, ct: 1 });
+    return true;
+  }
   const num = (v) => (v = +v) === v && Math.abs(v) < 1e14;
 
   N.reg({
@@ -452,7 +473,7 @@
     },
     act(G, who, a, d, ctx) {
       if (a === "hit" || a === "grab") return strike(G, who, d, ctx, a === "grab");
-      if (a === "esc") return GR.esc(G.S, who.pid, ctx.now(), d && d.n);
+      if (a === "esc") return resist(G, who.pid, ctx, d);
       if (a === "rel") return GR.free(G.S, who.pid, ctx.now()) ? true : 0;
       if (a !== "mv") return "";
       const S = G.S[who.pid];
@@ -476,7 +497,7 @@
         let [t, x, z, vx, vz] = q.map(Number);
         if (t <= l[0] || t > now + 150 || t < G.t0) return;
         /* السرعة: ما يتعدى أقصى مسافة ممكنة من آخر مكان مقبول */
-        const mx = ((C.SPD * 1.12 * (t < S.sp + 250 ? C.SPK : 1) + (t < S.kt ? S.kv : 0)) * (t - l[0])) / 1000 + 0.12,
+        const mx = ((C.SPD * 1.12 * Math.min(1.9, C.RUN * (t < S.sp + 250 ? C.SPK : 1)) + (t < S.kt ? S.kv : 0)) * (t - l[0])) / 1000 + 0.12,
           dd = Math.hypot(x - l[1], z - l[2]);
         if (dd > mx) (x = l[1] + ((x - l[1]) * mx) / dd), (z = l[2] + ((z - l[2]) * mx) / dd);
         [x, z] = clampR(x, z);
@@ -611,10 +632,10 @@
 <div class="fr-top"><div class="fr-chip" data-fr="rd"></div><div class="fr-chip fr-tm" data-fr="tm" dir="ltr"></div></div>
 <div class="fr-ros" data-fr="ros"></div>
 <div class="fr-sp" data-fr="sp"><small>سرعة النار</small><i><b></b></i></div>
-<div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div><div class="fr-burn" data-fr="burn"></div>
+<div class="fr-stm" data-fr="stm"><span>🏃</span><i><b></b></i></div><div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div><div class="fr-burn" data-fr="burn"></div>
 <div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button><button type="button" class="fr-hit" data-fr="hit" aria-label="بوكس"><span>🥊</span><b>بوكس</b><kbd>F</kbd></button>${GR.html()}
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
-<p class="fr-help">الحركة: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> أو الأسهم · القفز: <kbd>مسافة</kbd> · البوكس: <kbd>F</kbd> أو كليك · المسك: <kbd>G</kbd> أو كليك يمين</p></div>`;
+<p class="fr-help">الحركة: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> أو الأسهم · الركض: <kbd>Shift</kbd> · القفز: <kbd>مسافة</kbd> · البوكس: <kbd>F</kbd> أو كليك · المسك: <kbd>G</kbd> أو كليك يمين</p></div>`;
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');
@@ -745,7 +766,7 @@
         TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
         if (e.b === me && L) {
           L.pn = L.kx = L.kz = 0;
-          pop(el, `✊ ${nmOf(v, e.a)} مسكك! اضغط بسرعة`, "bad");
+          pop(el, `✊ ${nmOf(v, e.a)} مسكك! قاوم: اضغط بسرعة`, "bad");
           try {
             navigator.vibrate && navigator.vibrate([40, 40, 40]);
           } catch (_) {}
@@ -761,6 +782,7 @@
         B.hz = e.dz;
         B.hm = e.m || e.th;
         A.gu = e.m ? now : 0;
+        GR.broke(e, me, L, now, (t, k) => pop(el, t, k));
         TFM_SHOVE.show(el, api, v, e.a, e.b, e.th || e.m ? "t" : "h");
         if (e.b === me && L && !L.burn) {
           L.kx = (e.dx * e.D) / C.HT;
@@ -917,7 +939,13 @@
       const m = Math.hypot(mx, mz);
       if (m > 1) (mx /= m), (mz /= m);
       if (!can || now < L.st || H.by) mx = mz = 0;
-      const SP = C.SPD * (now < (me.sp || 0) ? C.SPK : 1) * (H.prey ? GR.C.SPD : 1);
+      /* الركض: Shift أو العصا للآخر. النفس ينقص وهو يركض ويرجع وهو يمشي، ولو خلص يحتاج يرتاح شوي */
+      if (L.en == null) L.en = 1;
+      const rn = can && !H.prey && !H.by && m > 0.2 && (st.keys.run || st.jr) && (L.rn ? L.en > 0 : L.en > 0.22);
+      if (rn && !L.rn) sfx(api, "whoosh");
+      L.rn = rn ? 1 : 0;
+      L.en = Math.max(0, Math.min(1, L.en + (rn ? -dt / C.RUNT : dt / C.RUNR)));
+      const SP = C.SPD * Math.min(1.9, (now < (me.sp || 0) ? C.SPK : 1) * (rn ? C.RUN : 1)) * (H.prey ? GR.C.SPD : 1);
       const k = 1 - Math.exp(-dt * 16);
       L.vx += (mx * SP - L.vx) * k;
       L.vz += (mz * SP - L.vz) * k;
@@ -1007,6 +1035,12 @@
       } else if (L.burn && performance.now() - L.bt > 1600) L.burn = 0; /* الهوست ما أكد: كمّل */
       if (Math.hypot(L.vx, L.vz) > 0.3 && now - L.pn > 260 && !H.by && !H.prey) L.h = Math.atan2(rvx, rvz);
     }
+    const sm = el.querySelector('[data-fr="stm"]');
+    if (sm && L) {
+      const q = Math.round((L.en == null ? 1 : L.en) * 50),
+        c = q + "|" + L.rn;
+      if (sm._q !== c) (sm._q = c), (sm.querySelector("b").style.width = q * 2 + "%"), sm.classList.toggle("on", !!L.rn), sm.classList.toggle("low", q < 12);
+    }
     GR.button(el, L, H, now, can && !!aim(st, GR.C.R), can);
     /* زر الضربة: دائرة التبريد، ويضوي لما يكون فيه أحد بالمدى */
     const hb = el.querySelector('[data-fr="hit"]');
@@ -1065,12 +1099,13 @@
       } else if (e.code === "KeyG") {
         e.preventDefault();
         doGrab(el, e.repeat ? 1 : 0);
-      } else if (KM[e.code]) {
+      } else if (/^Shift/.test(e.code)) st.keys.run = 1;
+      else if (KM[e.code]) {
         e.preventDefault();
         st.keys[KM[e.code]] = 1;
       }
     };
-    const ku = (e) => KM[e.code] && (st.keys[KM[e.code]] = 0);
+    const ku = (e) => (/^Shift/.test(e.code) ? (st.keys.run = 0) : KM[e.code] && (st.keys[KM[e.code]] = 0));
     document.addEventListener("keydown", kd);
     document.addEventListener("keyup", ku);
     window.addEventListener("blur", () => (st.keys = {}));
@@ -1082,6 +1117,8 @@
         k = Math.min(1, d / jp.R);
       jp.j.querySelector("i").style.transform = `translate(${(dx / d) * k * jp.R}px,${(dy / d) * k * jp.R}px)`;
       st.joy = k < 0.18 ? [0, 0] : [(dx / d) * k, (dy / d) * k];
+      st.jr = d > jp.R * (st.jr ? 1 : 1.15); /* سحب العصا برا الدائرة = ركض */
+      jp.j.classList.toggle("run", !!st.jr);
     };
     el.addEventListener("pointerdown", (e) => {
       if (e.target.closest('[data-fr="jump"]')) {
@@ -1121,7 +1158,9 @@
       if (!jp || e.pointerId !== jp.id) return;
       jp.j.querySelector("i").style.transform = "";
       jp.j.style.left = jp.j.style.top = jp.j.style.bottom = "";
+      jp.j.classList.remove("run");
       jp = null;
+      st.jr = 0;
       st.joy = [0, 0];
     };
     el.addEventListener("pointerup", up);

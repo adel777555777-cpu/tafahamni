@@ -22,7 +22,7 @@
     let mode = opt.mode || "ov";
     const mob = matchMedia("(pointer:coarse)").matches || Math.min(screen.width, screen.height) < 700;
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mob, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mob ? 1.4 : 1.75));
+    renderer.setPixelRatio((window.TFM_PR ? window.TFM_PR(mob) : Math.min(window.devicePixelRatio || 1, mob ? 1.4 : 1.75)));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.3;
     renderer.shadowMap.enabled = true;

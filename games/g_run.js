@@ -19,7 +19,7 @@
     CMP: 1.12, BST: 1.62, BT: 0.95, STM: 0.42, STT: 0.7, /* التسريع ومدته، والتعثر */
     RH: 0.6, RR: 0.42, BH: 1.15, BD: 0.62, /* الأسطوانة: ارتفاع اللمس ونصف العمق، الصندوق: الارتفاع ونصف العمق */
     K0: -7, KD: 1.2, KV: 5.1, KA: 0.03, KR: 0.4, /* الصخرة: البداية، التأخير، السرعة، التسارع، مقدمتها */
-    HR: 1.5, HCD: 950, WU: 0.2, SLW: 0.72, SLT: 0.26, HWT: 90, HLK: 400, SAFE: 850, KOT: 2500, /* الضربة */
+    HR: 1.5, HCD: 950, WU: 0.2, SLW: 0.42, SLT: 0.4, HWT: 90, HLK: 400, SAFE: 850, KOT: 2500, /* الضربة */
     CD: 3600, RRES: 7000, LATE: 900,
   };
   function rng(s) {
@@ -438,7 +438,14 @@
     act(G, who, a, d, ctx) {
       if (thaw(G, ctx.now())) return true;
       if (a === "hit" || a === "grab") return strike(G, who, d, ctx, a === "grab");
-      if (a === "esc") return GR.esc(G.S, who.pid, ctx.now(), d && d.n);
+      if (a === "esc") {
+        const now = ctx.now(),
+          r = GR.esc(G.S, who.pid, now, d && d.n),
+          b = r === 3 && G.S[who.pid].gb,
+          Q = b && G.S[b];
+        if (Q && !Q.dead && !Q.fin) (Q.hb = { by: who.pid, t: now }), event(G, ctx, { k: "h", a: who.pid, b, th: 0, ct: 1 });
+        return r ? true : 0;
+      }
       if (a === "rel") return GR.free(G.S, who.pid, ctx.now()) ? true : 0;
       if (a !== "mv") return "";
       const S = G.S[who.pid];
@@ -683,7 +690,7 @@
         if (!e.b) return;
         TFM_SHOVE.show(el, api, v, e.a, e.b, "g");
         if (e.b === me) {
-          pop(el, `✊ ${nmOf(v, e.a)} مسكك! اضغط بسرعة`, "bad");
+          pop(el, `✊ ${nmOf(v, e.a)} مسكك! قاوم: اضغط بسرعة`, "bad");
           try {
             navigator.vibrate && navigator.vibrate([40, 40, 40]);
           } catch (_) {}
@@ -699,6 +706,7 @@
         B.ht = now + 60;
         B.pn = 0;
         B.hb = e.a;
+        GR.broke(e, me, L, now, (t, k) => pop(el, t, k));
         TFM_SHOVE.show(el, api, v, e.a, e.b, e.th ? "t" : "h");
         if (e.b === me && L && !L.dead) {
           /* إبطاء قصير بس، والقفز يبقى شغال */

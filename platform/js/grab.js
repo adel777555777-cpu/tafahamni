@@ -1,12 +1,13 @@
 /* =====================================================================
    المسك (لكل الألعاب الحركية): تمسك خصمك لحظة قصيرة، تسحبه معك أو ترميه، وبعدها يفلت لحاله.
    عشان ما ينستغل: مدة قصيرة، تبريد طويل للماسك، وحماية للممسوك بعد ما يفلت.
-   والممسوك يضغط بسرعة عشان يفلت أبدر. الهوست هو الحكم.
+   والممسوك يقاوم: يضغط بسرعة لين يمتلي عدّاده، فيفلت ويدف اللي ماسكه.
+   الأفضلية للي مسك أول: يقدر يرمي على طول، والمقاومة تحتاج وقت وضغط. الهوست هو الحكم.
    على كل لاعب بالهوست: gb الماسك، gt البداية، gu النهاية، gc تبريد مسكته، gi حمايته من المسك.
    ===================================================================== */
 window.TFM_GRAB = (function () {
   "use strict";
-  const C = { R: 1.75, HOLD: 3000, MIN: 500, CD: 4000, MISS: 600, IMM: 2000, ESC: 130, D: 0.85, SPD: 0.5, TH: 1.35 };
+  const C = { R: 1.75, HOLD: 3000, MIN: 900, NEED: 9, /* أقل وقت قبل ما يفلت، وكم ضغطة تحتاج المقاومة */ CD: 4000, MISS: 600, IMM: 2000, D: 0.85, SPD: 0.5, TH: 1.35 };
   const held = (S, now) => !!(S && S.gb && now < S.gu);
   /* مين ماسكه a الحين؟ */
   const prey = (M, a, now) => Object.keys(M).find((k) => M[k].gb === a && now < M[k].gu) || "";
@@ -26,19 +27,28 @@ window.TFM_GRAB = (function () {
     A.gc = now + C.CD;
     B.gb = a;
     B.gt = now;
+    B.ge = B.gf = 0;
     B.gu = now + C.HOLD;
     B.gi = now + C.HOLD + C.IMM;
     return 2;
   }
-  /* n عدد الضغطات من آخر رسالة (تنرسل مجمّعة عشان ما يتكدس الاتصال) */
+  /* n عدد الضغطات من آخر رسالة (تنرسل مجمّعة عشان ما يتكدس الاتصال). ترجع 3 لو كسر المسكة: اللعبة تدف الماسك */
   function esc(M, b, now, n) {
     const B = M[b];
     if (!held(B, now) || now - (B.ge || 0) < 70) return 0;
     B.ge = now;
-    B.gu = Math.round(Math.max(B.gt + C.MIN, B.gu - C.ESC * Math.max(1, Math.min(3, n | 0))));
-    return true;
+    B.gf = Math.min(C.NEED, (B.gf || 0) + Math.max(1, Math.min(3, n | 0)));
+    if (B.gf < C.NEED || now - B.gt < C.MIN) return true;
+    B.gu = Math.round(now);
+    return 3;
   }
-  const out = (S, o, now) => (S.gb && now < S.gu + 300 && (o.gb = [S.gb, S.gt, S.gu]), o);
+  /* عند اللاعب: حدث كسر المسكة (ct) */
+  function broke(e, me, L, now, pop) {
+    if (!e.ct) return;
+    if (e.a === me) L && ((L.pn = now), (L.hc = now + 300)), pop("💪 فلتّ ودفّيته!", "near");
+    else if (e.b === me) pop("💪 قاومك ودفّك!", "bad");
+  }
+  const out = (S, o, now) => (S.gb && now < S.gu + 300 && (o.gb = [S.gb, S.gt, S.gu, +((S.gf || 0) / C.NEED).toFixed(2)]), o);
   const shift = (S, g) => ["gt", "gu", "gc", "gi"].forEach((k) => S[k] && (S[k] += g));
 
   /* ---------------- عند اللاعب ---------------- */
@@ -48,11 +58,11 @@ window.TFM_GRAB = (function () {
   const live = (v, p, now) => p.gb && now < p.gb[2] && !gone(p) && !gone(all(v).find((q) => pidOf(q) === p.gb[0]));
   /* حالتي: by مين ماسكني، prey مين ماسك أنا */
   function me(v, pid, now) {
-    const r = { by: "", prey: "", u: 0 };
+    const r = { by: "", prey: "", u: 0, f: 0 };
     all(v).forEach((p) => {
       if (!live(v, p, now)) return;
-      if (pidOf(p) === pid) (r.by = p.gb[0]), (r.u = p.gb[2]);
-      else if (p.gb[0] === pid) (r.prey = pidOf(p)), (r.u = p.gb[2]);
+      if (pidOf(p) === pid) (r.by = p.gb[0]), (r.u = p.gb[2]), (r.f = p.gb[3] || 0);
+      else if (p.gb[0] === pid) (r.prey = pidOf(p)), (r.u = p.gb[2]), (r.f = p.gb[3] || 0);
     });
     return r;
   }
@@ -80,6 +90,7 @@ window.TFM_GRAB = (function () {
       if (!A || !B) return;
       const h = Math.atan2(B.x - A.x, (sg || 1) * (B[z] - A[z]));
       A.gr = 1;
+      A.rs = B.rs = p.gb[3] || 0; /* شدة المقاومة: تهز الاثنين */
       B.hd = Math.max(0.01, (p.gb[2] - now) / C.HOLD);
       A.gh = A.h = h;
       B.gh = B.h = h + Math.PI;
@@ -120,13 +131,20 @@ window.TFM_GRAB = (function () {
     if (b._m !== m) {
       b._m = m;
       b.querySelector("span").textContent = m === "e" ? "💪" : m === "r" ? "🖐️" : "✊";
-      b.querySelector("b").textContent = m === "e" ? "افلت!" : m === "r" ? "اتركه" : "امسك";
+      b.querySelector("b").textContent = m === "e" ? "قاوم!" : m === "r" ? "اتركه" : "امسك";
       b.classList.toggle("esc", m === "e");
       if (h) {
         if (!h._t) h._t = h.querySelector("b") ? h.querySelector("b").textContent : "";
         if (h._t) h.querySelector("b").textContent = m === "r" ? "ارمِه!" : h._t;
         h.classList.toggle("throw", m === "r");
       }
+    }
+    /* عدّاد المقاومة حول الزر: للممسوك أخضر، وللماسك إنذار إن خصمه بيفلت */
+    if (m !== "g" || b._f) {
+      let k = b._k || (b._k = b.appendChild(Object.assign(document.createElement("em"), { className: "gr-rs" })));
+      const f = m === "g" ? 0 : Math.max(H.f || 0, m === "e" ? Math.min(0.95, ((L.wa || 0) > 0 && performance.now() - (L.wk || 0) < 1500 ? L.wa : 0) / C.NEED) : 0);
+      if (b._f !== f) (b._f = f), k.style.setProperty("--f", f * 360 + "deg"), k.classList.toggle("bad", m === "r");
+      k.hidden = m === "g";
     }
     const on = !!(can && !q && m === "g" && near);
     if (b._o !== on) (b._o = on), b.classList.toggle("near", on);
@@ -136,6 +154,7 @@ window.TFM_GRAB = (function () {
     const t = performance.now();
     if (t - (L.we || 0) < 85) return;
     L.we = t;
+    L.wa = t - (L.wk || 0) > 1500 ? 1 : (L.wa || 0) + 1;
     L.wk = t;
     try {
       api.sfx.tick && api.sfx.tick();
@@ -191,5 +210,5 @@ window.TFM_GRAB = (function () {
     else window.addEventListener("pointerup", up), window.addEventListener("pointercancel", up), window.addEventListener("pointermove", mv);
     window.addEventListener("blur", end);
   }
-  return { latch, C, held, prey, free, grab, esc, out, shift, me, drag, pose, html, button, wiggle };
+  return { latch, broke, C, held, prey, free, grab, esc, out, shift, me, drag, pose, html, button, wiggle };
 })();

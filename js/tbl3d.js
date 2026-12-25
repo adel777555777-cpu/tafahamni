@@ -16,7 +16,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     const mob = matchMedia("(pointer:coarse)").matches || Math.min(screen.width, screen.height) < 700;
     const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mob, powerPreference: "high-performance" });
-    let pr = Math.min(window.devicePixelRatio || 1, mob ? 1.7 : 2);
+    let pr = (window.TFM_PR ? window.TFM_PR(mob) : Math.min(window.devicePixelRatio || 1, mob ? 1.7 : 2));
     renderer.setPixelRatio(pr);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
