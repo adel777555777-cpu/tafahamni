@@ -727,7 +727,7 @@ ${U.custom ? customHTML(c, nums) : ""}
       });
       if (U.av && (taken[U.av] || !window.TFM_PAL.get(U.av))) U.av = ""; /* محجوزة، أو من الشخصيات القديمة */
       $("#sub", el).textContent = `غرفة ${TF.code} · ${A.md === "ind" ? "لعب فردي" : "لعب فرق"}`;
-      setHTML($("#avs", el), AVS.map((a) => `<button type="button" class="tf-av" data-av="${a.k}" style="background-image:url('${a.src}')" aria-pressed="${U.av === a.k}"${taken[a.k] ? " disabled" : ""} aria-label="${esc(a.n)}${taken[a.k] ? " (مع " + esc(taken[a.k]) + ")" : ""}"><span>${esc(taken[a.k] || a.n)}</span></button>`).join(""));
+      setHTML($("#avs", el), AVS.map((a) => `<button type="button" class="tf-av" data-av="${a.k}" style="--ac:${a.ui}" aria-pressed="${U.av === a.k}"${taken[a.k] ? " disabled" : ""} aria-label="${esc(a.n)}${taken[a.k] ? " (مع " + esc(taken[a.k]) + ")" : ""}"><i style="background-image:url('${a.src}')"></i><span>${esc(taken[a.k] || a.n)}</span></button>`).join(""));
     },
   };
   /* keep the saved join fresh (a refresh or a dropped connection brings the player straight back) */
