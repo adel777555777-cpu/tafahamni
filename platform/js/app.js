@@ -409,13 +409,15 @@
   /* ============================================================ START + CHOOSE */
   SCR.start = {
     mount(el) {
-      el.innerHTML = `<section class="tf-start"><img src="img/ui/st_art_d.webp" alt="تفهمني — الهوست والشخصيات" id="stArt"><button class="tf-btn tf-xl" type="button" id="go">اضغط للبدء ▶</button></section>`;
+      /* p107: صورة طولية للشاشات الطولية (الجوال) وعريضة للبي سي، والزر المرسوم بالصورة هو زر البدء */
+      el.innerHTML = `<section class="tf-start"><img id="stArt" alt="تفهمني"><button type="button" id="go" class="tf-start-go" aria-label="اضغط للبدء"></button></section>`;
+      const mq = matchMedia("(max-aspect-ratio: 4/5)");
       const fit = () => {
         const im = $("#stArt", el);
-        if (im) im.src = matchMedia("(max-width:700px)").matches ? "img/ui/st_art_m.webp" : "img/ui/st_art_d.webp";
+        if (im) im.src = mq.matches ? "img/ui/st_art_m2.webp" : "img/ui/st_art_d2.webp";
       };
       fit();
-      el._mq = matchMedia("(max-width:700px)");
+      el._mq = mq;
       el._mq.addEventListener("change", fit);
       $("#go", el).addEventListener("click", () => {
         play("start");

@@ -5518,3 +5518,17 @@ html,body,#app,main{overflow-x:clip!important}
 .tf-pod2 .tf-pavs img:not(:only-child){width:clamp(62px,5.6vw,84px);height:clamp(62px,5.6vw,84px)}
 .tf-pod2.tf-r1 .tf-pavs img:not(:only-child){width:clamp(76px,7vw,104px);height:clamp(76px,7vw,104px)}
 .tf-pod2 .tf-glass{padding-bottom:36px}.tf-pod2 .tf-rk{width:clamp(62px,5.6vw,80px);margin-top:4px}.tf-pod2 .tf-rk b{font-size:clamp(34px,3.2vw,46px)}
+
+/* p107: واجهة البداية الجديدة */
+.tf-screen > .tf-start { width: min(100%, 1480px, calc((100dvh - var(--tf-top) - 40px) * 1672 / 941)); max-width: none; container-type: inline-size; }
+.tf-start img { aspect-ratio: 1672 / 941; }
+.tf-start-go { position: absolute; left: 33.8%; width: 32%; top: 79%; height: 12.2%; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; animation: tfStartGlow 1.6s ease-in-out infinite; }
+.tf-start-go:hover { background: rgba(255, 255, 255, 0.12); }
+.tf-start-go:active { background: rgba(0, 0, 0, 0.18); }
+.tf-start-go:focus-visible { outline: 3px solid #fff; }
+@keyframes tfStartGlow { 50% { box-shadow: 0 0 6cqw 1cqw rgba(255, 205, 80, 0.55); } }
+@media (max-aspect-ratio: 4/5) {
+  .tf-screen > .tf-start { width: min(100%, calc((100dvh - var(--tf-top) - 24px) * 936 / 1680)); }
+  .tf-start img { aspect-ratio: 936 / 1680; }
+  .tf-start-go { left: 18%; width: 64%; top: 81.8%; height: 11.4%; }
+}
