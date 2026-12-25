@@ -604,6 +604,42 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     }
+    /* تركيز الكاميرا على لحظة الإصابة */
+    const fo = { x: 0, y: 0, k: 0, to: null };
+    const setFocus = (p) => (fo.to = RMO ? null : p);
+    function focusStep(dt) {
+      const T = fo.to;
+      if (T && fo.k < 0.02) (fo.x = T[0]), (fo.y = T[1]);
+      if (T) (fo.x += (T[0] - fo.x) * Math.min(1, dt * 6)), (fo.y += (T[1] - fo.y) * Math.min(1, dt * 6));
+      fo.k += ((T ? 1 : 0) - fo.k) * (1 - Math.exp(-dt * (T ? 7 : 3.2)));
+    }
+    /* حلقات الرادار */
+    const pings = [];
+    function setPings(arr) {
+      while (pings.length < arr.length) {
+        const g = new THREE.Group(),
+          o = { transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide },
+          ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40), new THREE.MeshBasicMaterial(o)),
+          dot = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.8, 6, 14), new THREE.MeshBasicMaterial(Object.assign({}, o, { side: THREE.FrontSide })));
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.08;
+        dot.position.y = 0.8;
+        g.add(ring, dot);
+        scene.add(g);
+        pings.push({ g, ring, dot });
+      }
+      pings.forEach((p, i) => {
+        const B = arr[i];
+        p.g.visible = !!B;
+        if (!B) return;
+        p.g.position.set(B.x, 0, B.y);
+        p.ring.scale.setScalar(0.7 + ((B.k * 3) % 1) * 1.5);
+        p.ring.material.color.set(B.col);
+        p.dot.material.color.set(B.col);
+        p.ring.material.opacity = (1 - ((B.k * 3) % 1)) * (1 - B.k * 0.5);
+        p.dot.material.opacity = 0.75 * (1 - B.k) * (0.75 + 0.25 * Math.sin(B.k * 40));
+      });
+    }
     function placeCam() {
       const el = (56 * Math.PI) / 180;
       const fitR = Math.max(curR, 2.8) + 0.55;
@@ -617,7 +653,17 @@
       const yaw = camYaw;
       camera.position.set(Math.sin(yaw) * (Math.cos(el) * d + s), Math.sin(el) * d, Math.cos(yaw) * (Math.cos(el) * d + s));
       if (shakeT > 0) camera.position.x += (Math.random() - 0.5) * shakeT * 0.25;
-      camera.lookAt(Math.sin(yaw) * s, 0, Math.cos(yaw) * s);
+      const lx = Math.sin(yaw) * s,
+        lz = Math.cos(yaw) * s,
+        z = fo.k * 0.62, /* نقرب للنص تقريبًا بنفس زاوية النظر */
+        px = camera.position.x - lx,
+        py = camera.position.y,
+        pz = camera.position.z - lz,
+        q = 1 - fo.k * 0.42,
+        cx = lx + (fo.x - lx) * z,
+        cz = lz + (fo.y - lz) * z;
+      camera.position.set(cx + px * q, py * q, cz + pz * q);
+      camera.lookAt(cx, 0, cz);
     }
     const yawOf = (a) => Math.atan2(Math.cos(a), Math.sin(a));
     const lerpAng = (a, b, k) => {
@@ -896,6 +942,7 @@
       camYaw = lerpAng(camYaw, camYawT, Math.min(1, dt * 4));
       shakeT = Math.max(0, shakeT - dt * 2.5);
       animCovers(dt);
+      focusStep(dt);
       const t = performance.now() / 1000;
       ambient(t);
       orbs.forEach((g) => {
@@ -989,14 +1036,36 @@
             e.pwS.scale.setScalar(0.62);
             c.root.add(e.pwS);
           }
-          e.pwS.material.map = icon({ tri: "🔱", back: "↔️", edge: "🪃" }[d.pw]);
+          e.pwS.material.map = icon({ tri: "🔱", back: "↔️", edge: "🪃", sh: "🛡️", gst: "👻" }[d.pw]);
           e.pwS.material.needsUpdate = true;
         }
         if (e.pwS) {
           e.pwS.visible = !!d.pw && dk < 0.3;
           e.pwS.position.y = d.mk ? 1.9 : 1.55;
         }
-        c.ring.visible = c.disc.visible = dk < 0.5;
+        c.ring.visible = c.disc.visible = dk < 0.5 && !d.dj;
+        /* الدرع: فقاعة حوله، وتنفجر لو صدت الليزر */
+        if (d.sh || d.sv) {
+          if (!e.sh) {
+            e.sh = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 16), new THREE.MeshBasicMaterial({ color: 0x5ab8ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+            e.sh.position.y = 0.62;
+            c.root.add(e.sh);
+          }
+          e.sk = d.sv ? Math.min(1, (e.sk || 0) + dt * 2.6) : 0;
+          e.sh.visible = e.sk < 1;
+          e.sh.scale.setScalar(1 + e.sk * 1.3);
+          e.sh.material.opacity = d.sv ? 0.75 * (1 - e.sk) : 0.2 + 0.05 * Math.sin(t * 5);
+          if (d.sv && !e.svx && K) {
+            e.svx = 1;
+            K.shake(0.12);
+            for (let i = 0; i < 16; i++) K.spark(e.x, 1.2, e.y, K.rnd(5), 1 + Math.random() * 3, K.rnd(5), 0.5, 0.45, 0.8, 1);
+          }
+        } else if (e.sh) (e.sh.visible = false), (e.svx = 0);
+        /* قفزة التفادي: يميل ويرتفع ويترك غبار */
+        if (d.dj > 0) {
+          c.root.position.y = d.dj * 0.55;
+          if (K && Math.random() < dt * 50) K.cloud(e.x + K.rnd(0.2), 0.15, e.y + K.rnd(0.2), K.rnd(0.4), 0.5, K.rnd(0.4), 0.32, 0.5, { a: 0.35 });
+        }
         if (dk > 0 && !e.hitFx) {
           e.hitFx = 1;
           shakeT = 0.6;
@@ -1010,7 +1079,7 @@
         }
         const op = d.op == null ? 1 : d.op;
         c.root.visible = op > 0.02;
-        c.root.scale.setScalar(CS * (0.6 + 0.4 * op));
+        c.root.scale.setScalar(CS * (0.6 + 0.4 * op) * (d.gh ? 0.82 : 1));
       });
     }
     let raf = 0;
@@ -1040,6 +1109,8 @@
       setTheme,
       setCovers,
       setOrbs,
+      setPings,
+      setFocus,
       shake: () => (shakeT = 1),
       rotate: (dir) => (camYawT += (dir * Math.PI) / 2),
       /* نقطة على الأرض (مستوى خط التصويب) تحت إصبع/ماوس اللاعب */
