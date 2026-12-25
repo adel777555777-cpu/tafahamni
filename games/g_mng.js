@@ -16,7 +16,7 @@
     ND: 10, R: 7, D: 2.3, W: 1.45, DW: 1.0, PR: 0.34,
     SPD: 4.5, AC: 26, DC: 32,
     INTRO: 5000, SPIN: [6000, 10000], RUSH: 12000, WARN: 2000, LOCK: 900, RES: 5500,
-    HR: 1.45, HCD: 3000, HD: 1.5, HT: 0.18, STUN: 350, SAFE: 800,
+    HR: 1.45, HCD: 900, HD: 0.9, HTD: 1.9, HT: 0.18, STUN: 250, SAFE: 560,
     MISS: 0.18, NCD: 5000,
   };
   const NUMW = { 1: "كل واحد لحاله", 2: "اثنين", 3: "ثلاثة", 4: "أربعة", 5: "خمسة" };
@@ -362,9 +362,9 @@
     return true;
   }
   /* دفعة على شخصية آلية: ترتد وتتأخر لحظة ثم تعيد التفكير */
-  function knockNpc(G, b, now, dx, dz) {
+  function knockNpc(G, b, now, dx, dz, D) {
     const [x, z] = posAt(b.p, now),
-      [ex, ez] = collide(x, z, x + dx * C.HD, z + dz * C.HD, openList(G));
+      [ex, ez] = collide(x, z, x + dx * D, z + dz * D, openList(G));
     b.p = [
       [Math.round(now), r2(x), r2(z)],
       [Math.round(now + C.HT * 1000 + 40), r2(ex), r2(ez)],
@@ -375,20 +375,21 @@
     b.hv = 0;
     b.react = now + 600;
   }
-  function land(G, ctx, a, b, dx, dz, npcT, npcA) {
+  function land(G, ctx, a, b, dx, dz, npcT, th) {
+    const D = th ? C.HTD : C.HD;
     const now = ctx.now();
     let l = Math.hypot(dx, dz);
     if (l < 0.05) (dx = 1), (dz = 0), (l = 1);
     dx /= l;
     dz /= l;
-    if (npcT) knockNpc(G, npcT, now, dx, dz);
+    if (npcT) knockNpc(G, npcT, now, dx, dz, D);
     else {
       const S = G.S[b];
       S.kt = now + 900;
       S.st = now + C.STUN;
-      S.nop = now + 800; /* الأفضلية للي ضغط أول */
+      S.nop = now + 380; /* الأفضلية للي ضغط أول */
     }
-    event(G, ctx, { k: "h", a, b, dx: +dx.toFixed(3), dz: +dz.toFixed(3) });
+    event(G, ctx, { k: "h", a, b, dx: +dx.toFixed(3), dz: +dz.toFixed(3), D, th: th ? 1 : 0 });
   }
   /* كل اللي ينمسكون: لاعبين وشخصيات آلية */
   const bodies = (G) => G.npc.reduce((o, b) => ((o[b.id] = b), o), Object.assign({}, G.S));
@@ -442,7 +443,7 @@
     B.imm = now + C.SAFE;
     GR.free(M, d.to, now);
     if (GR.held(B, now)) B.gu = Math.round(now);
-    land(G, ctx, who.pid, d.to, bx - ax, bz - az, bn);
+    land(G, ctx, who.pid, d.to, bx - ax, bz - az, bn, !!pv);
     return true;
   }
   function npcPush(G, ctx) {
@@ -592,7 +593,7 @@
         let [t, x, z, vx, vz] = q.map(Number);
         if (t <= l[0] || t > max) return;
         /* ما يتعدى أقصى مسافة ممكنة، وما يعبر جدار */
-        const mx = ((C.SPD * 1.15 + (t < S.kt ? C.HD / C.HT : 0)) * (t - l[0])) / 1000 + 0.15,
+        const mx = ((C.SPD * 1.15 + (t < S.kt ? C.HTD / C.HT : 0)) * (t - l[0])) / 1000 + 0.15,
           dd = Math.hypot(x - l[1], z - l[2]);
         if (dd > mx) (x = l[1] + ((x - l[1]) * mx) / dd), (z = l[2] + ((z - l[2]) * mx) / dd);
         [x, z] = collide(l[1], l[2], x, z, G.ph === "spin" ? [] : openList(G));
@@ -729,7 +730,7 @@
 <canvas class="mg-map" data-fr="map" width="340" height="340" aria-label="خريطة الأبواب"></canvas><div class="mg-hurt" data-fr="hurt"></div><div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-hit" data-fr="hit" aria-label="ادفع"><span>${IC.push}</span><b>ادفع</b><kbd>E</kbd></button>${GR.html()}
 <div class="mg-card" data-fr="card" hidden><div class="mg-ci"><b></b><span></span></div><p></p><button type="button" class="mg-door" data-fr="door"></button></div>
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
-<p class="fr-help">المشي: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · الالتفات: اسحب بالماوس أو <kbd>←</kbd><kbd>→</kbd> · الدفع: <kbd>E</kbd> أو كليك يمين · المسك: <kbd>G</kbd> · الباب: <kbd>Q</kbd></p></div>`;
+<p class="fr-help">المشي: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · الالتفات: اسحب بالماوس أو <kbd>←</kbd><kbd>→</kbd> · البوكس: <kbd>E</kbd> أو كليك يمين · المسك: <kbd>G</kbd> · الباب: <kbd>Q</kbd></p></div>`;
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');
@@ -880,6 +881,7 @@
       if (e.k !== "h") return;
       const B = (st.fx[e.b] = st.fx[e.b] || {});
       B.ht = now + 40;
+      B.hm = e.th;
       B.hx = e.dx;
       B.hz = e.dz;
       TFM_SHOVE.show(el, api, v, e.a, e.b, "h");
@@ -888,8 +890,8 @@
         h.className = "mg-hurt";
         void h.offsetWidth;
         h.className = "mg-hurt on";
-        L.kx = (e.dx * C.HD) / C.HT;
-        L.kz = (e.dz * C.HD) / C.HT;
+        L.kx = (e.dx * (e.D || C.HD)) / C.HT;
+        L.kz = (e.dz * (e.D || C.HD)) / C.HT;
         L.st = now + C.STUN;
         try {
           navigator.vibrate && navigator.vibrate(60);

@@ -721,8 +721,8 @@
       if (p.gh != null) e.h = lerpA(e.h, p.gh, 1 - Math.exp(-dt * 26));
       if (hit) e.h = Math.atan2(-p.hx, -p.hz);
       const jump = p.v > 0 ? Math.abs(Math.sin(t * 6 + e.x)) * 0.35 : 0;
-      c.root.position.set(e.x + Math.sin(e.h) * (e.lun || 0) * 0.8, jump + hit * 0.1, e.z + Math.cos(e.h) * (e.lun || 0) * 0.8);
-      c.root.rotation.set(-hit * 0.5 + (p.v < 0 ? 0.3 : 0), e.h, 0, "YXZ");
+      c.root.position.set(e.x + Math.sin(e.h) * (e.lun || 0) * 0.8, jump + hit * 0.04, e.z + Math.cos(e.h) * (e.lun || 0) * 0.8);
+      c.root.rotation.set(-hit * 0.3 + (p.v < 0 ? 0.3 : 0), e.h, 0, "YXZ");
       const ov = K.act(e, { p, air: false, ju: 0, pn: p.pn, ht: -1 });
       K.contact(e, p, e.x, 0, e.z, e.h, e.s, dt);
       CH.drive(THREE, c, { v: e.sp / e.s, ov, hit: hit * 0.3, win: p.v > 0 }, dt);

@@ -440,9 +440,10 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
       if (p.sp && e.sp > 1 && Math.random() < 0.7) sparks.put(e.x + rnd(0.25), 0.15 + Math.random() * 0.8, e.z + rnd(0.25), rnd(0.3), 0.3, rnd(0.3), 0.35, 1, 0.8, 0.1, 0);
       const w = p.win ? Math.abs(Math.sin(t * 6)) * 0.55 : 0;
             const hu = hit ? Math.min(1, p.ht / 0.62) : 1,
-        tl = hu < 1 ? Math.sin(Math.pow(hu, 0.62) * Math.PI) * (p.hm ? 1.1 : 0.62) : 0,
-        hp = hu < 1 ? Math.sin(Math.min(1, hu / 0.75) * Math.PI) * (p.hm ? 0.75 : 0.2) : 0;
+        tl = hu < 1 ? Math.sin(Math.pow(hu, 0.62) * Math.PI) * (p.hm ? 1 : 0.26) : 0,
+        hp = hu < 1 ? Math.sin(Math.min(1, hu / 0.75) * Math.PI) * (p.hm ? 0.6 : 0.05) : 0;
       c.ring.visible = c.disc.visible = tl < 0.7;
+      c.ring.rotation.x = c.disc.rotation.x = -Math.PI / 2 + tl; /* الحلقة تبقى مسطحة على الأرض */
       if (p.gh != null) e.h = lerpA(e.h, p.gh, 1 - Math.exp(-dt * 26));
       if (tl) e.h = Math.atan2(-p.hx, -p.hz); /* وجهه لليم اللي ضربه */
       c.root.position.set(e.x + Math.sin(e.h) * e.lun, y + w + hp, e.z + Math.cos(e.h) * e.lun);

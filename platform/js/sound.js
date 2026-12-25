@@ -65,7 +65,7 @@
 
   /* توازن المؤثرات: كل صوت مقاس ومضبوط على مستوى نوعه (زر، تنبيه، فوز، ضربة) عشان ما يطلع واحد أعلى من غيره */
   let TRIM = 1;
-  const TR = {tap: 0.81, click: 1.26, key: 1.29, open: 0.58, close: 0.58, hide: 2.75, lock: 0.79, tick: 0.99, tock: 0.95, blkUp: 0.21, blkDn: 0.2, card: 2.75, pick: 0.19, wheel: 0.57, dry: 2.32, bolt: 1.5, ok: 0.25, lockIn: 0.26, count: 0.26, join: 0.26, ready: 0.3, coin: 1.0, cash: 1.23, sparkle: 0.31, pop: 0.61, chg: 0.55, shuffle: 3.5, roll: 3.5, whoosh: 3.5, radar: 0.29, creak: 3.5, pump: 0.48, drum: 3.5, glass: 0.43, hitmark: 1.05, beat: 0.34, heart: 0.69, jumpUp: 0.76, land: 0.47, puckGo: 0.47, railHit: 2.26, swing: 3.5, suspense: 0.24, party: 0.25, deny: 0.36, start: 0.22, success: 0.31, no: 0.44, win: 0.31, lose: 0.39, reveal: 0.67, trust: 0.3, go: 0.56, shieldUp: 0.78, boost: 0.79, bumper: 0.68, tileWarn: 0.72, whistle: 0.56, laser: 0.73, thud: 0.38, bump: 0.95, hit: 0.98, clack: 2.66, fireUp: 0.77, fireDn: 0.69, fanfare: 0.6, betray: 0.69, dagash: 0.75, punch: 0.58, punchBig: 0.29, tileFall: 0.45, fallOut: 0.68, drop: 0.7, burn: 0.46, rockRoar: 0.97, rockHit: 0.25, boom: 0.89, popBal: 0.45};
+  const TR = {jab: 0.7, jabFar: 1, tap: 0.81, click: 1.26, key: 1.29, open: 0.58, close: 0.58, hide: 2.75, lock: 0.79, tick: 0.99, tock: 0.95, blkUp: 0.21, blkDn: 0.2, card: 2.75, pick: 0.19, wheel: 0.57, dry: 2.32, bolt: 1.5, ok: 0.25, lockIn: 0.26, count: 0.26, join: 0.26, ready: 0.3, coin: 1.0, cash: 1.23, sparkle: 0.31, pop: 0.61, chg: 0.55, shuffle: 3.5, roll: 3.5, whoosh: 3.5, radar: 0.29, creak: 3.5, pump: 0.48, drum: 3.5, glass: 0.43, hitmark: 1.05, beat: 0.34, heart: 0.69, jumpUp: 0.76, land: 0.47, puckGo: 0.47, railHit: 2.26, swing: 3.5, suspense: 0.24, party: 0.25, deny: 0.36, start: 0.22, success: 0.31, no: 0.44, win: 0.31, lose: 0.39, reveal: 0.67, trust: 0.3, go: 0.56, shieldUp: 0.78, boost: 0.79, bumper: 0.68, tileWarn: 0.72, whistle: 0.56, laser: 0.73, thud: 0.38, bump: 0.95, hit: 0.98, clack: 2.66, fireUp: 0.77, fireDn: 0.69, fanfare: 0.6, betray: 0.69, dagash: 0.75, punch: 0.58, punchBig: 0.29, tileFall: 0.45, fallOut: 0.68, drop: 0.7, burn: 0.46, rockRoar: 0.97, rockHit: 0.25, boom: 0.89, popBal: 0.45};
   /* ---------- building blocks ---------- */
   function tone(f, d, o) {
     const c = ctx();
@@ -214,6 +214,9 @@
     shoveGot: () => (tone(520, 0.09, { type: "sine", vol: 0.34, to: 780, att: 0.008 }), tone(1040, 0.14, { type: "sine", vol: 0.2, at: 0.08, att: 0.008 })),
     shoveMe: () => (tone(420, 0.24, { type: "sine", vol: 0.5, to: 150, att: 0.01 }), tone(210, 0.2, { type: "triangle", vol: 0.18, to: 110, at: 0.04, att: 0.02 })),
     shoveFar: () => tone(330, 0.1, { type: "sine", vol: 0.18, to: 220, att: 0.01 }),
+    /* لكمة: ضربة لحم قصيرة ومكتومة */
+    jab: () => (noise(0.05, { f: 850, q: 0.7, vol: 0.55, att: 0.001 }), tone(165, 0.11, { type: "sine", vol: 0.55, to: 70, att: 0.002 })),
+    jabFar: () => (noise(0.04, { f: 650, q: 0.7, vol: 0.18, att: 0.002 }), tone(150, 0.08, { type: "sine", vol: 0.16, to: 75, att: 0.003 })),
     punch: () => (noise(0.07, { f: 1300, q: 0.6, vol: 0.8, att: 0.001 }), tone(190, 0.16, { type: "sine", vol: 0.7, to: 60, att: 0.002 })),
     punchBig: () => (noise(0.12, { f: 900, q: 0.5, vol: 1, att: 0.001 }), tone(150, 0.4, { type: "sine", vol: 0.85, to: 38, att: 0.002 }), tone(300, 0.45, { type: "triangle", vol: 0.25, to: 1300, at: 0.05 })),
     shieldUp: () => run("harp", [72, 76, 79, 84], 0.05, 0.3),

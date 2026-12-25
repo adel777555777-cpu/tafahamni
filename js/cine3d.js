@@ -392,6 +392,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       const u = { d: { value: 0 }, c: { value: new THREE.Color(0xff8a2a) }, b: { value: 0 }, w: { value: 0 } };
       const fx = (m) => {
         m.onBeforeCompile = (s) => {
+          m.userData.cloth && window.TFM_CHAR.weave(s);
           Object.assign(s.uniforms, { uD: u.d, uDC: u.c, uB: u.b, uW: u.w, uGl: uL });
           s.vertexShader = "varying vec3 vDp;\n" + s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvDp=transformed;");
           s.fragmentShader =
@@ -401,12 +402,13 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
               `if(uB<=0.)${window.TFM_CHAR.RIM}if(uB>0.||uD>0.){float dn=fb(vDp.xy*9.+vDp.z*7.);float cr=smoothstep(.52,.7,fb(vDp.yz*13.+vDp.x*9.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.028,.026),uB*.94);totalEmissiveRadiance+=vec3(1.,.32,.05)*cr*uB*(1.-uD)*mix(.7,2.6,uGl);if(uD>0.){float q=dn-uD*1.05;if(q<0.)discard;totalEmissiveRadiance+=uDC*smoothstep(.09,0.,q)*mix(1.2,6.,uGl);}}totalEmissiveRadiance+=vec3(1.,.95,.88)*uW*mix(.8,2.2,uGl);\n#include <emissivemap_fragment>`,
             );
         };
-        m.customProgramCacheKey = () => "tfmHero";
+        m.customProgramCacheKey = () => "tfmHero" + (m.userData.cloth ? "C" : "");
         return m;
       };
       const B = c.mats.body.color;
       const map = new Map([
         [c.mats.body, fx(new THREE.MeshPhysicalMaterial({ color: B.clone().multiplyScalar(0.94), roughness: 0.44, clearcoat: mob ? 0 : 0.6, clearcoatRoughness: 0.28, envMapIntensity: 0.8, emissive: B.clone().multiplyScalar(0.07) }))],
+        [c.mats.cloth, fx(Object.assign(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85, envMapIntensity: 0.55 }), { userData: { cloth: 1 } }))],
         [c.mats.white, fx(new THREE.MeshStandardMaterial({ color: 0xeae3da, roughness: 0.6, envMapIntensity: 0.85 }))],
         [c.mats.black, fx(new THREE.MeshStandardMaterial({ color: 0x050507, roughness: 0.08, envMapIntensity: 1.6 }))],
       ]);
@@ -499,8 +501,11 @@ vRoughnessMapUv=wU;
       if (o.ht >= 0 && o.ht < 0.75) {
         const u = o.ht / 0.75, q = Math.exp(-u * 3.4), w = Math.sin(u * 15) * q, hs = o.hs || 1;
         ov = ov || {};
-        ov.T = [-0.5 * q + w * 0.12, hs * -0.5 * q, hs * -0.3 * q + w * 0.14];
-        if (!o.air) ov.A = [[-1.15 + w * 0.8, 1.35 * q + 0.3, -0.5, 1.05], [-0.9 - w * 0.8, 1.45 * q + 0.3, -0.45, 1.05]];
+        /* لكمة: الراس يرجع ويلف والجسم يتراجع خطوة. رمية أو قفاز: يطير ويلوّح */
+        const big = (o.p && o.p.hm) || !o.p, kk = big ? 1 : 0.55;
+        ov.T = [-0.5 * q + w * 0.1, hs * -0.62 * q, hs * -0.22 * q + w * 0.1];
+        if (!o.air) ov.A = [[-1.15 * (big ? 1 : 0.7) + w * 0.6, 1.35 * q * kk + 0.25, -0.5 - (1 - kk), 1.05], [-0.9 * (big ? 1 : 0.7) - w * 0.6, 1.45 * q * kk + 0.25, -0.45 - (1 - kk), 1.05]];
+        if (!o.air && !big && u < 0.55) ov.L = [[0.3 * q, 0.5 * q, -0.4 * q], [-0.45 * q, 0.75 * q, -0.1 * q]];
         ov.h = -0.05 * q;
         ov.K = 460;
         ov.C = 24;

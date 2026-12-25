@@ -46,15 +46,16 @@
     RRES = 5000;
   /* الدفة: المدى، التبريد، المسافة، الاندفاع، الدوخة، الحماية */
   const HR = 1.35,
-    HCD = 2200,
-    HD = 1.6,
+    HCD = 850,
+    HD = 1,
+    HTD = 2.05,
     HT = 0.2,
-    STUN = 320,
-    HSAFE = 1000,
+    STUN = 240,
+    HSAFE = 560,
     HWT = 120,
     /* بالمضاربة: تبريد أقصر ودفعة أخف */
-    BCD = 900,
-    BD = 1.15;
+    BCD = 850,
+    BD = 1.05;
   const SPD = 5.0;
   const R = 2.0; /* نصف قطر المنصة (من المركز للرأس) */
   const RI = (R * Math.sqrt(3)) / 2; /* نصف القطر الداخلي */
@@ -303,14 +304,14 @@
       if (!pv && now - (S.hc || 0) < cd - 250) return;
       if (!B || l > HR + (pv ? 1.8 : 0.9) || (!pv && now < (B.sf || 0))) return event(G, ctx, { k: "w", a: h.p }), (ch = true);
       S.hc = now;
-      B.sf = now + (brawl ? 600 : HSAFE);
+      B.sf = now + (brawl ? 520 : HSAFE);
       B.sn = now + STUN;
-      B.nop = now + 700; /* الأفضلية للي ضغط أول: المدفوع ما يرد فورًا */
+      B.nop = now + 380; /* الأفضلية للي ضغط أول: المدفوع ما يرد فورًا */
       B.kt = now + 900;
       GR.free(G.st, T.pid, now);
       if (GR.held(B, now)) B.gu = Math.round(now);
       const q = l > 0.05 ? [(B.x - S.x) / l, (B.z - S.z) / l] : [1, 0];
-      event(G, ctx, { k: "h", a: h.p, b: T.pid, dx: +q[0].toFixed(3), dz: +q[1].toFixed(3), D: (brawl ? BD : HD) * (pv ? 1.3 : 1), th: pv ? 1 : 0 });
+      event(G, ctx, { k: "h", a: h.p, b: T.pid, dx: +q[0].toFixed(3), dz: +q[1].toFixed(3), D: pv ? HTD : brawl ? BD : HD, th: pv ? 1 : 0 });
       ch = true;
     });
     return ch;
@@ -432,7 +433,7 @@
       t = Math.max(now - 900, Math.min(now + 60, t));
       if (t <= s.t) t = s.t + 1;
       const dt = Math.max(0.03, (t - s.t) / 1000);
-      const maxd = (SPD * 1.3 + (t < (s.kt || 0) ? (HD * 1.4) / HT : 0)) * dt + 0.35;
+      const maxd = (SPD * 1.3 + (t < (s.kt || 0) ? (HTD * 1.1) / HT : 0)) * dt + 0.35;
       const dd = Math.hypot(x - s.x, z - s.z);
       if (dd > maxd) {
         x = s.x + ((x - s.x) * maxd) / dd;
@@ -597,7 +598,7 @@
   function readyHTML(v) {
     return `<div class="cp cp-ready"><div class="cp-title">${LOGO}<span>منصة الألوان</span></div>
 <div class="cp-cover"><img src="img/g_cpl.webp" alt=""></div>
-<ul class="cp-rules"><li>⬅️ القطعة المعزولة يسار الشاشة تتلوّن… روح للمنصة اللي بنفس لونها بسرعة</li><li>🌊 باقي المنصات تنزل بالماء · 🖐️ ادفع خصمك أو ✊ امسكه</li><li>🎭 انتبه: اللون ممكن يتبدل بآخر لحظة</li><li>🦶 لازم تكون <b>واقف</b> عليها لحظة انتهاء الوقت (اللي بالهوا ما ينجو)</li><li>🏆 آخر ناجي يفوز بالجولة: ${M$(PRIZE)}</li></ul>
+<ul class="cp-rules"><li>⬅️ القطعة المعزولة يسار الشاشة تتلوّن… روح للمنصة اللي بنفس لونها بسرعة</li><li>🌊 باقي المنصات تنزل بالماء · 🥊 بوكس لخصمك أو ✊ امسكه</li><li>🎭 انتبه: اللون ممكن يتبدل بآخر لحظة</li><li>🦶 لازم تكون <b>واقف</b> عليها لحظة انتهاء الوقت (اللي بالهوا ما ينجو)</li><li>🏆 آخر ناجي يفوز بالجولة: ${M$(PRIZE)}</li></ul>
 <div class="cp-ros">${v.ps.map((p) => `<div class="cp-pc" style="--tc:${colOf(p.t)}"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>`).join("")}</div>
 <p class="cp-muted">بانتظار بداية الهوست…</p></div>`;
   }
@@ -612,7 +613,7 @@
 </div>
 <div class="cp-big" data-cp="big" hidden></div>
 <div class="cp-hint" data-cp="hint"><span class="cp-ex">!</span> <span data-cp="htx">استعد…</span></div>
-<div class="cp-ctl"><div class="cp-joy" data-cp="joy"><i></i></div><div class="cp-acts"><button type="button" class="fr-hit" data-fr="hit" aria-label="ادفع"><span>🖐️</span><b>ادفع</b><kbd>F</kbd></button>${GR.html()}<button type="button" class="cp-jump" data-cp="jump" aria-label="قفز">⤒<small>قفز</small></button></div></div><div class="fr-pop" data-cp="pop"></div>
+<div class="cp-ctl"><div class="cp-joy" data-cp="joy"><i></i></div><div class="cp-acts"><button type="button" class="fr-hit" data-fr="hit" aria-label="بوكس"><span>🥊</span><b>بوكس</b><kbd>F</kbd></button>${GR.html()}<button type="button" class="cp-jump" data-cp="jump" aria-label="قفز">⤒<small>قفز</small></button></div></div><div class="fr-pop" data-cp="pop"></div>
 <div class="cp-ov" data-cp="ov" hidden></div>
 <div class="cp-load" data-cp="load">⏳ جاري تجهيز المنصات…</div>
 </div>
@@ -698,6 +699,7 @@
       if (e.a !== me) A.pn = now - (e.k === "h" ? 90 : 0);
       if (e.k !== "h") return;
       B.ht = now + 50;
+      B.hm = e.th;
       B.hx = e.dx;
       B.hz = e.dz;
       TFM_SHOVE.show(el, api, v, e.a, e.b, e.th ? "t" : "h");
@@ -705,7 +707,7 @@
         L.kx = (e.dx * e.D) / HT;
         L.kz = (e.dz * e.D) / HT;
         L.sn = now + STUN;
-        L.hc = Math.max(L.hc || 0, now + 700);
+        L.hc = Math.max(L.hc || 0, now + 380);
         try {
           navigator.vibrate && navigator.vibrate(60);
         } catch (_) {}
@@ -748,7 +750,7 @@
       T = pq ? { id: pq.id, h: Math.atan2(pq.x - L.x, pq.z - L.z) } : nearest(st, g ? GR.C.R : HR);
     if (au && !T) return;
     if (g) (L.gn = now), (L.gw = GR.C.MISS), (L.gc = now + L.gw);
-    else (L.pn = now), (L.hw = T ? (now >= v.E ? BCD : HCD) : 600), (L.hc = now + L.hw);
+    else (L.pn = now), (L.hw = T ? (now >= v.E ? BCD : HCD) : 550), (L.hc = now + L.hw);
     if (T) L.h = T.h;
     st.api.send(g ? "grab" : "hit", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
   }
@@ -763,7 +765,7 @@
       .map((p) => {
         const F = (st.fx || {})[p.pid] || {},
           mine = p.pid === st.api.me && L,
-          o = { id: p.pid, me: mine ? 1 : 0, pn: (now - ((mine ? L.pn : F.pn) || 0)) / 1000, gn: (now - ((mine ? L.gn : F.gn) || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hx: F.hx || 0, hz: F.hz || 0 };
+          o = { id: p.pid, me: mine ? 1 : 0, pn: (now - ((mine ? L.pn : F.pn) || 0)) / 1000, gn: (now - ((mine ? L.gn : F.gn) || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hx: F.hx || 0, hz: F.hz || 0, hm: F.hm };
         if (mine) return Object.assign(o, { x: L.x, z: L.z });
         const m = window.TFM_MV.at((st.mv = st.mv || {}), p.pid + "|" + (p.rs || 0), [p.ts, p.x, p.z, p.vx || 0, p.vz || 0], now, { ex: 0.2 });
         return Object.assign(o, { x: m[0], z: m[1] });
@@ -821,7 +823,7 @@
       }
     } else if (v.ph === "play") {
       ttx = "⏱ 0.0";
-      hx = now < v.U ? "👊 دفّهم بالماء!" : "⬆️ المنصات ترجع";
+      hx = now < v.U ? "🥊 طيّحهم بالماء!" : "⬆️ المنصات ترجع";
       if (now >= v.D && !ev["d" + wk]) {
         ev["d" + wk] = 1;
         sfx(api, "drop");

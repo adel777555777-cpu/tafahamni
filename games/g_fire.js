@@ -19,7 +19,7 @@
     SPD: 3.1, JV: 8.6, G: 26.5, JT: (2 * 8.6) / 26.5, CDJ: 0.06, BUF: 170,
     W0: 55, WMAX: 140, WEND: 185, /* سرعة الدوران بالدرجات/ثانية */
     LIM: 90000, ARM2: 35000, CD: 3600, RRES: 6000, SAME: 60, LATE: 900,
-    HR: 1.75, HCD: 2200, HD: 2, HDG: 3.4, HT: 0.2, STUN: 330, HWT: 120, HLK: 800, SAFE: 1100, /* الضربة: المدى، التبريد، مسافة الدفع (والقفاز الكبير)، زمن الاندفاع، الدوخة، الحماية بعدها */
+    HR: 1.75, HCD: 850, HD: 1.05, HTD: 2.7, HDG: 3.4, HT: 0.2, STUN: 240, HWT: 90, HLK: 380, SAFE: 560, /* الضربة: المدى، التبريد، مسافة الدفع (والقفاز الكبير)، زمن الاندفاع، الدوخة، الحماية بعدها */
     KOT: 3000, SPK: 1.45, SPT: 5000, IMM: 900, ITL: 9, ITR: 0.8, /* وقت احتساب التطييح، القوى */
   };
   /* ---------------- المحاكاة المشتركة (هوست وأجهزة) ---------------- */
@@ -342,7 +342,7 @@
     if (!pv && B.hb && now - B.hb.t < C.SAFE) return event(G, ctx, { k: "w", a: who.pid }), true;
     GR.free(G.S, T.pid, now);
     if (GR.held(B, now)) B.gu = Math.round(now);
-    const D = S.gl ? C.HDG : C.HD * (pv ? GR.C.TH : 1);
+    const D = S.gl ? C.HDG : (pv ? C.HTD : C.HD);
     B.hb = { by: who.pid, t: now };
     B.kt = now + 1100;
     B.kv = D / C.HT;
@@ -575,9 +575,9 @@
 <div class="fr-ros" data-fr="ros"></div>
 <div class="fr-sp" data-fr="sp"><small>سرعة النار</small><i><b></b></i></div>
 <div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div><div class="fr-burn" data-fr="burn"></div>
-<div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button><button type="button" class="fr-hit" data-fr="hit" aria-label="ادفع"><span>🖐️</span><b>ادفع</b><kbd>F</kbd></button>${GR.html()}
+<div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button><button type="button" class="fr-hit" data-fr="hit" aria-label="بوكس"><span>🥊</span><b>بوكس</b><kbd>F</kbd></button>${GR.html()}
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
-<p class="fr-help">الحركة: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> أو الأسهم · القفز: <kbd>مسافة</kbd> · الدفع: <kbd>F</kbd> أو كليك · المسك: <kbd>G</kbd> أو كليك يمين</p></div>`;
+<p class="fr-help">الحركة: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> أو الأسهم · القفز: <kbd>مسافة</kbd> · البوكس: <kbd>F</kbd> أو كليك · المسك: <kbd>G</kbd> أو كليك يمين</p></div>`;
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');
@@ -722,7 +722,7 @@
         B.pn = 0;
         B.hx = e.dx;
         B.hz = e.dz;
-        B.hm = e.m;
+        B.hm = e.m || e.th;
         A.gu = e.m ? now : 0;
         TFM_SHOVE.show(el, api, v, e.a, e.b, e.th || e.m ? "t" : "h");
         if (e.b === me && L && !L.burn) {
@@ -785,7 +785,7 @@
     const pq = H.prey && (st.P || []).find((o) => o.id === H.prey),
       T = pq ? { id: pq.id, h: Math.atan2(pq.x - L.x, pq.z - L.z) } : aim(st);
     L.pn = now;
-    L.hw = T ? C.HCD : 600;
+    L.hw = T ? C.HCD : 550;
     L.hc = now + L.hw;
     if (T) {
       L.h = T.h;

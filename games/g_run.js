@@ -19,7 +19,7 @@
     CMP: 1.12, BST: 1.62, BT: 0.95, STM: 0.42, STT: 0.7, /* التسريع ومدته، والتعثر */
     RH: 0.6, RR: 0.42, BH: 1.15, BD: 0.62, /* الأسطوانة: ارتفاع اللمس ونصف العمق، الصندوق: الارتفاع ونصف العمق */
     K0: -7, KD: 1.2, KV: 5.1, KA: 0.03, KR: 0.4, /* الصخرة: البداية، التأخير، السرعة، التسارع، مقدمتها */
-    HR: 1.5, HCD: 3000, WU: 0.2, SLW: 0.65, SLT: 0.45, HWT: 120, HLK: 800, SAFE: 2200, KOT: 2500, /* الضربة */
+    HR: 1.5, HCD: 950, WU: 0.2, SLW: 0.72, SLT: 0.26, HWT: 90, HLK: 400, SAFE: 850, KOT: 2500, /* الضربة */
     CD: 3600, RRES: 7000, LATE: 900,
   };
   function rng(s) {
@@ -567,9 +567,9 @@
 <div class="fr-top"><div class="fr-chip" data-fr="rd"></div><div class="rn-bar" data-fr="bar"><i></i><b class="rn-rk" style="inset-inline-start:0">🪨</b><span data-fr="dots"></span><em>🏁</em></div><div class="fr-chip rn-gap" data-fr="gap"></div></div>
 <div class="fr-ros" data-fr="ros"></div>
 <div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div><div class="fr-burn" data-fr="burn"></div>
-<div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button><button type="button" class="fr-hit" data-fr="hit" aria-label="ادفع"><span>🖐️</span><b>ادفع</b><kbd>J</kbd></button>${GR.html()}
+<div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button><button type="button" class="fr-hit" data-fr="hit" aria-label="بوكس"><span>🥊</span><b>بوكس</b><kbd>J</kbd></button>${GR.html()}
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز المسار…</b></div></div>
-<p class="fr-help">يمين ويسار: <kbd>A</kbd><kbd>D</kbd> أو الأسهم · القفز: <kbd>مسافة</kbd> · الدفع: <kbd>J</kbd> أو كليك · المسك: <kbd>G</kbd> أو كليك يمين</p></div>`;
+<p class="fr-help">يمين ويسار: <kbd>A</kbd><kbd>D</kbd> أو الأسهم · القفز: <kbd>مسافة</kbd> · البوكس: <kbd>J</kbd> أو كليك · المسك: <kbd>G</kbd> أو كليك يمين</p></div>`;
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');

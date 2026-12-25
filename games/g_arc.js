@@ -15,7 +15,7 @@
     L: 118, HW: 2, PR: 0.3, /* طول المسار، نصف العرض (بلاطتين)، نصف عرض اللاعب */
     SPD: 4.3, ACC: 34, AIR: 0.55, JV: 6.4, G: 18, COY: 0.22, /* المهلة بعد الحافة: فرصة إنقاذ */
     DASH: 10, DT: 0.2, DCD: 3000, /* الاندفاع */
-    PCD: 2500, PR2: 1.6, PKB: 6.5, SAFE: 1000, /* الدفع: التبريد، المدى، القوة، الحماية */
+    PCD: 950, PR2: 1.6, PKB: 4.2, PTH: 7.6, PSF: 560, SAFE: 1000, /* الدفع: التبريد، المدى، القوة، الحماية */
     T: 105000, AFTER: 15000, INTRO: 6000, RRES: 8000, RESP: 2000,
     AMMO: 6, FCD: 2000, REG: 5000, /* السهام: المخزن، بين الرمية والثانية، رجوع سهم */
     AX: 12.5, AY: 4.6, AG: 7, V0: 24, V1: 40, KB: 6.5, KB1: 11,
@@ -399,11 +399,11 @@
       if (l < bd && Math.abs(b[5] - a[5]) < 0.9) (bd = l), (B = { p, Q, b });
     });
     if (!B) return event(G, ctx, { k: "p", a: who.pid }), true;
-    B.Q.safe = now + C.SAFE;
-    B.Q.nop = now + 800; /* الأفضلية للي ضغط أول */
+    B.Q.safe = now + C.PSF;
+    B.Q.nop = now + 380; /* الأفضلية للي ضغط أول */
     GR.free(G.S, B.p.pid, now);
     if (GR.held(B.Q, now)) B.Q.gu = Math.round(now);
-    const KB = C.PKB * (pv ? 1.25 : 1);
+    const KB = pv ? C.PTH : C.PKB;
     let dx = B.b[1] - a[1],
       dd = B.b[2] - a[2];
     const l = Math.hypot(dx, dd) || 1;
@@ -600,7 +600,7 @@
 <div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div>
 <button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button>
 <button type="button" class="ar-b ar-dash" data-fr="dash"><span>💨</span><b>اندفع</b></button>
-<button type="button" class="ar-b ar-push" data-fr="push"><span>🖐️</span><b>ادفع</b></button>
+<button type="button" class="ar-b ar-push" data-fr="push"><span>🥊</span><b>بوكس</b></button>
 <button type="button" class="ar-b ar-grab" data-fr="grab"><span>✊</span><b>امسك</b></button>
 <div class="ar-ammo" data-fr="ammo"></div>
 <div class="ar-cam" data-fr="cam"><button type="button" data-cam="z" aria-label="تقريب">🔍</button></div>
@@ -643,7 +643,7 @@
     q.dataset.role = st.role;
     if (st.role === "archer" && matchMedia("(pointer:coarse) and (orientation:portrait)").matches) setTimeout(() => el.isConnected && pop(el, "📱 لف الجوال بالعرض أحسن", "near"), 6500);
     el.querySelector('[data-fr="help"]').innerHTML =
-      st.role === "archer" ? "المشي على المنصة <kbd>A</kbd><kbd>D</kbd> · التصويب بالماوس · كليك مطوّل للقوة وأفلت للرمي · كليك يمين تقريب" : st.role === "runner" ? "الحركة <kbd>WASD</kbd> · القفز <kbd>مسافة</kbd> · الاندفاع <kbd>Shift</kbd> · الدفع <kbd>J</kbd> أو كليك · المسك <kbd>G</kbd> أو كليك يمين" : "أنت تتفرج على الساحة";
+      st.role === "archer" ? "المشي على المنصة <kbd>A</kbd><kbd>D</kbd> · التصويب بالماوس · كليك مطوّل للقوة وأفلت للرمي · كليك يمين تقريب" : st.role === "runner" ? "الحركة <kbd>WASD</kbd> · القفز <kbd>مسافة</kbd> · الاندفاع <kbd>Shift</kbd> · البوكس <kbd>J</kbd> أو كليك · المسك <kbd>G</kbd> أو كليك يمين" : "أنت تتفرج على الساحة";
   }
   function pop(el, x, c) {
     const p = el.querySelector('[data-fr="pop"]');
@@ -681,7 +681,7 @@
     const F = v.final || [],
       nm = (t) => esc(N.teamName(t)),
       av = (t) => avI((v.ps.find((p) => p.t === t) || {}).av);
-    return `<div class="frx fr-final"><h2>تحدي <b>الرامي</b></h2><h3>👑 ${F[0] ? nm(F[0].t) : ""}</h3><table><thead><tr><th>#</th><th>${v.team ? "الفريق" : "اللاعب"}</th><th>النقاط</th><th>مرات الوصول</th><th>إصابات/رماح</th><th>دفعات</th></tr></thead><tbody>${F.map((r, i) => `<tr class="${i ? "" : "win"}" style="--tc:${TC[r.t]}"><td>${i + 1}</td><td><img src="${av(r.t)}" alt=""> ${nm(r.t)}</td><td>${r.p}</td><td>${r.f}</td><td>${r.h}/${r.s}</td><td>${r.k}</td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="frx fr-final"><h2>تحدي <b>الرامي</b></h2><h3>👑 ${F[0] ? nm(F[0].t) : ""}</h3><table><thead><tr><th>#</th><th>${v.team ? "الفريق" : "اللاعب"}</th><th>النقاط</th><th>مرات الوصول</th><th>إصابات/رماح</th><th>لكمات</th></tr></thead><tbody>${F.map((r, i) => `<tr class="${i ? "" : "win"}" style="--tc:${TC[r.t]}"><td>${i + 1}</td><td><img src="${av(r.t)}" alt=""> ${nm(r.t)}</td><td>${r.p}</td><td>${r.f}</td><td>${r.h}/${r.s}</td><td>${r.k}</td></tr>`).join("")}</tbody></table></div>`;
   }
 
   /* ---------------- التشغيل ---------------- */
@@ -767,6 +767,7 @@
         }
         if (!e.b) return;
         fx(e.b).ht = now;
+        fx(e.b).hm = e.k === "h" || e.th;
         fx(e.b).hs = (e.kx || 0) >= 0 ? 1 : -1;
         e.k === "h" ? sfx(api, "punchBig") : TFM_SHOVE.show(el, api, v, e.a, e.b, e.th ? "t" : "h");
         if (e.b === me && L) {
@@ -774,7 +775,7 @@
           L.kx += e.kx;
           L.kd += e.kd;
           L.stun = ts + 0.25;
-          L.safe = ts + 1;
+          L.safe = ts + (e.k === "h" ? 1 : 0.5);
           if (e.k === "h") (L.vy = Math.max(L.vy, 2.6)), (L.gr = Math.max(0.001, Math.min(L.gr, 0.99)));
           if (e.k === "h") pop(el, "🔱 انصبت! عاكس واقفز", "bad");
           buzz(e.k === "h" ? 130 : 60);
@@ -1001,7 +1002,7 @@
     const P = v.ps.map((p) => {
       const F = st.sm[p.pid] || (st.sm[p.pid] = {}),
         mine = p.pid === api.me,
-        o = { id: p.pid, me: mine ? 1 : 0, role: p.pid === v.who ? "archer" : "runner", col: RC[p.i || 0], nm: p.nm, pn: (now - (F.pn || 0)) / 1000, gn: (now - (F.gn || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hs: F.hs || 1, x: p.x0 || 0, d: 1, y: 0, vx: 0, vd: 0, fin: p.fin ? 1 : 0, falls: p.falls || 0 };
+        o = { id: p.pid, me: mine ? 1 : 0, role: p.pid === v.who ? "archer" : "runner", col: RC[p.i || 0], nm: p.nm, pn: (now - (F.pn || 0)) / 1000, gn: (now - (F.gn || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hs: F.hs || 1, hm: F.hm, x: p.x0 || 0, d: 1, y: 0, vx: 0, vd: 0, fin: p.fin ? 1 : 0, falls: p.falls || 0 };
       if (o.role === "archer") return o;
       if (mine && L) Object.assign(o, { x: L.x, d: L.d, y: L.y, vx: L.dead ? 0 : L.vx, vd: L.dead ? 0 : L.vd, air: L.gr < 0.99, fin: L.fin, dash: ts - L.dash < C.DT ? 1 : 0, safe: ts < L.safe ? 1 : 0 });
       else if (p.s) {
