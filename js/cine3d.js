@@ -54,7 +54,8 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
   };
   function make(THREE, O) {
     const { renderer, scene, camera, mob, RM, sun } = O;
-    let W = 0, H = 0, kick = 0, shake = 0,
+    const zf = new THREE.Vector3();
+    let W = 0, H = 0, kick = 0, zk = 0, zs = 0, shake = 0,
       pr = O.pr === 0 || !window.TFM_PR ? renderer.getPixelRatio() : window.TFM_PR(mob),
       post = O.post !== 0 && renderer.capabilities.isWebGL2 && renderer.extensions.has("EXT_color_buffer_float") ? 1 : 0;
     renderer.info.autoReset = false;
@@ -482,7 +483,7 @@ vRoughnessMapUv=wU;
       JT = [[0, [0.3, 0, 0]], [0.35, [0.22, 0, 0]], [0.65, [-0.02, 0, 0]], [1, [0.16, 0, 0]]];
     /* الضربة (ثواني): سحب ← انطلاق ← ثبات ← رجوع */
     /* الدف والمسك (مشترك مع كل المحركات، بملف الشخصية) */
-    const CB = window.TFM_CHAR && window.TFM_CHAR.combat ? window.TFM_CHAR.combat(THREE, { scene, camera, mob, uL, wave, cloud, spark, rnd }) : null,
+    const CB = window.TFM_CHAR && window.TFM_CHAR.combat ? window.TFM_CHAR.combat(THREE, { scene, camera, mob, uL, wave, cloud, spark, rnd, shake: (v) => !RM && (shake = Math.max(shake, v)), zoom: (v) => !RM && (zk = Math.max(zk, v)), focus: (x, y, z) => zf.set(x, y, z) }) : null,
       touch = (e, ov, p, o) => (CB ? CB.touch(e, ov, p, o) : ov),
       contact = (...a) => CB && CB.contact(...a);
     /* وضعية الجسم فوق الحركة الأساسية. o: {air, ju 0..1, pn ثواني الضربة أو -1, ht ثواني من تلقي ضربة أو -1, hs جهة، tw زاوية الخصم، run} */
@@ -499,16 +500,7 @@ vRoughnessMapUv=wU;
         ov = { L, A, T: [T[0], 0, 0], K: 420, C: 27 };
       } else e.wasA = 0;
       if (o.ht >= 0 && o.ht < 0.75) {
-        const u = o.ht / 0.75, q = Math.exp(-u * 3.4), w = Math.sin(u * 15) * q, hs = o.hs || 1;
-        ov = ov || {};
-        /* لكمة: الراس يرجع ويلف والجسم يتراجع خطوة. رمية أو قفاز: يطير ويلوّح */
-        const big = (o.p && o.p.hm) || !o.p, kk = big ? 1 : 0.55;
-        ov.T = [-0.5 * q + w * 0.1, hs * -0.62 * q, hs * -0.22 * q + w * 0.1];
-        if (!o.air) ov.A = [[-1.15 * (big ? 1 : 0.7) + w * 0.6, 1.35 * q * kk + 0.25, -0.5 - (1 - kk), 1.05], [-0.9 * (big ? 1 : 0.7) - w * 0.6, 1.45 * q * kk + 0.25, -0.45 - (1 - kk), 1.05]];
-        if (!o.air && !big && u < 0.55) ov.L = [[0.3 * q, 0.5 * q, -0.4 * q], [-0.45 * q, 0.75 * q, -0.1 * q]];
-        ov.h = -0.05 * q;
-        ov.K = 460;
-        ov.C = 24;
+        ov = CB ? CB.hurt(e, ov, { ht: o.ht, hs: o.hs, big: !!(o.p && o.p.hm), air: o.air, me: o.p && o.p.me }) : ov;
       }
       ov = touch(e, ov, o.p || o, o);
       return ov;
@@ -847,7 +839,18 @@ c+=(fract(sin(dot(v*vec2(1913.,977.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.0
           camera.position.y += (n3(t * 19, 9, 5) - 0.5) * shake;
           camera.updateMatrixWorld();
         }
+        /* قربة خاطفة مع ضربتك أو مسكتك: الكاميرا تدخل شوي وترجع */
+        zk *= Math.exp(-dt * 5);
+        zs += (zk - zs) * (1 - Math.exp(-dt * 26));
+        const zi = zs > 0.002;
+        if (zi) {
+          /* التقريب حول لاعبي نفسه، فما يتحرك من مكانه بالشاشة */
+          const v = zf.clone().project(camera), m = camera.projectionMatrix.elements, z = 1 + zs, fx = cl(v.x, -1, 1) * (1 - z), fy = cl(v.y, -1, 1) * (1 - z);
+          for (let i = 0; i < 16; i += 4) (m[i] = m[i] * z + fx * m[i + 3]), (m[i + 1] = m[i + 1] * z + fy * m[i + 3]);
+          camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+        }
         draw(near || 0);
+        if (zi) camera.updateProjectionMatrix();
         camera.position.x = px;
         camera.position.y = py;
         const nw = performance.now();

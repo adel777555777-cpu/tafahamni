@@ -104,6 +104,23 @@ window.TFM_GRAB = (function () {
       }
     });
     near(P, z);
+    stick(P, now, z);
+  }
+  /* ثبات الضربة: المضروب يلصق بالقبضة جزء من عُشر ثانية ثم ينقذف ويلحق مكانه الفعلي (رسم بس، الحساب ما يتغير) */
+  const HS = {};
+  function stick(P, now, z) {
+    P.forEach((o) => {
+      if (!(o.ht > -0.1 && o.ht < 0.2) || o.dead || o.fin || o.x == null || o[z] == null) return;
+      let s = HS[o.id];
+      if (!s || now - s.t > 400) s = HS[o.id] = { x: o.x, z: o[z], t: now };
+      const dx = o.x - s.x,
+        dz = o[z] - s.z;
+      if (Math.hypot(dx, dz) > 3) return;
+      let k = Math.max(0, Math.min(1, (o.ht - 0.055) / 0.12));
+      k = k * k * (3 - 2 * k);
+      o.x = s.x + dx * k;
+      o[z] = s.z + dz * k;
+    });
   }
   /* بُعد أقرب شخص للي يدف أو يمسك: منه نعرف كم يتقدم بجسمه */
   function near(P, z) {

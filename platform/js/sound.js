@@ -211,11 +211,12 @@
     popBal: () => (noise(0.09, { f: 2600, q: 0.3, vol: 1.2, ft: "highpass", att: 0.0006 }), noise(0.28, { f: 900, f2: 180, q: 0.5, vol: 0.9, ft: "lowpass", att: 0.001 }), tone(260, 0.16, { type: "triangle", vol: 0.5, to: 60, att: 0.001 })),
     swing: () => noise(0.16, { f: 700, f2: 2400, q: 0.9, vol: 0.28 }),
     /* الدف: ناعم وواضح — أنت دفيت (صاعد)، أنت اندفيت (بوينغ نازل)، غيرك (خفيف) */
-    shoveGot: () => (tone(520, 0.09, { type: "sine", vol: 0.34, to: 780, att: 0.008 }), tone(1040, 0.14, { type: "sine", vol: 0.2, at: 0.08, att: 0.008 })),
-    shoveMe: () => (tone(420, 0.24, { type: "sine", vol: 0.5, to: 150, att: 0.01 }), tone(210, 0.2, { type: "triangle", vol: 0.18, to: 110, at: 0.04, att: 0.02 })),
-    shoveFar: () => tone(330, 0.1, { type: "sine", vol: 0.18, to: 220, att: 0.01 }),
+    /* المسكة: خبطة كفوف على القماش ثم شدّة */
+    shoveGot: () => (noise(0.045, { f: 1500, q: 0.6, vol: 0.5, att: 0.001 }), tone(130, 0.14, { type: "sine", vol: 0.6, to: 62, att: 0.002 }), noise(0.16, { f: 500, f2: 1100, q: 0.8, vol: 0.2, at: 0.05, att: 0.03 })),
+    shoveMe: () => (noise(0.05, { f: 1100, q: 0.6, vol: 0.6, att: 0.001 }), tone(115, 0.2, { type: "sine", vol: 0.75, to: 48, att: 0.002 }), noise(0.18, { f: 420, f2: 950, q: 0.8, vol: 0.24, at: 0.05, att: 0.03 })),
+    shoveFar: () => (noise(0.04, { f: 900, q: 0.7, vol: 0.13, att: 0.002 }), tone(125, 0.09, { type: "sine", vol: 0.15, to: 65, att: 0.003 })),
     /* لكمة: ضربة لحم قصيرة ومكتومة */
-    jab: () => (noise(0.05, { f: 850, q: 0.7, vol: 0.55, att: 0.001 }), tone(165, 0.11, { type: "sine", vol: 0.55, to: 70, att: 0.002 })),
+    jab: () => (noise(0.022, { f: 2300, q: 0.5, vol: 0.55, att: 0.0008 }), noise(0.085, { f: 620, q: 0.6, vol: 0.95, att: 0.001 }), tone(150, 0.17, { type: "sine", vol: 0.95, to: 46, att: 0.0015 })),
     jabFar: () => (noise(0.04, { f: 650, q: 0.7, vol: 0.18, att: 0.002 }), tone(150, 0.08, { type: "sine", vol: 0.16, to: 75, att: 0.003 })),
     punch: () => (noise(0.07, { f: 1300, q: 0.6, vol: 0.8, att: 0.001 }), tone(190, 0.16, { type: "sine", vol: 0.7, to: 60, att: 0.002 })),
     punchBig: () => (noise(0.12, { f: 900, q: 0.5, vol: 1, att: 0.001 }), tone(150, 0.4, { type: "sine", vol: 0.85, to: 38, att: 0.002 }), tone(300, 0.45, { type: "triangle", vol: 0.25, to: 1300, at: 0.05 })),

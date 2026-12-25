@@ -889,7 +889,7 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
       JA = [[0, [-0.5, 2.3, -0.15, 1.2]], [0.3, [-0.35, 2.05, -0.2, 1.25]], [0.6, [-0.2, 1.6, -0.2, 1.2]], [1, [-0.1, 1.15, -0.4, 1.05]]],
       JT = [[0, [0.3, 0, 0]], [0.35, [0.22, 0, 0]], [0.65, [-0.02, 0, 0]], [1, [0.16, 0, 0]]];
     /* الضربة (ثواني): سحب ← انطلاق ← ثبات ← رجوع */
-    const CB = CH.combat(THREE, { scene, camera, mob, uL, wave, cloud, spark, rnd });
+    const CB = CH.combat(THREE, { scene, camera, mob, uL, wave, cloud, spark, rnd, shake: (v) => !RM && (shake = Math.max(shake, v)) });
     const HV = new THREE.Vector3();
     let shake = 0,
       kick = 0;
@@ -997,15 +997,7 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
         e.hs = p.hs || 1;
       } else if (p.ht > 0.5) e.hz = 0;
       if (hit) {
-        const u = p.ht / 0.75,
-          q = Math.exp(-u * 3.4),
-          w = Math.sin(u * 15) * q;
-        ov = ov || {};
-        ov.T = [0.22 * q + w * 0.12, e.hs * -0.95 * q, e.hs * -0.62 * q + w * 0.14];
-        if (!air) ov.A = [[-1.15 + w * 0.8, 1.35 * q + 0.3, -0.5, 1.05], [-0.9 - w * 0.8, 1.45 * q + 0.3, -0.45, 1.05]];
-        ov.h = -0.05 * q;
-        ov.K = 460;
-        ov.C = 24;
+        ov = CB.hurt(e, ov, { ht: p.ht, hs: e.hs, big: !!p.hm, air, me: p.me });
       } else if (p.trp) {
         const w = t * 15;
         ov = ov || {};
@@ -1016,7 +1008,7 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
         ov.C = 22;
       }
       e.sp = p.v;
-      ov = CB.touch(e, ov, { pn: p.pn, gn: p.gn, gr: p.gr, hd: p.hd ? 1 : 0, td: p.td }, { air, tw: p.gr || p.gn < 0.5 || pn >= 0 ? tw : 0 });
+      ov = CB.touch(e, ov, { pn: p.pn, gn: p.gn, gr: p.gr, hd: p.hd ? 1 : 0, rs: p.rs, td: p.td, me: p.me }, { air, tw: p.gr || p.gn < 0.5 || pn >= 0 ? tw : 0 });
       CB.contact(e, p, e.x, y, e.d, tw, CS, dt);
       const tgH = run ? Math.atan2(e.vx * 0.75, Math.max(2, p.v)) : 0;
       e.h += (tgH - e.h) * (1 - Math.exp(-dt * 11));
