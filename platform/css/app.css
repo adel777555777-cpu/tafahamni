@@ -5532,3 +5532,29 @@ html,body,#app,main{overflow-x:clip!important}
   .tf-start img { aspect-ratio: 936 / 1680; }
   .tf-start-go { left: 18%; width: 64%; top: 81.8%; height: 11.4%; }
 }
+
+/* ===== p108: إعلان الترتيب بالتدريج (منصة اللعبة والتتويج) ===== */
+.rv { position: relative; isolation: isolate; }
+.rv-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(70% 55% at 50% 8%, rgba(122, 70, 200, 0.35), transparent 70%), radial-gradient(90% 45% at 50% 105%, rgba(255, 170, 40, 0.22), transparent 70%); }
+.rv-bg::before { content: ""; position: absolute; left: 50%; top: 58%; width: 240vmax; height: 240vmax; margin: -120vmax; background: repeating-conic-gradient(from 0deg, rgba(255, 214, 110, 0.13) 0 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(closest-side, #000 8%, transparent 62%); mask: radial-gradient(closest-side, #000 8%, transparent 62%); opacity: 0; animation: rvFade 0.8s var(--w) forwards, rvSpin 40s linear infinite; }
+.rv-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(1.6px 1.6px at 20% 30%, #ffe9a8, transparent), radial-gradient(1.4px 1.4px at 70% 20%, #fff, transparent), radial-gradient(2px 2px at 85% 60%, #ffd766, transparent), radial-gradient(1.4px 1.4px at 35% 75%, #fff, transparent), radial-gradient(1.8px 1.8px at 55% 45%, #ffe9a8, transparent); background-size: 190px 210px; animation: rvTw 2.4s ease-in-out infinite alternate; }
+@keyframes rvFade { to { opacity: 1; } }
+@keyframes rvSpin { to { rotate: 1turn; } }
+@keyframes rvTw { from { opacity: 0.2; } to { opacity: 0.75; } }
+.rv-t { display: grid; place-items: center; }
+.rv-t > * { grid-area: 1 / 1; }
+.rv-an { display: grid; place-items: center; pointer-events: none; }
+.rv-an span { grid-area: 1 / 1; white-space: nowrap; font-weight: 900; font-size: clamp(1.5rem, 4.6vw, 3rem); color: #fff; text-shadow: 0 3px 0 #000c, 0 0 24px #8a5cff; opacity: 0; animation-name: rvAn; animation-timing-function: ease; animation-fill-mode: both; }
+.rv-an span.top { color: #ffe08a; text-shadow: 0 3px 0 #000c, 0 0 30px #ffb52e; }
+@keyframes rvAn { 0% { opacity: 0; transform: scale(0.7); } 18%, 82% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes rvIn { 0% { opacity: 0; transform: translateY(70px) scale(0.5); filter: brightness(2.6); } 60% { opacity: 1; transform: translateY(-10px) scale(1.07); filter: brightness(1.5); } 80% { transform: translateY(3px) scale(0.98); } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes rvTitle { 0% { opacity: 0; transform: scale(2.2); } 60% { opacity: 1; transform: scale(0.94); } 100% { opacity: 1; transform: none; } }
+.pd.rv .pd-p, .pd.rv .pd-r > div { animation: rvIn 0.75s var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.pd.rv .pd-r { animation: none; }
+.pd.rv h1 { animation: rvTitle 0.6s var(--w) cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.pd.rv .pd-cr { animation: pdCr 0.55s calc(var(--w) + 0.45s) cubic-bezier(0.2, 1.8, 0.4, 1) backwards; }
+.pd.rv .pd-p.r1 .pd-ch img { animation: pdJ 0.55s calc(var(--w) + 0.8s) ease-in-out infinite alternate; }
+.tf-final.rv .tf-pod2, .tf-final.rv .tf-rest > div { animation: rvIn 0.85s var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both !important; }
+.tf-final.rv .tf-ftitle { animation: rvTitle 0.7s var(--w) cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.tf-final.rv .tf-fside, .tf-final.rv .tf-hostbar { animation: rvFade 0.6s calc(var(--w) + 0.9s) both; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .rv-bg::before, .rv-bg::after { animation: none; } .rv-bg::before { opacity: 0.6; } .rv-an { display: none; } .rv .pd-p, .rv .pd-r > div, .rv h1, .rv .tf-pod2, .rv .tf-rest > div, .rv .tf-fside, .rv .tf-hostbar { animation-duration: 0.01s !important; animation-delay: 0s !important; } }
