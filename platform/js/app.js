@@ -2195,10 +2195,10 @@ ${jok && CDS().canDef(1, def.c) ? '<button class="tf-btn tf-go tf-cdkyes tf-cdkr
       ord = top.length > 2 ? [top[1], top[0], top[2]] : top.length > 1 ? [top[0], top[1]] : top;
     const nm = ["", "المركز الأول", "المركز الثاني", "المركز الثالث", "المركز الرابع", "المركز الخامس", "المركز السادس"];
     const amt = (t) => `<b class="pd-m tf-num${R.gain[t] < 0 ? " neg" : R.gain[t] ? "" : " z"}" dir="ltr">${R.gain[t] ? plus(R.gain[t]) : "$0"}</b>`;
-    /* الشخصية كاملة واقفة على المنصة، والفائز يحتفل */
+    /* وجه الشخصية بإطار دائري فوق المنصة */
     const full = (x) => {
       const a = seatAvs(room, x.t).filter((k) => window.TFM_PAL.get(k));
-      return `<span class="pd-ch${a.length > 1 ? " two" : ""}">${(a.length ? a : ["blue"]).map((k) => `<img src="${window.TFM_PAL.get(k)[x.r === 1 ? "win" : "full"]}" alt="">`).join("")}</span>`;
+      return `<span class="pd-ch${a.length > 1 ? " two" : ""}">${(a.length ? a : ["blue"]).map((k) => `<img src="${avSrc(k)}" alt="">`).join("")}</span>`;
     };
     const pics = (t) => {
       const a = seatAvs(room, t);

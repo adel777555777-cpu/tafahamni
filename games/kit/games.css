@@ -5401,7 +5401,7 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 .df-big[hidden],.df-ov[hidden]{display:none}
 .df-heroes{display:flex;justify-content:center;gap:10px;margin-top:8px;border-top:2px solid #ffb02a66;padding-top:8px;border-radius:50% 50% 0 0/22px 22px 0 0}
 .df-h{display:flex;flex-direction:column;align-items:center;flex:1;max-width:150px;min-width:0}
-.df-hero{display:block;width:100%;max-width:110px;aspect-ratio:1;background:center bottom/contain no-repeat}
+.df-hero{display:block;width:100%;max-width:86px;aspect-ratio:1;box-sizing:border-box;border-radius:50%;border:4px solid var(--tc);margin-bottom:5px;object-fit:cover}
 .df-h b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 8px;border:2px solid var(--tc);border-radius:999px;background:#160a06;font-size:.85rem}
 .df-h span{font-size:.82rem;font-weight:800;color:#ffd58a;min-height:20px}.df-h em{font-style:normal;color:#7ef0a0}
 .df-h.me b{box-shadow:0 0 0 2px #fff6}.df-h.off{filter:grayscale(1);opacity:.5}
@@ -6108,3 +6108,6 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 .bm .fr-hit.wait{animation:none}
 .bm-arrow{position:absolute;z-index:4;font-size:34px;line-height:1;color:#ff5a1e;text-shadow:0 0 10px #000,0 0 4px #fff;pointer-events:none}
 .bm-arrow[hidden]{display:none}
+
+/* صور اللاعبين بالنتائج والنقاط: دائرية مثل اختيار الشخصية */
+.st-p img,.stx-wav img,.stx-who img,.stx-v2 .stx-pc img{border-radius:50%!important}

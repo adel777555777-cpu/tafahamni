@@ -384,8 +384,7 @@
     pre.src = ATLAS;
   }
   const art = (s) => `<i class="df-art${s[1] ? " fl" : ""}" style="background-position:${((s[0] % 8) / 7) * 100}% ${(Math.floor(s[0] / 8) / 7) * 100}%"></i>`;
-  /* الشخصية اللي اختارها اللاعب نفسها، ويحتفل إذا جاوب صح */
-  const hero = (k, win) => `<i class="df-hero" style="background-image:url('${(window.TFM_PAL.get(k) || window.TFM_PAL.get("blue"))[win ? "win" : "full"]}')"></i>`;
+  const hero = (k) => `<img class="df-hero" src="${av(k)}" alt="">`; /* وجه الشخصية بإطار دائري */
 
   /* ---------------- الواجهات ---------------- */
   function readyHTML(v) {
@@ -448,7 +447,7 @@
           let tag = `${p.tot || 0} نقطة`;
           if (v.ph === "ans" || v.ph === "show") tag = p.ch ? `⚡ اختار <bdi dir="ltr">#${p.ch}</bdi>` : p.pid === api.me && st.mine >= 0 ? "⚡ اختار" : "🤔";
           if (v.ph === "res") tag = p.got ? `✅ <bdi dir="ltr">#${p.got.rank + 1}</bdi> <em dir="ltr">+${p.got.pts}</em>` : p.pk >= 0 ? "❌" : "⌛";
-          return `<div class="df-h${p.pid === api.me ? " me" : ""}${p.on === false ? " off" : ""}" style="--tc:${colOf(p.t)}">${hero(p.av, v.ph === "res" && p.got)}<b dir="rtl">${esc(p.nm)}</b><span dir="rtl">${tag}</span></div>`;
+          return `<div class="df-h${p.pid === api.me ? " me" : ""}${p.on === false ? " off" : ""}" style="--tc:${colOf(p.t)}">${hero(p.av)}<b dir="rtl">${esc(p.nm)}</b><span dir="rtl">${tag}</span></div>`;
         })
         .join("")
     );
