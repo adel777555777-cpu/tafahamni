@@ -22,6 +22,8 @@
     scene.background = new THREE.Color(0xf0a878);
     scene.fog = new THREE.Fog(0xe8a888, 40, 130);
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 160);
+    /* p112: أجواء الماب */
+    window.TFM_SCN && window.TFM_SCN(THREE, scene, "desert", { r: 28, bunting: { s: 0.3, lines: [[[-9, 5.4, -7], [9, 5.4, -7]], [[-9, 5.6, 1], [9, 5.6, 1]], [[-9, 5.4, 9], [9, 5.4, 9]]] } });
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     scene.add(new THREE.HemisphereLight(0xe6e2ff, 0x9a6f58, 1.35));
     const sun = new THREE.DirectionalLight(0xffcf96, 2.7);

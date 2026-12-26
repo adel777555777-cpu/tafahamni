@@ -29,6 +29,8 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 160);
+    /* p112: أجواء الماب */
+    window.TFM_SCN && window.TFM_SCN(THREE, scene, "bazaar", { r: 30, bunting: { s: 0.34, lines: [[[-14, 6, -8], [14, 6, -8]], [[-14, 6.4, 0], [14, 6.4, 0]], [[-14, 6, 8], [14, 6, 8]]] } });
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
     /* ---------------- خامات مرسومة بالكود ---------------- */

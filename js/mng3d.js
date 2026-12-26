@@ -23,6 +23,8 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x070512);
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 140);
+    /* p112: أجواء الماب */
+    window.TFM_SCN && window.TFM_SCN(THREE, scene, "party", { r: 13 });
     scene.add(new THREE.HemisphereLight(0xc9c4ff, 0x4a2a1c, 0.85));
     const sun = new THREE.DirectionalLight(0xffe9cf, 2.3);
     sun.position.set(-5, 17, 7);

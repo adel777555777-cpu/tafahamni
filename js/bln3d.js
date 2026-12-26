@@ -12,6 +12,8 @@
     R.shadowMap.enabled = true;
     R.shadowMap.type = THREE.PCFSoftShadowMap;
     const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+    /* p112: أجواء الماب */
+    window.TFM_SCN && window.TFM_SCN(THREE, S, "party", { r: 3.6 });
     /* إضاءة استديو: صناديق ضوء تنعكس على اللاتكس */
     (() => {
       const c = document.createElement("canvas");

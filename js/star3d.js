@@ -89,6 +89,8 @@
     const scene = new THREE.Scene();
     scene.fog = new THREE.Fog(0xbfe4ff, 90, 300);
     const camera = new THREE.PerspectiveCamera(36, 1, 0.4, 600);
+    /* p112: أجواء الماب */
+    window.TFM_SCN && window.TFM_SCN(THREE, scene, "garden", { r: 60 });
     scene.add(new THREE.HemisphereLight(0xdcefff, 0x9a8a5a, 0.95));
     const sun = new THREE.DirectionalLight(0xffedc4, 2.75);
     sun.castShadow = !mob;

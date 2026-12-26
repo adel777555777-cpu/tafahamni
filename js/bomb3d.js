@@ -25,6 +25,8 @@
     scene.background = new THREE.Color(0x0b0913);
     scene.fog = new THREE.Fog(0x0b0913, 40, 90);
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 140);
+    /* p112: أجواء الماب */
+    window.TFM_SCN && window.TFM_SCN(THREE, scene, "night", { r: 20 });
     scene.add(new THREE.HemisphereLight(0xa8a2d0, 0x5a3420, 0.8));
     const sun = new THREE.DirectionalLight(0xffc890, 2.1);
     sun.position.set(-8, 18, 9);

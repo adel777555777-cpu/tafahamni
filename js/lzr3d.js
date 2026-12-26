@@ -308,6 +308,8 @@
     scene.background = new THREE.Color(0x14161d); /* خلفية سادة: الليزر هو اللون الوحيد */
     scene.fog = new THREE.Fog(0x3a2468, 52, 130);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+    /* p112: أجواء الماب */
+    window.TFM_SCN && window.TFM_SCN(THREE, scene, "arena", { r: 13 });
     const hemi = new THREE.HemisphereLight(0xe2eaff, 0x3a3e4a, 0.95);
     scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4e6, 2.3);

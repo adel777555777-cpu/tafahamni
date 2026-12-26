@@ -23,6 +23,8 @@
     scene.background = new THREE.Color(0x140a12);
     scene.fog = new THREE.Fog(0x1c0c10, 45, 105);
     const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 190);
+    /* p112: أجواء الماب */
+    window.TFM_SCN && window.TFM_SCN(THREE, scene, "temple", { r: 14 });
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     scene.add(new THREE.HemisphereLight(0xc4c8ff, 0x8a3416, 1.15));
     const sun = new THREE.DirectionalLight(0xffe2c0, 2.3);

@@ -32,6 +32,8 @@
     scene.background = new THREE.Color(0x140806);
     scene.fog = new THREE.Fog(0x1a0a06, 46, 95);
     const camera = new THREE.PerspectiveCamera(27, 1, 1, 160);
+    /* p112: أجواء الماب */
+    window.TFM_SCN && window.TFM_SCN(THREE, scene, "lava", { r: 16 });
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o || {}));
     const ctex = (w, h, fn, rep) => {

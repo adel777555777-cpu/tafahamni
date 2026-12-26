@@ -370,6 +370,12 @@ const e1 = U.r1 + t1;
       return g;
     };
     const root = new THREE.Group(), rig = G(root, 0, 0, 0);
+    /* p112: سجل الشخصيات عشان غبار الخطوات والهبوط (js/scenery.js) */
+    {
+      let L = window.TFM_CHARS || (window.TFM_CHARS = []);
+      if (L.length > 120) L = window.TFM_CHARS = L.filter((x) => x.parent);
+      L.push(root);
+    }
     const hips = G(rig, 0, HIP, 0);
     /* knee: ساقين أطول بركبة مفصلية (LG طول الفخذ والساق) */
     const fit = o.knee == null ? FIT : 1;

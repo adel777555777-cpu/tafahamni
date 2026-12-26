@@ -69,6 +69,8 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     scene.background = BG;
     scene.fog = new THREE.Fog(0x24100f, 18, 48);
     const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 90);
+    /* p112: أجواء الماب */
+    window.TFM_SCN && window.TFM_SCN(THREE, scene, "lava", { r: 14, follow: camera });
     scene.add(new THREE.HemisphereLight(0xb4c4ff, 0x5a3426, 1.0));
     const sun = new THREE.DirectionalLight(0xfff0de, 2.9);
     sun.castShadow = true;

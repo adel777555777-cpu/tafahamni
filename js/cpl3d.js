@@ -31,6 +31,8 @@
     scene.background = new THREE.Color(0x0a1c2e);
     scene.fog = new THREE.Fog(0x0d2740, 26, 60);
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
+    /* p112: أجواء الماب */
+    window.TFM_SCN && window.TFM_SCN(THREE, scene, "water", { r: 12 });
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     const ctex = (w, h, fn, rep) => {
       const c = document.createElement("canvas");

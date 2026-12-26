@@ -670,8 +670,8 @@ void main(){vec2 d=v-.5;float r=dot(d,d);vec3 c=texture2D(s,v).rgb;
 {vec3 a=texture2D(s,v+vec2(px.x,0.)).rgb,b=texture2D(s,v-vec2(px.x,0.)).rgb,e=texture2D(s,v+vec2(0.,px.y)).rgb,f=texture2D(s,v-vec2(0.,px.y)).rgb;
 vec3 lo=min(c,min(min(a,b),min(e,f))),hi=max(c,max(max(a,b),max(e,f)));c=clamp(c+(c-(a+b+e+f)*.25)*.55,lo*.96,hi*1.04);}
 if(k>.01){float w=smoothstep(.03,.4,r)*k*.016;for(int i=1;i<5;i++)c+=texture2D(s,v-d*w*float(i)).rgb;c*=.2;}
-if(bo>.5)c+=texture2D(b1,v).rgb*${(O.bloom||.2).toFixed(2)}+texture2D(b2,v).rgb*${(O.bloom||.2).toFixed(2)};
-c*=ex;c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.09);
+if(bo>.5)c+=texture2D(b1,v).rgb*${(O.bloom||.25).toFixed(2)}+texture2D(b2,v).rgb*${(O.bloom||.25).toFixed(2)};
+c*=ex;c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.15);
 float pk=max(c.r,max(c.g,c.b))+1e-4;vec3 hp=c/pk*aces(vec3(pk)).r;c=mix(aces(c),hp,.6);c=mix(c,c*c*(3.-2.*c),.22);
 c*=mix(vec3(1.),vec3(1.03,.985,.95),smoothstep(.2,.9,c.r));
 c*=1.-smoothstep(.16,.62,r)*.5;c=mix(c,c*vec3(1.2,.55,.45),near*smoothstep(.1,.5,r)*.6);

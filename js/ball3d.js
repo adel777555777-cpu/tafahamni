@@ -17,6 +17,8 @@ async function create(THREE,canvas,opt){opt=opt||{};
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const L3=window.LaserArena3D;const scene=new THREE.Scene();scene.background=L3.skyTex(THREE);
  const camera=new THREE.PerspectiveCamera(38,1,0.5,200);
+ /* p112: أجواء الماب */
+ window.TFM_SCN && window.TFM_SCN(THREE, scene, "space", { r: 11 });
 
  /* reflections: a dim room with one soft overhead panel (gives the balls their highlight) */
  const pm=new THREE.PMREMGenerator(renderer);const es=new THREE.Scene();

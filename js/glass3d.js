@@ -68,6 +68,8 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     scene.background = BG;
     scene.fog = new THREE.Fog(0x0c1a2e, 26, 70);
     const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 90);
+    /* p112: أجواء الماب */
+    window.TFM_SCN && window.TFM_SCN(THREE, scene, "storm", { r: 14 });
     scene.add(new THREE.HemisphereLight(0xa9c6ff, 0x16323e, 1.15));
     const sun = new THREE.DirectionalLight(0xdfeaff, 2.7);
     sun.castShadow = true;
