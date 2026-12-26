@@ -6200,3 +6200,7 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 }
 @media (min-width:900px){.sf-shelfw{max-width:1080px}.sf-it{inset:3%}.sf-it img{width:100%;height:100%;object-fit:contain}}
 @media (max-width:700px){.sf-tray .sf-ti{width:74px;height:84px;flex:0 0 74px}.sf-tray .sf-ti img{width:100%;height:100%;object-fit:contain}}
+
+/* p122: زر الزحلقة */
+.snb .sn-slide{right:122px;bottom:184px;width:60px;height:60px}
+@media (max-width:420px),(max-height:500px){.snb .sn-slide{right:98px;bottom:190px;width:54px;height:54px}}

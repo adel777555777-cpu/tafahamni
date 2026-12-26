@@ -14,6 +14,7 @@
     H: 20, PR: 0.34, /* نصف طول الساحة، نصف عرض اللاعب */
     WALK: 4.6, SPRINT: 6.8, CROUCH: 2.2, AIM: 2.4, ACC: 34, JV: 6, G: 17,
     HT: 1.38, HC: 0.98, EYE: 1.14, EYEC: 0.76, /* طول ومستوى العين: واقف / منحني */
+    SLIDE: 9.4, SLIDET: 750, SLIDECD: 1100,
     MAG: 5, RS: 5, MAXR: 15, PACK: 5, AMCD: 14000, RATE: 1500, RELOAD: 2400, SCOPE: 130, BODY: 100, /* أي إصابة = إقصاء */ HEAD: 100, HP: 100,
     INTRO: 4500, RESP: 3000, PROT: 2000, MED: 50, MEDCD: 15000, END: 5000,
   };
@@ -109,15 +110,16 @@
     return { x, z, y: 0, vx: 0, vz: 0, vy: 0, gr: 1 };
   };
   /* خطوة حركة. fx يمين، fz لقدام (بالنسبة للكاميرا) */
+  /* mode 4 = زحلقة: السرعة والاتجاه ثابتين من لحظة البداية (P.sdx, P.sdz, P.sv) */
   function step(P, fx, fz, yaw, mode, jump, dt) {
     const l = Math.hypot(fx, fz);
     if (l > 1) (fx /= l), (fz /= l);
     const spd = mode === 2 ? C.SPRINT : mode === 1 ? C.CROUCH : mode === 3 ? C.AIM : C.WALK,
       s = Math.sin(yaw),
       c = Math.cos(yaw),
-      tx = (fx * c - fz * s) * spd,
-      tz = (-fx * s - fz * c) * spd,
-      ac = C.ACC * (P.gr ? 1 : 0.4) * dt;
+      tx = mode === 4 ? P.sdx * P.sv : (fx * c - fz * s) * spd,
+      tz = mode === 4 ? P.sdz * P.sv : (-fx * s - fz * c) * spd,
+      ac = C.ACC * (mode === 4 ? 2.5 : P.gr ? 1 : 0.4) * dt;
     P.vx += cl(tx - P.vx, -ac, ac);
     P.vz += cl(tz - P.vz, -ac, ac);
     P.x += P.vx * dt;
@@ -278,10 +280,10 @@
       let [t, x, z, vx, vz, y] = q;
       if (t <= l[0] || t > now + 250) return;
       /* ما يتعدى أقصى سرعة */
-      const mx = C.SPRINT * 1.25 * ((t - l[0]) / 1000) + 0.6,
+      const mx = C.SLIDE * 1.15 * ((t - l[0]) / 1000) + 0.6,
         dd = Math.hypot(x - l[1], z - l[2]);
       if (dd > mx) (x = l[1] + ((x - l[1]) * mx) / dd), (z = l[2] + ((z - l[2]) * mx) / dd);
-      S.s.push([Math.round(t), +cl(x, -C.H, C.H).toFixed(2), +cl(z, -C.H, C.H).toFixed(2), +cl(vx, -8, 8).toFixed(2), +cl(vz, -8, 8).toFixed(2), +cl(y, 0, 5).toFixed(2)]);
+      S.s.push([Math.round(t), +cl(x, -C.H, C.H).toFixed(2), +cl(z, -C.H, C.H).toFixed(2), +cl(vx, -11, 11).toFixed(2), +cl(vz, -11, 11).toFixed(2), +cl(y, 0, 5).toFixed(2)]);
     });
     while (S.s.length > 30) S.s.shift();
     if (num(d.yaw)) S.yaw = +d.yaw.toFixed(3);
@@ -507,7 +509,7 @@
   const BUL = '<path d="M9 21V10c0-4 1.500-6.500 3-8 1.500 1.500 3 4 3 8v11z" fill="currentColor" stroke="none"/><path d="M8 21h8"/>';
   const FIRE = svg(BUL),
     SCP = svg('<circle cx="12" cy="12" r="7.500"/><path d="M12 1.500v6M12 16.500v6M1.500 12h6M16.500 12h6"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>');
-  const BTNS = [["fire", FIRE, "إطلاق"], ["fire2", FIRE, "إطلاق"], ["aim", SCP, "سكوب"], ["jump", svg('<path d="M5 13l7-7 7 7M12 6v14"/>'), "قفز"], ["crouch", svg('<path d="M5 11l7 7 7-7M12 18V4"/>'), "انحناء"], ["reload", svg('<path d="M20 11a8 8 0 1 0-2.300 6.500M20 4v7h-7"/>'), "تلقيم"]];
+  const BTNS = [["fire", FIRE, "إطلاق"], ["fire2", FIRE, "إطلاق"], ["aim", SCP, "سكوب"], ["jump", svg('<path d="M5 13l7-7 7 7M12 6v14"/>'), "قفز"], ["crouch", svg('<path d="M5 11l7 7 7-7M12 18V4"/>'), "انحناء"], ["slide", svg('<path d="M3 19h18M7 15l5-4 5 1M12 11l-2-5M10 6h.01"/>'), "زحلقة"], ["reload", svg('<path d="M20 11a8 8 0 1 0-2.300 6.500M20 4v7h-7"/>'), "تلقيم"]];
   /* عدسة السكوب */
   const LENS = `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="snL"><stop offset="0.86" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient></defs><circle cx="50" cy="50" r="47" fill="url(#snL)"/><circle cx="50" cy="50" r="47" fill="none" stroke="#2b2733" stroke-width="1.600"/><g stroke="#0a0610" stroke-width=".32"><path d="M50 3v42M50 55v42M3 50h42M55 50h42"/><path stroke-width="1.300" d="M50 3v20M50 77v20M3 50h20M77 50h20"/>${[29, 34, 39, 61, 66, 71].map((k) => `<path d="M${k} 48.700v2.600M48.700 ${k}h2.600"/>`).join("")}</g><path stroke="#ff2a2a" stroke-width=".45" d="M50 46.500v7M46.500 50h7"/><circle cx="50" cy="50" r=".7" fill="#ff2a2a"/></svg>`;
   function shell() {
@@ -525,7 +527,7 @@ ${BTNS.map(([k, ic, t]) => `<button type="button" class="sn-b sn-${k}" data-b="$
 <div class="sn-set" data-fr="set" hidden></div>
 <div class="sn-lock" data-fr="lock" hidden>🖱️ اضغط على الساحة لتفعيل الماوس</div>
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
-<p class="fr-help">الحركة <kbd>WASD</kbd> · سكوب <kbd>كليك يمين</kbd> · إطلاق <kbd>كليك يسار</kbd> · تقريب أكثر <kbd>عجلة</kbd> · ركض <kbd>Shift</kbd> · انحناء <kbd>C</kbd> · قفز <kbd>مسافة</kbd> · تلقيم <kbd>R</kbd> · الذخيرة: امشِ فوقها</p></div>`;
+<p class="fr-help">الحركة <kbd>WASD</kbd> · سكوب <kbd>كليك يمين</kbd> · إطلاق <kbd>كليك يسار</kbd> · تقريب أكثر <kbd>عجلة</kbd> · ركض <kbd>Shift</kbd> · انحناء <kbd>C</kbd> · زحلقة <kbd>V</kbd> أو <kbd>C</kbd> وأنت تركض · قفز <kbd>مسافة</kbd> · تلقيم <kbd>R</kbd> · الذخيرة: امشِ فوقها</p></div>`;
   }
   /* تطبيق مكان وحجم وشفافية الأزرار المحفوظة */
   function layout(el) {
@@ -748,7 +750,8 @@ ${
     L.cd = now;
     L.am--;
     L.fireT = now;
-    const eye = [L.x, L.y + (L.cr ? C.EYEC : C.EYE), L.z];
+    const low = L.cr || L.slT > now;
+    const eye = [L.x, L.y + (low ? C.EYEC : C.EYE), L.z];
     /* الهدف: وين تأشر الكاميرا، والطلقة من الشخصية (فالحاجز يحميها) */
     const T = st.g3 ? st.g3.target(st.v, api.me) : eye.map((v, i) => v + dirOf(L.yaw, L.pit)[i] * 40);
     const d = [T[0] - eye[0], T[1] - eye[1], T[2] - eye[2]],
@@ -783,6 +786,26 @@ ${
     L.zoom = 0;
     if (on) (L.aimAt = st.api.now()), (L.sprint = 0), sfx(st.api, "click");
   }
+  /* الزحلقة (مثل كود): دفعة سريعة وأنت منخفض، تقدر تطلق خلالها، والقفز يقطعها */
+  function slide(st) {
+    const L = st.loc,
+      now = st.api.now();
+    if (!L || !live(st) || meDead(st) || !L.gr || now < (L.slCd || 0)) return false;
+    const [fx, fz] = input(st),
+      s = Math.sin(L.yaw),
+      c = Math.cos(L.yaw);
+    let dx = fx * c - fz * s,
+      dz = -fx * s - fz * c,
+      l = Math.hypot(dx, dz);
+    if (l < 0.2) (dx = -s), (dz = -c), (l = 1); /* واقف؟ تتزحلق لقدام */
+    L.sdx = dx / l;
+    L.sdz = dz / l;
+    L.slT = now + C.SLIDET;
+    L.slCd = now + C.SLIDET + C.SLIDECD;
+    L.sprint = 0;
+    L.cr = 0;
+    return true;
+  }
   function press(el, k, down) {
     const st = el._st,
       L = st.loc;
@@ -802,8 +825,11 @@ ${
       st.unsc = 0;
       setScope(st, CFG.aimT || isTouch() ? (down ? !L.aim : L.aim) : down);
     } else if (down && k === "zoom") setScope(st, !L.aim);
-    else if (down && k === "jump") (st.jump = st.api.now()), (L.cr = 0);
+    else if (down && k === "jump") (st.jump = st.api.now()), (L.cr = 0), (L.slT = 0);
+    else if (down && k === "slide") slide(st);
     else if (k === "crouch") {
+      if (down && L.sp && slide(st)) return;
+      if (L.slT > st.api.now()) return;
       if (CFG.crT) down && (L.cr ^= 1);
       else L.cr = down ? 1 : 0;
       if (L.cr) L.sprint = 0;
@@ -872,11 +898,14 @@ ${
       if (run && ts >= 0 && !mine.dead) {
         let [fx, fz] = input(st);
         const full = st.joy[1] > 0.95 && Math.hypot(...st.joy) > 0.98 && st.runJ;
-        const sprint = (P.sprint || st.keys.shift || full) && fz > 0.3 && !P.aim && !st.fd && !P.cr && now >= (st.sprintLock || 0);
+        let sliding = P.slT > now;
+        const sprint = !sliding && (P.sprint || st.keys.shift || full) && fz > 0.3 && !P.aim && !st.fd && !P.cr && now >= (st.sprintLock || 0);
         if (P.sprint && !st.keys.shift && Math.hypot(fx, fz) < 0.2) P.sprint = 0;
         P.sp = sprint;
-        const mode = sprint ? 2 : P.cr ? 1 : P.aim ? 3 : 0,
-          jump = st.jump && now - st.jump < 150;
+        const jump = st.jump && now - st.jump < 150;
+        if (jump && P.gr) (P.slT = 0), (sliding = false);
+        if (sliding) P.sv = C.CROUCH + (C.SLIDE - C.CROUCH) * Math.min(1, ((P.slT - now) / C.SLIDET) * 1.25);
+        const mode = sliding ? 4 : sprint ? 2 : P.cr ? 1 : P.aim ? 3 : 0;
         if (jump && P.gr) st.jump = 0;
         const wasAir = !P.gr,
           wasG = P.gr;
@@ -889,12 +918,12 @@ ${
           P.sent = pn;
           P.q.push([Math.round(now), +P.x.toFixed(2), +P.z.toFixed(2), +P.vx.toFixed(2), +P.vz.toFixed(2), +P.y.toFixed(2)]);
           P.q = P.q.slice(-2);
-          const M = { n: P.spn, s: P.q, yaw: +P.yaw.toFixed(3), pit: +P.pit.toFixed(3), fl: (P.cr ? 1 : 0) | (P.aim ? 2 : 0) | (sprint ? 4 : 0) | (P.rlT > now ? 8 : 0) | (P.gr ? 0 : 16) };
+          const M = { n: P.spn, s: P.q, yaw: +P.yaw.toFixed(3), pit: +P.pit.toFixed(3), fl: (P.cr || sliding ? 1 : 0) | (sliding ? 32 : 0) | (P.aim ? 2 : 0) | (sprint ? 4 : 0) | (P.rlT > now ? 8 : 0) | (P.gr ? 0 : 16) };
           if (api.fast) api.fast("mv", M);
           else api.send("mv", M);
         }
       }
-      crouching = P.cr;
+      crouching = P.cr || P.slT > now;
     }
     /* اللاعبين */
     let lagS = 0,
@@ -907,14 +936,14 @@ ${
           o = { id: p.pid, me, col: COL[p.i], nm: p.nm, hp: p.hp, dead: p.dead ? Math.max(0.01, (C.RESP - (p.dead - now)) / 1000) : 0, prot: now < p.prot, fire: (now - (F.fire || 0)) / 1000, hit: (now - (F.hit || 0)) / 1000, win: v.ph === "over" && (v.win || []).includes(p.pid) };
         if (me) {
           const Q = st.loc;
-          Object.assign(o, { x: Q.x, y: Q.y, z: Q.z, vx: Q.vx, vz: Q.vz, yaw: Q.yaw, pit: Q.pit + (st.rec || 0), cr: Q.cr, aim: Q.aim, sprint: Q.sp, reload: Q.rlT > now, air: !Q.gr, fire: (now - Q.fireT) / 1000 });
+          Object.assign(o, { x: Q.x, y: Q.y, z: Q.z, vx: Q.vx, vz: Q.vz, yaw: Q.yaw, pit: Q.pit + (st.rec || 0), cr: Q.cr || Q.slT > now, slide: Q.slT > now, aim: Q.aim, sprint: Q.sp, reload: Q.rlT > now, air: !Q.gr, fire: (now - Q.fireT) / 1000 });
         } else {
           const m = TFM_MV.at(st.mv, p.pid, p.s, now, { ex: 0.25 });
           lagS += m[4];
           lagN++;
           F.y = F.y == null || Math.abs(F.y - p.s[5]) > 2 ? p.s[5] : F.y + (p.s[5] - F.y) * Math.min(1, dt * 16);
           F.yaw = F.yaw == null ? p.yaw : F.yaw + Math.atan2(Math.sin(p.yaw - F.yaw), Math.cos(p.yaw - F.yaw)) * Math.min(1, dt * 14);
-          Object.assign(o, { x: m[0], y: F.y, z: m[1], vx: m[2], vz: m[3], yaw: F.yaw, pit: p.pit, cr: p.fl & 1, aim: p.fl & 2, sprint: p.fl & 4, reload: p.fl & 8, air: p.fl & 16 });
+          Object.assign(o, { x: m[0], y: F.y, z: m[1], vx: m[2], vz: m[3], yaw: F.yaw, pit: p.pit, cr: p.fl & 1, slide: p.fl & 32, aim: p.fl & 2, sprint: p.fl & 4, reload: p.fl & 8, air: p.fl & 16 });
         }
         return o;
       });
@@ -954,6 +983,7 @@ ${
     if (fb._q !== q9) (fb._q = q9), fb.style.setProperty("--cd", q9 + "deg");
     el.querySelector(".sn-aim").classList.toggle("on", !!(me && st.loc.aim));
     el.querySelector(".sn-crouch").classList.toggle("on", !!(me && st.loc.cr));
+    el.querySelector(".sn-slide").classList.toggle("on", !!(me && st.loc.slT > now));
     /* الذخيرة قليلة؟ سهم على أقرب صندوق */
     const tip = el.querySelector('[data-fr="tip"]');
     let tp = null;
@@ -995,7 +1025,7 @@ ${
     el._snB = 1;
     const st = el._st;
     const KM = { KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", KeyW: "u", ArrowUp: "u", KeyS: "d", ArrowDown: "d", ShiftLeft: "shift", ShiftRight: "shift" };
-    const BK = { KeyC: "crouch", ControlLeft: "crouch", ControlRight: "crouch", KeyR: "reload", KeyQ: "zoom" };
+    const BK = { KeyC: "crouch", ControlLeft: "crouch", ControlRight: "crouch", KeyR: "reload", KeyQ: "zoom", KeyV: "slide" };
     const off = () => {
       document.removeEventListener("keydown", kd);
       document.removeEventListener("keyup", ku);

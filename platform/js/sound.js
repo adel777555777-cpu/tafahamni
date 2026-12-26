@@ -394,6 +394,83 @@
     drop: () => tone(520, 0.5, { type: "sine", vol: 0.16, to: 110, att: 0.02 }),
     puckGo: (k) => (noise(0.45, { f: 700, f2: 300, q: 0.6, vol: 0.05 + (k || 0.4) * 0.08, att: 0.05 }), blip(150, 0.12, 0.1, 90)),
   });
+  /* ---------- p122: الضروري بس (طلب صاحب الموقع) ----------
+     أي مؤثر غير المذكور هنا ساكت: الطيحة، المسك، الدف، القفز، الفوز، النتيجة، النغمات والطقطقة. */
+  const KEEP = new Set(["tap", "click", "pick", "lock", "lockIn", "count", "go", "ok", "no", "deny", "jab", "punch", "hit", "popBal", "boom", "clack", "railHit", "tbPt", "sniper", "sniperFar", "bolt", "dry", "hitmark", "laser"]);
+  /* طلقة قناصة: تتولد مرة وحدة وتنحفظ (فرقعة، دفعة، ضربة واطية، ثم صدى يبعد) */
+  let GUN = null;
+  function gunBuf() {
+    const c = ctx();
+    if (!c) return null;
+    if (GUN) return GUN;
+    const sr = c.sampleRate,
+      n = Math.floor(sr * 1.7),
+      d = new Float32Array(n),
+      body = new Float32Array(n);
+    let lp = 0,
+      lp2 = 0,
+      tl = 0,
+      ph = 0,
+      seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1);
+    const pole = (hz) => 1 - Math.exp((-6.2832 * hz) / sr);
+    for (let i = 0; i < n; i++) {
+      const t = i / sr,
+        w = rnd();
+      const k = pole(300 + 6500 * Math.exp(-t / 0.05));
+      lp += k * (w - lp);
+      lp2 += k * (lp - lp2);
+      ph += (6.2832 * (45 + 150 * Math.exp(-t / 0.035))) / sr;
+      body[i] = lp2 * 3.2 * Math.exp(-t / 0.085) * Math.min(1, t / 0.0006);
+      tl += pole(180 + 900 * Math.exp(-t / 0.4)) * (rnd() - tl);
+      d[i] = w * 1.3 * Math.exp(-t / 0.0045) + body[i] + Math.sin(ph) * 0.95 * Math.exp(-t / 0.13) + tl * 1.1 * Math.exp(-t / 0.5) * Math.min(1, t / 0.03);
+    }
+    [[0.17, 0.3], [0.37, 0.17], [0.66, 0.09]].forEach(([at, g]) => {
+      const o = Math.floor(at * sr);
+      let e = 0;
+      for (let i = 0; i + o < n; i++) (e += pole(1400 - at * 1400) * (body[i] - e)), (d[i + o] += e * g * 2);
+    });
+    let pk = 0;
+    for (let i = 0; i < n; i++) (d[i] = Math.tanh(d[i] * 1.5) * Math.min(1, (n - i) / (sr * 0.2))), (pk = Math.max(pk, Math.abs(d[i])));
+    GUN = c.createBuffer(1, n, sr);
+    const out = GUN.getChannelData(0);
+    for (let i = 0; i < n; i++) out[i] = (d[i] / pk) * 0.95;
+    return GUN;
+  }
+  /* يمر على المخرج مباشرة (بدون فلتر التنعيم) عشان تبقى فرقعة الطلقة */
+  function gun(vol, cut) {
+    const c = ctx();
+    if (!c || !ST.fx) return;
+    const s = c.createBufferSource(),
+      g = c.createGain();
+    s.buffer = gunBuf();
+    g.gain.value = vol;
+    if (cut) {
+      const f = c.createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.value = cut;
+      s.connect(f);
+      f.connect(g);
+    } else s.connect(g);
+    g.connect(OUT);
+    s.start();
+  }
+  /* ترباس: تكتين معدنية هادية للسحب والإرجاع */
+  const metal = (at, f, v) => (noise(0.035, { f, q: 3.5, vol: v, at, att: 0.001 }), tone(f * 0.42, 0.04, { type: "triangle", vol: v * 0.25, at, att: 0.001 }));
+  Object.assign(FX, {
+    sniper: () => gun(0.95),
+    sniperFar: () => gun(0.34, 1100),
+    bolt: () => (metal(0, 2400, 0.22), metal(0.09, 1700, 0.26), metal(0.28, 2100, 0.2), metal(0.36, 3000, 0.28)),
+    dry: () => metal(0, 2800, 0.2),
+    pick: () => blip(620, 0.08, 0.06),
+    lockIn: () => blip(560, 0.12, 0.09),
+    count: () => blip(520, 0.14, 0.1),
+    go: () => blip(780, 0.16, 0.18),
+    ok: () => blip(720, 0.13, 0.12),
+    no: () => blip(240, 0.13, 0.14, 200),
+    deny: () => blip(240, 0.1, 0.1, 200),
+  });
+  for (const k in FX) if (!KEEP.has(k)) FX[k] = () => {};
   /* نفس الصوت ما يتكرر ورا بعض بسرعة (كان يتراكم ويصير إزعاج) */
   const GAP = { tick: 0.45, tock: 0.45, land: 0.25, jumpUp: 0.2, swing: 0.22, hit: 0.12, thud: 0.18, bump: 0.2, jab: 0.1, jabFar: 0.2, punch: 0.12, punchBig: 0.3, shoveGot: 0.2, shoveMe: 0.2, shoveFar: 0.3, clack: 0.09, railHit: 0.12, beat: 0.5, click: 0.06, tap: 0.06, key: 0.05, boom: 0.3, laser: 0.2, creak: 0.3 };
   const SOFT = /^(tap|click|key|lock|tick|tock|jab|jabFar|punch|punchBig|shoveGot|shoveMe|shoveFar|hit|thud|bump|land|jumpUp|swing|hitmark|clack|railHit|bolt|dry|card|shuffle|roll|wheel|beat|heart|laser|sniper|sniperFar|popBal|boom|burn|rockHit|rockRoar|tileFall|fallOut|drop|puckGo)$/;
@@ -407,13 +484,13 @@
     LASTT[k] = t;
     return false;
   };
-  /* أي اسم تطلبه لعبة وما عندنا له صوت خاص = نقرة خفيفة بدل الصمت أو الخطأ */
+  /* أي اسم تطلبه لعبة وما عندنا له صوت = صمت (بدون خطأ) */
   const sfx = new Proxy(FX, {
     get(o, k) {
       if (typeof k !== "string") return undefined;
-      const f = o[k] ? k : "tap";
+      const f = o[k] ? k : "";
       return (...a) => {
-        if (tooSoon(f)) return;
+        if (!f || tooSoon(f)) return;
         TRIM = SOFT.test(f) ? 1 : Math.min(1, TR[f] || 1);
         try {
           return o[f](...a);
@@ -492,9 +569,9 @@
       if (!cur || !AC) return;
       const on = lvl >= 0,
         h = on && lvl > 0 ? Math.min(1, Math.max(lvl, hurry ? 1 : 0, lvl + heat() * 0.45)) : 0;
-      ramp(cur.gb, h * 0.45, h > 0.05 ? 0.5 : 0.9);
+      ramp(cur.gb, h * 0, 0.5); /* p122: بدون طبقة الحماس */
       /* آخر الثواني: اللحن يسرع شوي */
-      const r = hurry ? 1.03 : 1;
+      const r = 1;
       if (r !== cur.rate) {
         cur.rate = r;
         cur.s.forEach((x) => x.playbackRate.setTargetAtTime(r, AC.currentTime, 0.12));
@@ -506,7 +583,7 @@
       if (!AC || AC.state !== "running") return;
       const play = ST.mus && want && !document.hidden;
       const phone = matchMedia("(pointer:coarse)").matches;
-      ramp(MUSG, play ? (ST.vol / 100) * (phone ? 0.36 : 0.45) : 0, 0.3);
+      ramp(MUSG, play ? (ST.vol / 100) * (phone ? 0.045 : 0.055) : 0, 0.3);
       if (!play) {
         if (cur && !tm) {
           const c = cur;
@@ -632,6 +709,7 @@
 
   /* صوت مستمر لحلقة النار: همهمة العمود + أزيز النار، يعلى ويحتدّ مع السرعة */
   function fireHum() {
+    return null; /* p122: بدون همهمة مستمرة */
     const c = ctx();
     if (!c) return null;
     const g = c.createGain(),
@@ -683,7 +761,7 @@
     sfx,
     play: (k) => {
       try {
-        /^(tap|click|key|tick|lock)$/.test(k) ? sfx[k]() : Ui.play(k) || sfx[k]();
+        sfx[k](); /* p122: بدون نغمات الواجهة المسجلة */
       } catch (e) {}
     },
     uidbg: Ui.dbg,

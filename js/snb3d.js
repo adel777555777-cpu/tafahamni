@@ -652,6 +652,7 @@ float k=smoothstep(.0,.6,h);vec3 v=normalize(e);float f=pow(1.-clamp(v.y,0.,1.),
         sp = Math.hypot(p.vx, p.vz),
         k = (r) => 1 - Math.exp(-dt * r);
       c.cr += ((p.cr ? 1 : 0) - c.cr) * k(14);
+      c.sl = (c.sl || 0) + ((p.slide ? 1 : 0) - (c.sl || 0)) * k(16);
       c.low += ((p.sprint && sp > 3 ? 1 : 0) - c.low) * k(10);
       c.up += ((p.aim || p.fire < 0.5 ? 1 : 0) - c.up) * k(14);
       if (c.air && !p.air) c.sq = 1;
@@ -680,7 +681,11 @@ float k=smoothstep(.0,.6,h);vec3 v=normalize(e);float f=pow(1.-clamp(v.y,0.,1.),
       ch.gun.visible = !p.win;
       const rl = !!p.reload;
       let ov = null;
-      if (c.cr > 0.05) {
+      if (c.sl > 0.35) {
+        /* زحلقة: الجسم مايل لورا، رجل ممدودة قدام والثانية مثنية */
+        ov = { h: -0.3 * c.sl, L: [[-1.5, 0.15, -0.2], [-1.0, 2.0, -0.2]], T: [-0.45 * c.sl, 0, 0] };
+        if (Math.random() < dt * 22) K.cloud(p.x, p.y + 0.1, p.z, -p.vx * 0.12, 0.5, -p.vz * 0.12, 0.3, 0.5, { a: 0.35, b: 0.8 });
+      } else if (c.cr > 0.05) {
         const w = Math.sin(t * 9) * Math.min(1, sp / 2) * 0.35;
         ov = { h: -0.16 * c.cr, L: c.cr > 0.4 ? [[-1.25 + w, 1.7, -0.4], [-0.35 - w, 1.75, -0.2]] : null, T: [0.3 * c.cr, 0, 0] };
       } else if (c.sq > 0.2 && !p.air) ov = { h: -0.09 * c.sq, T: [0.18 * c.sq, 0, 0] };
@@ -754,6 +759,7 @@ float k=smoothstep(.0,.6,h);vec3 v=normalize(e);float f=pow(1.-clamp(v.y,0.,1.),
       H = 0,
       aimK = 0,
       crK = 0,
+      slK = 0,
       fovK = 62,
       camY = null,
       off = null,
@@ -776,7 +782,8 @@ float k=smoothstep(.0,.6,h);vec3 v=normalize(e);float f=pow(1.-clamp(v.y,0.,1.),
         /* الارتفاع ناعم: الدرج والهبوط ما يهزون الصورة */
         camY = camY == null || Math.abs(me.y - camY) > 2.5 ? me.y : camY + (me.y - camY) * K1(me.air ? 30 : 13);
         bobT += dt * (me.air ? 0 : sp) * 1.7;
-        const head = [me.x, camY + 1.42 - crK * 0.36, me.z];
+        slK += ((me.slide ? 1 : 0) - slK) * K1(12);
+        const head = [me.x, camY + 1.42 - crK * 0.36 - slK * 0.14, me.z];
         let yaw = me.yaw,
           pit = me.pit;
         if (sc) {
@@ -833,7 +840,7 @@ float k=smoothstep(.0,.6,h);vec3 v=normalize(e);float f=pow(1.-clamp(v.y,0.,1.),
         }
         fwd.set(f[0], f[1], f[2]);
         camera.lookAt(tmp.copy(camera.position).add(fwd));
-        fovK += ((me.sprint && sp > 5 ? 69 : 62) - 16 * aimK - fovK) * K1(9);
+        fovK += ((me.slide ? 72 : me.sprint && sp > 5 ? 69 : 62) - 16 * aimK - fovK) * K1(9);
         fov = sc ? (s.zoom ? 12 : 24) : fovK;
       } else {
         /* المتفرج والهوست: دوران هادي حول الساحة */

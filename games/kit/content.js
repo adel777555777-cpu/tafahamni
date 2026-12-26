@@ -1707,19 +1707,9 @@
       thump(110, 0.14, 0.7);
       sfx(0.09, "lowpass", 2500, 600, 0.35);
     },
-    net() {
-      sfx(0.4, "highpass", 3500, 1200, 0.22, 0.5);
-    },
-    roar() {
-      crowdTo(0.85, 0.18);
-      sfx(2.2, "bandpass", 1100, 650, 0.55, 0.6);
-      setTimeout(() => crowdTo(0.3, 2.5), 1500);
-    },
-    ooh() {
-      crowdTo(0.5, 0.15);
-      sfx(1.3, "bandpass", 900, 320, 0.5, 1.2);
-      setTimeout(() => crowdTo(0.22, 2), 900);
-    },
+    net() {},
+    roar() {}, /* p122: بدون هتاف الجمهور */
+    ooh() {},
     glove() {
       thump(160, 0.1, 0.5);
       sfx(0.08, "lowpass", 1800, 500, 0.3);
