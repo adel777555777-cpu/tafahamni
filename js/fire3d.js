@@ -43,6 +43,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     rim.position.set(4, 6, -14);
     scene.add(rim);
     const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM, sun, exposure: 1.0 });
+    const FX = window.TFM_MAP(THREE, K, { scene, mob });
     const uT = { value: 0 },
       uHot = { value: 0.4 };
     const std = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75 }, o || {}));
@@ -56,7 +57,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     };
     const gold = std(0xc98f3c, { metalness: 0.92, roughness: 0.34, envMapIntensity: 1.5 }),
       stone = K.world(K.stone("rock", 0xd8c8c6), 0.42),
-      dark = K.world(K.stone("wall", 0xa89a9e), 0.4),
+      dark = FX.glow(K.world(K.stone("wall", 0xa89a9e), 0.4), -3.3, 0.9, 1),
       strip = new THREE.MeshBasicMaterial({ color: 0xffb21e, toneMapped: false });
     /* ---- الأرضية: بلاط حجري فاتح بخطوط حلقية ذهبية ---- */
     {
@@ -190,14 +191,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     /* ---- لهب (لوحة تواجه الكاميرا بشيدر خفيف) ---- */
     const flameG = new THREE.PlaneGeometry(1, 1.7);
     flameG.translate(0, 0.72, 0);
-    const flameM = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: { t: uT },
-      vertexShader: `varying vec2 v;varying float s;void main(){v=uv;s=modelMatrix[3].x*3.1+modelMatrix[3].z;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);vec2 k=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));p.xy+=position.xy*k;gl_Position=projectionMatrix*p;}`,
-      fragmentShader: `uniform float t;varying vec2 v;varying float s;${NOISE}void main(){vec2 p=v;float f=fb(vec2(p.x*3.+s,p.y*2.6-t*2.3+s));float x=(p.x-.5+(f-.5)*.42*p.y)*2.;float w=mix(.62,.04,pow(p.y,.8));float d=smoothstep(w,w*.25,abs(x))*smoothstep(1.,.5,p.y+f*.32)*smoothstep(0.,.08,p.y);vec3 c=mix(vec3(1.,.22,.02),vec3(1.,.82,.28),d*1.1-p.y*.45);gl_FragColor=vec4(c*d*1.5,d);}`,
-    });
+    const flameM = FX.flame();
     const flame = (x, y, z, k, p) => {
       const f = new THREE.Mesh(flameG, flameM);
       f.position.set(x, y, z);
@@ -238,17 +232,13 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     {
       const lv = new THREE.Mesh(
         new THREE.CircleGeometry(46, 48),
-        new THREE.ShaderMaterial({
-          uniforms: { t: uT },
-          vertexShader: "varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-          fragmentShader: `uniform float t;varying vec2 v;${NOISE}void main(){vec2 p=v*.34;float a=fb(p+vec2(t*.05,-t*.03)),b=fb(p*1.9-vec2(t*.04)+a*2.);float k=smoothstep(.56,.78,b);float q=fb(p*7.);vec3 c=mix(mix(vec3(.12,.06,.065),vec3(.27,.17,.165),q),vec3(.86,.2,.02),k);c+=vec3(.8,.4,.08)*smoothstep(.72,.9,b);float f=smoothstep(44.,13.,length(v));gl_FragColor=vec4(mix(vec3(.05,.014,.02),c,f),1.);}`,
-        }),
+        FX.lava({ k: 0.85, fade: [15, 42] }),
       );
       lv.rotation.x = -Math.PI / 2;
       lv.position.y = -3.3;
       scene.add(lv);
       const r = rng(21),
-        rk = new THREE.InstancedMesh(K.orb(5, (x, y, z) => [0.72 + K.f3(x * 2 + 5, y * 2, z * 2, 4) * 0.62, 0]), K.stone("rock", 0xffffff), 46),
+        rk = new THREE.InstancedMesh(K.orb(5, (x, y, z) => [0.72 + K.f3(x * 2 + 5, y * 2, z * 2, 4) * 0.62, 0]), FX.glow(K.stone("rock", 0xb9b2b4), -3.3, 1.5, 1.1), 46),
         o = new THREE.Object3D();
       for (let i = 0; i < 46; i++) {
         const a = r() * TAU,
@@ -262,6 +252,12 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       }
       scene.add(rk);
     }
+    /* براكين حول الساحة وفقاعات على الحمم */
+    FX.volcano({ x: -15.5, y: -3.5, z: -13, r: 6.6, h: 7.4, seed: 2, face: 0.9 });
+    FX.volcano({ x: 16.5, y: -3.5, z: -11, r: 5.4, h: 5.4, seed: 4, face: 2.2 });
+    FX.volcano({ x: -14.5, y: -3.4, z: 4, r: 2.5, h: 1.9, seed: 6, n: 4, smoke: 0, sn: 60 });
+    FX.volcano({ x: 14, y: -3.4, z: 5.5, r: 2.2, h: 1.6, seed: 9, n: 4, smoke: 0, sn: 60 });
+    FX.pops(-3.3, 11.5, 19, 18, 1);
     /* ---- العمود ---- */
     add(new THREE.CylinderGeometry(1.35, 1.5, 0.16, 40), stone, 0, 0.08, 0);
     const base = add(new THREE.TorusGeometry(1.3, 0.07, 8, 48), gold, 0, 0.18, 0, { ns: 1 });

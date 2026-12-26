@@ -146,10 +146,10 @@
       return { map: ctex(c, 1), normalMap: normalOf(h, 2.6) };
     };
     const rock = (t, k, o) => K.world(new THREE.MeshStandardMaterial(Object.assign({ map: t.map, normalMap: t.normalMap, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.93, envMapIntensity: 0.45 }, o || {})), k);
-    const brickT = bricks(4, 2, [150, 112, 90], 5, 1),
-      capT = bricks(2, 2, [180, 142, 112], 5, 1),
-      floorT = bricks(4, 4, [142, 118, 108], 3, 0),
-      deckT = bricks(4, 3, [172, 134, 104], 4, 1);
+    const brickT = bricks(4, 2, [168, 118, 82], 5, 1),
+      capT = bricks(2, 2, [204, 164, 120], 5, 1),
+      floorT = bricks(4, 4, [104, 107, 118], 3, 0),
+      deckT = bricks(4, 3, [186, 142, 98], 4, 1);
     const stone = rock(capT, 0.55),
       stone2 = rock(brickT, 0.62),
       dark = rock(brickT, 0.62, { color: 0xa89090 }),

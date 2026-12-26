@@ -299,14 +299,8 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     /* ---- لهب ---- */
     const flameG = new THREE.PlaneGeometry(1, 1.9);
     flameG.translate(0, 0.8, 0);
-    const flameM = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: { t: uT, uL },
-      vertexShader: `varying vec2 v;varying float s;void main(){v=uv;s=modelMatrix[3].x*3.1+modelMatrix[3].z*1.7;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);vec2 k=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));p.xy+=position.xy*k;gl_Position=projectionMatrix*p;}`,
-      fragmentShader: `uniform float t,uL;varying vec2 v;varying float s;${NOISE}void main(){vec2 p=v;float f=fb(vec2(p.x*3.2+s,p.y*2.3-t*2.6+s)),g=fb(vec2(p.x*7.-s,p.y*5.-t*4.4));float x=(p.x-.5+(f-.5)*.5*p.y)*2.;float w=mix(.6,.02,pow(p.y,.72))*(.72+g*.5);float d=smoothstep(w,w*.15,abs(x))*smoothstep(0.,.08,p.y)*smoothstep(1.,.5,p.y+(1.-g)*.32);vec3 c=mix(vec3(.95,.22,.03),vec3(1.,.72,.2),smoothstep(.15,.7,d));c=mix(c,vec3(1.,.95,.72),smoothstep(.72,1.,d)*(1.-p.y));float a=1.;c*=d;${OUT(3.4)}}`,
-    });
+    const FX = window.TFM_MAP(THREE, { uT, uL, f3, stone: (k, c, o) => std(c, Object.assign({ map: rockT.map, normalMap: rockT.normalMap, roughness: 0.95 }, o)) }, { scene, mob });
+    const flameM = FX.flame();
     const flame = (x, y, z, k, p) => {
       const f = new THREE.Mesh(flameG, flameM);
       f.position.set(x, y, z);
@@ -323,16 +317,16 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
       topM = std(0xffffff, { ...slab, normalScale: new THREE.Vector2(1.15, 1.15), envMapIntensity: 0.75 });
     const tiles = inst(new THREE.BoxGeometry(C.LN, 0.5, C.T), [sideM, sideM, topM, sideM, sideM, sideM], TN);
     /* ---- الحفر ---- */
-    const LAVA = `vec3 lava(vec2 p,float t){float a=fb(p*.9+vec2(t*.13,-t*.09)),b=fb(p*2.1-vec2(t*.1,-t*.07)+a*2.6),r=fb(p*5.+b*2.);float k=smoothstep(.44,.72,b*.8+r*.25);vec3 c=mix(vec3(.10,.018,.01),vec3(.93,.2,.02),k);c=mix(c,vec3(1.,.62,.12),smoothstep(.7,.86,b*.8+r*.25));return mix(c,vec3(1.,.93,.6),smoothstep(.8,.93,b*.8+r*.25));}`;
+    const LAVA = FX.LAVA + FX.OUT;
     const pits = inst(
       new THREE.BoxGeometry(C.LN - 0.03, 1.7, C.T - 0.03),
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
         toneMapped: false,
-        uniforms: { t: uT, uL },
+        uniforms: FX.U(),
         vertexShader: "varying vec3 v,w;void main(){v=position;vec4 q=instanceMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*modelViewMatrix*q;}",
-        fragmentShader: `uniform float t,uL;varying vec3 v,w;${NOISE}${LAVA}void main(){if(v.y>.84)discard;vec3 c;float a=1.;if(v.y<-.84)c=lava(w.xz*1.5,t);
-else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float n=fb(q*vec2(3.,3.5)),m=fb(q*9.);float fl=.8+.2*sin(t*2.3+w.x*2.+w.z);c=vec3(.2,.13,.12)*(n*.9+m*.5);c+=mix(vec3(1.,.36,.05),vec3(.55,.11,.02),pow(h,.6))*(.35+n*.8)*(1.08-h*.72)*fl;}${OUT(2.3)}}`,
+        fragmentShader: `uniform float t,uL;varying vec3 v,w;${NOISE}${LAVA}void main(){if(v.y>.84)discard;vec3 c;float a=1.;if(v.y<-.84){gl_FragColor=fin(lavaC(w.xz*2.4,t*1.6,.3),1.);return;}
+{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float n=fb(q*vec2(3.,3.5)),m=fb(q*9.);float fl=.8+.2*sin(t*2.3+w.x*2.+w.z);c=vec3(.2,.13,.12)*(n*.9+m*.5);c+=mix(vec3(1.,.36,.05),vec3(.55,.11,.02),pow(h,.6))*(.35+n*.8)*(1.08-h*.72)*fl;}${OUT(2.3)}}`,
       }),
       70,
       { nr: 1 },
@@ -409,11 +403,7 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
     /* نهر الحمم على الجنبين وصخور طالعة منه */
     const lavaM = new THREE.Mesh(
       new THREE.PlaneGeometry(80, 96),
-      new THREE.ShaderMaterial({
-        uniforms: { t: uT, uL, cz: { value: 0 } },
-        vertexShader: "varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}",
-        fragmentShader: `uniform float t,uL,cz;varying vec3 w;${NOISE}${LAVA}void main(){vec3 c=lava(w.xz*.33,t*.55);float d=length(vec2(w.x,(cz-w.z)*.8));c*=vec3(.8,.62,.66);c=mix(c,vec3(.13,.055,.065),smoothstep(7.,26.,d)*.96);float a=1.;${OUT(1.0)}}`,
-      }),
+      FX.lava({ k: 0.8, fade: [10, 34] }),
     );
     lavaM.rotation.x = -Math.PI / 2;
     lavaM.position.y = -3.5;
@@ -446,7 +436,7 @@ else{float h=(v.y+.85)/1.7;vec2 q=vec2(abs(v.x)>abs(v.z)*.99?w.z:w.x,w.y);float 
     {
       const r = rng(17),
         n = mob ? 60 : 110;
-      const sp = inst(orb(5, (x, y, z) => [0.72 + f3(x * 2 + 5, y * 2, z * 2, 4) * 0.62, 0]), rockM, n, { nr: 1 });
+      const sp = inst(orb(5, (x, y, z) => [0.72 + f3(x * 2 + 5, y * 2, z * 2, 4) * 0.62, 0]), FX.glow(rockM.clone(), -3.5, 1.1, 1.1), n, { nr: 1 });
       for (let i = 0; i < n; i++) {
         const s = i % 2 ? 1 : -1,
           k = 0.6 + r() * 1.15;

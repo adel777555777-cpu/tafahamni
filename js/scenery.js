@@ -479,8 +479,8 @@ gl_FragColor=vec4(c,1.);${FRAG_END}}`,
       desert: () => {
         mountains({
           layers: [
-            [R * 3.3, R * 0.95, 0x9a6a9c],
-            [R * 2.8, R * 0.62, 0x744a78],
+            [R * 3.3, R * 0.95, 0xc09a90],
+            [R * 2.8, R * 0.62, 0x94706c],
           ],
         });
         birds({ n: 11, r: R * 0.6, y: Y + R * 0.36, s: R * 0.034, c: 0x3a2440 });

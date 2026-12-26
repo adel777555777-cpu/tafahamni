@@ -995,33 +995,10 @@ float bd=smoothstep(.80,.84,abs(vUv.x));a=mix(a,mix(vec3(1.,.98,.92),vec3(.92,.8
       return m;
     };
     {
-      const P = [];
-      for (let i = 0; i <= 26; i++) {
-        const u = i / 26;
-        P.push(new THREE.Vector2(mix(15, 3, Math.pow(u, 0.6)), u * 21));
-      }
-      P.push(new THREE.Vector2(2.4, 20.6), new THREE.Vector2(2, 19));
-      const g = new THREE.LatheGeometry(P, 56), q = g.attributes.position;
-      for (let i = 0; i < q.count; i++) {
-        const x = q.getX(i), y = q.getY(i), z = q.getZ(i), a = Math.atan2(z, x), k = 1 + (K.f3(Math.cos(a) * 2.4 + 9, y * 0.13 + 3, Math.sin(a) * 2.4 + 9, 4) - 0.5) * 0.62 * (y > 18 ? 0.4 : 1);
-        q.setXYZ(i, x * k, y, z * k);
-      }
-      g.computeVertexNormals();
-      const m = std({ color: 0x57404a, roughness: 0.95 });
-      m.onBeforeCompile = (s) => {
-        s.uniforms.t = uT;
-        s.vertexShader = "varying vec3 vWp;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvWp=position;");
-        s.fragmentShader = "uniform float t;varying vec3 vWp;\n" + NZ + s.fragmentShader.replace("#include <emissivemap_fragment>", `
-float an=atan(vWp.z,vWp.x)*3.;float cr=fb(vec2(an+fb(vWp.xz*.5)*1.6,vWp.y*.10));float lv=smoothstep(.055,.0,abs(cr-.5))*smoothstep(2.,16.,vWp.y)+smoothstep(19.6,20.6,vWp.y);
-float fl=.6+.6*fb(vec2(an*3.,vWp.y*.8+t*1.1));totalEmissiveRadiance+=mix(vec3(1.,.16,.02),vec3(1.,.66,.16),lv*fl)*lv*fl*2.1;diffuseColor.rgb*=.6+.7*fb(vec2(an*2.,vWp.y));`);
-      };
       const y0 = 0.4;
-      mesh(g, m, VOLC.x, y0, VOLC.z);
+      window.TFM_MAP(THREE, K, { scene, mob }).volcano({ x: VOLC.x, y: y0, z: VOLC.z, r: 15.5, h: 20, cr: 0.17, seed: 3, n: 7, c: 0xffe6e0, ck: 2.1, g: 1.5, face: 1.4, sh: 1.5, sw: 1.7 });
       [[15.5, 4], [12, 9], [8.5, 15], [5, 22]].forEach(([r, h]) => occ.push({ x: VOLC.x, z: VOLC.z, r, y: h }));
-      const lava = flow("float n=fb(w.xz*1.6+t*.15),q=fb(w.xz*3.-t*.2);c=mix(vec3(.75,.08,.01),vec3(1.,.78,.25),smoothstep(.35,.75,n*.6+q*.5))*1.7;");
-      const top = mesh(new THREE.CircleGeometry(2.6, 28).rotateX(-Math.PI / 2), lava, VOLC.x, y0 + 19.8, VOLC.z);
-      top.castShadow = false;
-      const pl = new THREE.PointLight(0xff5a1e, 160, 34, 1.8);
+      const pl = new THREE.PointLight(0xff5a1e, 60, 34, 1.8);
       pl.position.set(VOLC.x - 11, 9, VOLC.z + 2);
       scene.add(pl);
       const hz = mesh(new THREE.PlaneGeometry(1, 1), add({ color: 0xff5a1e, opacity: 0.5 }), VOLC.x, y0 + 22, VOLC.z);

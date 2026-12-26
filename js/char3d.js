@@ -28,7 +28,8 @@
     return n;
   }
   /* لمعة ناعمة على الأطراف وظل خفيف من تحت: تعطي المجسم حجم حقيقي بدل اللون المسطح */
-  const RIM = "{vec3 rU=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;float rD=dot(normal,rU),rM=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);diffuseColor.rgb*=mix(.66,1.04,smoothstep(-.95,.35,rD));totalEmissiveRadiance+=mix(diffuseColor.rgb,vec3(1.),.3)*rM*(.22+.5*smoothstep(-.3,.9,rD));}";
+  /* p113: الشخصية تنفصل عن الماب: حافة نور أوضح (باردة للون الأسود والغامق) وتشبع أعلى شوي من الأرضية */
+  const RIM = "{vec3 rU=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;float rD=dot(normal,rU),rM=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.2);diffuseColor.rgb*=mix(.62,1.08,smoothstep(-.95,.35,rD));float rL=dot(diffuseColor.rgb,vec3(.3,.6,.1)),rK=1.-smoothstep(.012,.11,rL);diffuseColor.rgb=max(mix(vec3(rL),diffuseColor.rgb,1.12),0.);vec3 rC=mix(mix(diffuseColor.rgb,vec3(1.),.36),vec3(.52,.66,.95),rK);totalEmissiveRadiance+=rC*rM*(.3+.62*smoothstep(-.4,.9,rD))*(1.+rK*.45)+vec3(.012,.015,.022)*rK;}";
   /* قماش اللبس (تيشيرت وجينز): خامة وحدة بألوان على النقاط، والخياطة والجيوب والشعار مرسومة حسابياً (بدون صور).
      cuv: x حول الجسم، y النوع: <0 جلد، 2.. رجل الجينز، 4.. تيشيرت، 6.. ورك الجينز، 8.. حواف */
   const CLOTH = {
@@ -433,7 +434,7 @@ const e1 = U.r1 + t1;
     }
     if (o.gun) addGun(THREE, c, o.ring || col.getHex());
     /* ظل تلامس ناعم تحت القدمين: يثبّت الشخصية على الأرض */
-    c.blob = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.05), new THREE.MeshBasicMaterial({ map: blobT(THREE), color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    c.blob = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshBasicMaterial({ map: blobT(THREE), color: 0x000000, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     c.blob.rotation.x = -Math.PI / 2;
     c.blob.position.y = 0.007;
     root.add(c.blob);
@@ -557,7 +558,7 @@ const e1 = U.r1 + t1;
     /* الحوض نفسه ما ينط: الفرق بين الحالات يذوب بسرعة */
     h = ease(a, "hy", h, 38, dt);
     c.hips.position.y = h;
-    if (c.blob) (c.blob.material.opacity = ease(a, "bl", s.air ? 0 : 0.5, 18, dt)), (c.blob.visible = c.blob.material.opacity > 0.03 && Math.abs(c.root.rotation.x) < 0.3);
+    if (c.blob) (c.blob.material.opacity = ease(a, "bl", s.air ? 0 : 0.62, 18, dt)), (c.blob.visible = c.blob.material.opacity > 0.03 && Math.abs(c.root.rotation.x) < 0.3);
     if (kj) c.hips.rotation.set(0, Math.sin(ph * TAU + 0.5) * (0.2 + 0.08 * a.run) * am, Math.cos(ph * TAU) * (0.085 - 0.03 * a.run) * am), (c.hips.position.x = Math.sin((ph - st / 2 + 0.25) * TAU) * -0.02 * am * (1 - 0.4 * a.run));
     c.legs.forEach((L, i) => {
       let r;

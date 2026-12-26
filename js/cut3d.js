@@ -42,6 +42,7 @@
     scene.add(warm);
 
     const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM, sun: key, exposure: 1.0 });
+    const FX = window.TFM_MAP(THREE, K, { scene, mob });
     const ctex = (w, h, fn) => {
       const c = document.createElement("canvas");
       c.width = w;
@@ -62,7 +63,7 @@
     };
 
     /* ---------------- الأرضية والطاولة ---------------- */
-    const floor = mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x120d0b, roughness: 0.75, metalness: 0.2 }), 0, -1.1, 0);
+    const floor = mesh(new THREE.PlaneGeometry(40, 40), K.world(K.stone("slab", new THREE.Color(0.62, 0.46, 0.38)), 0.45), 0, -1.1, 0);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     const oct = (w, d, c, h, bev) => {
@@ -74,21 +75,39 @@
       g.translate(0, -bev, 0);
       return { g, P };
     };
-    const slabTex = ctex(512, 384, (x, w, h) => {
-      x.fillStyle = "#171412";
-      x.fillRect(0, 0, w, h);
-      const r = rng(5);
-      for (let i = 0; i < 5000; i++) {
-        const c = 18 + r() * 40;
-        x.fillStyle = `rgba(${c + 8},${c},${c - 4},.45)`;
-        x.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3);
+    /* لوح خشب جوز: يفصل الستيك والشخصيات عن الأرضية */
+    const slabTex = ctex(1024, 768, (x, w, h) => {
+      const r = rng(5), N = 9;
+      for (let i = 0; i < N; i++) {
+        const l = 27 + r() * 9;
+        x.fillStyle = `hsl(${25 + r() * 7},${36 + r() * 10}%,${l}%)`;
+        x.fillRect(0, (i * h) / N, w, h / N);
+        x.save();
+        x.beginPath();
+        x.rect(0, (i * h) / N, w, h / N);
+        x.clip();
+        const kx = r() * w, ky = ((i + 0.5) * h) / N;
+        for (let k = 0; k < 34; k++) {
+          const y = (i * h) / N + (k / 34) * (h / N), a = 3 + r() * 5, q = r() * 6;
+          x.strokeStyle = r() < 0.6 ? `rgba(38,16,6,${0.12 + r() * 0.3})` : `rgba(230,170,110,${0.06 + r() * 0.14})`;
+          x.lineWidth = 0.8 + r() * 2;
+          x.beginPath();
+          for (let u = 0; u <= 32; u++) {
+            const px = (u / 32) * w, d = Math.exp(-Math.pow((px - kx) / 60, 2)) * 13 * Math.sign(y - ky);
+            u ? x.lineTo(px, y + Math.sin(u * 0.4 + q) * a * 0.5 + d) : x.moveTo(px, y);
+          }
+          x.stroke();
+        }
+        x.restore();
+        x.fillStyle = "rgba(14,6,3,.85)";
+        x.fillRect(0, (i * h) / N - 1.5, w, 3);
       }
     });
     slabTex.wrapS = slabTex.wrapT = THREE.RepeatWrapping;
     slabTex.repeat.set(0.16, 0.2);
     slabTex.offset.set(0.5, 0.5);
     const T = oct(3.55, 2.6, 0.45, 0.42, 0.06);
-    mesh(T.g, new THREE.MeshStandardMaterial({ map: slabTex, roughness: 0.55, metalness: 0.25 }), 0, 0, 0, true);
+    mesh(T.g, new THREE.MeshStandardMaterial({ map: slabTex, roughness: 0.48, envMapIntensity: 0.8 }), 0, 0, 0, true);
     const edge = (y, k) => {
       const pts = T.P.map((p) => V3(p[0] * k, y, p[1] * k));
       const path = new THREE.CurvePath();
@@ -120,8 +139,10 @@
       mesh(new THREE.PlaneGeometry(0.9, 2.3), new THREE.MeshBasicMaterial({ map: banTex, transparent: true }), s * 3.7, 0.9, -4.6);
       const col = new THREE.MeshStandardMaterial({ color: 0x2a1c14, roughness: 0.4, metalness: 0.7 });
       mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.35, 16), col, s * 4.5, -0.9, -2.6, true);
-      mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.7, 12), glow(0xff8418, 1.3), s * 4.5, -0.38, -2.6);
-      mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 16), col, s * 4.5, 0.02, -2.6);
+      mesh(new THREE.CylinderGeometry(0.52, 0.3, 0.34, 20), new THREE.MeshStandardMaterial({ color: 0xc98f3c, metalness: 0.9, roughness: 0.35 }), s * 4.5, -0.58, -2.6, true);
+      const fl = mesh(new THREE.PlaneGeometry(1, 1.7).translate(0, 0.72, 0), FX.flame(), s * 4.5, -0.45, -2.6);
+      fl.scale.setScalar(1.25);
+      fl.renderOrder = 5;
     });
     /* إكليل الجبل والملح */
     const herb = new THREE.MeshStandardMaterial({ color: 0x55713a, roughness: 0.8 });

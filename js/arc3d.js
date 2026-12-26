@@ -35,6 +35,7 @@
     Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 18, bottom: -18, near: 1, far: 60 });
     scene.add(sun, sun.target);
     const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM: lowFx, sun, exposure: 1.02 });
+    const FX = window.TFM_MAP(THREE, K, { scene, mob });
     const GL = K.glowC;
 
     const ctex = (w, h, fn) => {
@@ -49,7 +50,7 @@
     };
     const stoneM = K.world(K.stone("wall", 0xb6a7a4), 0.42),
       topM = K.world(K.stone("slab", new THREE.Color(0.95, 0.82, 0.7)), 0.5),
-      rockM = K.stone("rock", new THREE.Color(0.85, 0.66, 0.66)),
+      rockM = FX.glow(K.stone("rock", new THREE.Color(0.8, 0.72, 0.74)), -7, 2.6, 1.1),
       goldM = new THREE.MeshStandardMaterial({ color: 0xffc65a, metalness: 0.8, roughness: 0.32, envMapIntensity: 2, emissive: 0x6a3c08, emissiveIntensity: 0.6 });
     const woodTex = ctex(128, 128, (c, w, h) => {
       const R = rng(5);
@@ -90,11 +91,7 @@
     const NO = `float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     const lava = mesh(
       new THREE.PlaneGeometry(140, 220),
-      new THREE.ShaderMaterial({
-        uniforms: { t: K.uT, uL: K.uL },
-        vertexShader: "varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}",
-        fragmentShader: `uniform float t,uL;varying vec3 w;${NO}void main(){vec2 p=w.xz*.36;float a=fb(p*.9+vec2(t*.05,-t*.035)),b=fb(p*2.1-vec2(t*.04,-t*.03)+a*2.6),r=fb(p*5.+b*2.);float q=b*.8+r*.25;vec3 c=mix(mix(vec3(.13,.06,.06),vec3(.3,.17,.16),fb(p*9.)),vec3(.82,.18,.02),smoothstep(.55,.8,q));c=mix(c,vec3(1.,.62,.12),smoothstep(.72,.88,q));c=mix(c,vec3(.1,.04,.05),smoothstep(14.,40.,abs(w.x))*.9);gl_FragColor=vec4(uL>.5?pow(c,vec3(2.2))*1.3:c,1.);}`,
-      }),
+      FX.lava({ k: 0.75, sx: 1, fade: [55, 110], cz: -20 }),
       0,
       -7,
       -40,
@@ -119,6 +116,11 @@
       scene.add(im);
     }
 
+    FX.sky();
+    FX.volcano({ x: 15, y: -7.4, z: -C.L - 26, r: 24, h: 24, seed: 2, n: 7 });
+    FX.volcano({ x: 24, y: -7.3, z: -34, r: 9, h: 9, seed: 5, face: 2.6 });
+    FX.volcano({ x: 15, y: -7.2, z: -12, r: 3.4, h: 2.8, seed: 7, n: 4, smoke: 0 });
+    FX.volcano({ x: 13, y: -7.2, z: -56, r: 4, h: 3.4, seed: 9, n: 4, smoke: 0 });
     /* فوانيس */
     const lantern = (x, y, z, parent) => {
       box(0.28, 0.3, 0.28, ironM, x, y + 0.15, z, parent, 0);
@@ -196,11 +198,7 @@
         em.rotation.x = -Math.PI / 2;
         for (let i = 0; i < 7; i++) box(w - 0.06, 0.1, 0.12, ironM, cx, -0.045, -(o.d0 + (ln * (i + 0.5)) / 7), G);
         /* جدران لهب متحركة */
-        const fm = new THREE.ShaderMaterial({
-          uniforms: { t: { value: 0 }, k: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
-          vertexShader: "varying vec2 v;varying float s;void main(){v=uv;s=position.x*1.7+position.z*2.3;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-          fragmentShader: "uniform float t,k;varying vec2 v;varying float s;float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){float y=v.y/max(k,.01);vec2 p=vec2(s*1.6,v.y*3.2-t*5.5);float q=n(p)*.6+n(p*2.3)*.4;float a=smoothstep(y*.85-.22,y*.85+.12,q)*(1.-smoothstep(.7,1.,y))*step(.01,k);vec3 c=mix(vec3(1.,.13,.01),vec3(1.,.72,.16),smoothstep(.15,.75,a*(1.15-y)));gl_FragColor=vec4(c*a*.6,1.);}",
-        });
+        const fm = FX.wallFire();
         const fl = new THREE.Group();
         G.add(fl);
         for (let i = 0; i < 4; i++) {

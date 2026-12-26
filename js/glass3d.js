@@ -298,14 +298,8 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     /* ---- لهب ---- */
     const flameG = new THREE.PlaneGeometry(1, 1.9);
     flameG.translate(0, 0.8, 0);
-    const flameM = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: { t: uT, uL },
-      vertexShader: `varying vec2 v;varying float s;void main(){v=uv;s=modelMatrix[3].x*3.1+modelMatrix[3].z*1.7;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);vec2 k=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));p.xy+=position.xy*k;gl_Position=projectionMatrix*p;}`,
-      fragmentShader: `uniform float t,uL;varying vec2 v;varying float s;${NOISE}void main(){vec2 p=v;float f=fb(vec2(p.x*3.2+s,p.y*2.3-t*2.6+s)),g=fb(vec2(p.x*7.-s,p.y*5.-t*4.4));float x=(p.x-.5+(f-.5)*.5*p.y)*2.;float w=mix(.6,.02,pow(p.y,.72))*(.72+g*.5);float d=smoothstep(w,w*.15,abs(x))*smoothstep(0.,.08,p.y)*smoothstep(1.,.5,p.y+(1.-g)*.32);vec3 c=mix(vec3(.95,.22,.03),vec3(1.,.72,.2),smoothstep(.15,.7,d));c=mix(c,vec3(1.,.95,.72),smoothstep(.72,1.,d)*(1.-p.y));float a=1.;c*=d;${OUT(3.4)}}`,
-    });
+    const FX = window.TFM_MAP(THREE, { uT, uL, f3 }, { scene, mob });
+    const flameM = FX.flame();
     const flame = (x, y, z, k, p) => {
       const f = new THREE.Mesh(flameG, flameM);
       f.position.set(x, y, z);

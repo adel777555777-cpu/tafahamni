@@ -62,18 +62,14 @@
     Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
     scene.add(key);
     const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM: lowFx, sun: key, exposure: 1.0 });
+    const FX = window.TFM_MAP(THREE, K, { scene, mob });
     const GL = K.glowC;
 
     /* ---------------- الوادي والحمم ---------------- */
     const NO = `float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
-    const LAVA_FS = `uniform float t,uL,cz;varying vec3 w;${NO}void main(){vec2 p=w.xz*.42;float a=fb(p*.9+vec2(t*.05,-t*.035)),b=fb(p*2.1-vec2(t*.04,-t*.03)+a*2.6),r=fb(p*5.+b*2.);float q=b*.8+r*.25;vec3 c=mix(mix(vec3(.13,.065,.06),vec3(.3,.19,.175),fb(p*9.)),vec3(.8,.17,.02),smoothstep(.56,.8,q));c=mix(c,vec3(1.,.6,.12),smoothstep(.72,.88,q));float d=length(vec2(w.x*.8,cz-w.z));c=mix(c,vec3(.09,.03,.03),smoothstep(12.,34.,d)*.92);gl_FragColor=vec4(uL>.5?pow(c,vec3(2.2))*1.35:c,1.);}`;
     const lava = new THREE.Mesh(
       new THREE.PlaneGeometry(120, 120),
-      new THREE.ShaderMaterial({
-        uniforms: { t: K.uT, uL: K.uL, cz: { value: 0 } },
-        vertexShader: "varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}",
-        fragmentShader: LAVA_FS,
-      }),
+      FX.lava({ k: 0.62, sx: 0.8, fade: [16, 40] }),
     );
     lava.rotation.x = -Math.PI / 2;
     lava.position.y = -8;
@@ -81,7 +77,7 @@
 
     const rr = rng(21),
       O = new THREE.Object3D();
-    const rockM = K.stone("rock", new THREE.Color(0.9, 0.74, 0.72)),
+    const rockM = FX.glow(K.stone("rock", new THREE.Color(0.82, 0.76, 0.78)), -8, 2.2, 1.1),
       stoneM = K.world(K.stone("wall", 0xb9aeb6), 0.42),
       topM = K.world(K.stone("slab", new THREE.Color(0.82, 0.78, 0.84)), 0.36),
       goldM = new THREE.MeshStandardMaterial({ color: 0xffc65a, metalness: 0.8, roughness: 0.32, envMapIntensity: 2, emissive: 0x6a3c08, emissiveIntensity: 0.6 });

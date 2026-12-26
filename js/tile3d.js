@@ -42,6 +42,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     rim.position.set(4, 6, -14);
     scene.add(rim);
     const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM, sun, exposure: 1.0 });
+    const FX = window.TFM_MAP(THREE, K, { scene, mob });
     const uT = { value: 0 },
       uHot = { value: 0.4 };
     const std = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75 }, o || {}));
@@ -55,7 +56,7 @@ float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+7.)*.15;}`;
     };
     const gold = std(0xc98f3c, { metalness: 0.92, roughness: 0.34, envMapIntensity: 1.5 }),
       stone = K.world(K.stone("rock", 0xd8c8c6), 0.42),
-      dark = K.world(K.stone("wall", 0xa89a9e), 0.4),
+      dark = FX.glow(K.world(K.stone("wall", 0xa89a9e), 0.4), -5.2, 1.3, 1),
       strip = new THREE.MeshBasicMaterial({ color: 0xc87a10, toneMapped: false });
     /* ---- البلاطات: كل وحدة لها حركتها ---- */
     const N2 = C.N * C.N,
@@ -183,14 +184,7 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
     /* ---- لهب (لوحة تواجه الكاميرا بشيدر خفيف) ---- */
     const flameG = new THREE.PlaneGeometry(1, 1.7);
     flameG.translate(0, 0.72, 0);
-    const flameM = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: { t: uT },
-      vertexShader: `varying vec2 v;varying float s;void main(){v=uv;s=modelMatrix[3].x*3.1+modelMatrix[3].z;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);vec2 k=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));p.xy+=position.xy*k;gl_Position=projectionMatrix*p;}`,
-      fragmentShader: `uniform float t;varying vec2 v;varying float s;${NOISE}void main(){vec2 p=v;float f=fb(vec2(p.x*3.+s,p.y*2.6-t*2.3+s));float x=(p.x-.5+(f-.5)*.42*p.y)*2.;float w=mix(.62,.04,pow(p.y,.8));float d=smoothstep(w,w*.25,abs(x))*smoothstep(1.,.5,p.y+f*.32)*smoothstep(0.,.08,p.y);vec3 c=mix(vec3(1.,.22,.02),vec3(1.,.82,.28),d*1.1-p.y*.45);gl_FragColor=vec4(c*d*1.5,d);}`,
-    });
+    const flameM = FX.flame();
     const flame = (x, y, z, k, p) => {
       const f = new THREE.Mesh(flameG, flameM);
       f.position.set(x, y, z);
@@ -225,21 +219,17 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
     {
       const lv = new THREE.Mesh(
         new THREE.CircleGeometry(46, 48),
-        new THREE.ShaderMaterial({
-          uniforms: { t: uT },
-          vertexShader: "varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-          fragmentShader: `uniform float t;varying vec2 v;${NOISE}void main(){vec2 p=v*.34;float a=fb(p+vec2(t*.05,-t*.03)),b=fb(p*1.9-vec2(t*.04)+a*2.);float k=smoothstep(.56,.78,b);float q=fb(p*7.);vec3 c=mix(mix(vec3(.12,.06,.065),vec3(.27,.17,.165),q),vec3(.86,.2,.02),k);c+=vec3(.8,.4,.08)*smoothstep(.72,.9,b);float f=smoothstep(44.,13.,length(v));gl_FragColor=vec4(mix(vec3(.05,.014,.02),c,f),1.);}`,
-        }),
+        FX.lava({ k: 0.85, fade: [15, 42] }),
       );
       lv.rotation.x = -Math.PI / 2;
       lv.position.y = -5.2;
       scene.add(lv);
-      const lp = new THREE.Mesh(new THREE.PlaneGeometry(C.H * 2 + 0.16, C.H * 2 + 0.16), new THREE.ShaderMaterial({ uniforms: { t: uT, uL: K.uL }, vertexShader: "varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: `uniform float t,uL;varying vec2 v;${NOISE}void main(){float a=fb(v*.8+vec2(t*.13,-t*.09)),b=fb(v*1.9-vec2(t*.1,-t*.07)+a*2.6),r=fb(v*4.6+b*2.);float q=b*.8+r*.25;vec3 c=mix(vec3(.13,.022,.012),vec3(.95,.22,.02),smoothstep(.4,.66,q));c=mix(c,vec3(1.,.64,.13),smoothstep(.64,.82,q));gl_FragColor=vec4(uL>.5?pow(c,vec3(2.2))*1.5:c,1.);}` }));
+      const lp = new THREE.Mesh(new THREE.PlaneGeometry(C.H * 2 + 0.16, C.H * 2 + 0.16), FX.lava({ k: 1.25, heat: 0.22, v: 1.6, fade: [900, 999] }));
       lp.rotation.x = -Math.PI / 2;
       lp.position.y = LVY;
       scene.add(lp);
       const r = rng(21),
-        rk = new THREE.InstancedMesh(K.orb(5, (x, y, z) => [0.72 + K.f3(x * 2 + 5, y * 2, z * 2, 4) * 0.62, 0]), K.stone("rock", 0xffffff), 46),
+        rk = new THREE.InstancedMesh(K.orb(5, (x, y, z) => [0.72 + K.f3(x * 2 + 5, y * 2, z * 2, 4) * 0.62, 0]), FX.glow(K.stone("rock", 0xb9b2b4), -5.2, 1.5, 1.1), 46),
         o = new THREE.Object3D();
       for (let i = 0; i < 46; i++) {
         const a = r() * TAU,
@@ -253,6 +243,11 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
       }
       scene.add(rk);
     }
+    FX.volcano({ x: -16, y: -5.4, z: -12, r: 6.8, h: 8.2, seed: 3, face: 0.9 });
+    FX.volcano({ x: 17, y: -5.4, z: -10.5, r: 5.6, h: 6.4, seed: 8, face: 2.2 });
+    FX.volcano({ x: -14, y: -5.3, z: 3, r: 2.6, h: 2, seed: 6, n: 4, smoke: 0, sn: 60 });
+    FX.volcano({ x: 13.5, y: -5.3, z: 4, r: 2.3, h: 1.7, seed: 9, n: 4, smoke: 0, sn: 60 });
+    FX.pops(-5.2, 9.5, 18, 18, 1);
     const crT = crown(0);
     /* ---- جسيمات: شرر الذراع + غبار الهبوط + انفجار الاحتراق ---- */
     const sparks = { put: (x, y, z, vx, vy, vz, l, r, g, b) => K.spark(x, y, z, vx, vy + 1.4, vz, l, r, g, b), step() {} },
