@@ -565,6 +565,51 @@
       .sort((a, b) => a.ord - b.ord);
   }
   const DRAW_MS = 11000;
+  /* ===== فرق مؤقتة (غرفة فردية + لعبة زملاء): قبل اللعبة ينقسم اللاعبين فريقين بالقرعة، واللعبة تشتغل كأنها فرق،
+     وبعدها كل لاعب يرجع مقعده ورصيده وياخذ نتيجة فريقه. sv.vt = {map: {pid: مقعده}, n: عدد المقاعد} */
+  function vtOn() {
+    const sv = H.sv;
+    if (sv.vt || sv.mode !== "ind") return false;
+    hostMode();
+    const seated = Object.values(sv.players).filter((p) => isSeat(p.side)),
+      on = cdShuffle(seated.filter((p) => !p.manual && pOnline(p.pid))),
+      off = seated.filter((p) => !on.includes(p));
+    if (on.length < 3) return false;
+    const map = {};
+    seated.forEach((p) => (map[p.pid] = p.side));
+    sv.vt = { map, n: MODE.n };
+    on.concat(off).forEach((p, i) => (p.side = i % 2));
+    sv.mode = "team";
+    hostMode();
+    return true;
+  }
+  function vtOff() {
+    const sv = H.sv,
+      V = sv && sv.vt;
+    if (!V) return false;
+    sv.vt = null;
+    sv.mode = "ind";
+    const late = [];
+    Object.values(sv.players).forEach((p) => {
+      if (V.map[p.pid] != null) p.side = V.map[p.pid];
+      else if (isSeat(p.side) || p.vl) (p.side = "s"), late.push(p);
+      delete p.vl;
+    });
+    late.forEach((p) => (p.side = freeSeat()));
+    sv.score = Array.from({ length: V.n }, () => 0);
+    hostMode();
+    return true;
+  }
+  /* نتيجة الفريقين ← نتيجة كل مقعد (قبل vtOff) */
+  function vtSpread(two) {
+    const sv = H.sv,
+      out = Array.from({ length: sv.vt.n }, () => 0);
+    for (const pid in sv.vt.map) {
+      const p = sv.players[pid];
+      if (p && isSeat(p.side)) out[sv.vt.map[pid]] = +(two || [])[p.side] || 0;
+    }
+    return out;
+  }
   /* يحدد مين يلعب: مباشرة، أو قرعة، أو اللعبة مقفلة (من جدول js/compat.js) */
   function prepLineup(id) {
     const sv = H.sv,
@@ -582,7 +627,7 @@
       });
       const r = G && G.evalInd ? G.evalInd(id, on) : { st: on >= 2 ? "ok" : "lock", why: "تحتاج لاعبين اثنين على الأقل" };
       if (r.st === "lock") return r;
-      return { st: "ok", lu, label: "", n: 1 };
+      return { st: "ok", lu, label: "", n: 1, vt: r.vt || 0 };
     }
     const A0 = realOf(0),
       B0 = realOf(1);
@@ -1043,9 +1088,12 @@
         d = { ...d, nm: nm2 };
       }
       if (!p) {
-        if (sv.mode === "ind" && side !== "s") side = freeSeat();
+        const vl = sv.vt && side !== "s" ? 1 : 0; /* دخل وقت الفرق المؤقتة: يتفرج وياخذ مقعده بعدها */
+        if (vl) side = "s";
+        else if (sv.mode === "ind" && side !== "s") side = freeSeat();
         else if (sv.mode !== "ind" && side !== "s") side = autoTeam(side === "a" ? -1 : side);
         p = { pid: rid(8), name: clip(d.nm, 16), side, ord: ++sv.ord };
+        if (vl) p.vl = 1;
         sv.players[p.pid] = p;
         log(`${p.name} دخل ${side === "s" ? "كمتفرج" : "مع " + teamName(side)}`, "in");
       } else {
@@ -1394,7 +1442,7 @@
   function hyGame() {
     const h = hyGet(),
       g = H.sv.game;
-    if (!h || !g || H.sv.cp.st !== "play") return null;
+    if (!h || !g || H.sv.vt || H.sv.cp.st !== "play") return null;
     if (!h.g || h.g.id !== g._k) h.g = { id: g._k, gid: g.id, A: SD().map(() => []), cb: ZZ(), mc: ZZ(), bon: ZZ(), nt: [], bt: null, gAt: HYP().GOLD.has(g.id) ? now() + 25000 + rint(35000) : 0, gold: 0, dbl: {} };
     return h.g;
   }
@@ -1494,6 +1542,7 @@
     const h = hyGet();
     if (!h) return "";
     if (a === "pred") {
+      if (H.sv.vt) return "انقسمتوا فريقين، التوقع قفل";
       const cp = H.sv.cp,
         t = +d.t;
       if (cp.st !== "next" && cp.st !== "intro") return "بدأت اللعبة، التوقع قفل";
@@ -1574,6 +1623,13 @@
     }
     if (cp.st === "result" && cp.result) o.result = Object.assign({}, cp.result);
     o.cd = cdPub();
+    if (sv.vt) {
+      /* وقت الفرق المؤقتة: رصيد الفريق المعروض = مجموع أصحابه */
+      const two = [0, 0];
+      for (const pid in sv.vt.map) if (sv.players[pid] && isSeat(sv.players[pid].side)) two[sv.players[pid].side] += cp.tot[sv.vt.map[pid]] || 0;
+      Object.assign(o, { vt: 1, tot: two, n: 2, rank: cpRank(two), res: o.res.map((r) => ({ id: r.id, gain: [0, 0], mult: r.mult })) });
+      if (o.intro) o.intro.vt = 1;
+    }
     return o;
   }
   /* اللي لازم يضغطون «فهمت»: كل اللاعبين المتصلين (مو المتفرجين) */
@@ -1594,6 +1650,7 @@
     const sv = H.sv,
       cp = sv.cp;
     if (sv.game) A.endGame();
+    vtOff();
     if (i >= cp.list.length) return cpFinal();
     const id = cp.list[i];
     if (!NET.games[id]) return cpNextRound(i + 1);
@@ -1642,6 +1699,7 @@
     const sv = H.sv,
       cp = sv.cp;
     if (sv.game) A.endGame();
+    vtOff();
     cp.intro = null;
     cp.result = null;
     log("🏆 انتهت المسابقة", "sys");
@@ -1649,7 +1707,13 @@
   }
   /* بعد «فهمت»: نحدد المشاركين (قرعة إذا لزم) */
   function cpLineup(I) {
-    const pre = prepLineup(I.gid);
+    vtOff();
+    let pre = prepLineup(I.gid);
+    if (pre.vt && vtOn()) {
+      pre = prepLineup(I.gid);
+      if (pre.st === "lock") vtOff();
+      else pre = { ...pre, st: "draw", label: pre.label || "فريقين بالقرعة" };
+    }
     if (pre.st === "lock") {
       I.ph = "wait";
       I.msg = pre.why || "عدد اللاعبين ما يناسب هاللعبة";
@@ -1705,7 +1769,7 @@
     if (!sv || !sv.cp || !sv.cp.on) return;
     const cp = sv.cp,
       t = now();
-    if (cp.cd && cp.cd.on) cdTick();
+    if (cp.cd && cp.cd.on && !sv.vt) cdTick();
     hyTick();
     if (cp.st === "money" && t >= cp.until) return cp.cd && cp.cd.on ? cdStart() : cpNextRound(0);
     if (cp.st === "cards") {
@@ -2634,6 +2698,7 @@
       list = (list || []).filter((id) => NET.games[id]);
       if (!list.length) return "اختر لعبة وحدة على الأقل";
       if (sv.game) A.endGame();
+      vtOff();
       /* الفردي: نرتب المقاعد بدون فراغات (كل لاعب يبقى بلونه طول المسابقة) */
       if (sv.mode === "ind") {
         Object.values(sv.players)
@@ -2735,7 +2800,7 @@
     },
     adjust(t, d) {
       const cp = H.sv.cp;
-      if (!cp.on || !isSeat(t)) return;
+      if (!cp.on || !isSeat(t) || H.sv.vt) return;
       d = Math.round(+d || 0);
       cp.tot[t] = Math.max(0, (cp.tot[t] || 0) + d);
       cp.adj.push({ t, d, at: now() });
@@ -2753,6 +2818,7 @@
     reset() {
       const sv = H.sv;
       if (sv.game) A.endGame();
+      vtOff();
       const opt = sv.cp.opt || {};
       sv.cp = cpNew();
       sv.cp.opt = opt;
@@ -2766,7 +2832,7 @@
       const sv = H.sv;
       if (sv.cp && sv.cp.on) return "ما تتغير بعد بداية المسابقة";
       const md = c.md === "ind" ? "ind" : "team";
-      sv.cfg = { md, n: Math.max(2, Math.min(IND_MAX, c.n | 0 || 4)), cap: [0, 1].map((t) => Math.max(1, Math.min(3, ((c.cap || [])[t] | 0) || 3))), pre: ["1v1", "3p", "6p", "2v2", "3v3"].includes(c.pre) ? c.pre : "" };
+      sv.cfg = { md, n: Math.max(2, Math.min(IND_MAX, c.n | 0 || 4)), cap: [0, 1].map((t) => Math.max(1, Math.min(3, ((c.cap || [])[t] | 0) || 3))), pre: ["1v1", "3p", "4p", "6p", "2v2", "3v3"].includes(c.pre) ? c.pre : "" };
       if ((sv.mode || "team") !== md) NET.setMode(md);
       /* تصغير العدد (مثلًا من 3 لاعبين إلى 1 ضد 1): الزايدين يصيرون متفرجين، وتقدر ترجعهم من قائمة اللاعبين */
       const ps = Object.values(sv.players).sort((a, b) => a.ord - b.ord);
@@ -2790,8 +2856,16 @@
     const sv = H.sv,
       cp = sv && sv.cp;
     if (!cp || !cp.on) return null;
-    const raw = sv.score.slice(),
-      sh = window.TFM_MODES.split(SD(), raw, stand).sh,
+    const raw = sv.score.slice();
+    if (sv.vt) {
+      const R = vtSpread(raw),
+        S = R.map((_, i) => i),
+        q = window.TFM_MODES.split(S, R).sh,
+        of = (t) => S.find((i) => Object.keys(sv.vt.map).some((pid) => sv.vt.map[pid] === i && sv.players[pid] && sv.players[pid].side === t)),
+        G2 = gainOf(id, raw);
+      return SD().map((t) => (G2[t] || 0) + Math.round(cpVal(cp) * (cp.mult || 1) * (q[of(t)] || 0)));
+    }
+    const sh = window.TFM_MODES.split(SD(), raw, stand).sh,
       g = gainOf(id, raw);
     return SD().map((t) => (g[t] || 0) + Math.round(cpVal(cp) * (cp.mult || 1) * (sh[t] || 0)));
   };
@@ -3010,8 +3084,15 @@
       if (!m) return "اللعبة غير موجودة";
       const sv = H.sv;
       if (sv.game && sv.game.id === id) return "اللعبة شغالة";
-      const pre = prepLineup(id);
-      if (pre.st === "lock") return pre.why;
+      let pre = prepLineup(id);
+      if (pre.st !== "lock" && pre.vt && vtOn()) {
+        H.forceLu = null;
+        pre = prepLineup(id);
+      }
+      if (pre.st === "lock") {
+        vtOff();
+        return pre.why;
+      }
       sv.lu = {};
       SD().forEach((t) => {
         sv.lu[t] = (pre.lu[t] || []).slice();
@@ -3019,6 +3100,7 @@
       const chk = m.check ? m.check(ctx, opt || {}) : "";
       if (chk) {
         sv.lu = null;
+        vtOff();
         return chk;
       }
       SD().forEach((t) =>
@@ -3051,6 +3133,7 @@
       sv.game = null;
       sv.lu = null;
       sv.gn = 0;
+      vtOff();
       mark(true);
     },
     ctl(cmd, d) {
@@ -3088,13 +3171,21 @@
         console.error(e);
       }
       H.lastG = g;
+      let raw = sc,
+        ww = w;
+      if (sv.vt) {
+        raw = vtSpread(sc);
+        if (stand) stand = vtSpread([0, 1].map((t) => (stand[t] == null ? -1e9 : stand[t])));
+        ww = -1;
+      }
       sv.game = null;
       sv.lu = null;
       sv.gn = 0;
+      vtOff();
       blobClear();
       mark(true);
       try {
-        cpGameDone(g.id, sv.score.slice(), w, false, stand);
+        cpGameDone(g.id, raw, ww, false, stand);
       } catch (e) {
         console.error(e);
       }

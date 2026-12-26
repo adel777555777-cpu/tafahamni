@@ -27,8 +27,9 @@
     SIZE = 28;
   const KINDS = ["star", "heart", "circle", "car"];
   const KNAME = { star: "نجمة", heart: "قلب", circle: "دائرة", car: "سيارة" };
-  const COL = ["#3b8bff", "#ff4d5e"],
-    TNAME = ["الفريق الأزرق", "الفريق الأحمر"];
+  /* 1 ضد 1: أسماء اللاعبين وألوانهم بدل الأزرق والأحمر */
+  const COL = N.TC,
+    TNAME = { get 0() { return esc(N.teamName(0)); }, get 1() { return esc(N.teamName(1)); } };
 
   function rng(s) {
     return () => {
@@ -97,9 +98,9 @@
   };
   const roster = (ctx) => [0, 1].map((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
   function checkFour(ctx) {
-    if (N.MODE && N.MODE.md === "ind") return "هذي اللعبة لنظام الفرق 2 ضد 2 بس";
     const R = roster(ctx);
-    return R.every((L) => L.filter((p) => ctx.online(p.pid)).length === 2 && L.length === 2) ? "" : "تحتاج 4 لاعبين متصلين: 2 بكل فريق";
+    if (N.SD().length > 2) return "تنلعب 1 ضد 1 أو بفريقين";
+    return R.every((L) => L.length && L.length < 4 && L.some((p) => ctx.online(p.pid))) ? "" : "تحتاج لاعب متصل على الأقل بكل فريق (وبالكثير 3)";
   }
   function newGame(G) {
     G.ph = "ready";
@@ -109,9 +110,10 @@
   }
   /* أدوار الجولة: تتبدّل كل جولة */
   const roles = (G, t) => {
+    /* لاعب لحاله يسوي الدورين، والثلاثة يدورون */
     const L = G.teams[t],
-      k = (G.rd - 1) % 2;
-    return { pick: L[k].pid, move: L[1 - k].pid };
+      k = Math.max(0, G.rd - 1);
+    return { pick: L[k % L.length].pid, move: L[(k + 1) % L.length].pid };
   };
   const newBoard = () => ({ tool: "", x: 50, y: 50, done: [], err: 0, last: 0, cool: 0, ev: 0, ok: 0 });
   function startRound(G, now) {
@@ -414,7 +416,7 @@
   /* ---------------- الواجهات ---------------- */
   const seats = (v) =>
     [0, 1]
-      .map((t) => `<div class="ck-team" style="--tc:${COL[t]}"><h4>${TNAME[t]}</h4>${[0, 1].map((i) => { const p = v.teams[t][i]; return p ? `<div class="ck-seat"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>` : `<div class="ck-seat empty"><b>ينتظر لاعب…</b></div>`; }).join("")}</div>`)
+      .map((t) => `<div class="ck-team" style="--tc:${COL[t]}"><h4>${TNAME[t]}</h4>${Array.from({ length: Math.max(1, v.teams[0].length, v.teams[1].length) }, (_, i) => i).map((i) => { const p = v.teams[t][i]; return p ? `<div class="ck-seat"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b></div>` : `<div class="ck-seat empty"><b>ينتظر لاعب…</b></div>`; }).join("")}</div>`)
       .join("");
   function readyHTML(v) {
     return `<div class="ck ck-ready"><div class="ck-pill">تفهمني</div><h2 class="ck-title">🍪 قطّاعات البسكويت</h2>
@@ -425,7 +427,7 @@
   function liveHTML(mt) {
     const col = (t, small) => `<section class="ck-side${small ? " mini" : ""}" data-t="${t}" style="--tc:${COL[t]}"><header><b class="ck-tn">${TNAME[t]}</b><span data-ck="pl${t}"></span></header><div class="ck-board">${boardSVG(t)}</div><div class="ck-prog"><i data-ck="bar${t}"></i></div></section>`;
     return `<div class="ck ck-live${mt < 0 ? " watch" : ""}">
-<div class="ck-top" dir="ltr"><div class="ck-score" style="--tc:${COL[0]}"><small>أزرق</small><b data-ck="w0">0</b></div><div class="ck-mid"><div class="ck-time" data-ck="time">00:40</div><small data-ck="rd"></small></div><div class="ck-score" style="--tc:${COL[1]}"><small>أحمر</small><b data-ck="w1">0</b></div></div>
+<div class="ck-top" dir="ltr"><div class="ck-score" style="--tc:${COL[0]}"><small>${TNAME[0]}</small><b data-ck="w0">0</b></div><div class="ck-mid"><div class="ck-time" data-ck="time">00:40</div><small data-ck="rd"></small></div><div class="ck-score" style="--tc:${COL[1]}"><small>${TNAME[1]}</small><b data-ck="w1">0</b></div></div>
 <div class="ck-order" data-ck="order" dir="rtl"></div>
 <div class="ck-role" data-ck="role"></div>
 <div class="ck-boards" dir="ltr">${mt < 0 ? col(0) + col(1) : col(mt)}<div class="ck-big" data-ck="big" hidden></div></div>
@@ -472,7 +474,7 @@ ${mt < 0 ? "" : `<div class="ck-rival" dir="ltr">${col(1 - mt, true)}</div>`}
     }
     [0, 1].forEach((t) => {
       set(q("w" + t), String(v.wins ? v.wins[t] : 0));
-      set(q("pl" + t), v.teams[t].map((p) => `<img src="${av(p.av)}" alt=""><i class="${p.pid === api.me ? "me" : ""}${p.on === false ? " off" : ""}">${esc(p.nm)}${v.roles && v.ph === "play" ? (v.roles[t].pick === p.pid ? " 🧰" : " ✂️") : ""}</i>`).join(""));
+      set(q("pl" + t), v.teams[t].map((p) => `<img src="${av(p.av)}" alt=""><i class="${p.pid === api.me ? "me" : ""}${p.on === false ? " off" : ""}">${esc(p.nm)}${v.roles && v.ph === "play" ? (v.roles[t].pick === p.pid ? (v.roles[t].move === p.pid ? " 🧰✂️" : " 🧰") : v.roles[t].move === p.pid ? " ✂️" : " 👀") : ""}</i>`).join(""));
       const side = el.querySelector(`.ck-side[data-t="${t}"]`);
       if (!side) return;
       const svg = side.querySelector("svg"),
@@ -516,9 +518,9 @@ ${mt < 0 ? "" : `<div class="ck-rival" dir="ltr">${col(1 - mt, true)}</div>`}
     if (v.ph === "play" && v.me) {
       const t = v.me.t,
         need = v.order[v.B[t].done.length];
-      role = me.pick && me.move ? "🧰✂️ زميلك منقطع: اختر القالب وقص" : me.pick ? `🧰 دورك: <b>اختر القالب</b>${need ? " · المطلوب " + KNAME[need] : ""}` : me.move ? `✂️ دورك: <b>حط القالب على رسمته وقص</b>${v.B[t].tool ? "" : " · انتظر زميلك يختار"}` : "👀 تشاهد";
+      role = me.pick && me.move ? (v.teams[t].length < 2 ? `🧰✂️ <b>اختر القالب وقص</b>${need ? " · المطلوب " + KNAME[need] : ""}` : "🧰✂️ زميلك منقطع: اختر القالب وقص") : me.pick ? `🧰 دورك: <b>اختر القالب</b>${need ? " · المطلوب " + KNAME[need] : ""}` : me.move ? `✂️ دورك: <b>حط القالب على رسمته وقص</b>${v.B[t].tool ? "" : " · انتظر زميلك يختار"}` : "👀 تشاهد";
     } else if (v.ph === "play") role = "👀 مشاهدة";
-    else if (v.ph === "intro") role = `👥 كل فريق: واحد يختار القالب والثاني يقص`;
+    else if (v.ph === "intro") role = v.teams[0].length < 2 ? "🧰✂️ اختر القالب وقص بالترتيب، وأول من يخلص يفوز" : `👥 كل فريق: واحد يختار القالب والثاني يقص`;
     else if (v.ph === "res") role = v.win < 0 ? "🤝 تعادل… تنعاد الجولة" : `🏆 الجولة لـ${TNAME[v.win]}`;
     set(q("role"), role);
     el.querySelector(".ck-live")?.classList.toggle("picking", !!(me.pick && !me.move));
@@ -614,7 +616,7 @@ ${mt < 0 ? "" : `<div class="ck-rival" dir="ltr">${col(1 - mt, true)}</div>`}
         sendMove(el);
       } else if (v.ph === "res") {
         time = "00:00";
-        big = v.win < 0 ? "🤝 تعادل" : "🏆 " + TNAME[v.win];
+        big = v.win < 0 ? "🤝 تعادل" : "🏆 " + N.teamName(v.win);
         once("r" + v.play, () => sfx(api, v.me && v.win === v.me.t ? "win" : "reveal"));
       }
       const tm = q("time"),

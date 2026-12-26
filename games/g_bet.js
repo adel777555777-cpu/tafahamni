@@ -15,14 +15,14 @@ const {esc,n,TC,teamName,sleep}=N;
 const BQ=X.BQ,MAXB=20,CD=3500;
 const norm=s=>String(s||"").trim().toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/^ال/,"").replace(/\s+/g," ");
 function pool(ctx,t){const all=ctx.team(t);const on=all.filter(p=>ctx.online(p.pid));return(on.length>=2?on:all).map(p=>p.pid)}
-function roles(G,ctx){G.rb=[0,0];G.ra=[0,0];for(const t of [0,1]){const L=pool(ctx,t);G.rb[t]=L[G.rn%L.length]||null;G.ra[t]=L[(G.rn+1)%L.length]||null}}
+function roles(G,ctx){G.rb=[0,0];G.ra=[0,0];for(const t of [0,1]){const L=pool(ctx,t);G.rb[t]=L[G.rn%L.length]||null;G.ra[t]=L[(G.rn+1)%L.length]||null}G.one=G.rb.every((p,t)=>p===G.ra[t])?1:0}
 function newQ(G){G.qi=(G.qi||0)+1;G.q=BQ[G.deck[(G.qi-1)%G.deck.length]]}
 function newRound(G,ctx,keepRoles){G.ri=N.rid(6);newQ(G);if(!keepRoles)roles(G,ctx);G.bt=(G.first+G.rn)%2;G.holder=-1;G.bid=0;G.bids=[0,0];G.hist=[];G.ph="bid";G.run=null;G.al=[];G.applied=[];G.ok=null}
 const cnt=G=>G.al.filter(a=>a.ok===true).length;
 function finish(G,ctx,ok){if(G.ph!=="run")return;G.ph="res";G.ok=ok;const t=ok?G.holder:1-G.holder;
  if(ctx.add(t,G.bid,ok?`نجح الرهان (${G.bid})`:`فشل رهان ${teamName(G.holder)} (${G.bid})`,`bt:${G.ri}`))G.applied=[[t,G.bid]];
  ctx.log(ok?`✓ ${ctx.pname(G.ra[G.holder])} وصل ${cnt(G)} من ${G.bid}`:`✗ ${ctx.pname(G.ra[G.holder])} ذكر ${cnt(G)} من ${G.bid}`,"sys")}
-function qText(G){return`${G.q}: كم يقدر خويك يذكر في ${n(G.T)} ثانية؟`}
+function qText(G){return G.one?`${G.q}: كم تقدر تذكر في ${n(G.T)} ثانية؟`:`${G.q}: كم يقدر خويك يذكر في ${n(G.T)} ثانية؟`}
 function phaseText(G){const r=`الجولة ${n(G.rn+1)} من ${n(G.N)}`;
  return{bid:`${r} · المزايدة`,go:`${r} · ${teamName(G.holder)} يجرّبون`,cd:`${r} · استعداد`,run:`${r} · التحدي`,res:`${r} · النتيجة`,over:"انتهت اللعبة"}[G.ph]||""}
 
@@ -32,7 +32,7 @@ N.reg({
  defaults:()=>({N:6,T:30,first:0}),
  setupHTML(o){const seg=(k,vals,lab,fmt)=>`<div class="nx-opts"><b>${lab}</b><div class="seg2">${vals.map(v=>`<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${fmt(v)}</button>`).join("")}</div></div>`;
   return seg("N",[2,4,6,8],"عدد الجولات",v=>`${n(v)} جولات`)+seg("T",[20,30,45,60],"وقت المجيب",v=>`${n(v)} ثانية`)+seg("first",[0,1],"مين يبدأ المزايدة؟",v=>esc(teamName(v)))},
- check(ctx){for(const t of [0,1])if(ctx.team(t).length<2)return`${teamName(t)} يحتاج لاعبين على الأقل (مراهِن ومجيب)`;return""},
+ check(ctx){for(const t of [0,1])if(!ctx.team(t).length)return`${teamName(t)} يحتاج لاعب واحد على الأقل`;return""},
  init(ctx,o){const deck=BQ.map((_,i)=>i);for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
   const G={N:[2,4,6,8].includes(+o.N)?+o.N:6,T:[20,30,45,60].includes(+o.T)?+o.T:30,first:+o.first?1:0,rn:0,deck,qi:0};newRound(G,ctx);return G},
  view(G,who,ctx){const host=who.role==="host",pl=who.role==="player";
@@ -42,7 +42,7 @@ N.reg({
   base.mr=pl?(G.rb[myT]===who.pid?"b":G.ra[myT]===who.pid?"a":""):"";
   /* the question: host + the two bettors while bidding/before the start; everyone once the challenge runs */
   const open=G.ph==="run"||G.ph==="res"||G.ph==="over";
-  const isA=pl&&(G.ra[0]===who.pid||G.ra[1]===who.pid);
+  const isA=pl&&!G.one&&(G.ra[0]===who.pid||G.ra[1]===who.pid);
   /* everyone sees the auction and the question, except the two answerers (they find out when their challenge starts) */
   if(host||open||(!isA&&(G.ph==="bid"||G.ph==="go"||G.ph==="cd")))base.q=G.q?qText(G):"";
   if(G.ph==="bid"&&pl&&G.rb[G.bt]===who.pid){base.can="bid";base.canPass=H>=0&&H!==G.bt}
@@ -50,7 +50,9 @@ N.reg({
   if(G.ph==="run"&&pl&&G.ra[H]===who.pid)base.can="ans";
   if(G.run)base.run={at:G.run.at,end:G.run.end,left:G.run.left,paused:!!G.run.left};
   if(open||G.ph==="cd")base.al=G.al.map(a=>({x:a.x,ok:a.ok,o:a.o?1:0}));
-  base.cnt=cnt(G);
+  base.cnt=cnt(G);base.one=G.one;
+  /* الخصم يحكم الإجابات من جهازه */
+  base.jd=G.ph==="run"&&pl&&myT!==H?1:0;
   if(G.ph==="res"){base.ok=G.ok;base.last=G.rn>=G.N-1}
   if(G.ph==="over")base.final=true;
   if(host){const st=[];for(const t of [0,1]){st.push({pid:G.rb[t],sd:t,r:"المراهِن",x:G.ph==="bid"?(G.bt===t?"دوره يزوّد":G.bids[t]?`راهن ${n(G.bids[t])}`:"ينتظر"):G.bids[t]?`آخر رهان ${n(G.bids[t])}`:"—",now:G.ph==="bid"&&G.bt===t});
@@ -68,6 +70,7 @@ N.reg({
    if(a==="pass"){if(G.holder<0||G.holder===t)return"لازم أحد يراهن أول";G.ph="go";ctx.log(`${who.name}: خلّه يجرّب (${G.bid})`,"act");return true}
    return""}
   if(G.ph==="go"&&a==="ready"){if(G.ra[G.holder]!==who.pid)return"مو دورك";G.ph="cd";G.run={at:now+CD};return true}
+  if(G.ph==="run"&&a==="jd"){if(t===G.holder)return"الخصم هو اللي يحكم";const x=G.al[+(d&&d.i)];if(!x)return"";x.ok=!!d.ok;if(cnt(G)>=G.bid)finish(G,ctx,true);return true}
   if(G.ph==="run"&&a==="ans"){if(G.ra[G.holder]!==who.pid)return"مو دورك";const x=String(d||"").trim().slice(0,40);if(!x)return"";if(G.al.length>=80)return"";
    if(G.al.some(y=>norm(y.x)===norm(x)))return"ذكرتها قبل";G.al.push({x,ok:null});return true}
   return"مو وقت هذا الإجراء"},
@@ -88,7 +91,7 @@ N.reg({
   if(G.ph==="cd"){if(p){r.left=Math.max(0,r.at-now)}else if(r.left!=null){r.at=now+r.left;delete r.left}}},
  tick(G,ctx){const now=ctx.now(),r=G.run;if(r&&r.left!=null)return false;
   if(G.ph==="cd"&&now>=r.at){G.ph="run";r.end=r.at+G.T*1000;ctx.log(`بدأ التحدي: ${ctx.pname(G.ra[G.holder])} يحتاج ${G.bid}`,"sys");return true}
-  if(G.ph==="run"&&now>=r.end){finish(G,ctx,cnt(G)>=G.bid);return true}
+  if(G.ph==="run"&&now>=r.end){/* هوست ولاعب: ما فيه حكم ثالث، فاللي ما رفضه الخصم ينحسب صح */if(window.TFM&&window.TFM.hostPlays)G.al.forEach(a=>{if(a.ok==null)a.ok=true});finish(G,ctx,cnt(G)>=G.bid);return true}
   return false},
  render(el,v,api){
   if(!v||v.ph==null){el.innerHTML='<div class="act"><p class="muted">…</p></div>';return}
@@ -103,7 +106,7 @@ N.reg({
 });
 
 /* ---------------- rendering ---------------- */
-function roleLine(v,api){const T=api.teamName;return`<div class="btx-roles">${[0,1].map(t=>`<div class="btx-tm" style="--tc:${TC[t]}"><b>${esc(T(t))}</b><span>💰 ${esc(v.rb[t].nm)}${v.rb[t].pid===api.me?" (أنت)":""}</span><span>🎤 ${esc(v.ra[t].nm)}${v.ra[t].pid===api.me?" (أنت)":""}</span></div>`).join("")}</div>`}
+function roleLine(v,api){const T=api.teamName;return`<div class="btx-roles">${[0,1].map(t=>`<div class="btx-tm" style="--tc:${TC[t]}"><b>${esc(T(t))}</b><span>💰 ${esc(v.rb[t].nm)}${v.rb[t].pid===api.me?" (أنت)":""}</span>${v.one?"":`<span>🎤 ${esc(v.ra[t].nm)}${v.ra[t].pid===api.me?" (أنت)":""}</span>`}</div>`).join("")}</div>`}
 function qBox(v,api){
  if(v.q)return`<div class="btx-q${v.ph==="bid"||v.ph==="go"||v.ph==="cd"?" sec":""}">${v.ph==="bid"||v.ph==="go"||v.ph==="cd"?`<small>🔒 السؤال السري${api.host?" (يشوفه المراهِنان والهوست)":" (أنت والمراهِن الثاني والهوست بس)"}</small>`:""}<div class="bigq">${esc(v.q)}</div></div>`;
  const me=v.mr==="a";return`<div class="btx-q hid"><b>${me?"🙈 أنت المجيب: السؤال مخفي عنك":"🔒 السؤال سري عند المراهِنين"}</b><small>${me?"تابع الأرقام بس. السؤال يظهر لك أول ما يبدأ التحدي.":"يظهر للكل أول ما يبدأ التحدي."}</small></div>`}
@@ -115,9 +118,9 @@ function shell(v,api){const T=api.teamName,H=v.holder;
   ${v.can==="bid"?`<div class="nums btx-nums">${Array.from({length:MAXB},(_,i)=>i+1).map(x=>`<button type="button" class="nb" data-nb="${x}">${n(x)}</button>`).join("")}</div><button class="btn ghost btx-pass" type="button" data-btx="pass">خلّه يجرّب ✋</button>`:""}
   <div class="btx-hist"></div></div></div>`;
  if(v.ph==="go"||v.ph==="cd"){const me=v.can==="ready"||v.mr==="a"&&api.me===v.ra[H].pid;
-  return`<div class="btx">${head}${roleLine(v,api)}<div class="act"><h3>${me?"دورك! خويك راهن عليك":`${esc(v.ra[H].nm)} من ${esc(T(H))} يجرّب`}</h3>
+  return`<div class="btx">${head}${roleLine(v,api)}<div class="act"><h3>${me?v.one?"دورك! ورّنا":"دورك! خويك راهن عليك":`${esc(v.ra[H].nm)} من ${esc(T(H))} يجرّب`}</h3>
   <div class="btx-tgt"><small>المطلوب</small><b>${n(v.bid)}</b><small>إجابات خلال ${n(v.T)} ثانية</small></div>
-  ${v.ph==="cd"?`<div class="btx-cd" aria-live="assertive"></div>`:v.q&&!me?qBox(v,api):`<div class="btx-q hid"><b>${me?"🎯 تعرف الرقم بس":"🔒 السؤال سري"}</b><small>${me?"السؤال يظهر لك أول ما تضغط ابدأ، والوقت يبدأ مباشرة.":"يظهر للكل أول ما يبدأ التحدي."}</small></div>`}
+  ${v.ph==="cd"?`<div class="btx-cd" aria-live="assertive"></div>`:v.q&&!me?qBox(v,api):`<div class="btx-q hid"><b>${me&&v.one?"⏱ جهّز إجاباتك":me?"🎯 تعرف الرقم بس":"🔒 السؤال سري"}</b><small>${me&&v.one?"الوقت يبدأ أول ما تضغط، وخصمك يحكم إجاباتك.":me?"السؤال يظهر لك أول ما تضغط ابدأ، والوقت يبدأ مباشرة.":"يظهر للكل أول ما يبدأ التحدي."}</small></div>`}
   ${v.can==="ready"?`<button class="btn btx-go" type="button" data-btx="ready">أنا جاهز، ابدأ ${n(v.T)} ثانية ▶</button>`:v.ph==="go"?`<p class="muted">${api.host?"المجيب يبدأ من جهازه، أو ابدأ من لوحة التحكم.":"بانتظار المجيب يبدأ…"}</p>`:""}</div></div>`}
  if(v.ph==="run")return`<div class="btx">${head}<div class="act btx-run"><div class="btx-q open"><div class="bigq">${esc(v.q||"")}</div></div>
   <div class="btx-live"><div class="clock btx-clk">–</div><div class="btx-prog"><b class="btx-cn">0</b><small>من ${n(v.bid)}</small></div></div>
@@ -132,14 +135,14 @@ function update(el,v,api,st){const T=api.teamName,H=v.holder;
  /* pot: rising number */
  const pv=el.querySelector(".btx-pv");if(pv&&H>=0&&st.lastBid!==v.bid){const from=st.lastBid||0;st.lastBid=v.bid;if(from&&v.bid>from&&v.ph==="bid"){rise(pv,from,v.bid);api.sfx.coin?api.sfx.coin():api.sfx.pop&&api.sfx.pop(1)}else pv.textContent=n(v.bid)}
  if(v.ph==="bid"){
-  const tu=el.querySelector(".btx-turn");const th=v.can==="bid"?(H<0?"دورك تفتح المزايدة: كم يقدر خويك يذكر؟":"دورك! زوّد أو قل «خلّه يجرّب»"):v.mr==="a"?`المراهِنين يزوّدون عليك… دور ${esc(v.rb[v.bt].nm)}`:`دور ${esc(v.rb[v.bt].nm)} من ${esc(T(v.bt))} يزوّد`;if(tu._h!==th){tu._h=th;tu.innerHTML=th}
+  const tu=el.querySelector(".btx-turn");const th=v.can==="bid"?(H<0?(v.one?"دورك تفتح المزايدة: كم تقدر تذكر؟":"دورك تفتح المزايدة: كم يقدر خويك يذكر؟"):"دورك! زوّد أو قل «خلّه يجرّب»"):v.mr==="a"?`المراهِنين يزوّدون عليك… دور ${esc(v.rb[v.bt].nm)}`:`دور ${esc(v.rb[v.bt].nm)} من ${esc(T(v.bt))} يزوّد`;if(tu._h!==th){tu._h=th;tu.innerHTML=th}
   el.querySelectorAll(".bside").forEach(b=>{const t=+b.dataset.s;b.classList.toggle("on",v.bt===t);b.classList.toggle("top",H===t);const bb=b.querySelector("b");const tx=v.bids[t]?n(v.bids[t]):"–";if(bb.textContent!==tx){bb.textContent=tx;bb.classList.remove("btx-up");void bb.offsetWidth;bb.classList.add("btx-up")}b.querySelector("em").textContent=H===t?"الرهان الأعلى":""});
   const sent=st.sent===v.hist.length+":"+v.ri;
   el.querySelectorAll(".btx-nums .nb").forEach(b=>{b.disabled=sent||+b.dataset.nb<=v.bid});
   const ps=el.querySelector(".btx-pass");if(ps)ps.disabled=sent||!v.canPass;
   const hs=el.querySelector(".btx-hist");const hh=v.hist.length?v.hist.map((h,i)=>`<span style="--tc:${TC[h.t]}"${i===v.hist.length-1?' class="last"':""}>${esc(v.rb[h.t].nm)} <b>${n(h.v)}</b></span>`).join("<i>←</i>"):'<small class="muted">ما فيه رهانات للحين</small>';if(hs._h!==hh){hs._h=hh;hs.innerHTML=hh}}
  if(v.ph==="run"||v.ph==="res"){
-  const al=el.querySelector(".btx-al");const oral=(v.al||[]).filter(a=>a.o&&a.ok===true).length;const ah=(v.al||[]).map((a,i)=>a.o?"":`<span class="btx-a ${a.ok===true?"ok":a.ok===false?"no":"pend"}">${esc(a.x)}${api.host&&v.ph==="run"?`<button type="button" data-j="${i}" data-ok="1" aria-label="صحيحة" title="صحيحة">✓</button><button type="button" data-j="${i}" data-ok="0" aria-label="خطأ" title="خطأ">✗</button>`:""}</span>`).join("")+(oral?`<span class="btx-a ok">🎤 إجابات شفهية × ${n(oral)}</span>`:"")||(v.ph==="run"?'<small class="muted">الإجابات تظهر هنا. الهوست يحكم عليها.</small>':"");
+  const al=el.querySelector(".btx-al");const oral=(v.al||[]).filter(a=>a.o&&a.ok===true).length;const ah=(v.al||[]).map((a,i)=>a.o?"":`<span class="btx-a ${a.ok===true?"ok":a.ok===false?"no":"pend"}">${esc(a.x)}${(api.host||v.jd)&&v.ph==="run"?`<button type="button" data-j="${i}" data-ok="1" aria-label="صحيحة" title="صحيحة">✓</button><button type="button" data-j="${i}" data-ok="0" aria-label="خطأ" title="خطأ">✗</button>`:""}</span>`).join("")+(oral?`<span class="btx-a ok">🎤 إجابات شفهية × ${n(oral)}</span>`:"")||(v.ph==="run"?'<small class="muted">الإجابات تظهر هنا، والخصم أو الهوست يحكم عليها.</small>':"");
   if(al&&al._h!==ah){al._h=ah;al.innerHTML=ah}
   const cn=el.querySelector(".btx-cn");if(cn&&cn.textContent!==n(v.cnt)){const up=st.cn!=null&&v.cnt>st.cn;cn.textContent=n(v.cnt);if(up){cn.classList.remove("btx-up");void cn.offsetWidth;cn.classList.add("btx-up");api.sfx.ok&&api.sfx.ok()}}st.cn=v.cnt;
   const bar=el.querySelector(".btx-bar i");if(bar)bar.style.width=Math.min(100,v.cnt/Math.max(1,v.bid)*100)+"%"}
@@ -163,6 +166,6 @@ function bind(el){if(el._btxB)return;el._btxB=1;
    if(k==="pass"&&v.can==="bid"&&v.canPass){api.sfx.lockIn&&api.sfx.lockIn();api.send("pass",1);st.sent=v.hist.length+":"+v.ri;el.querySelectorAll(".btx-nums .nb,.btx-pass").forEach(x=>x.disabled=true);return}
    if(k==="ready"&&v.can==="ready"){api.sfx.start?api.sfx.start():api.sfx.click&&api.sfx.click();api.send("ready",1);b.disabled=true;return}
    if((k==="oral"||k==="unoral")&&api.host){api.ctl(k);return}}
-  const j=e.target.closest("[data-j]");if(j&&api.host){api.ctl("judge",{i:+j.dataset.j,ok:j.dataset.ok==="1"});return}});
+  const j=e.target.closest("[data-j]");if(j&&(api.host||v.jd)){const q={i:+j.dataset.j,ok:j.dataset.ok==="1"};api.host?api.ctl("judge",q):api.send("jd",q);return}});
  el.addEventListener("submit",e=>{const f=e.target.closest(".btx-in");if(!f)return;e.preventDefault();const st=el._st;if(!st||st.v.can!=="ans")return;const i=f.querySelector("input");const x=i.value.trim();if(!x)return;st.api.send("ans",x);i.value="";i.focus()})}
 })();

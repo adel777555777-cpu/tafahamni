@@ -447,7 +447,7 @@
     },
     check(ctx) {
       const n = roster(ctx).length;
-      return n < 3 ? "تحتاج 3 لاعبين على الأقل: عدّائين ومتحكم بالفخاخ" : n > 6 ? "تنلعب حتى 6 لاعبين" : "";
+      return n < 2 ? "تحتاج لاعبين على الأقل: عدّاء ومتحكم بالفخاخ" : n > 6 ? "تنلعب حتى 6 لاعبين" : "";
     },
     live: (G) => G.pl.reduce((o, p) => ((o[p.t] = [G.pts[p.t] || 0, String(G.pts[p.t] || 0)]), o), {}),
     standing(G) {
@@ -514,7 +514,7 @@
     ctl(G, c, d, ctx) {
       if (c === "start" && G.ph === "ready") {
         const R = roster(ctx);
-        if (R.length < 3 || R.length > 6) return "تنلعب من 3 إلى 6 لاعبين";
+        if (R.length < 2 || R.length > 6) return "تنلعب من 2 إلى 6 لاعبين";
         G.pl = R;
         /* ترتيب الرماة عشوائي، وبالفرق يتبادل الفريقين */
         const sh = R.map((p) => [rint(1e6), p])

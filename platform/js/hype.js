@@ -161,7 +161,7 @@
       me = C.me.sd;
     let h = "";
     /* توقع الفائز: قبل كل لعبة */
-    if ((C.cp.st === "next" || C.cp.st === "intro") && typeof me === "number") {
+    if (!C.cp.vt && (C.cp.st === "next" || C.cp.st === "intro") && typeof me === "number") {
       const o = seats.filter((t) => seats.length < 3 || t !== me);
       h += `<div class="hy-pr"><b>🔮 توقّع مين يفوز؟ <small>صح = ${money(HR.M.pred)}</small></b><div>${o.map((t) => `<button type="button" data-hy="p:${t}" aria-pressed="${C.me.pr === t}" style="--hc:${TF.TC[t]}">${esc(C.room.teams[t])}${C.me.pr === t ? " ✓" : ""}</button>`).join("")}</div></div>`;
     }

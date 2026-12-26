@@ -39,14 +39,28 @@
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${T[k].i}</svg>`;
   /* الشعار: دائرة بلون النوع + اسمه. cls: tg-s صغير، tg-l كبير، tg-i بدون اسم */
   const badge = (id, cls) => `<span class="tg ${cls || ""}" style="--g:${type(id).c}" title="${type(id).n}: ${type(id).d}"><i>${svg(of(id)[0])}</i><b>${type(id).n}</b></span>`;
-  /* قسم العدد: بغرفة 4–6 كل الألعاب بقسم واحد */
-  const grp = (id, cfg) => (cfg && cfg.pre === "6p" ? "six" : of(id)[1]);
+  /* قسم العدد: الوضع المختار يعرض ألعابه كلها بقسم واحد (كلها تنلعب بعددكم) */
+  const modeOf = (cfg) => (window.TFM_MODES && cfg ? TFM_MODES.of(cfg) : null);
+  const setNow = (M) => (S.now = { n: M.sh, h: `كل هالألعاب تنلعب بعددكم (${M.t})`, ic: M.ic });
+  const grp = (id, cfg) => {
+    const M = modeOf(cfg);
+    return M ? (setNow(M), "now") : of(id)[1];
+  };
   const size = (id, cls) => {
-    const M = window.NET && NET.MODE,
-      k = M && M.md === "ind" && M.n > 4 ? "six" : of(id)[1];
+    let M = null;
+    try {
+      const c = window.NET && ((NET.H.sv && NET.H.sv.cfg) || (NET.C.view && NET.C.view.room && NET.C.view.room.cfg));
+      M = modeOf(c);
+    } catch (e) {}
+    if (M && TFM_MODES.kind(M, id)) return `<span class="tgz tgz-${M.need > 3 && M.cfg.md === "ind" ? "six" : M.k === "1v1" ? "duel" : "duo"} ${cls || ""}">${M.ic} ${M.sh}</span>`;
+    const k = of(id)[1];
     return `<span class="tgz tgz-${k} ${cls || ""}">${S[k].ic} ${S[k].n}</span>`;
   };
   /* ترتيب الأقسام: الأنسب لعدد الغرفة أول */
-  const order = (cfg) => (cfg && cfg.pre === "6p") ? ["six"] : (((cfg && cfg.md) !== "ind" ? ["duo", "p4", "draw", "duel"] : (cfg.n | 0) >= 4 ? ["p4", "draw", "duel", "duo"] : (cfg.n | 0) === 3 ? ["duel", "draw", "p4", "duo"] : ["duel", "draw", "p4", "duo"]));
+  const order = (cfg) => {
+    const M = modeOf(cfg);
+    if (M) return setNow(M), ["now"];
+    return (cfg && cfg.md) !== "ind" ? ["duo", "p4", "draw", "duel"] : ["duel", "draw", "p4", "duo"];
+  };
   window.TFM_TAGS = { T, S, G, of, type, svg, badge, size, order, grp };
 })();

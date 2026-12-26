@@ -20,7 +20,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const valid=d=>Array.isArray(d)&&d.length===4&&d.every(x=>Number.isInteger(x)&&x>=0&&x<=MAX)&&d.reduce((a,b)=>a+b,0)===K;
 const matchOf=(a,b)=>a.map((v,i)=>Math.min(v,b[i]));
 
-function pickPair(G,ctx,t){const ps=ctx.team(t).map(p=>p.pid);let [a,b]=G.pair[t]||[];if(!ps.includes(a))a=null;if(!ps.includes(b)||b===a)b=null;
+function pickPair(G,ctx,t){if(G.one){G.pair[t]=[ctx.team(1-t)[0].pid,ctx.team(t)[0].pid];return}const ps=ctx.team(t).map(p=>p.pid);let [a,b]=G.pair[t]||[];if(!ps.includes(a))a=null;if(!ps.includes(b)||b===a)b=null;
  const rest=ps.filter(x=>x!==a&&x!==b);if(!a)a=rest.shift()||null;if(!b)b=rest.shift()||null;G.pair[t]=[a,b]}
 function newRound(G,ctx){G.q=G.deck[G.r%G.deck.length];G.ans={0:{a:null,b:null},1:{a:null,b:null}};G.ph="ans";G.rv={i:-1,at:0};G.tot={0:null,1:null};[0,1].forEach(t=>pickPair(G,ctx,t))}
 function revStage(G,t){/* index of reached step for team t, -1 if none */if(G.ph==="ans")return -1;let s=-1;for(let i=0;i<=G.rv.i&&i<SEQ.length;i++){if(SEQ[i][0]===t)s=ST.indexOf(SEQ[i][1])}if(G.rv.i>=SEQ.length-1||G.ph!=="rev")s=4;return s}
@@ -31,7 +31,7 @@ function advance(G,ctx){if(G.ph!=="rev")return"مو وقت الكشف";if(G.rv.i
   if(ctx.add(t,tot*10,`مين يفهم ذوقي · السؤال ${n(G.r+1)}`,`ts:${G.k}:${G.r}:${t}`)){G.added[G.r]=G.added[G.r]||{};G.added[G.r][t]=tot*10}}
  if(s==="final")G.ph="rev";return true}
 function teamStatus(G,ctx,t){const[a,b]=G.pair[t],A=G.ans[t];
- return[{pid:a,sd:t,r:"اللاعب الأول",x:A.a?"ثبّت ذوقه ✓":"يوزّع ذوقه…",ok:!!A.a,now:!A.a},{pid:b,sd:t,r:"يتوقع ذوق زميله",x:A.b?"ثبّت توقعه ✓":A.a?"يتوقع الآن…":"ينتظر زميله",ok:!!A.b,now:!!A.a&&!A.b}]}
+ return[{pid:a,sd:t,r:"اللاعب الأول",x:A.a?"ثبّت ذوقه ✓":"يوزّع ذوقه…",ok:!!A.a,now:!A.a},{pid:b,sd:t,r:G.one?"يتوقع ذوق خصمه":"يتوقع ذوق زميله",x:A.b?"ثبّت توقعه ✓":A.a?"يتوقع الآن…":G.one?"ينتظر خصمه":"ينتظر زميله",ok:!!A.b,now:!!A.a&&!A.b}]}
 function phaseText(G){if(G.ph==="ans")return`السؤال ${n(G.r+1)} من ${n(G.rounds)} · الإجابات`;if(G.ph==="ready")return"الكل ثبّت · جاهز للكشف";if(G.ph==="rev"){const s=step(G);return s?`الكشف · ${s[0]<0?"المقارنة النهائية":teamName(s[0])}`:"الكشف"}if(G.ph==="fin")return"انتهى كشف السؤال";return"انتهت اللعبة"}
 
 N.reg({
@@ -41,11 +41,11 @@ N.reg({
  setupHTML(o,ctx){const sel=(t,k,lab)=>{const ps=ctx.team(t);return`<label class="nx-sel" style="--tc:${TC[t]}"><span>${lab}</span><select data-opt="${k}${t}"><option value="">تلقائي</option>${ps.map(p=>`<option value="${esc(p.pid)}"${o[k+t]===p.pid?" selected":""}>${esc(p.name)}</option>`).join("")}</select></label>`};
   return`<div class="nx-opts"><b>عدد الجولات</b><span>جولتين، وتتبدّل الأدوار في الثانية (كل بلوك مطابق ${M$(10)}، أعلى شي ${M$(60)} للجولة و${M$(120)} للعبة)</span></div>
   <div class="nx-pairs">${[1,0].map(t=>`<div class="nx-pair" style="--tc:${TC[t]}"><b>${esc(teamName(t))}</b>${sel(t,"a","اللاعب الأول (يحط ذوقه)")}${sel(t,"b","اللاعب الثاني (يتوقع)")}</div>`).join("")}</div><p class="muted nx-small">كل سؤال تتبدّل الأدوار تلقائيًا، وإذا الفريق ٣ أو ٤ تدور الأدوار على الكل، والباقين يتابعون من شاشاتهم.</p>`},
- check(ctx,o){for(const t of [0,1]){if(ctx.team(t).length<2)return`${teamName(t)} يحتاج لاعبين اثنين على الأقل`;if(o["a"+t]&&o["a"+t]===o["b"+t])return`اختار لاعبين مختلفين في ${teamName(t)}`}return""},
- init(ctx,o){const G={rounds:2,r:0,deck:shuffle(QS().map((_,i)=>i)),pair:{0:[o.a0||null,o.b0||null],1:[o.a1||null,o.b1||null]},added:{},auto:false};newRound(G,ctx);return G},
+ check(ctx,o){for(const t of [0,1]){if(!ctx.team(t).length||(ctx.team(t).length<2&&ctx.team(1-t).length>1))return`${teamName(t)} يحتاج لاعبين اثنين على الأقل`;if(o["a"+t]&&o["a"+t]===o["b"+t])return`اختار لاعبين مختلفين في ${teamName(t)}`}return""},
+ init(ctx,o){const big=Math.max(ctx.team(0).length,ctx.team(1).length),one=big<2?1:0;const G={one,rounds:big>2?3:2,r:0,deck:shuffle(QS().map((_,i)=>i)),pair:{0:[o.a0||null,o.b0||null],1:[o.a1||null,o.b1||null]},added:{},auto:false};newRound(G,ctx);return G},
  view(G,who,ctx){
   const q=QS()[G.q]||["؟","","","",""];
-  const base={phase:phaseText(G),r:G.r,rounds:G.rounds,K,ph:G.ph,
+  const base={one:G.one,phase:phaseText(G),r:G.r,rounds:G.rounds,K,ph:G.ph,
    board:[1,0].map(t=>({t,st:teamStatus(G,ctx,t).map(s=>({nm:ctx.pname(s.pid),r:s.r,x:s.x,ok:s.ok,now:s.now}))}))};
   /* reveal data: answers are sent only once their step is reached */
   if(G.ph!=="ans"&&G.ph!=="ready"){const s=step(G);base.rev={i:G.rv.i,at:G.rv.at,t:s?s[0]:-1,s:s?s[1]:"final",q:q[0],o:q.slice(1),auto:G.auto,
@@ -57,12 +57,15 @@ N.reg({
    base.secret=`<p class="nx-q">السؤال الحالي: <b>${esc(q[0])}؟</b></p><p class="muted nx-small">الإجابات محفوظة بسرية وما تنكشف إلا وقت الكشف.</p>`;
    const all=[0,1].every(t=>G.ans[t].a&&G.ans[t].b);
    const s=step(G),nx=G.rv.i+1<SEQ.length?SEQ[G.rv.i+1]:null;
-   base.ctl=G.ph==="ans"||G.ph==="ready"?[{c:"reveal",t:all?"🎬 ابدأ الكشف":"🎬 ابدأ الكشف (بانتظار التثبيت)",off:!all},...[1,0].map(t=>({c:"swap",d:t,t:`⇄ بدّل أدوار ${teamName(t)}`,ghost:true,off:!!(G.ans[t].a||G.ans[t].b)}))]
+   base.ctl=G.ph==="ans"||G.ph==="ready"?[{c:"reveal",t:all?"🎬 ابدأ الكشف":"🎬 ابدأ الكشف (بانتظار التثبيت)",off:!all},...(G.one?[]:[1,0]).map(t=>({c:"swap",d:t,t:`⇄ بدّل أدوار ${teamName(t)}`,ghost:true,off:!!(G.ans[t].a||G.ans[t].b)}))]
     :G.ph==="rev"?[{c:"next",t:nx?`▶ ${STEP_T[nx[1]]}${nx[0]>=0?" · "+teamName(nx[0]):""}`:"▶ إنهاء الكشف"},{c:"auto",t:G.auto?"⏸ أوقف التشغيل التلقائي":"⏩ تشغيل تلقائي",ghost:true}]
     :G.ph==="fin"?[{c:"nextq",t:G.r>=G.rounds-1?"🏁 اعرض النتيجة النهائية":"⏭ السؤال التالي"}]:[];
    return base}
   /* players & spectators */
-  if(who.role==="player"){const t=who.side,P=G.pair[t]||[];const role=P[0]===who.pid?"lead":P[1]===who.pid?"follow":"";base.myRole=role;base.myTeam=t;
+  if(who.role==="player"&&G.one&&(who.side===0||who.side===1)){/* 1 ضد 1: أول شي ذوقك، بعدها تتوقع ذوق خصمك */
+   const t=who.side,mine=G.ans[1-t],his=G.ans[t],op=ctx.pname(G.pair[t][0]);base.myTeam=t;base.myRole=mine.a?"follow":"lead";
+   if(G.ph==="ans")base.me=!mine.a?{m:"edit",q:q[0],o:q.slice(1),x:"وزّع بلوكاتك الست على ذوقك الحقيقي (4 بالكثير في كل خيار)"}:!his.a?{m:"hold",x:`${op} يحط ذوقه الآن… بعدها تتوقعه`}:his.b?{m:"wait",mine:his.b,x:"ثبّت توقعك ✓ ننتظر خصمك"}:{m:"edit",q:q[0],o:q.slice(1),x:`توقّع كيف وزّع ${op} بلوكاته`}}
+  else if(who.role==="player"){const t=who.side,P=G.pair[t]||[];const role=P[0]===who.pid?"lead":P[1]===who.pid?"follow":"";base.myRole=role;base.myTeam=t;
    if(G.ph==="ans"&&role){const A=G.ans[t];
     if(role==="lead")base.me=A.a?{m:"wait",mine:A.a,x:"ثبّت ذوقك بالسر ✓ ننتظر زميلك والفريق الثاني"}:{m:"edit",q:q[0],o:q.slice(1),x:"وزّع بلوكاتك الست على ذوقك الحقيقي (4 بالكثير في كل خيار)"};
     else base.me=!A.a?{m:"hold",x:`${ctx.pname(P[0])} يحط ذوقه الآن… أول ما يثبّت يطلع لك السؤال`}:A.b?{m:"wait",mine:A.b,x:"ثبّت توقعك ✓ ننتظر الفريق الثاني"}:{m:"edit",q:q[0],o:q.slice(1),x:`توقّع كيف وزّع ${ctx.pname(P[0])} بلوكاته`}}}
@@ -71,7 +74,8 @@ N.reg({
   if(a!=="lock")return"إجراء غير معروف";if(G.ph!=="ans")return"انتهى وقت الإجابة";
   const t=who.side;if(t!==0&&t!==1)return"المتفرج ما يقدر يجاوب";const P=G.pair[t],A=G.ans[t];
   if(!valid(d))return`لازم تستخدم ${n(K)} بلوكات بالضبط، وبالكثير ${n(MAX)} في الخيار الواحد`;
-  if(P[0]===who.pid){if(A.a)return"ثبّتت إجابتك من قبل";A.a=d.slice();ctx.log(`${who.name} ثبّت ذوقه (${teamName(t)})`,"act")}
+  if(G.one){const M=G.ans[1-t];if(!M.a){M.a=d.slice();ctx.log(`${who.name} ثبّت ذوقه`,"act")}else if(!A.a)return"انتظر خصمك يثبّت أول";else if(A.b)return"ثبّتت توقعك من قبل";else{A.b=d.slice();ctx.log(`${who.name} ثبّت توقعه`,"act")}}
+  else if(P[0]===who.pid){if(A.a)return"ثبّتت إجابتك من قبل";A.a=d.slice();ctx.log(`${who.name} ثبّت ذوقه (${teamName(t)})`,"act")}
   else if(P[1]===who.pid){if(!A.a)return"انتظر زميلك يثبّت أول";if(A.b)return"ثبّتت توقعك من قبل";A.b=d.slice();ctx.log(`${who.name} ثبّت توقعه (${teamName(t)})`,"act")}
   else return"مو دورك في هذا السؤال";
   if([0,1].every(t=>G.ans[t].a&&G.ans[t].b))G.ph="ready";
@@ -80,8 +84,8 @@ N.reg({
   if(c==="reveal"){if(!(G.ph==="ans"||G.ph==="ready"))return"";if(![0,1].every(t=>G.ans[t].a&&G.ans[t].b))return"لازم الفريقين يثبّتون أول";G.ph="rev";G.rv={i:-1,at:0};return advance(G,ctx)}
   if(c==="next")return advance(G,ctx);
   if(c==="auto"){G.auto=!G.auto;if(G.auto)G.rv.at=Math.min(G.rv.at,ctx.now());return true}
-  if(c==="swap"){const t=+d;if(G.ph!=="ans"||G.ans[t].a||G.ans[t].b)return"ما تقدر تبدّل بعد ما أحد ثبّت";G.pair[t]=[G.pair[t][1],G.pair[t][0]];return true}
-  if(c==="nextq"){if(G.ph!=="fin")return"";if(G.r>=G.rounds-1){G.ph="over";G.auto=false;return true}G.r++;[0,1].forEach(t=>{const p=G.pair[t],L=ctx.team(t).map(x=>x.pid),i=L.indexOf(p[1]);G.pair[t]=i<0||L.length<2?[p[1],p[0]]:[p[1],L[(i+1)%L.length]]});newRound(G,ctx);return true}
+  if(c==="swap"){const t=+d;if(G.one)return"";if(G.ph!=="ans"||G.ans[t].a||G.ans[t].b)return"ما تقدر تبدّل بعد ما أحد ثبّت";G.pair[t]=[G.pair[t][1],G.pair[t][0]];return true}
+  if(c==="nextq"){if(G.ph!=="fin")return"";if(G.r>=G.rounds-1){G.ph="over";G.auto=false;return true}G.r++;if(!G.one)[0,1].forEach(t=>{const p=G.pair[t],L=ctx.team(t).map(x=>x.pid),i=L.indexOf(p[1]);G.pair[t]=i<0||L.length<2?[p[1],p[0]]:[p[1],L[(i+1)%L.length]]});newRound(G,ctx);return true}
   if(c==="redo"){/* restart current question: undo its points */const ad=G.added[G.r]||{};[0,1].forEach(t=>{if(ad[t]){ctx.add(t,-ad[t],"إعادة السؤال");delete N.H.sv.keys[`ts:${G.k}:${G.r}:${t}`]}});delete G.added[G.r];G.auto=false;newRound(G,ctx);ctx.log("الهوست أعاد السؤال","sys");return true}
   return""},
  tick(G,ctx){/* ما تعلق اللعبة: بعد دقيقتين ونص بدون ما يكمّلون، اللي ما ثبّت ينحسب له صفر ونكشف */
@@ -171,6 +175,6 @@ async function playStep(el,v,api,s,anim){const R=v.rev,t=R.t,T=R.teams[t],cards=
   h.innerHTML=`${tot===K?"توافق كامل! ":""}طابق ${n(tot)} من ${n(K)} · <b>${M$(tot*10)} من ${M$(K*10)}</b>`;h.style.visibility="visible";if(anim){h.classList.add("sus1");tot===K?(S.win&&S.win(),window.confetti&&confetti()):tot>0?S.ok&&S.ok():S.lose&&S.lose()}}}
 function finalHTML(v,api,over){const R=v.rev||{teams:[{},{}]};const tt=[0,1].map(t=>R.teams[t]&&R.teams[t].tot!=null?R.teams[t].tot*10:null);
  const w=tt[0]==null||tt[1]==null?-1:tt[0]===tt[1]?-1:tt[0]>tt[1]?0:1;
- return`<div class="act tsx tsx-fin"><span class="k">${over?"انتهت اللعبة":`نتيجة السؤال ${n(v.r+1)}`}</span><h3>${over?"النتيجة النهائية":"مين فهم ذوق زميله أكثر؟"}</h3><div class="tsx-vs">${[1,0].map(t=>`<div class="tsx-side${w===t?" win":""}" style="--tc:${TC[t]}"><b>${esc(api.teamName(t))}</b>${over?"":`<span class="big">${tt[t]==null?"—":M$(tt[t])}<small> من ${M$(K*10)}</small></span>`}${w===t&&!over?'<em>الأعلى 👑</em>':""}</div>`).join('<i class="vs">VS</i>')}</div>${over?'<p class="muted">الأرصدة الكاملة فوق في لوحة المتنافسين. الهوست يعتمدها وينتقل للعبة الجاية.</p>':v.last?'<p class="muted">هذا آخر سؤال</p>':'<p class="muted">الهوست بيبدأ السؤال الجاي…</p>'}</div>`}
+ return`<div class="act tsx tsx-fin"><span class="k">${over?"انتهت اللعبة":`نتيجة السؤال ${n(v.r+1)}`}</span><h3>${over?"النتيجة النهائية":(v.one?"مين فهم ذوق خصمه أكثر؟":"مين فهم ذوق زميله أكثر؟")}</h3><div class="tsx-vs">${[1,0].map(t=>`<div class="tsx-side${w===t?" win":""}" style="--tc:${TC[t]}"><b>${esc(api.teamName(t))}</b>${over?"":`<span class="big">${tt[t]==null?"—":M$(tt[t])}<small> من ${M$(K*10)}</small></span>`}${w===t&&!over?'<em>الأعلى 👑</em>':""}</div>`).join('<i class="vs">VS</i>')}</div>${over?'<p class="muted">الأرصدة الكاملة فوق في لوحة المتنافسين. الهوست يعتمدها وينتقل للعبة الجاية.</p>':v.last?'<p class="muted">هذا آخر سؤال</p>':'<p class="muted">الهوست بيبدأ السؤال الجاي…</p>'}</div>`}
 function burst(el,v,api){const S=api.sfx||{};setTimeout(()=>{S.win&&S.win();window.confetti&&confetti()},300)}
 })();

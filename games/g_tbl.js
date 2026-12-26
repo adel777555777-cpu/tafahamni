@@ -166,10 +166,10 @@
   const WIN_PTS = 100;
   const team = () => N.MODE.md !== "ind";
   function roster(ctx) {
-    const T = N.SD().map((t) => ctx.team(t).filter((p) => p.on !== false).slice(0, team() ? 2 : 1).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
+    const T = N.SD().map((t) => ctx.team(t).filter((p) => p.on !== false).slice(0, team() ? 3 : 1).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
     const o = [];
     /* الفرق: بالتناوب، والزميل بالزاوية المقابلة */
-    for (let k = 0; k < 2; k++) T.forEach((L) => L[k] && o.push(L[k]));
+    for (let k = 0; k < 3; k++) T.forEach((L) => L[k] && o.push(L[k]));
     return o;
   }
   const seatOf = (n) => (n === 2 ? [0, 2] : [0, 1, 2, 3, 0, 2]);
@@ -253,7 +253,7 @@
       if (R.length < 2) return "تحتاج لاعبين اثنين على الأقل";
       if (team()) {
         const c = [0, 1].map((t) => R.filter((p) => p.t === t).length);
-        if (c[0] !== c[1]) return "لازم عدد الفريقين متساوي (1 ضد 1 أو 2 ضد 2)";
+        if (c[0] !== c[1]) return "لازم عدد الفريقين متساوي (حتى 3 ضد 3)";
       }
       return "";
     },

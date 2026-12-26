@@ -16,7 +16,7 @@ const nz=x=>String(x||"").trim().toLowerCase().replace(/[ً-ْـ]/g,"").replace(
 function lev(a,b){if(a===b)return 0;const m=a.length,k=b.length;if(!m||!k)return m||k;let p=[...Array(k+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=k;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[k]}
 const same=(g,w)=>{g=nz(g);w=nz(w);return !!g&&(g===w||(w.length>=5&&lev(g,w)<=1))};
 const WB=()=>X.WB||{easy:[],mid:[],hard:[]};
-function roles(G,t){const p=G.pl[t];const k=G.wi%2;return{d:p[k%p.length],g:p[(k+1)%p.length]}}
+function roles(G,t){const p=G.pl[t];const k=G.wi;return{d:p[k%p.length],g:p[(k+1)%p.length]}}
 function newWord(G,ctx){G.ph="pick";G.lv=null;G.word="";G.hints=[];G.gs=[];G.won=0;G.turn=(G.first+G.wi)%2;G.pickAt=ctx.now()}
 N.reg({
  id:"words",title:"خمّن الكلمة",
@@ -24,7 +24,7 @@ N.reg({
  defaults:()=>({n:6}),
  setupHTML(o){return`<div class="nx-opts"><b>عدد الكلمات</b><div class="seg2">${[4,6,8,10].map(v=>`<button type="button" data-nx="opt" data-k="n" data-v="${v}" aria-pressed="${String(o.n)===String(v)}">${n(v)} كلمات</button>`).join("")}</div></div>`},
  check(ctx){for(const t of [0,1])if(ctx.team(t).length<2)return`${teamName(t)} يحتاج لاعبين اثنين على الأقل`;return""},
- init(ctx,o){const G={pl:[0,1].map(t=>ctx.team(t).slice(0,2).map(p=>p.pid)),N:[4,6,8,10].includes(+o.n)?+o.n:6,wi:0,first:Math.random()<.5?0:1,sc:[0,0],decks:{easy:shuffle(WB().easy),mid:shuffle(WB().mid),hard:shuffle(WB().hard)},gid:N.rid(6)};newWord(G,ctx);return G},
+ init(ctx,o){const G={pl:[0,1].map(t=>ctx.team(t).slice(0,3).map(p=>p.pid)),N:[4,6,8,10].includes(+o.n)?+o.n:6,wi:0,first:Math.random()<.5?0:1,sc:[0,0],decks:{easy:shuffle(WB().easy),mid:shuffle(WB().mid),hard:shuffle(WB().hard)},gid:N.rid(6)};newWord(G,ctx);return G},
  view(G,who,ctx){const host=who.role==="host";const me=who.pid;
   const R=[0,1].map(t=>roles(G,t));const myT=who.role==="player"?who.side:null;const isD=myT!=null&&R[myT].d===me,isG=myT!=null&&R[myT].g===me;
   const v={ph:G.ph,wi:G.wi,N:G.N,turn:G.turn,lv:G.lv,sc:G.sc.slice(),hints:G.hints.slice(),gs:G.gs.slice(-6),won:G.won,

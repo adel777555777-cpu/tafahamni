@@ -922,9 +922,11 @@ ${U.custom ? customHTML(c, nums) : ""}
         $("#flt", el),
         `<div class="tg-row"${ordS.length < 2 ? " hidden" : ""}>${ordS.filter((k) => list.some((id) => TG.grp(id, room.cfg) === k)).map((k) => `<button type="button" class="tg-f" data-f="s:${k}" aria-pressed="${U.fs === k}">${TG.S[k].ic} ${TG.S[k].n} <em class="tf-num">${cnt(1, k)}</em></button>`).join("")}</div><div class="tg-row">${Object.keys(TG.T).filter((k) => list.some((id) => TG.of(id)[0] === k)).map((k) => `<button type="button" class="tg-f tg-ft" style="--g:${TG.T[k].c}" data-f="t:${k}" aria-pressed="${U.ft === k}"><i>${TG.svg(k)}</i>${TG.T[k].n} <em class="tf-num">${cnt(0, k)}</em></button>`).join("")}</div>`,
       );
+      const waitN = MD && rosterOf(room).filter((p) => typeof p.sd === "number" && p.on).length < MD.need;
       const tile = (id) => {
             const fits = room.md === "ind" ? forInd(id) : forTeams(id);
-            const st = fits ? gStatus(id, cn, room.md) : { st: "lock", why: room.md === "ind" ? "للفرق بس" : "للفردي بس" };
+            /* قبل ما يكتمل العدد: اللعبة تنعرض مفتوحة إذا بتشتغل لما يكتملون (بدل ما تطلع كلها مقفلة) */
+            const st = fits && waitN ? { st: "ok" } : fits ? gStatus(id, cn, room.md) : { st: "lock", why: room.md === "ind" ? "للفرق بس" : "للفردي بس" };
             const i = U.sel.indexOf(id);
             const badge = st.st === "draw" ? '<span class="tf-st tf-draw">قرعة</span>' : st.st === "lock" ? `<span class="tf-st tf-lock" title="${esc(st.why || "")}">${fits ? "تحتاج لاعبين" : "غير متاحة"}</span>` : "";
             return `<button type="button" class="tf-tile${st.st === "lock" ? " tf-locked" : ""}" data-g="${esc(id)}" aria-pressed="${i >= 0}"${fits ? "" : " disabled"} title="${esc(gDesc(id))}"><span class="tf-cv" style="background-image:url('${esc(gCover(id))}')"></span>${i >= 0 ? `<span class="tf-no tf-num">${i + 1}</span>` : ""}${badge}<span class="tf-t">${esc(gTitle(id))}</span>${TG.badge(id, "tg-s")}<span class="tf-tval">🏆 <span class="tf-num" dir="ltr">${money(gVal(id))}</span></span></button>`;
@@ -1498,7 +1500,7 @@ ${trip ? '<small class="tf-g2-k">⭐ طور اللعب</small>' : W ? "" : `<sma
       } else if (I.ph === "draw") {
         const ind = room.md === "ind";
         const cols = (I.cols || []).map((c) => `<div class="tf-col" style="--tc:${seatColor(c.t)}"><h4>${esc(seatName(room, c.t))}</h4>${c.ps.map((p) => `<div class="tf-p${I.shown ? (p.in ? " tf-in" : " tf-out") : ""}"><img src="${avSrc(p.av)}" alt="">${esc(p.nm)}${I.shown && p.in ? " ⭐" : ""}</div>`).join("")}</div>`).join("");
-        body = `${kick}<h1 class="tf-gtitle">${ind ? "قرعة المواجهة" : "اختيار ممثلي الفرق"}</h1><p class="tf-goal">${I.shown ? `أصحاب الإطار الذهبي بيلعبون${I.lab ? " · " + esc(I.lab) : ""}، والباقين يتابعون ويشجعون` : "مين بيلعب هالمرة؟"}</p><div class="tf-draw${ind ? " tf-ind" : ""}${I.shown ? "" : " tf-spin"}">${cols}</div><div class="tf-timebar"><i data-until="${I.until}" data-from="${I.t0}"></i></div>`;
+        body = `${kick}<h1 class="tf-gtitle">${I.vt ? "🎲 قسمة الفريقين" : ind ? "قرعة المواجهة" : "اختيار ممثلي الفرق"}</h1><p class="tf-goal">${I.vt ? (I.shown ? "هذا فريقك لهاللعبة بس، ونتيجته تروح لرصيدك أنت" : "مين بيكون معك؟") : I.shown ? `أصحاب الإطار الذهبي بيلعبون${I.lab ? " · " + esc(I.lab) : ""}، والباقين يتابعون ويشجعون` : "مين بيلعب هالمرة؟"}</p><div class="tf-draw${ind ? " tf-ind" : ""}${I.shown ? "" : " tf-spin"}">${cols}</div><div class="tf-timebar"><i data-until="${I.until}" data-from="${I.t0}"></i></div>`;
         if (I.shown && el._drawn !== I.t0) {
           el._drawn = I.t0;
           play("reveal");

@@ -133,6 +133,9 @@
   const SIM = { C, B, SPAWN, MEDS, AMMO, floorAt, collide, rayWorld, rayMan, dirOf, step, fresh };
 
   /* ---------------- الهوست ---------------- */
+  const isT = () => N.MODE.md === "team";
+  /* بالفرق: مجموع إقصاءات الفريق، والهدف يكبر مع عدد الأعضاء */
+  const teamK = (G, t) => G.pl.reduce((a, p) => a + (p.t === t ? G.S[p.pid].k : 0), 0);
   const roster = (ctx) => N.SD().flatMap((t) => ctx.team(t).map((p) => ({ pid: p.pid, t, nm: p.name, av: p.av || "" })));
   const num = (v) => typeof v === "number" && v === v && Math.abs(v) < 1e14;
   const nums = (a, n) => Array.isArray(a) && a.length === n && a.every(num);
@@ -149,6 +152,12 @@
     G.until = G.t0 + G.min * 60000;
     G.ph = "run";
     G.S = {};
+    G.goal = G.kills;
+    if (isT()) {
+      const c = [0, 1].map((t) => G.pl.filter((p) => p.t === t));
+      G.goal = G.kills + 4 * (Math.max(c[0].length, c[1].length) - 1);
+      G.pl = [0, 1, 2].flatMap((i) => [c[0][i], c[1][i]]).filter(Boolean);
+    }
     G.pl.forEach((p, i) => {
       const [x, z] = SPAWN[i];
       G.S[p.pid] = { i, s: [[G.t0, x, z, 0, 0, 0]], yaw: Math.atan2(x, z), pit: 0, fl: 0, hp: C.HP, k: 0, d: 0, am: C.MAG, rs: C.RS, rl: 0, cd: 0, dead: 0, sp: i, spn: 0, prot: G.t0 + C.PROT };
@@ -178,6 +187,12 @@
     G.ph = "over";
     G.overAt = ctx.now() + C.END;
     const L = G.pl.map((p) => ({ p, S: G.S[p.pid] })).sort((a, b) => b.S.k - a.S.k || a.S.d - b.S.d);
+    if (isT()) {
+      const k = [0, 1].map((t) => teamK(G, t));
+      G.win = G.pl.filter((p) => k[p.t] === Math.max(...k)).map((p) => p.pid);
+      ctx.log(`🎯 معركة القناصين: ${k[0] === k[1] ? "تعادل" : `فاز ${N.teamName(k[0] > k[1] ? 0 : 1)}`} (${k.join(" - ")})`, "sys");
+      return;
+    }
     G.win = L.filter((q) => q.S.k === L[0].S.k && q.S.d === L[0].S.d).map((q) => q.p.pid);
     ctx.log(`🎯 معركة القناصين: ${G.win.length > 1 ? "تعادل" : `فاز ${L[0].p.nm}`} (${L[0].S.k} إقصاء)`, "sys");
   }
@@ -236,7 +251,7 @@
       }
     });
     [G.med, G.amo].forEach((M) => M.forEach((t, i) => t && now >= t && ((M[i] = 0), (ch = true))));
-    if (now >= G.until || G.pl.some((p) => G.S[p.pid].k >= G.kills)) return finish(G, ctx), true;
+    if (now >= G.until || (isT() ? [0, 1].some((t) => teamK(G, t) >= G.goal) : G.pl.some((p) => G.S[p.pid].k >= G.kills))) return finish(G, ctx), true;
     return ch;
   }
   function thaw(G, now) {
@@ -297,7 +312,7 @@
     let best = null;
     G.pl.forEach((p) => {
       const Q = G.S[p.pid];
-      if (p.pid === who.pid || Q.dead || now < Q.prot) return;
+      if (p.pid === who.pid || Q.dead || now < Q.prot || (isT() && p.t === who.side)) return;
       const q = posAt(Q.s, seen),
         h = rayMan(d.o, dir, [q[0], q[1], q[2], Q.fl & 1]);
       if (h && h.t < wall && (!best || h.t < best.t)) best = Object.assign(h, { pid: p.pid, Q, p });
@@ -342,7 +357,7 @@
         if (p && p.s && p.spn === q.n && !p.dead && q.s[0] >= p.s[0]) (p.s = q.s), (p.yaw = q.yaw), (p.pit = q.pit), (p.fl = q.fl);
       },
     },
-    how: "كل لاعب لنفسه. <b>كليك يمين يفتح السكوب ويسار يطلق</b>، وبعد كل طلقة لازم تسحب الترباس. <b>طلقة وحدة تقصي الخصم</b> وين ما صابته. ذخيرتك محدودة: امشِ فوق صناديق الطلقات تاخذها. أول واحد يوصل لعدد الإقصاءات، أو الأكثر لما يخلص الوقت.",
+    how: "كل لاعب لنفسه (وبالفرق إقصاءات الزملاء تنجمع، وطلقتك ما تصيب زميلك). <b>كليك يمين يفتح السكوب ويسار يطلق</b>، وبعد كل طلقة لازم تسحب الترباس. <b>طلقة وحدة تقصي الخصم</b> وين ما صابته. ذخيرتك محدودة: امشِ فوق صناديق الطلقات تاخذها. أول واحد يوصل لعدد الإقصاءات، أو الأكثر لما يخلص الوقت.",
     defaults: () => ({ kills: 8, min: 4 }),
     setupHTML(o) {
       const S = (k, L, t, d) => `<div class="nx-opts"><b>${t}</b><div class="seg2">${L.map(([v, x]) => `<button type="button" data-nx="opt" data-k="${k}" data-v="${v}" aria-pressed="${String((o && o[k]) || d) === String(v)}">${x}</button>`).join("")}</div></div>`;
@@ -369,7 +384,7 @@
     },
     view(G, who, ctx) {
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
-      const v = { ph: G.ph, gid: G.gid, t0: G.t0 || 0, until: G.until || 0, kills: G.kills, ev: G.ev, med: G.med.map((t) => (t ? 1 : 0)), amo: G.amo.map((t) => (t ? 1 : 0)) };
+      const v = { ph: G.ph, gid: G.gid, t0: G.t0 || 0, until: G.until || 0, kills: G.goal || G.kills, tm: isT() ? 1 : 0, ev: G.ev, med: G.med.map((t) => (t ? 1 : 0)), amo: G.amo.map((t) => (t ? 1 : 0)) };
       v.ps = list.map((p) => {
         const S = G.S[p.pid],
           o = { pid: p.pid, t: p.t, nm: p.nm, av: p.av };
@@ -486,7 +501,7 @@
   };
   const avI = (k) => (/^[a-z]+$/.test(k || "") ? `img/ui/av_${k}.webp` : "img/ui/av_blue.webp");
   const COL = ["#2f86ff", "#31c54a", "#f04444", "#ffc928"];
-  const paint = (v) => window.TFM_PAL.fill(v.ps.map((p) => p.pid)).forEach((c, k) => (COL[v.ps[k].i == null ? k : v.ps[k].i] = c));
+  const paint = (v) => v.tm ? v.ps.forEach((p, k) => (COL[p.i == null ? k : p.i] = TC[p.t])) : window.TFM_PAL.fill(v.ps.map((p) => p.pid)).forEach((c, k) => (COL[v.ps[k].i == null ? k : v.ps[k].i] = c));
   const isTouch = () => matchMedia("(pointer:coarse)").matches;
   const svg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const BUL = '<path d="M9 21V10c0-4 1.500-6.500 3-8 1.500 1.500 3 4 3 8v11z" fill="currentColor" stroke="none"/><path d="M8 21h8"/>';
@@ -582,7 +597,7 @@ ${
     if (v.ph === "ready") m = "استعدوا…";
     else if (v.ph === "over") {
       const W = v.ps.filter((p) => (v.win || []).includes(p.pid));
-      m = `<strong>${W.length > 1 ? "🤝 تعادل!" : `👑 ${esc(W[0] ? W[0].nm : "")} أفضل قناص!`}</strong><ol>${v.ps.slice().sort((a, b) => b.k - a.k || a.d - b.d).map((p, i) => `<li style="--tc:${COL[p.i]}"><i>${i + 1}</i><b>${esc(p.nm)}</b><span>🎯 ${p.k}</span><em>💀 ${p.d}</em></li>`).join("")}</ol>`;
+      m = `<strong>${v.tm ? (W.length === v.ps.length ? "🤝 تعادل!" : `👑 فاز ${esc(N.teamName(W[0] ? W[0].t : 0))}!`) : W.length > 1 ? "🤝 تعادل!" : `👑 ${esc(W[0] ? W[0].nm : "")} أفضل قناص!`}</strong><ol>${v.ps.slice().sort((a, b) => b.k - a.k || a.d - b.d).map((p, i) => `<li style="--tc:${COL[p.i]}"><i>${i + 1}</i><b>${esc(p.nm)}</b><span>🎯 ${p.k}</span><em>💀 ${p.d}</em></li>`).join("")}</ol>`;
       if (st.over !== st.gid) (st.over = st.gid), sfx(api, (v.win || []).includes(api.me) ? "win" : "reveal");
       if (document.pointerLockElement) document.exitPointerLock();
     }
@@ -590,7 +605,7 @@ ${
   }
   function finalHTML(v) {
     const F = v.final || [];
-    return `<div class="frx fr-final"><h2>معركة <b>القناصين</b></h2><h3>👑 ${esc(F[0] ? F[0].nm : "")}</h3><table><thead><tr><th>#</th><th>اللاعب</th><th>إقصاءات</th><th>مرات طاح</th></tr></thead><tbody>${F.map((r, i) => `<tr class="${(v.win || []).includes(r.pid) ? "win" : ""}" style="--tc:${TC[r.t]}"><td>${i + 1}</td><td><img src="${avI(r.av)}" alt=""> ${esc(r.nm)}</td><td>${r.k}</td><td>${r.d}</td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="frx fr-final"><h2>معركة <b>القناصين</b></h2><h3>${v.tm ? ((v.win || []).length === F.length ? "🤝 تعادل" : "👑 " + esc(N.teamName((F.find((r) => (v.win || []).includes(r.pid)) || F[0] || { t: 0 }).t))) : `👑 ${esc(F[0] ? F[0].nm : "")}`}</h3><table><thead><tr><th>#</th><th>اللاعب</th><th>إقصاءات</th><th>مرات طاح</th></tr></thead><tbody>${F.map((r, i) => `<tr class="${(v.win || []).includes(r.pid) ? "win" : ""}" style="--tc:${TC[r.t]}"><td>${i + 1}</td><td><img src="${avI(r.av)}" alt=""> ${esc(r.nm)}</td><td>${r.k}</td><td>${r.d}</td></tr>`).join("")}</tbody></table></div>`;
   }
   /* ---------------- التشغيل ---------------- */
   const loadScript = (u) =>
@@ -969,7 +984,7 @@ ${
       st.hudT = now;
       const left = Math.max(0, Math.ceil((v.until - Math.max(now, v.t0)) / 1000));
       set(el, "tm", `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`);
-      set(el, "score", v.ps.slice().sort((a, b) => b.k - a.k).map((p) => `<span style="--tc:${COL[p.i]}" class="${p.pid === api.me ? "me" : ""}">${esc(p.nm)} <b>${p.k}</b></span>`).join("") + `<small>/${v.kills}</small>`);
+      set(el, "score", v.tm ? [0, 1].map((t) => `<span style="--tc:${TC[t]}" class="${v.ps.some((p) => p.pid === api.me && p.t === t) ? "me" : ""}">${esc(N.teamName(t))} <b>${v.ps.reduce((a, p) => a + (p.t === t ? p.k || 0 : 0), 0)}</b></span>`).join("") + `<small>/${v.kills}</small>` : v.ps.slice().sort((a, b) => b.k - a.k).map((p) => `<span style="--tc:${COL[p.i]}" class="${p.pid === api.me ? "me" : ""}">${esc(p.nm)} <b>${p.k}</b></span>`).join("") + `<small>/${v.kills}</small>`);
       set(el, "feed", (st.feed || []).filter((f) => now - f[0] < 4500).map((f) => `<div>${f[1]}</div>`).join(""));
       const lock = el.querySelector('[data-fr="lock"]');
       lock.hidden = isTouch() || !L || st.menu || !!document.pointerLockElement || st.noLock;
