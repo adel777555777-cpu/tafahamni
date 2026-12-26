@@ -28,9 +28,8 @@
     TRACK = 2.5, /* مدى خط القطع بوحدات الطاولة، ثابت عشان ما يلمّح لمكان الستيك */
     MINPART = 0.5,
     T_DRAW = 7000,
-    PR = 3, /* جولات نظام الثنائيات: قطعة صغيرة ووسط وكبيرة */
-    SIZES = [0.64, 0.82, 1],
-    SIZEN = ["القطعة الصغيرة 🥩", "القطعة الوسط 🥩🥩", "القطعة الكبيرة 🥩🥩🥩"],
+    ERX = 2.6, /* بيضاوي أطراف السكين المشترك */
+    ERZ = 1.85,
     PCOL = ["#ffc53d", "#3ee0c8", "#ff6fae"],
     PNAME = ["الثنائي الأول", "الثنائي الثاني", "الثنائي الثالث"];
 
@@ -116,8 +115,36 @@
     }
     return (a + b) / 2;
   }
+  /* قطع بأحجام مختلفة: [نص العرض، نص العمق] */
+  const CUTS = [
+    { n: "🥖 قطعة طويلة ورفيعة", w: 2.3, d: 0.6 },
+    { n: "🍖 قطعة عريضة ضخمة", w: 2.1, d: 1.52 },
+    { n: "🥩 قطعة صغيرة", w: 1.1, d: 0.82 },
+    { n: "📏 قطعة طويلة بالعرض", w: 0.78, d: 1.56 },
+    { n: "🥩🥩 قطعة كبيرة", w: 2.2, d: 1.3 },
+    { n: "🟫 قطعة مربعة سميكة", w: 1.45, d: 1.4 },
+    { n: "🔪 شريحة طويلة وعريضة", w: 2.3, d: 1.02 },
+  ];
+  /* ترتيب القطع يختلف كل لعبة */
+  const cutOf = (seed, rd) => {
+    const R = rng(seed),
+      o = CUTS.map((_, i) => i);
+    for (let i = o.length - 1; i > 0; i--) {
+      const j = (R() * (i + 1)) | 0;
+      [o[i], o[j]] = [o[j], o[i]];
+    }
+    return o[(rd - 1) % o.length];
+  };
+  /* خط القطع من طرفين (زاويتين على البيضاوي) */
+  const endPt = (t) => [ERX * Math.cos(t), ERZ * Math.sin(t)];
+  function lineOf(T) {
+    const p = endPt(T[0]),
+      q = endPt(T[1]),
+      a = Math.atan2(-(q[0] - p[0]), q[1] - p[1]);
+    return norm(p[0] * Math.cos(a) + p[1] * Math.sin(a), a);
+  }
   /* lv: 1 بيضاوي · 2 حافة غير متماثلة · 3 انحناء · 4 أعرض من جهة · 5+ معقد بتجويفات */
-  function shape(seed, lv) {
+  function shape(seed, lv, C) {
     let best = null;
     for (let t = 0; t < 60; t++) {
       const R = rng(seed + t * 977),
@@ -153,9 +180,9 @@
         x1 = Math.max(...xs),
         z0 = Math.min(...zs),
         z1 = Math.max(...zs);
-      const hw = r(1.6, 2.05),
-        hd = r(1.02, 1.3),
-        ox = r(-0.35, 0.35);
+      const hw = C ? C.w * r(0.96, 1.04) : r(1.6, 2.05),
+        hd = C ? C.d * r(0.96, 1.04) : r(1.02, 1.3),
+        ox = hw > 1.9 ? r(-0.18, 0.18) : r(-0.35, 0.35);
       const Q = P.map((p) => [+(ox + ((p[0] - (x0 + x1) / 2) * 2 * hw) / (x1 - x0)).toFixed(3), +((((p[1] - (z0 + z1) / 2) * 2) / (z1 - z0)) * hd).toFixed(3)]);
       const off = Math.abs(balance(Q) - ox) / hw;
       if (!best || off > best.off) best = { P: Q, off };
@@ -173,7 +200,7 @@
     const l = leftPct(P, x, a);
     return l > MINPART && l < 100 - MINPART;
   };
-  window.CUT_LOGIC = { rot, halfA, mid, ends, ext, norm, area, half, leftPct, balance, shape, score, valid, TRACK };
+  window.CUT_LOGIC = { endPt, lineOf, ERX, ERZ, rot, halfA, mid, ends, ext, norm, area, half, leftPct, balance, shape, score, valid, TRACK };
 
   /* ---------------- اللعبة ---------------- */
   const M$ = (p) => {
@@ -200,7 +227,7 @@
   /* الطرف اللي ينحسب له: الثنائي في نظام الثنائيات، وإلا الفريق/اللاعب */
   const unit = (G, p) => (G.pm ? p.pr : p.t);
   const sidesOf = (G) => [...new Set(G.pl.map((p) => unit(G, p)))].sort((a, b) => a - b);
-  const rounds = (G) => (G.pm ? PR : ROUNDS);
+  const rounds = () => ROUNDS;
   const shuffle = (a) => {
     for (let i = a.length - 1; i > 0; i--) {
       const j = rint(i + 1);
@@ -208,18 +235,11 @@
     }
     return a;
   };
-  /* 4 لاعبين أو 6: ثنائيات. الفرق 2 ضد 2 كل فريق ثنائي، وغيرها قرعة */
+  /* الفرق 2 ضد 2 (أو 2×3): كل فريق يقطع مع بعض بسكين واحد، كل واحد ماسك طرف. الفردي كل واحد لحاله */
   function makePairs(G) {
-    const n = G.pl.length;
-    G.pm = n === 4 || n === 6 ? 1 : 0;
+    G.pm = team() && N.SD().every((t) => G.pl.filter((p) => p.t === t).length === 2 || !G.pl.some((p) => p.t === t)) && G.pl.length >= 4 ? 1 : 0;
     G.drawn = 0;
-    if (!G.pm) return;
-    if (team() && n === 4 && G.pl.filter((p) => p.t === 0).length === 2) {
-      G.pl.forEach((p) => (p.pr = p.t ? 1 : 0));
-    } else {
-      shuffle(G.pl.map((p) => p)).forEach((p, i) => (p.pr = i >> 1));
-      G.drawn = 1;
-    }
+    if (G.pm) G.pl.forEach((p) => (p.pr = p.t));
   }
   function newGame(G) {
     G.ph = "ready";
@@ -242,12 +262,11 @@
   function startRound(G, ctx, now) {
     G.rd++;
     const nr = rounds(G),
-      lv = G.pm ? Math.min(4, G.rd + 1) : G.rd <= nr ? G.rd : 5;
-    G.poly = shape((G.seed + G.rd * 7919) | 0, lv);
-    if (G.pm) {
-      const k = SIZES[Math.min(G.rd, nr) - 1];
-      G.poly = G.poly.map((q) => [+(q[0] * k).toFixed(3), +(q[1] * k).toFixed(3)]);
-    }
+      lv = G.rd <= nr ? G.rd : 5;
+    G.cut = cutOf(G.seed, G.rd);
+    G.poly = shape((G.seed + G.rd * 7919) | 0, lv, CUTS[G.cut]);
+    G.ends = {};
+    if (G.pm) sidesOf(G).forEach((u) => (G.ends[u] = [-Math.PI / 2, Math.PI / 2]));
     G.playing = reps(G, ctx, G.tied || sidesOf(G));
     G.S = now + T_PREV;
     G.E = G.S + T_SEL;
@@ -265,9 +284,14 @@
     });
     const min = Math.min(...rows.map((r) => r.err));
     rows.forEach((r) => (r.win = r.x != null && r.err - min < TIE ? 1 : 0));
+    const seenU = {};
     rows.forEach((r) => {
-      G.tot[r.u] = (G.tot[r.u] || 0) + r.pts;
-      G.errs[r.u] = (G.errs[r.u] || 0) + r.err;
+      /* القطع المشترك ينحسب مرة وحدة للثنائي */
+      if (!G.pm || !seenU[r.u]) {
+        seenU[r.u] = 1;
+        G.tot[r.u] = (G.tot[r.u] || 0) + r.pts;
+        G.errs[r.u] = (G.errs[r.u] || 0) + r.err;
+      }
       (G.hist[r.pid] = G.hist[r.pid] || []).push({ l: r.l, err: r.err, x: r.x, a: r.a, rd: G.rd, tb: G.rd > rounds(G) ? 1 : 0 });
     });
     G.polys = G.polys || {};
@@ -295,6 +319,7 @@
       rows: sidesOf(G)
         .map((u) => ({
           t: u,
+          tn: G.pm ? N.teamName(u) : "",
           nm: names(u),
           av: G.pl.find((p) => unit(G, p) === u).av,
           pts: G.tot[u] || 0,
@@ -338,7 +363,7 @@
     id: "cut",
     title: "القطع المثالي",
     skin: "gx-cut",
-    how: "كل جولة قطعة ستيك بشكل مختلف. <b>ارسم خط القطع بأي زاوية</b>: طولي، عرضي، أو مايل، وحرّكه ولفّه، واضغط <b>اقطع</b> قبل ما يخلص الوقت. الأقرب إلى <b>50% / 50%</b> من مساحة الستيك نفسه يفوز. <b>مع 4 أو 6 لاعبين</b> قرعة ثنائيات وثلاث قطع بأحجام مختلفة (مو منتصف الشاشة!). 5 جولات، والأدق بمجموعها يفوز بـ$300.",
+    how: "كل جولة قطعة ستيك بشكل وحجم مختلف (طويلة، عريضة، صغيرة، ضخمة). <b>في 2 ضد 2 تقطعون سوا</b>: كل واحد ماسك طرف من السكين، والقطع ينحسب لما تتفقون. <b>ارسم خط القطع بأي زاوية</b>: طولي، عرضي، أو مايل، وحرّكه ولفّه، واضغط <b>اقطع</b> قبل ما يخلص الوقت. الأقرب إلى <b>50% / 50%</b> من مساحة الستيك نفسه يفوز. <b>مع 4 أو 6 لاعبين</b> قرعة ثنائيات وثلاث قطع بأحجام مختلفة (مو منتصف الشاشة!). 5 جولات، والأدق بمجموعها يفوز بـ$300.",
     defaults: () => ({}),
     setupHTML() {
       return "";
@@ -365,7 +390,7 @@
         }
         return o;
       });
-      if (G.pl && G.poly && (open || shown)) Object.assign(v, { poly: G.poly, S: G.S, E: G.E, tb: G.rd > rounds(G) ? 1 : 0 });
+      if (G.pl && G.poly && (open || shown)) Object.assign(v, { cn: CUTS[G.cut].n, poly: G.poly, S: G.S, E: G.E, tb: G.rd > rounds(G) ? 1 : 0 });
       if (G.pl && shown && G.cur) Object.assign(v, { rows: G.cur.rows, R: G.R, D: G.R + T_DROP, Z: G.R + T_SPLIT, NX: G.R + T_REV });
       if (G.ph === "intro" || G.ph === "draw") v.t0 = G.t0;
       if (who.role === "player" && N.isSeat(who.side)) {
@@ -373,6 +398,12 @@
         if (open) {
           [v.me.x, v.me.a] = G.pos[who.pid] || [null, 0]; /* موضعك أنت فقط */
           v.me.conf = G.conf[who.pid] ? 1 : 0;
+          const p = G.pm && G.pl.find((q) => q.pid === who.pid);
+          if (p && G.ends[p.pr]) {
+            const M = G.pl.filter((q) => q.pr === p.pr);
+            v.me.ends = G.ends[p.pr];
+            v.me.k = M.findIndex((q) => q.pid === who.pid);
+          }
         }
       }
       if (G.ph === "final") v.res = G.res;
@@ -383,12 +414,37 @@
       return v;
     },
     act(G, who, a, d, ctx) {
-      if (a !== "pos" && a !== "cut") return "";
+      if (a !== "pos" && a !== "cut" && a !== "end") return "";
       if (!N.isSeat(who.side)) return 0;
-      if (G.ph !== "sel" || !G.playing.includes(who.pid) || G.conf[who.pid]) return 0;
+      if (G.ph !== "sel" || !G.playing.includes(who.pid) || (!G.pm && G.conf[who.pid])) return 0;
       const now = ctx.now();
       if (now < G.S - 100) return a === "cut" ? "انتظر… لسا ما بدأ الوقت" : 0;
       if (now > G.E + GRACE) return a === "cut" ? "انتهى الوقت" : 0;
+      if (G.pm) {
+        const me = G.pl.find((p) => p.pid === who.pid),
+          M = G.pl.filter((p) => p.pr === me.pr),
+          T = G.ends[me.pr].slice(),
+          s = +(d && d.s) || 0;
+        if (s && s <= (G.seq[who.pid] || 0)) return 0;
+        if (s) G.seq[who.pid] = s;
+        if (a === "end") {
+          const k = d && d.k === 1 ? 1 : 0,
+            t = +(d && d.t);
+          /* كل واحد يحرك طرفه، إلا لو زميله منقطع */
+          if (!(Math.abs(t) <= 7) || (M[k] !== me && M[k] && ctx.online(M[k].pid))) return 0;
+          T[k] = +t.toFixed(4);
+        } else if (a !== "cut") return 0;
+        const [x, an] = lineOf(T);
+        const ok = valid(G.poly, x, an);
+        if (a === "end") {
+          G.ends[me.pr] = T;
+          M.forEach((p) => delete G.conf[p.pid]); /* تغيّر الخط: لازم يتفقون من جديد */
+        } else if (!ok) return "الخط ما يمر على الستيك… حرّكوه";
+        if (ok) M.forEach((p) => (G.pos[p.pid] = [+x.toFixed(4), +an.toFixed(4)]));
+        if (a === "cut") G.conf[who.pid] = 1;
+        return true;
+      }
+      if (a === "end") return 0;
       const u = d && d.u;
       if (typeof u !== "number" || !(u >= -1 && u <= 1)) return 0;
       const s = +d.s || 0;
@@ -452,7 +508,7 @@
       }
       if (G.ph === "sel") {
         /* الكل قطع: ما ننتظر باقي الوقت */
-        if (now >= G.E + GRACE || (now >= G.S && G.playing.every((id) => G.conf[id]) && (G.all || (G.all = now + 500)) <= now)) {
+        if (now >= G.E + GRACE || (now >= G.S && G.playing.every((id) => G.conf[id] || (G.pm && !ctx.online(id))) && G.playing.some((id) => G.conf[id]) && (G.all || (G.all = now + 500)) <= now)) {
           G.all = 0;
           lockRound(G, ctx, now);
           return true;
@@ -519,6 +575,20 @@
       st.a = 0;
       st.sent = null;
       st.done = 0;
+      st.th = null;
+      st.cutAt = 0;
+    }
+    if (v.pm) {
+      if (!v.me || !v.me.ends) return;
+      const k = v.me.k;
+      st.k = k;
+      st.T = v.me.ends.slice();
+      if (st.th) Object.keys(st.th).forEach((i) => (st.T[i] = st.th[i]));
+      st.done = v.me.conf || performance.now() - st.cutAt < 900 ? 1 : 0;
+      const [c, a] = lineOf(st.T);
+      st.u = c / TRACK;
+      st.a = a;
+      return;
     }
     if (v.me && st.u == null && v.me.x != null) (st.u = v.me.x / TRACK), (st.a = v.me.a || 0), (st.sent = st.u + "|" + st.a);
     if (v.me && v.me.conf) st.done = 1;
@@ -553,14 +623,14 @@
   function boardHTML(v, me) {
     const R = v.res,
       n = R.rows.length,
-      col = (r) => (R.pm ? PCOL[r.t] : colOf(r.t)),
+      col = (r) => colOf(r.t),
       acc = (r) => r.m.reduce((a, p) => a + p.acc, 0) / Math.max(1, r.m.length),
       win = R.rows.filter((r) => r.win);
     const one = (c) => `<div class="pc-shot ${c.l == null ? "g0" : grade(accOf(c.l))[0]}">${mini(R.polys[c.rd], c.x, c.a)}<b dir="ltr">${c.l == null ? "ما قطع" : fx1(accOf(c.l)) + "%"}</b><small dir="ltr">${c.l == null ? "" : fx1(c.l) + " / " + fx1(100 - c.l)}</small></div>`;
     return `<div class="pc-board"><h3 class="pc-bt">🔪 النتيجة النهائية</h3><div class="pc-split pc-n${Math.min(3, n)}">${R.rows
       .map(
         (r, i) => `<section class="pc-side${r.win ? " win" : " lose"}" style="--pc:${col(r)};animation-delay:${i * 0.25}s">
-<header><span class="pc-rk">${r.win ? "👑" : i + 1}</span>${R.pm ? `<small>${PNAME[r.t]}</small>` : ""}<div class="pc-ring" style="--a:${acc(r).toFixed(1)}"><b dir="ltr">${acc(r).toFixed(1)}%</b><small>الدقة</small></div></header>
+<header><span class="pc-rk">${r.win ? "👑" : i + 1}</span>${R.pm ? `<small>${esc(r.tn || "")}</small>` : ""}<div class="pc-ring" style="--a:${acc(r).toFixed(1)}"><b dir="ltr">${acc(r).toFixed(1)}%</b><small>الدقة</small></div></header>
 ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc-who"><img src="${av(p.av)}" alt=""><b>${esc(p.nm)}</b>${r.m.length > 1 ? `<i dir="ltr">${p.acc}%</i>` : ""}</div><div class="pc-shots">${p.cuts.map(one).join("")}</div></div>`).join("")}</section>`,
       )
       .join("")}</div>
@@ -584,6 +654,7 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
 <div class="pc-stage"><canvas class="pc-cv" aria-label="طاولة الستيك"></canvas>
  <div class="pc-top"><div class="pc-chip"><small>الجولة</small><b data-pc="rd" dir="ltr">1</b></div><div class="pc-name">🔪 القطع المثالي</div><div class="pc-chip"><small>الوقت</small><b data-pc="time" dir="ltr">--</b></div></div>
  <div class="pc-pct" data-pc="pct" dir="ltr" hidden></div>
+ <div class="pc-ends" data-pc="ends" dir="ltr" hidden></div>
  <div class="pc-msg" data-pc="msg"></div>
  <div class="pc-big" data-pc="big" hidden></div>
  <div class="pc-load" data-pc="load">⏳ جاري تجهيز الطاولة…</div>
@@ -609,10 +680,15 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
       if (v.ph === "draw") h = `<div class="pc-info">🎲 نسحب القرعة… كل اثنين فريق</div>`;
       else if (v.ph === "intro" && v.pm) {
         const mate = me && v.pl.find((p) => p.pr === me.pr && p.pid !== me.pid);
-        h = `<div class="pc-info">${mate ? `🤝 ثنائيك: <b>${esc(mate.nm)}</b> · ` : ""}ثلاث قطع: صغيرة ثم وسط ثم كبيرة، والأقرب لـ50/50 مجموعكم يفوز</div>`;
+        h = `<div class="pc-info">${mate ? `🤝 تقطع مع <b>${esc(mate.nm)}</b>: ` : ""}سكين واحد، كل واحد ماسك طرف. حرّكوا الطرفين واضغطوا <b>اقطع</b> سوا.</div>`;
       } else if (v.ph === "intro") h = `<div class="pc-info">🥩 اقطع الستيك إلى <b>نصفين متساويين</b>. ارسم الخط على الستيك بأي زاوية، ثم اضغط <b>اقطع</b></div>`;
       else if (v.ph === "sel") {
-        if (mine(st)) {
+        if (mine(st) && v.pm) {
+          const mate = mateOf(st),
+            mc = v.pl.find((p) => p.pid === (mate || {}).pid);
+          h = `<div class="pc-info">🤝 أنت ماسك طرف، و<b>${esc(mate ? mate.nm : "")}</b> الطرف الثاني${mc && mc.ch ? " · <b>هو جاهز ✓</b>" : ""}</div>
+<div class="pc-ctl" dir="ltr"><button type="button" class="pc-nudge" data-me="-1" aria-label="لف طرفك">↺</button><button type="button" class="pc-cut" data-pc="cut">${st.done ? "✓ جاهز… ننتظر زميلك" : "🔪 اقطع"}</button><button type="button" class="pc-nudge" data-me="1" aria-label="لف طرفك">↻</button></div>`;
+        } else if (mine(st)) {
           h = st.done
             ? `<div class="pc-info">🔪 ثبّتّ القطع… ننتظر الباقين</div>`
             : `<div class="pc-dirs"><button type="button" data-a="0"><i>|</i>طولي</button><button type="button" data-a="90"><i>—</i>عرضي</button><button type="button" data-a="-45"><i>╲</i>مايل</button><button type="button" data-a="45"><i>╱</i>مايل</button></div>
@@ -621,13 +697,13 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
 <button type="button" class="pc-cut" data-pc="cut">🔪 اقطع</button>`;
         } else h = `<div class="pc-info">👀 ${v.me ? "زميلك يقطع هالجولة… تابع" : "اللاعبين يحددون القطع…"}</div>`;
       } else if ((v.ph === "rev" || v.ph === "final") && v.rows) {
-        const rows = [...pv.rows].sort((a, b) => a.err - b.err);
+        const rows = [...pv.rows].sort((a, b) => a.err - b.err).filter((r, i, L) => !v.pm || L.findIndex((q) => q.u === r.u) === i);
         h = `<div class="pc-cards${api.now() < v.Z + 900 ? " hide" : ""}">${rows
           .map((r, i) => {
             const p = v.pl.find((x) => x.pid === r.pid) || {},
               ac = accOf(r.l),
               gr = r.x == null ? ["g0", "ما قطع"] : grade(ac);
-            return `<div class="pc-res ${gr[0]}${r.win ? " win" : ""}${r.pid === api.me ? " me" : ""}" style="--tc:${colOf(r.t)};animation-delay:${i * 0.12}s"><span class="pc-rk">${r.win ? "🏆" : i + 1}</span>${mini(v.poly, r.x, r.a)}<div class="pc-rt"><b>${esc(p.nm || "")}</b><small>${gr[1]}</small></div><div class="pc-rn"><b dir="ltr">${r.x == null ? "0%" : fx1(ac) + "%"}</b><small dir="ltr">${r.x == null ? "—" : fx1(r.l) + " / " + fx1(100 - r.l)}</small></div></div>`;
+            return `<div class="pc-res ${gr[0]}${r.win ? " win" : ""}${r.pid === api.me ? " me" : ""}" style="--tc:${colOf(r.t)};animation-delay:${i * 0.12}s"><span class="pc-rk">${r.win ? "🏆" : i + 1}</span>${mini(v.poly, r.x, r.a)}<div class="pc-rt"><b>${esc(v.pm ? v.pl.filter((x) => x.pr === p.pr).map((x) => x.nm).join(" و") : p.nm || "")}</b><small>${gr[1]}</small></div><div class="pc-rn"><b dir="ltr">${r.x == null ? "0%" : fx1(ac) + "%"}</b><small dir="ltr">${r.x == null ? "—" : fx1(r.l) + " / " + fx1(100 - r.l)}</small></div></div>`;
           })
           .join("")}</div>`;
       }
@@ -635,6 +711,13 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
       if (panel._h !== key) {
         panel._h = key;
         panel.innerHTML = h;
+      }
+      const co = panel.querySelector("[data-me]");
+      if (co) {
+        const open = api.now() >= v.S;
+        panel.querySelectorAll("button").forEach((b) => (b.disabled = !open));
+        const cut = panel.querySelector(".pc-cut");
+        cut.disabled = !open || !!st.done || !v.poly || !valid(v.poly, curC(st), st.a || 0);
       }
       const rg = panel.querySelector(".pc-range");
       if (rg) {
@@ -699,13 +782,13 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
       if (s > 0 && s <= 3) once("c" + s, () => sfx(api, "count"));
     } else if (v.ph === "sel") {
       if (now < v.S) {
-        m = v.tb ? "⚔️ جولة فاصلة!" : v.pm ? SIZEN[v.rd - 1] : "👀 شوف شكل القطعة…";
+        m = v.tb ? "⚔️ جولة فاصلة!" : v.cn || "👀 شوف شكل القطعة…";
         t = String(T_SEL / 1000);
       } else {
         const left = Math.max(0, v.E - now);
         t = (left / 1000).toFixed(1);
         warn = left <= 2500;
-        m = mine(st) ? (st.done ? "🔒 تم" : st.u == null ? "👆 ارسم خط القطع على الستيك بأي اتجاه" : "حرّكه، أو اسحب طرفه تلفّه") : "⏳ لحظة القطع";
+        m = mine(st) && v.pm ? (st.done ? "🔒 بانتظار زميلك" : "✋ اسحب حول القطعة وحرّك طرفك") : mine(st) ? (st.done ? "🔒 تم" : st.u == null ? "👆 ارسم خط القطع على الستيك بأي اتجاه" : "حرّكه، أو اسحب طرفه تلفّه") : "⏳ لحظة القطع";
         const k = "s" + v.rd;
         once(k, () => {
           sfx(api, "go");
@@ -735,6 +818,22 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
         paint(el);
       });
       if (now >= v.Z + 900) once("y" + v.R, () => ((el.querySelector(".pc-panel")._h = ""), paint(el)));
+    }
+    const ends_ = q("ends");
+    if (ends_) {
+      const on = v.ph === "sel" && v.pm && mine(st) && st.T;
+      ends_.hidden = !on;
+      if (on) {
+        const me = v.pl.find((p) => p.pid === api.me),
+          M = v.pl.filter((p) => p.pr === me.pr),
+          h = M.map((p, i) => `<div class="pc-end${p.pid === api.me ? " me" : ""}" data-k="${i}"><img src="${av(p.av)}" alt=""><small dir="rtl">${p.pid === api.me ? "أنت" : esc(p.nm)}</small></div>`).join("");
+        if (ends_._h !== h) (ends_._h = h), (ends_.innerHTML = h);
+        ends_.querySelectorAll(".pc-end").forEach((e) => {
+          const pt = endPt(st.T[+e.dataset.k]),
+            sc = toScr(el, pt[0], pt[1]);
+          sc && (e.style.transform = `translate(${sc[0].toFixed(0)}px,${sc[1].toFixed(0)}px) translate(-50%,-50%)`);
+        });
+      }
     }
     const tm = q("time"),
       msg = q("msg"),
@@ -789,6 +888,15 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
   const nextSeq = () => (seq = Math.max(seq + 1, Date.now() % 1e9));
   function flush(st, force) {
     const v = st.v;
+    if (v.pm) {
+      if (!mine(st) || !st.dirty || st.api.now() < v.S) return;
+      const t = performance.now();
+      if (!force && t - (st.tSend || 0) < 160) return;
+      st.tSend = t;
+      Object.keys(st.dirty).forEach((i) => st.api.send("end", { k: +i, t: st.T[i], s: nextSeq() }));
+      st.dirty = null;
+      return;
+    }
     const k = st.u + "|" + st.a;
     if (!mine(st) || st.done || st.u == null || k === st.sent) return;
     const t = performance.now();
@@ -840,6 +948,33 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
     flush(st);
   }
   const curC = (st) => (st.u || 0) * TRACK;
+  const mateOf = (st) => st.v.pl.find((p) => p.pr === (st.v.pl.find((q) => q.pid === st.api.me) || {}).pr && p.pid !== st.api.me);
+  /* القطع المشترك: أحرك طرفي (وطرف زميلي لو انقطع) */
+  function setEnd(el, k, t) {
+    const st = el._st;
+    if (!mine(st) || !st.T || st.api.now() < st.v.S) return;
+    const mate = mateOf(st);
+    if (k !== st.k && mate && mate.on !== false) return;
+    t = +Math.atan2(Math.sin(t), Math.cos(t)).toFixed(4);
+    (st.th = st.th || {})[k] = t;
+    (st.dirty = st.dirty || {})[k] = 1;
+    st.T[k] = t;
+    st.done = 0;
+    st.cutAt = 0;
+    const [c, a] = lineOf(st.T);
+    st.u = c / TRACK;
+    st.a = a;
+    flush(st);
+  }
+  const nudge = (el, d) => el._st.T && setEnd(el, el._st.k, el._st.T[el._st.k] + d);
+  /* أي طرف أسحب من هالنقطة */
+  const endAt = (st, p) => {
+    const mate = mateOf(st);
+    if (!mate || mate.on !== false) return st.k;
+    const d = st.T.map((t) => Math.hypot(endPt(t)[0] - p[0], endPt(t)[1] - p[1]));
+    return d[0] < d[1] ? 0 : 1;
+  };
+  const toEnd = (p) => Math.atan2(p[1] / ERZ, p[0] / ERX);
   /* لفّ الخط حول نص الستيك (مو نص الطاولة)، فيبقى على القطعة */
   function turn(el, a) {
     const st = el._st,
@@ -852,6 +987,15 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
   }
   function doCut(el) {
     const st = el._st;
+    if (st.v.pm && mine(st) && !st.done && st.T && st.api.now() >= st.v.S && valid(st.v.poly, curC(st), st.a)) {
+      flush(st, true);
+      st.done = 1;
+      st.cutAt = performance.now();
+      st.api.send("cut", { s: nextSeq() });
+      sfx(st.api, "pick");
+      paint(el);
+      return;
+    }
     if (!mine(st) || st.done || st.u == null || st.api.now() < st.v.S) return;
     const P = st.v.poly;
     if (!valid(P, curC(st), st.a)) {
@@ -881,7 +1025,9 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
       if (e.target.classList.contains("pc-range")) flush(st, true);
     });
     el.addEventListener("click", (e) => {
-      const n = e.target.closest(".pc-nudge");
+      const m = e.target.closest("[data-me]");
+      if (m && !m.disabled) nudge(el, +m.dataset.me * 3 * RAD);
+      const n = e.target.closest(".pc-nudge:not([data-me])");
       if (n && !n.disabled) n.dataset.r ? turn(el, (st.a || 0) + +n.dataset.r * RAD) : setL(el, curC(st) + +n.dataset.d * 0.015, st.a || 0);
       const d = e.target.closest(".pc-dirs button");
       if (d && !d.disabled) turn(el, +d.dataset.a * RAD), sfx(st.api, "tap");
@@ -901,10 +1047,19 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
     };
     el.addEventListener("pointerdown", (e) => {
       const cv = e.target.closest(".pc-cv");
-      if (!cv || !mine(st) || st.done || st.api.now() < st.v.S) return;
+      if (!cv || !mine(st) || (st.done && !st.v.pm) || st.api.now() < st.v.S) return;
       e.preventDefault();
       const p = toTab(el, e);
       if (!p) return;
+      if (st.v.pm) {
+        if (!st.T) return;
+        try {
+          cv.setPointerCapture(e.pointerId);
+        } catch (x) {}
+        drag = { id: e.pointerId, k: "co", i: endAt(st, p) };
+        setEnd(el, drag.i, toEnd(p));
+        return;
+      }
       try {
         cv.setPointerCapture(e.pointerId);
       } catch (x) {}
@@ -936,7 +1091,8 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
       if (!drag || e.pointerId !== drag.id) return;
       const p = toTab(el, e);
       if (!p) return;
-      if (drag.k === "new") through(drag.p, p);
+      if (drag.k === "co") setEnd(el, drag.i, toEnd(p));
+      else if (drag.k === "new") through(drag.p, p);
       else if (drag.k === "end") through(drag.o, p);
       else setL(el, p[0] * Math.cos(st.a) + p[1] * Math.sin(st.a) - drag.off, st.a);
     });
@@ -952,8 +1108,10 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
     el.addEventListener(
       "wheel",
       (e) => {
-        if (!e.target.closest(".pc-cv") || !mine(st) || st.done) return;
+        if (!e.target.closest(".pc-cv") || !mine(st)) return;
         e.preventDefault();
+        if (st.v.pm) return nudge(el, Math.sign(e.deltaY) * 3 * RAD);
+        if (st.done) return;
         turn(el, (st.a || 0) + Math.sign(e.deltaY) * (e.shiftKey ? 0.5 : 2.5) * RAD);
       },
       { passive: false },
@@ -966,7 +1124,10 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
       if (!st.v || !mine(st) || /^(TEXTAREA)$/.test(e.target.tagName) || (e.target.tagName === "INPUT" && e.target.type !== "range")) return;
       const k = e.code,
         f = e.shiftKey ? 0.25 : 1;
-      if (k === "ArrowLeft" || k === "KeyA" || k === "ArrowRight" || k === "KeyD") {
+      if (st.v.pm && /^(Arrow|Key[ADQE])/.test(k)) {
+        e.preventDefault();
+        nudge(el, (/Left|KeyA|KeyQ|Down/.test(k) ? -1 : 1) * 3 * f * RAD);
+      } else if (k === "ArrowLeft" || k === "KeyA" || k === "ArrowRight" || k === "KeyD") {
         e.preventDefault();
         setL(el, curC(st) + (k === "ArrowLeft" || k === "KeyA" ? -1 : 1) * 0.03 * f, st.a || 0);
       } else if (k === "ArrowUp" || k === "KeyE" || k === "ArrowDown" || k === "KeyQ") {
@@ -1017,7 +1178,7 @@ ${r.m.map((p) => `<div class="pc-man${p.pid === me ? " me" : ""}"><div class="pc
       const now = st.api.now();
       hud(el, now);
       flush(st);
-      if (st.g3) st.g3.update(pairView(st.v, st.api.me), { now, dt, me: st.api.me, u: mine(st) ? st.u : null, a: st.a || 0, done: st.done, colOf });
+      if (st.g3) st.g3.update(pairView(st.v, st.api.me), { now, dt, me: st.api.me, u: mine(st) ? st.u : null, a: st.a || 0, done: st.done, ends: st.v.pm && mine(st) && st.T ? { T: st.T, ids: st.v.pl.filter((p) => p.pr === (st.v.pl.find((q) => q.pid === st.api.me) || {}).pr).map((p) => p.pid) } : null, colOf });
       else if (st.no3d) draw2d(el, now);
     };
     requestAnimationFrame(fr);

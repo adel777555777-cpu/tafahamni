@@ -5603,8 +5603,14 @@ html.pcfs .nx-stage:has(.js-stage,.pc-stage,.br-stage,.bx2-stage){position:fixed
 html.pcfs .nx-stage:has(.js-stage,.pc-stage,.br-stage,.bx2-stage)>*,html.pcfs :is(.br,.br-live){max-width:none!important;width:100%;margin-inline:0;border:0;border-radius:0}
 html.pcfs .js-stage{height:calc(100vh - 215px)!important;height:calc(100dvh - 215px)!important;min-height:320px;border-radius:0}
 html.pcfs .pc-live:not(.pc-done) .pc-stage{height:calc(100dvh - 300px)!important;min-height:300px;border-radius:0}
-html.pcfs .br-live>.br-stage{height:calc(100dvh - 325px)!important;min-height:320px;border-radius:0}
-html.pcfs .br-live>.br-panel{max-width:760px;margin-inline:auto}
+/* البي سي بملء الشاشة: الساحة تاخذ الارتفاع، وأسماء الفرق على جوانبها */
+html.pcfs .br-live{position:relative}
+html.pcfs .br-live>.br-stage{height:calc(100dvh - 165px)!important;min-height:320px;border-radius:0}
+html.pcfs .br-live>.br-panel{max-width:620px;margin:6px auto 0 12px!important}
+html.pcfs .br-live>.br-head{max-width:580px!important;margin-inline:auto!important}
+html.pcfs .br-live>.br-ros{position:absolute;top:86px;inset-inline:8px;margin:0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:2}
+html.pcfs .br-live>.br-ros>*{width:200px}
+html.pcfs .br-live>.br-ros:not(.teams){flex-direction:column;justify-content:flex-start;width:200px;inset-inline-end:auto;gap:6px}
 html.pcfs .bx2-stage{height:calc(100dvh - 200px)!important;min-height:300px;border-radius:0}
 html.pcfs .tf-paused{position:fixed;inset:0;z-index:90}
 html.pcfs:has(.hn-stage) #bar{right:auto;left:50%;translate:-50% 0;top:6px;bottom:auto}

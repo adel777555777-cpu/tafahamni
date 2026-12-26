@@ -545,7 +545,12 @@
         };
         let tf = home,
           face = null;
-        if (mineNow) (tf = at(mineU * L.TRACK, c.a)), (face = c.a);
+        /* القطع المشترك: كل واحد يوقف عند طرفه */
+        const ek = v.ph === "sel" && c.ends ? c.ends.ids.indexOf(id) : -1;
+        if (ek >= 0) {
+          const q = L.endPt(c.ends.T[ek]);
+          tf = Math.atan2(q[0] / RX, q[1] / RZ);
+        } else if (mineNow) (tf = at(mineU * L.TRACK, c.a)), (face = c.a);
         else if (r && r.x != null && now >= v.R) (tf = at(r.x, r.a)), (face = r.a);
         else if (v.ph === "sel" && S.p.pl && !S.p.ch) tf = home + Math.sin(tt * 1.1 + S.home * 3 + S.z) * 0.13; /* تذبذب شكلي ما يكشف شي */
         if (C.f == null) C.f = tf;

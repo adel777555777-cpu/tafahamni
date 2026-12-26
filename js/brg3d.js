@@ -5,14 +5,14 @@
 (function () {
   "use strict";
   const TAU = Math.PI * 2;
-  const R0 = 3.5, /* المنصة */
-    R1 = 8.4, /* نهاية الجسر */
-    RI = 10.15, /* مركز الجزيرة */
-    IR = 1.95,
-    BW = 1.5, /* عرض الجسر */
-    NP = 13, /* ألواح كل جسر */
+  const R0 = 4.2, /* المنصة */
+    R1 = 9.3, /* نهاية الجسر */
+    RI = 11.45, /* مركز الجزيرة */
+    IR = 2.45,
+    BW = 1.85, /* عرض الجسر */
+    NP = 14, /* ألواح كل جسر */
     NS = 8, /* قطع كل حبل */
-    CS = 1.55; /* حجم الشخصية */
+    CS = 2.0; /* حجم الشخصية */
   function rng(s) {
     return () => {
       s |= 0;
@@ -40,7 +40,7 @@
     scene.fog = new THREE.Fog(0x14080a, 48, 100);
     const camera = new THREE.PerspectiveCamera(30, 1, 1, 160);
     /* p112: أجواء الماب */
-    window.TFM_SCN && window.TFM_SCN(THREE, scene, "lava", { r: 16 });
+    window.TFM_SCN && window.TFM_SCN(THREE, scene, "lava", { r: 18 });
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     const ctex = (w, h, fn) => {
       const c = document.createElement("canvas");
@@ -59,7 +59,7 @@
     key.shadow.mapSize.set(mob ? 1024 : 2048, mob ? 1024 : 2048);
     key.shadow.bias = -0.0005;
     key.shadow.normalBias = 0.03;
-    Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
+    Object.assign(key.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 55 });
     scene.add(key);
     const K = window.TFM_CINE(THREE, { renderer, scene, camera, mob, RM: lowFx, sun: key, exposure: 1.0 });
     const FX = window.TFM_MAP(THREE, K, { scene, mob });
@@ -339,7 +339,7 @@
     });
     const coinSide = new THREE.MeshStandardMaterial({ color: 0xffb81f, metalness: 0.7, roughness: 0.3, emissive: 0x8a5200, emissiveIntensity: 0.7 }),
       coinFace = new THREE.MeshStandardMaterial({ map: coinTex, metalness: 0.35, roughness: 0.35, emissive: 0xffffff, emissiveMap: coinTex, emissiveIntensity: 0.38 }),
-      coinG = new THREE.CylinderGeometry(0.36, 0.36, 0.13, 20),
+      coinG = new THREE.CylinderGeometry(0.45, 0.45, 0.16, 20),
       coins = inst(coinG, [coinSide, coinFace, coinFace], 130, 1);
     const isles = [0, 1, 2, 3, 4, 5].map(() => new THREE.Group());
     isles.forEach((g, b) => {
@@ -360,12 +360,13 @@
     });
     /* مواقع الكوينز: عددها = قيمة الجزيرة بالضبط، صف تحت وصف فوق عشان تنعد */
     const SPOT = [[0, 0], [0.76, 0], [-0.76, 0], [0.38, 0.66], [-0.38, 0.66], [0.38, -0.66], [-0.38, -0.66]];
+    const CK = 1.28; /* تباعد الكوينز على الجزيرة الأكبر */
     const coinPos = (n, i) => {
       const L = n <= 1 ? [[0, 0]] : n === 2 ? [[-0.42, 0], [0.42, 0]] : n === 3 ? [[0, -0.42], [-0.42, 0.3], [0.42, 0.3]] : SPOT;
-      if (i < Math.min(n, L.length)) return [L[i][0], 0.09, L[i][1]];
+      if (i < Math.min(n, L.length)) return [L[i][0] * CK, 0.09, L[i][1] * CK];
       const k = i - L.length,
         p = SPOT[k % 7];
-      return [p[0] * (0.55 + ((k / 7) | 0) * 0.2), 0.23 + ((k / 7) | 0) * 0.14, p[1] * (0.55 + ((k / 7) | 0) * 0.2)];
+      return [p[0] * CK * (0.55 + ((k / 7) | 0) * 0.2), 0.23 + ((k / 7) | 0) * 0.14, p[1] * CK * (0.55 + ((k / 7) | 0) * 0.2)];
     };
     let val = null;
     function drawCoins(v, t, u) {
@@ -404,7 +405,8 @@
       }));
 
     function layout(portrait) {
-      angles = [0, 1, 2, 3, 4, 5].map((i) => ((i * 60 + (portrait ? 0 : 30)) * Math.PI) / 180);
+      /* الجزر الجانبية مقرّبة لاتجاه الشاشة الأطول، فيصير الماب أكبر */
+      angles = (portrait ? [0, 46, 134, 180, 226, 314] : [40, 90, 140, 220, 270, 320]).map((a) => (a * Math.PI) / 180);
       lamps.length = 0;
       let np = 0;
       for (let b = 0; b < 6; b++) {
@@ -457,7 +459,7 @@
       c.root.add(ar);
       const pl = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, toneMapped: false }));
       pl.renderOrder = 22;
-      pl.scale.set(1.9, 0.95, 1);
+      pl.scale.set(2.4, 1.2, 1);
       pl.visible = false;
       scene.add(c.root);
       scene.add(pl);
@@ -466,7 +468,7 @@
     /* مكان الوقوف على المنصة */
     const home = (i, n) => {
       const a = (i / n) * TAU + Math.PI / n;
-      return V3(Math.sin(a) * 1.55, 0, Math.cos(a) * 1.55);
+      return V3(Math.sin(a) * 2, 0, Math.cos(a) * 2);
     };
     layout(true);
     K.tune(scene, { basic: 1.3 });
@@ -477,7 +479,7 @@
       zoom = 0,
       zb = null,
       shook = "";
-    const el = (54 * Math.PI) / 180;
+    let el = (54 * Math.PI) / 180; /* الطولي من فوق أكثر عشان يملا الشاشة */
     const look = V3(0, 0, 0),
       tgt = V3(0, 0, 0);
     /* أقل بُعد يخلي الجزر الست كلها داخل الشاشة */
@@ -517,6 +519,7 @@
         size = w + "x" + h;
         const pr = w < h * 1.15;
         if (pr !== portrait) (portrait = pr), layout(pr);
+        el = ((pr ? 66 : 54) * Math.PI) / 180;
         K.resize(w, h);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
@@ -543,7 +546,7 @@
         labels[b]._bad = bad && tau > -0.1;
         const red = bad && tau > -0.1 && tau < 1.6 && Math.sin(t * 22) > 0;
         labels[b].material.color.setHex(red ? 0xff3a2a : 0xffffff);
-        const k = 1.75 + (bad && tau > 0 && tau < 0.6 ? Math.sin(tau * 16) * 0.2 : 0);
+        const k = 2.2 + (bad && tau > 0 && tau < 0.6 ? Math.sin(tau * 16) * 0.2 : 0);
         labels[b].scale.set(k, k * 1.25, 1);
       }
       if (moved) dirty();
@@ -673,7 +676,7 @@
         window.TFM_CHAR.drive(THREE, C.c, { v: air || win || wob > 0 ? 0 : Math.min(2.6, C.v / CS), air, vy: fall >= 0 ? -3 : 0, win, hit: 0, ov }, dt);
         C.c.ring.visible = C.c.disc.visible = !air && !win && wob === 0;
         C.ar.visible = me && !win && fall < 0;
-        C.ar.position.y = 1.4 + Math.sin(t * 4) * 0.05;
+        C.ar.position.y = 1.45 + Math.sin(t * 4) * 0.05;
         C.pl.visible = got > 0 && p.st === "safe";
         if (C.pl.visible) {
           if (C.pn !== v.val[p.pk]) (C.pn = v.val[p.pk]), (C.pl.material.map = plus(C.pn)), (C.pl.material.needsUpdate = true);

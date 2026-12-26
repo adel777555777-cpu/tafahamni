@@ -6145,3 +6145,14 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 .trx-tm span{font-size:22px}.trx-tm b{min-width:2.1em;text-align:center;font:400 30px/1 Lalezar,sans-serif;color:#ffd66b;font-variant-numeric:tabular-nums}
 .trx-tm>i{flex:1;height:12px;border-radius:9px;background:#0008;overflow:hidden}.trx-tm u{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#8b5cf6,#ffd66b);transform-origin:right;transition:transform .2s linear}
 .trx-tm.low{border-color:#ff4d5e}.trx-tm.low b{color:#ff6b78}.trx-tm.low u{background:#ff4d5e}
+/* p116: طرفين السكين المشترك */
+.pc-ends{position:absolute;inset:0;pointer-events:none}
+.pc-end{position:absolute;left:0;top:0;display:grid;justify-items:center;gap:1px}
+.pc-end img{width:34px;height:34px;border-radius:50%;background:#000a;border:3px solid #fff}
+.pc-end.me img{width:42px;height:42px;border-color:#ffd23a;box-shadow:0 0 16px #ffd23a}
+.pc-end small{font:800 12px/1.3 Tajawal,sans-serif;padding:0 8px;border-radius:99px;background:#000c;color:#fff;white-space:nowrap}
+.pc-end.me small{background:#ffd23a;color:#2a1204}
+.pc-ctl .pc-cut{margin:0;flex:1}
+/* p116: ماب جسر الحظ أكبر على الشاشة */
+@media (max-width:700px){.br-stage{height:min(72dvh,680px);min-height:420px}.gx-brg .br-live>.br-stage{margin-inline:-8px;border-radius:10px}}
+@media (min-width:900px){.gx-brg .br-live{max-width:1320px}.br-live>.br-stage{height:clamp(440px,calc(100dvh - 270px),820px)}}
