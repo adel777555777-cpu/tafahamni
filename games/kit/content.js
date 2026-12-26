@@ -24,6 +24,7 @@
 /* ---------- HP, WB, LV (word/hint banks) ---------- */
   const HP = [
     ...((window.TFH_CONTENT || {}).hp || []),
+    ...(window.TFH_HP_MORE || []),
     {
       c: "دولة عربية",
       a: "الأردن",

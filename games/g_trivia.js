@@ -16,16 +16,16 @@ const QT=100000; /* وقت كل سؤال: 100 ثانية ظاهرة للكل */
 function newQ(G){G.qdl=0;const k=G.qi,K=G.K||2;G.q={own:(G.first+k)%K,stl:0,p:G.qs[k],team:(G.first+k)%K,open:[],tries:3,gs:[],pend:null,done:false,won:0};
  /* اختيار الفئة: اللاعب/الفريق اللي عليه الدور يختار من 6 فئات (لو ما اختار خلال 25 ثانية تنختار عشوائي) */
  const opts=catOpts(G);if(opts.length>1){G.opts=opts;G.ph="pick";G.pdl=0}else{G.opts=null;G.ph="ready"}}
-/* الفئات اللي باقي فيها أسئلة ما انسألت: 6 عشوائية (الفئات الكبيرة أول) */
+/* الفئات اللي باقي فيها أسئلة ما انسألت: 6 عشوائية من كل الفئات بالتساوي */
 function catOpts(G){const used=new Set(G.qs.slice(0,G.qi));const cnt={};HP().forEach((p,i)=>{if(!used.has(i)&&p&&p.c)cnt[p.c]=(cnt[p.c]||0)+1});
- const big=shuffle(Object.keys(cnt).filter(c=>cnt[c]>=10)),small=shuffle(Object.keys(cnt).filter(c=>cnt[c]<10));return big.concat(small).slice(0,6)}
+ return shuffle(Object.keys(cnt)).slice(0,6)}
 function pickCat(G,ctx,c,by){if(G.ph!=="pick"||!G.opts||!G.opts.includes(c))return"";const used=new Set(G.qs.slice(0,G.qi));
  const pool=[...HP().keys()].filter(i=>!used.has(i)&&HP()[i].c===c);if(!pool.length)return"خلصت أسئلة هالفئة";
  G.qs[G.qi]=pool[Math.floor(Math.random()*pool.length)];G.q.p=G.qs[G.qi];G.ph="ready";G.opts=null;G.pdl=0;ctx.log(`${by} اختار فئة: ${c}`,"act");return true}
 /* p43: تصحيح تلقائي متساهل: كلمة وحدة من الإجابة تكفي، والأخطاء الإملائية البسيطة تنقبل */
 const AR_N=t=>String(t||"").toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/[^\u0621-\u064Aa-z0-9\s]/g," ").replace(/\s+/g," ").trim();
 const AR_T=w=>{w=w.replace(/^و(?=ال)/,"");if(w.length>3&&w.startsWith("ال"))w=w.slice(2);return w};
-const AR_STOP=new Set(["كره","برج","رجل","سلطنه","دوله","مدينه","شركه","لعبه","نادي","جزيره","عظيم","في","من","the","of"]);
+const AR_STOP=new Set(["كره","برج","رجل","سلطنه","دوله","مدينه","شركه","لعبه","نادي","جزيره","عظيم","في","من","the","of","بحر","بحري","بحريه","جبل","قصر","نافوره","ملك"]);
 function lev(a,b){if(a===b)return 0;const m=a.length,n2=b.length;if(Math.abs(m-n2)>2)return 9;let p=Array.from({length:n2+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n2;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n2]}
 const near=(a,b)=>{const L=Math.min(a.length,b.length);if(L<2)return a===b;const d=lev(a,b);return d===0||(L>=4&&d<=1)||(L>=7&&d<=2)};
 function flash(html,k){let o=document.getElementById("trxFlash");if(!o){o=document.createElement("div");o.id="trxFlash";o.setAttribute("role","status");document.body.appendChild(o)}
@@ -95,7 +95,7 @@ N.reg({
   const sc=`<div class="trx-sc sm">${N.SD().map(t=>`<div style="--tc:${TC[t]}"><span>${esc(api.teamName(t))}</span><b dir="ltr">${M$(v.sc[t])}</b></div>`).join("")}</div>`;
   if(v.final){const w=(a=>{const mx=Math.max(...a),t=a.map((x,i)=>x===mx?i:-1).filter(i=>i>=0);return t.length===1?t[0]:-1})(v.sc);const h=`<div class="hz trx-old trx2">${sc}<div class="verdict"><h3>${w<0?"تعادل!":"🏆 فاز "+esc(api.teamName(w))}</h3></div></div>`;if(el._h!==h){el._h=h;el.innerHTML=h}return}
   const T=api.teamName(v.team),mine=v.meT===v.team;
-  if(v.ph==="pick"){const ic=c=>({"أكلة":"🍔","دولة":"🌍","جهاز":"📱","شركة سيارات":"🚗","لاعب كرة قدم":"⚽","لعبة بلايستيشن":"🎮","دولة عربية":"🕌","مدينة سعودية":"🏙️","حيوان":"🦁","أكلة شعبية":"🍲","حلويات":"🍰","فاكهة":"🍎","مشروب":"🥤","رياضة":"🏅","معلم سياحي":"🗽","مهنة":"👷","الفضاء":"🚀","جسم الإنسان":"🫀","أداة":"🔧","مدينة عالمية":"🌆"})[c]||"🌐";
+  if(v.ph==="pick"){const ic=c=>({"أكلة":"🍔","دولة":"🌍","جهاز":"📱","شركة سيارات":"🚗","لاعب كرة قدم":"⚽","لعبة بلايستيشن":"🎮","دولة عربية":"🕌","مدينة سعودية":"🏙️","حيوان":"🦁","أكلة شعبية":"🍲","حلويات":"🍰","فاكهة":"🍎","مشروب":"🥤","رياضة":"🏅","معلم سياحي":"🗽","مهنة":"👷","الفضاء":"🚀","جسم الإنسان":"🫀","أداة":"🔧","مدينة عالمية":"🌆","طائر":"🦜","كائن بحري":"🐙","حشرة":"🐝","أكلة عالمية":"🍕","خضار":"🥕","وسيلة مواصلات":"🚆","عالِم":"🔬","اختراع":"💡","ظاهرة طبيعية":"🌈","نبتة":"🌴","أدوات المطبخ":"🍳","ملابس":"👕","معلم سعودي":"🕌"})[c]||"🌐";
    const ttl=v.canPick?(N.MODE.md==="ind"?"🎯 دورك! اختر فئة السؤال":"🎯 دوركم! اختاروا فئة السؤال"):`${esc(T)} ${N.MODE.md==="ind"?"يختار":"يختارون"} الفئة…`;
    const h=`<div class="hz trx-old trx2"><div class="hhead trx-pickh" style="--tc:${TC[v.team]}"><div><div class="k">السؤال ${n(v.k+1)} من ${n(v.n)}</div><div class="cat">${ttl}</div><div class="who">${v.canPick?"اضغط على الفئة اللي تبيها":"لو ما اختاروا خلال 25 ثانية تنختار عشوائي"}</div></div></div><div class="trx-cats">${(v.cats||[]).map(c=>`<button type="button" class="trx-cat" data-cat="${esc(c)}"${v.canPick?"":" disabled"}><i aria-hidden="true">${ic(c)}</i><b>${esc(c)}</b></button>`).join("")}</div></div>`;
    if(el._h!==h){el._h=h;st.key="";el.innerHTML=h}return}
