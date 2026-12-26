@@ -25,7 +25,7 @@
       } catch (e) {}
     },
   };
-  const ST = { fx: LS.get("tfm-fx", true), mus: LS.get("tfm-mus2", true), vol: LS.get("tfm-mvol", 60) };
+  const ST = { fx: LS.get("tfm-fx", true), mus: LS.get("tfm-mus2", true), vol: LS.get("tfm-mvol", 45) };
   let AC = null,
     OUT = null,
     FXG = null,
@@ -41,8 +41,14 @@
       OUT.ratio.value = 4;
       OUT.connect(AC.destination);
       FXG = AC.createGain();
-      FXG.gain.value = ST.fx ? 0.7 : 0;
-      FXG.connect(OUT);
+      FXG.gain.value = ST.fx ? 0.8 : 0;
+      /* p119: نعومة: نقص الترددات الحادة اللي كانت تطلع «طقطقة» */
+      const soften = AC.createBiquadFilter();
+      soften.type = "lowpass";
+      soften.frequency.value = 5200;
+      soften.Q.value = 0.4;
+      FXG.connect(soften);
+      soften.connect(OUT);
       MUSG = AC.createGain();
       MUSG.gain.value = 0;
       MUSG.connect(OUT);
@@ -56,7 +62,6 @@
     const c = ctx();
     /* الآيفون يسميها interrupted بعد مكالمة أو قفل الشاشة */
     if (c && c.state !== "running") c.resume().catch(() => {});
-    prep();
     Smp.load();
     Ui.load();
     Music.sync();
@@ -341,62 +346,75 @@
       perc("crs", 0.84, 0.22);
     },
   };
+  /* ---------- p119: أصوات أهدى ---------- */
+  /* نقرة ناعمة بدل الخشبة، وضربات قتال مكتومة وقصيرة بدون فرقعة */
+  const blip = (f, vol, d, to) => tone(f, d || 0.09, { type: "sine", vol, to: to || f * 0.92, att: 0.012 });
+  const thump = (f, vol, d, air) => (tone(f, d, { type: "sine", vol, to: f * 0.5, att: 0.008 }), air && noise(d * 0.6, { f: air, q: 0.5, vol: vol * 0.35, ft: "lowpass", att: 0.01 }));
+  Object.assign(FX, {
+    tap: () => blip(520, 0.09, 0.07),
+    click: () => blip(590, 0.1, 0.07),
+    key: () => blip(660, 0.06, 0.05),
+    lock: () => blip(440, 0.14, 0.11, 520),
+    tick: () => blip(760, 0.07, 0.08),
+    tock: () => blip(570, 0.07, 0.08),
+    jab: () => thump(150, 0.32, 0.11, 700),
+    jabFar: () => thump(140, 0.08, 0.08),
+    punch: () => thump(160, 0.34, 0.12, 800),
+    punchBig: () => thump(130, 0.45, 0.22, 650),
+    shoveGot: () => thump(135, 0.25, 0.11, 600),
+    shoveMe: () => thump(115, 0.32, 0.14, 500),
+    shoveFar: () => thump(125, 0.07, 0.08),
+    hit: () => thump(150, 0.2, 0.1, 600),
+    thud: () => thump(130, 0.26, 0.14, 450),
+    bump: () => thump(120, 0.16, 0.1),
+    land: () => thump(120, 0.12, 0.08),
+    jumpUp: () => tone(320, 0.12, { type: "sine", vol: 0.09, to: 520, att: 0.02 }),
+    swing: () => noise(0.14, { f: 500, f2: 1200, q: 0.6, vol: 0.07, att: 0.04 }),
+    hitmark: () => blip(1050, 0.11, 0.08),
+    clack: (k) => blip(520, 0.08 + 0.2 * Math.min(1, (k || 3) / 9), 0.08, 330),
+    railHit: (k) => blip(430, 0.05 + 0.12 * Math.min(1, (k || 2) / 8), 0.07, 300),
+    bolt: () => (blip(300, 0.08, 0.06), tone(380, 0.06, { type: "sine", vol: 0.08, at: 0.12, att: 0.01 })),
+    dry: () => blip(260, 0.09, 0.05),
+    card: () => noise(0.07, { f: 1800, q: 0.7, vol: 0.07, att: 0.015 }),
+    shuffle: () => noise(0.26, { f: 1500, f2: 900, q: 0.6, vol: 0.07, att: 0.05 }),
+    roll: () => noise(0.35, { f: 260, f2: 420, q: 0.8, vol: 0.1, att: 0.06, ft: "lowpass" }),
+    wheel: () => [0, 0.12, 0.27, 0.45].forEach((at) => tone(520, 0.08, { type: "sine", vol: 0.07, at, att: 0.012 })),
+    beat: () => thump(70, 0.22, 0.16),
+    heart: () => (thump(80, 0.18, 0.11), tone(72, 0.12, { type: "sine", vol: 0.13, at: 0.17, att: 0.01 })),
+    laser: () => tone(820, 0.24, { type: "sine", vol: 0.17, to: 220, att: 0.015 }),
+    sniper: () => (thump(140, 0.4, 0.22, 900), noise(0.3, { f: 700, f2: 200, q: 0.5, vol: 0.14, ft: "lowpass", att: 0.02, at: 0.06 })),
+    sniperFar: () => thump(100, 0.18, 0.24, 450),
+    popBal: () => (thump(240, 0.28, 0.12, 1800), blip(620, 0.08, 0.07, 240)),
+    boom: () => thump(85, 0.3, 0.4, 320),
+    burn: () => noise(0.45, { f: 900, f2: 250, q: 0.5, vol: 0.16, att: 0.05, ft: "lowpass" }),
+    rockHit: () => thump(95, 0.34, 0.35, 350),
+    rockRoar: () => noise(0.8, { f: 200, f2: 110, q: 0.7, vol: 0.2, att: 0.2, ft: "lowpass" }),
+    tileFall: () => thump(110, 0.2, 0.3, 380),
+    fallOut: () => tone(620, 0.55, { type: "sine", vol: 0.15, to: 150, att: 0.02 }),
+    drop: () => tone(520, 0.5, { type: "sine", vol: 0.16, to: 110, att: 0.02 }),
+    puckGo: (k) => (noise(0.45, { f: 700, f2: 300, q: 0.6, vol: 0.05 + (k || 0.4) * 0.08, att: 0.05 }), blip(150, 0.12, 0.1, 90)),
+  });
+  /* نفس الصوت ما يتكرر ورا بعض بسرعة (كان يتراكم ويصير إزعاج) */
+  const GAP = { tick: 0.45, tock: 0.45, land: 0.25, jumpUp: 0.2, swing: 0.22, hit: 0.12, thud: 0.18, bump: 0.2, jab: 0.1, jabFar: 0.2, punch: 0.12, punchBig: 0.3, shoveGot: 0.2, shoveMe: 0.2, shoveFar: 0.3, clack: 0.09, railHit: 0.12, beat: 0.5, click: 0.06, tap: 0.06, key: 0.05, boom: 0.3, laser: 0.2, creak: 0.3 };
+  const SOFT = /^(tap|click|key|lock|tick|tock|jab|jabFar|punch|punchBig|shoveGot|shoveMe|shoveFar|hit|thud|bump|land|jumpUp|swing|hitmark|clack|railHit|bolt|dry|card|shuffle|roll|wheel|beat|heart|laser|sniper|sniperFar|popBal|boom|burn|rockHit|rockRoar|tileFall|fallOut|drop|puckGo)$/;
+  const LASTT = {};
+  const tooSoon = (k) => {
+    const g = GAP[k],
+      c = g && ctx();
+    if (!c) return false;
+    const t = c.currentTime;
+    if (LASTT[k] != null && t - LASTT[k] < g) return true;
+    LASTT[k] = t;
+    return false;
+  };
   /* أي اسم تطلبه لعبة وما عندنا له صوت خاص = نقرة خفيفة بدل الصمت أو الخطأ */
-  /* الطلقة تتجهز كملف صوت وحد مرة وحدة: تنطلق بنفس لحظة الضغطة، وبصوت عالي (بدون ما يكتمها ضاغط الصوت) */
-  const PRE = { sniper: [1.4, 0.42, null], sniperFar: [1.3, 0.28, null] };
-  function prep() {
-    const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    if (!AC || !Off || PRE.on) return;
-    PRE.on = 1;
-    ["sniper", "sniperFar"].forEach((k) => {
-      const P = PRE[k];
-      try {
-        const oc = new Off(1, Math.ceil(P[0] * 44100), 44100);
-        const keep = [AC, FXG, NB, ST.fx];
-        AC = oc;
-        FXG = oc.createGain();
-        FXG.connect(oc.destination);
-        NB = null;
-        ST.fx = true;
-        try {
-          FX[k]();
-        } finally {
-          [AC, FXG, NB, ST.fx] = keep;
-        }
-        const done = (b) => {
-          const d = b.getChannelData(0);
-          let pk = 0.01;
-          for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
-          const g = 2.6 / pk; /* تشبّع خفيف يعطي الطلقة قوة */
-          for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * g);
-          P[2] = b;
-        };
-        const r = oc.startRendering();
-        if (r && r.then) r.then(done, () => {});
-        else oc.oncomplete = (e) => done(e.renderedBuffer);
-      } catch (e) {}
-    });
-  }
-  function playPre(k) {
-    const c = ctx(),
-      P = PRE[k];
-    if (!ST.fx) return;
-    if (!c || !P[2]) return FX[k]();
-    const s = c.createBufferSource(),
-      g = c.createGain();
-    s.buffer = P[2];
-    g.gain.value = P[1];
-    s.connect(g);
-    g.connect(c.destination);
-    s.start();
-  }
   const sfx = new Proxy(FX, {
     get(o, k) {
       if (typeof k !== "string") return undefined;
-      if (PRE[k] && k !== "on") return () => playPre(k);
       const f = o[k] ? k : "tap";
       return (...a) => {
-        TRIM = TR[f] || 1;
+        if (tooSoon(f)) return;
+        TRIM = SOFT.test(f) ? 1 : Math.min(1, TR[f] || 1);
         try {
           return o[f](...a);
         } finally {
@@ -420,7 +438,7 @@
       bus = AC.createGain();
       lpf = AC.createBiquadFilter();
       lpf.type = "lowpass";
-      lpf.frequency.value = 18000;
+      lpf.frequency.value = 6500;
       bus.connect(lpf);
       lpf.connect(MUSG);
     }
@@ -474,15 +492,15 @@
       if (!cur || !AC) return;
       const on = lvl >= 0,
         h = on && lvl > 0 ? Math.min(1, Math.max(lvl, hurry ? 1 : 0, lvl + heat() * 0.45)) : 0;
-      ramp(cur.gb, h, h > 0.05 ? 0.5 : 0.9);
+      ramp(cur.gb, h * 0.45, h > 0.05 ? 0.5 : 0.9);
       /* آخر الثواني: اللحن يسرع شوي */
-      const r = hurry ? 1.06 : 1;
+      const r = hurry ? 1.03 : 1;
       if (r !== cur.rate) {
         cur.rate = r;
         cur.s.forEach((x) => x.playbackRate.setTargetAtTime(r, AC.currentTime, 0.12));
       }
       ramp(bus, (on ? 1 : 0) * (duck ? 0 : 1) * (paused ? 0.45 : 1), 0.25);
-      lpf.frequency.setTargetAtTime(paused ? 500 : 18000, AC.currentTime, 0.2);
+      lpf.frequency.setTargetAtTime(paused ? 500 : 6500, AC.currentTime, 0.2);
     }
     function sync() {
       if (!AC || AC.state !== "running") return;
@@ -665,7 +683,7 @@
     sfx,
     play: (k) => {
       try {
-        Ui.play(k) || sfx[k]();
+        /^(tap|click|key|tick|lock)$/.test(k) ? sfx[k]() : Ui.play(k) || sfx[k]();
       } catch (e) {}
     },
     uidbg: Ui.dbg,
@@ -675,7 +693,7 @@
     setFx(v) {
       ST.fx = !!v;
       LS.set("tfm-fx", ST.fx);
-      if (FXG) FXG.gain.value = ST.fx ? 0.7 : 0;
+      if (FXG) FXG.gain.value = ST.fx ? 0.8 : 0;
     },
     setMus(v) {
       ST.mus = !!v;
