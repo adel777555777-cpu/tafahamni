@@ -34,11 +34,11 @@
   const { esc, TC } = N;
   const R0 = 10; /* نصف قطر الساحة (كان 6: الشخصيات كانت كبيرة على الماب) */
   const PR = 0.55; /* نصف قطر جسم اللاعب (موحّد للكل) */
-  const SPD = 3.4; /* أقصى سرعة (وحدة/ثانية) */
+  const SPD = 4.6; /* أقصى سرعة (وحدة/ثانية) */
   const PREP = 10000,
     CD = 3000;
   const SHRINK = [1, 0.85, 0.72, 0.6, 0.48, 0.37, 0.28];
-  const MAPS = ["", "المفتوح", "الجدران", "المرايا"];
+  const MAPS = ["", "الملعب", "قلعة الصحراء", "وادي الثلج"];
   const PW = {
     tri: { i: "🔱", t: "ليزر ثلاثي", c: "#ffd23f" },
     back: { i: "↔️", t: "ليزر من الجهتين", c: "#ff7ad9" },
@@ -758,6 +758,7 @@
     /* حركة لاعبي المحلية */
     const playing = v.ph === "prep" && me && me.in && (me.al || me.gh) && st.loc && !st.loc.lk && now >= v.t0 && now <= v.until;
     if (playing) moveLocal(st, v, dt, R);
+    else st.vel = null;
     /* العد */
     const tEl = el.querySelector('[data-lz="time"]');
     let tt = "";
@@ -777,7 +778,7 @@
       else if (me.gh) bt = now < v.t0 ? "👻 صرت مدفع! انتقم منهم" : st.loc && st.loc.lk ? "👻 مدفعك جاهز" : "👻 لف حول الساحة وصوّب!";
       else if (v.ping && now - v.pingAt < 1900) bt = "📡 انكشفت الأماكن! غيّر مكانك";
       else if (st.loc && st.loc.lk) bt = `🔒 جاهز · ${v.ps.filter((p) => p.lk).length}/${v.ps.filter((p) => p.al).length}`;
-      else if (now < v.t0) bt = v.rd === 1 ? ["", "🎯 الماب 1 · مفتوح", "🧱 الماب 2 · جدران", "🪞 الماب 3 · مرايا"][v.mp] : "استعد…";
+      else if (now < v.t0) bt = v.rd === 1 ? ["", "🏟️ الماب 1 · الملعب (مفتوح)", "🏜️ الماب 2 · قلعة الصحراء (جدران)", "❄️ الماب 3 · وادي الثلج (مرايا)"][v.mp] : "استعد…";
       else bt = st.loc && st.loc.pw ? `${PW[st.loc.pw].i} معاك ${PW[st.loc.pw].t}` : "تحرّك وصوّب!";
     } else if (v.snap) {
       bt = showText(v, now, st, api);
@@ -828,7 +829,15 @@
       mx /= m;
       my /= m;
     }
-    if (m > 0.02) {
+    /* p117: تسارع وتوقف ناعم بدل الحركة المفاجئة */
+    const V = st.vel || (st.vel = [0, 0]),
+      ak = 1 - Math.exp(-dt * (m > 0.02 ? 13 : 18));
+    V[0] += (mx - V[0]) * ak;
+    V[1] += (my - V[1]) * ak;
+    if (Math.hypot(V[0], V[1]) < 0.04) V[0] = V[1] = 0;
+    mx = V[0];
+    my = V[1];
+    if (mx || my) {
       const L = st.loc;
       L.x += mx * v.spd * 0.95 * dt;
       L.y += my * v.spd * 0.95 * dt;

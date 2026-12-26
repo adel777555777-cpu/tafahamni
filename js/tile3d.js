@@ -283,7 +283,7 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
       return t;
     };
     const starT = sign("★"),
-      ICOL = { sp: "#ffb800", gl: "#ff3b3b" },
+      ICOL = { sp: "#ffb800", gl: "#ff3b3b", bg: "#ff8a1e", sh: "#35c8ff", wv: "#7dffd0" },
       IK = {};
     Object.keys(ICOL).forEach((k) => (IK[k] = { map: sign(SIM.IT[k][0], ICOL[k]), col: new THREE.Color(ICOL[k]) }));
     const beamG = new THREE.CylinderGeometry(0.5, 0.62, 2.6, 24, 1, true);
@@ -297,7 +297,7 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
         if (!e) {
           e = new THREE.Group();
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: IK[o.k].map, toneMapped: false }));
-          sp.scale.setScalar(1.15);
+          sp.scale.setScalar(o.k === "bg" ? 1.75 : 1.15);
           sp.renderOrder = 7;
           const rg = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 36), new THREE.MeshBasicMaterial({ color: IK[o.k].col, toneMapped: false, transparent: true, depthWrite: false }));
           rg.rotation.x = -Math.PI / 2;
@@ -322,6 +322,64 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
         scene.remove(e);
         its.delete(i);
       });
+    }
+    /* ---- مسدس القفاز وطلقته ---- */
+    const bubM = new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false }),
+      gunM = new THREE.MeshStandardMaterial({ color: 0x394050, metalness: 0.7, roughness: 0.3 }),
+      redM_ = new THREE.MeshStandardMaterial({ color: 0xff2b2b, roughness: 0.35, emissive: 0x6a0000 }),
+      whiteM_ = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+    function mkGlove(k) {
+      const g = new THREE.Group(),
+        a = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 14), redM_),
+        th = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), redM_),
+        cf = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.16, 16), whiteM_);
+      a.scale.set(1, 0.9, 1.15);
+      th.position.set(0.24, -0.04, 0.06);
+      cf.rotation.x = Math.PI / 2;
+      cf.position.z = -0.34;
+      g.add(a, th, cf);
+      g.scale.setScalar(k || 1);
+      return g;
+    }
+    function mkGun() {
+      const g = new THREE.Group(),
+        br = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.75, 16), gunM),
+        gr = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.36, 0.18), gunM),
+        gl = mkGlove(0.75);
+      br.rotation.x = Math.PI / 2;
+      br.position.z = 0.15;
+      gr.position.set(0, -0.24, -0.08);
+      gl.position.z = 0.72;
+      g.add(br, gr, gl);
+      return g;
+    }
+    const shots = [];
+    function shot(x, z, tx, tz) {
+      const g = mkGlove(1.6),
+        sp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 8), gunM);
+      scene.add(g, sp);
+      shots.push({ g, sp, x, z, tx, tz, u: 0, d: Math.max(0.12, Math.hypot(tx - x, tz - z) / 34) });
+      wave(x, z, "#ff8a1e", 1);
+    }
+    function stepShots(dt) {
+      for (let i = shots.length - 1; i >= 0; i--) {
+        const s = shots[i];
+        s.u += dt / s.d;
+        const k = Math.min(1, s.u),
+          x = s.x + (s.tx - s.x) * k,
+          z = s.z + (s.tz - s.z) * k,
+          len = Math.hypot(x - s.x, z - s.z),
+          a = Math.atan2(s.tx - s.x, s.tz - s.z);
+        s.g.position.set(x, 0.9, z);
+        s.g.rotation.y = a;
+        s.sp.position.set((s.x + x) / 2, 0.9, (s.z + z) / 2);
+        s.sp.rotation.set(Math.PI / 2, a, 0, "YXZ");
+        s.sp.scale.y = Math.max(0.01, len);
+        if (s.u >= 1.5) {
+          scene.remove(s.g, s.sp);
+          shots.splice(i, 1);
+        }
+      }
     }
     /* ---- الشخصيات ---- */
     const CS = 1.42,
@@ -429,7 +487,20 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
       /* الضربة: القفاز ينطلق ويرجع */
       e.at = air ? (e.at || 0) + dt : 0;
       const ov = K.act(e, { p, air, ju: e.at / C.JT, pn: p.pn, ht: p.ht >= 0 && p.ht < 0.75 ? p.ht : -1, hs: 1 });
-      c.arms.forEach((a) => a.hand.scale.setScalar((p.gl ? 1.5 : 1.08) * e.gl));
+      c.arms.forEach((a) => a.hand.scale.setScalar((p.gl ? 1.75 : 1.08) * e.gl));
+      /* مسدس القفاز فوق كتفه، والدرع فقاعة حوله */
+      if (p.am > 0 && !e.gun) scene.add((e.gun = mkGun()));
+      if (e.gun) {
+        e.gun.visible = p.am > 0 && !p.f;
+        e.gun.position.set(e.x + Math.cos(e.h) * 0.55 + Math.sin(e.h) * 0.25, y + 0.95, e.z - Math.sin(e.h) * 0.55 + Math.cos(e.h) * 0.25);
+        e.gun.rotation.y = e.h;
+      }
+      if (p.sh && !e.bub) scene.add((e.bub = new THREE.Mesh(new THREE.SphereGeometry(1.05, 24, 16), bubM)));
+      if (e.bub) {
+        e.bub.visible = !!p.sh && !p.f;
+        e.bub.position.set(e.x, y + 0.85, e.z);
+        e.bub.scale.setScalar(1 + Math.sin(t * 7) * 0.04);
+      }
       /* المضروب: وميض، يميل لورا، ونجوم */
       const hit = p.ht >= 0 && p.ht < 0.9;
       e.sr.visible = false;
@@ -589,9 +660,12 @@ float a=mix(.72,.94,p)*smoothstep(0.,.05,k);a=max(a,ed);a=max(a,ds*.9);gl_FragCo
       ents.forEach((e, id) => {
         if (ids.has(id)) return;
         scene.remove(e.c.root, e.mk);
+        e.gun && scene.remove(e.gun);
+        e.bub && scene.remove(e.bub);
         ents.delete(id);
       });
       drawItems(s.items || [], t);
+      stepShots(dt);
       sparks.step(dt);
       dust.step(dt);
       if (shake) K.shake(shake * 0.7), (shake = 0);
@@ -608,6 +682,7 @@ let zt = 0;
     }
     return {
       update,
+      shot,
       renderer,
       scene,
       camera,

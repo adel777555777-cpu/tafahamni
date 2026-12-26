@@ -145,7 +145,9 @@
       const v = { ph: G.ph, md: N.MODE ? N.MODE.md : "", t0: G.t0, until: G.until, vmax: VMAX, safe: SAFE };
       const list = G.ph === "ready" ? roster(ctx) : G.pl;
       /* الحالة بس (بدون أحجام) */
-      v.ps = list.map((p) => ({ pid: p.pid, t: p.t, nm: p.nm, av: p.av, s: G.st[p.pid] ? G.st[p.pid].s : "ready", on: ctx.online(p.pid) }));
+      v.ps = list.map((p) => ({ pid: p.pid, t: p.t, nm: p.nm, av: p.av, s: G.st[p.pid] ? (G.ph === "run" && G.st[p.pid].s === "burst" && p.pid !== who.pid ? "stop" : G.st[p.pid].s) : "ready", on: ctx.online(p.pid) }));
+      /* وقت اللعب: يعرفون إن فيه بالونة انفقعت بس بدون اسم صاحبها */
+      v.pops = G.ph === "run" ? G.pl.filter((p) => G.st[p.pid] && G.st[p.pid].s === "burst").length : 0;
       if (who.role === "player" && N.isSeat(who.side)) {
         const inR = G.ph === "ready" || G.pl.some((p) => p.pid === who.pid);
         const s = G.st[who.pid];
@@ -161,7 +163,7 @@
       if (host) {
         v.status = list.map((p) => {
           const s = G.st[p.pid];
-          const x = G.ph === "run" ? (!s || s.s === "inf" ? (now < G.t0 ? "استعداد" : "ينفخ…") : s.s === "burst" ? "💥 انفجرت" : "✓ انتهى") : G.ph === "ready" ? "جاهز" : "—";
+          const x = G.ph === "run" ? (!s || s.s === "inf" ? (now < G.t0 ? "استعداد" : "ينفخ…") : "✓ انتهى") : G.ph === "ready" ? "جاهز" : "—";
           return { pid: p.pid, sd: p.t, r: "ينفخ", x, ok: !!(s && s.s !== "inf"), now: G.ph === "run" && (!s || s.s === "inf") };
         });
         v.ctl =
@@ -193,7 +195,7 @@
         s.n++;
         if (s.n >= G.th[who.pid]) {
           s.s = "burst";
-          ctx.log(`💥 بالونة ${who.name} انفجرت`, "act");
+          ctx.log("💥 فيه بالونة انفقعت!", "act");
         }
       } else {
         s.s = "stop";
@@ -252,7 +254,19 @@
         el.innerHTML = '<div class="bl"><p class="bl-muted">…</p></div>';
         return;
       }
-      const me = v.me || null;
+      /* بالونة انفقعت (مو حقتك): إعلان بدون اسم */
+    const pops = v.ph === "run" ? v.pops || 0 : 0;
+    if (pops > (st.pops || 0) && st.seen === v.t0 && !(v.me && v.me.s === "burst" && st.mode === "play")) {
+      sfx(api, "popBal");
+      const t = document.createElement("div");
+      t.className = "bl-popped";
+      t.textContent = "💥 فيه بالونة انفقعت!";
+      el.appendChild(t);
+      setTimeout(() => t.remove(), 2400);
+    }
+    st.pops = pops;
+    st.seen = v.t0;
+    const me = v.me || null;
       const mode = v.ph === "rev" || v.ph === "final" ? v.ph : me && me.in ? (v.ph === "ready" ? "pready" : me.s === "inf" ? "play" : me.s === "burst" ? "burst" : "wait") : "watch";
       const scr = mode === "rev" || mode === "final" ? "res" : mode === "watch" ? "watch" : "me";
       const key = [scr, v.t0 || 0, api.role].join("|");

@@ -673,6 +673,7 @@
           const p = G.pl.find((q) => q.pid === hit.pid);
           ctx.log(`💥 القناص كشف ${p ? p.nm : "متخفّي"}!`, "act");
           ctx.toast(hit.pid, "💥 أصابك القناص! انكشفت");
+          shot.nm = p ? p.nm : "";
           const sp = G.pl.find((q) => q.pid === G.sn);
           /* ما فيه مكافأة على صيد زميلك بنفس الفريق */
           if (sp && p && sp.t !== p.t) pay(G, ctx, sp, SNIPE, "صيد " + p.nm, "hit:" + hit.pid);
@@ -1058,10 +1059,14 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       seen[s.id] = 1;
       if (api.now() - s.at > 4000) return;
       if (st.role !== "snp") sfx(api, "sniperFar");
-      if (s.k === "h") {
-        setTimeout(() => sfx(api, "hit"), 120);
-        flash(el, s.s === (v.me || {}).s && st.role === "hid" ? "💥 أصابك القناص! انكشفت" : st.role === "snp" ? "🎯 إصابة! صدت لاعب حقيقي" : "💥 القناص كشف متخفّي!", "bad");
-      } else if (s.k === "n" && st.role === "snp") flash(el, v.miss >= (v.tr || TRIES) ? "🚫 خلصت محاولاتك! انتهت الجولة" : `❌ شخصية آلية! باقي لك ${(v.tr || TRIES) - v.miss} ${(v.tr || TRIES) - v.miss === 1 ? "محاولة" : "محاولات"}`, "bad");
+      if (s.k === "h") setTimeout(() => sfx(api, "hit"), 120);
+      /* نتيجة الطلقة بشكل كبير للكل: لاعب حقيقي ولا شخصية آلية */
+      if (s.k === "h" || s.k === "n") {
+        const me = v.me && s.s === v.me.s && st.role === "hid",
+          left = Math.max(0, (v.tr || TRIES) - (v.miss || 0));
+        if (s.k === "h") verdict(el, "h", me ? "💥" : "👤", me ? "أصابك القناص!" : "لاعب حقيقي!", me ? "انكشفت" : s.nm ? "صاد " + s.nm : "القناص كشف متخفّي");
+        else verdict(el, "n", "🤖", "شخصية آلية (بوت)", st.role === "snp" ? (left ? `باقي لك ${left} ${left === 1 ? "محاولة" : "محاولات"}` : "خلصت محاولاتك") : "القناص غلط وما صاد أحد");
+      }
     });
     if (v.ph === "rres" && !seen["r" + v.rd]) {
       seen["r" + v.rd] = 1;
@@ -1120,6 +1125,15 @@ ${F.map((r) => `<tr class="${r.tot === top && top > 0 ? "win" : ""}${r.pid === a
       b.textContent = tx;
       b.hidden = !tx;
     }
+  }
+  function verdict(el, k, ic, title, sub) {
+    const host = el.querySelector(".hn-stage") || el;
+    host.querySelector(".hn-verdict")?.remove();
+    const d = document.createElement("div");
+    d.className = "hn-verdict " + k;
+    d.innerHTML = `<i>${ic}</i><b>${esc(title)}</b><small>${esc(sub)}</small>`;
+    host.appendChild(d);
+    setTimeout(() => d.remove(), 2800);
   }
   function flash(el, txt, cls) {
     const f = el.querySelector('[data-hn="flash"]');

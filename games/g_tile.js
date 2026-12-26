@@ -22,6 +22,7 @@
     CD: 3600, RRES: 6000, SAME: 60, LATE: 900,
     HR: 1.4, HCD: 850, HD: 1.45, HTD: 1.95, HDG: 3.1, HT: 0.23, STUN: 240, HWT: 90, HLK: 380, SAFE: 950, /* الدفعة: المدى، التبريد، المسافة (والقفاز الكبير)، الاندفاع، الدوخة، الحماية بعدها */
     KOT: 3000, SPK: 1.35, SPT: 5000, ITL: 7, ITR: 0.75,
+    GLT: 8000, SHT: 6000, AMMO: 3, GUNR: 9, GCD: 750, WVR: 3.6, /* القفازات، الدرع، طلقات مسدس القفاز ومداه، مدى موجة الدفع */
   };
   /* ---------------- المحاكاة المشتركة (هوست وأجهزة) ---------------- */
   function rng(s) {
@@ -244,23 +245,32 @@
     return [Math.max(-m, Math.min(m, x)), Math.max(-m, Math.min(m, z))];
   };
   /* القوى: تطلع بس على بلاطات ما راح تطيح طول مدتها */
-  const IT = { sp: ["⚡", "سرعة", "أسرع 5 ثواني"], gl: ["🥊", "القفاز الكبير", "بوكسك الجاي يطيّر"] };
+  const IT = {
+    sp: ["⚡", "سرعة", "أسرع 5 ثواني"],
+    gl: ["🥊", "القفاز الكبير", "8 ثواني ضرباتك تطيّر"],
+    bg: ["🔫", "مسدس القفاز", "3 طلقات قفاز من بعيد"],
+    sh: ["🛡️", "الدرع", "6 ثواني ما أحد يقدر يدفك"],
+    wv: ["💨", "موجة الدفع", "تدف كل اللي حولك"],
+  };
   const imemo = {};
   function items(seed) {
     if (imemo[seed]) return imemo[seed];
     const q = rng(seed ^ 0x3c6ef372),
       P = plan(seed),
       L = [];
-    let t = 6 + q() * 2;
+    let t = 5 + q() * 2,
+      n = 0;
     while (t < P.end - 8) {
       const ok = P.wa.map((w, i) => (w > t + C.ITL && !P.tmp[i].some((e) => e[1] < t + C.ITL && e[2] > t) ? i : -1)).filter((i) => i >= 0),
         c = q(),
         d = q();
       if (ok.length > 3) {
         const [x, z] = cen(ok[Math.floor(c * ok.length)]);
-        L.push({ i: L.length, t, k: d < 0.45 ? "sp" : "gl", x, z });
+        /* أول غرض دايمًا مسدس القفاز */
+        const k = !n++ ? "bg" : d < 0.2 ? "bg" : d < 0.45 ? "gl" : d < 0.66 ? "sp" : d < 0.82 ? "sh" : "wv";
+        L.push({ i: L.length, t, k, x, z });
       }
-      t += 7 + q() * 4;
+      t += 4.5 + q() * 3;
     }
     return (imemo[seed] = L);
   }
@@ -296,7 +306,7 @@
       const a = off + (i / n) * TAU,
         x = +(Math.cos(a) * 4.2).toFixed(2),
         z = +(Math.sin(a) * 4.2).toFixed(2);
-      G.S[p.pid] = { s: [[G.t0, x, z, 0, 0]], j: [], e: G.t0, dead: 0, n: 0, x, z, sp: 0, gl: 0, u: 0, fb: 0, hc: 0, kt: 0, kv: 0, hb: null };
+      G.S[p.pid] = { s: [[G.t0, x, z, 0, 0]], j: [], e: G.t0, dead: 0, n: 0, x, z, sp: 0, gl: 0, sh: 0, am: 0, u: 0, fb: 0, hc: 0, kt: 0, kv: 0, hb: null };
     });
   }
   const event = (G, ctx, o) => {
@@ -410,7 +420,7 @@
     if (G.ph !== "run" || !d || d.r !== G.rd) return 0;
     const Q = (G.hq = G.hq || []);
     if (Q.some((h) => h.p === who.pid)) return 0;
-    Q.push({ p: who.pid, g: g ? 1 : 0, d: { r: d.r, to: d.to }, at: now, t: num(d.t) ? Math.max(now - 260, Math.min(now, +d.t)) : now });
+    Q.push({ p: who.pid, g: g ? 1 : 0, d: { r: d.r, to: d.to, h: d.h }, at: now, t: num(d.t) ? Math.max(now - 260, Math.min(now, +d.t)) : now });
     ctx.later && ctx.later(C.HWT + 6);
     return 0;
   }
@@ -453,6 +463,8 @@
     const me = G.pl.find((p) => p.pid === who.pid),
       T = G.pl.find((p) => p.pid === (pv || d.to)),
       B = T && G.S[T.pid];
+    /* معه مسدس القفاز: طلقة من بعيد */
+    if (S.am > 0 && !pv) return shoot(G, who, d, ctx, S, me, T, B, now);
     if (!T) {
       if (now - (S.wh || 0) < 500) return 0;
       S.wh = now;
@@ -468,16 +480,59 @@
     if (l > C.HR + 1 + (pv ? 1 : 0)) return 0;
     if (l < 0.05) (dx = Math.cos(now)), (dz = Math.sin(now)), (l = 1);
     S.hc = now;
+    if (now < (B.sh || 0)) return event(G, ctx, { k: "w", a: who.pid, b: T.pid, sh: 1 }), true;
     if (!pv && (GR.safe(B, now) || (B.hb && now - B.hb.t < C.SAFE))) return event(G, ctx, { k: "w", a: who.pid, dg: GR.dgd(B, T.pid, now) }), true;
     GR.free(G.S, T.pid, now);
     if (GR.held(B, now)) B.gu = Math.round(now);
-    const D = +((S.gl ? C.HDG : pv ? C.HTD : C.HD) * GR.soft(B, now)).toFixed(2);
+    const big = now < (S.gl || 0) ? 1 : 0,
+      D = +((big ? C.HDG : pv ? C.HTD : C.HD) * GR.soft(B, now)).toFixed(2);
     B.hb = { by: who.pid, t: now };
     B.kt = now + 1100;
     B.kv = Math.max(D, C.HD) / C.HT;
-    event(G, ctx, { k: "h", a: who.pid, b: T.pid, dx: +(dx / l).toFixed(3), dz: +(dz / l).toFixed(3), D, m: S.gl ? 1 : 0, th: pv ? 1 : 0 });
-    S.gl = 0;
+    event(G, ctx, { k: "h", a: who.pid, b: T.pid, dx: +(dx / l).toFixed(3), dz: +(dz / l).toFixed(3), D, m: big, th: pv ? 1 : 0 });
     return true;
+  }
+  /* يطبّق الدفعة على المضروب */
+  function knock(G, ctx, by, pid, B, D, dx, dz, now) {
+    const l = Math.hypot(dx, dz) || 1;
+    GR.free(G.S, pid, now);
+    if (GR.held(B, now)) B.gu = Math.round(now);
+    B.hb = { by, t: now };
+    B.kt = now + 1100;
+    B.kv = Math.max(D, C.HD) / C.HT;
+    event(G, ctx, { k: "h", a: by, b: pid, dx: +(dx / l).toFixed(3), dz: +(dz / l).toFixed(3), D, m: 1, th: 0 });
+  }
+  function shoot(G, who, d, ctx, S, me, T, B, now) {
+    if (now - S.hc < C.GCD - 250) return 0;
+    S.hc = now;
+    S.am--;
+    const p = S.s[S.s.length - 1];
+    let pid = 0,
+      tx,
+      tz;
+    if (T && B && !B.dead && T.t !== me.t) {
+      const q = B.s[B.s.length - 1];
+      if (Math.hypot(q[1] - p[1], q[2] - p[2]) <= C.GUNR + 1.2) (pid = T.pid), (tx = q[1]), (tz = q[2]);
+    }
+    if (!pid) {
+      const h = num(d.h) ? d.h : 0;
+      (tx = p[1] + Math.sin(h) * C.GUNR), (tz = p[2] + Math.cos(h) * C.GUNR);
+    }
+    const stop = pid && now < (B.sh || 0);
+    event(G, ctx, { k: "sh", a: who.pid, b: pid, x: +p[1].toFixed(2), z: +p[2].toFixed(2), tx: +tx.toFixed(2), tz: +tz.toFixed(2), sh: stop ? 1 : 0 });
+    if (pid && !stop) knock(G, ctx, who.pid, pid, B, +(C.HDG * GR.soft(B, now)).toFixed(2), tx - p[1], tz - p[2], now);
+    return true;
+  }
+  /* موجة الدفع: كل خصم قريب ينرمي لبرا */
+  function blast(G, ctx, pid, S, now) {
+    const me = G.pl.find((p) => p.pid === pid),
+      a = S.s[S.s.length - 1];
+    G.pl.forEach((p) => {
+      const B = G.S[p.pid];
+      if (p.t === me.t || !B || B.dead || now < (B.sh || 0)) return;
+      const q = B.s[B.s.length - 1];
+      if (Math.hypot(q[1] - a[1], q[2] - a[2]) <= C.WVR) knock(G, ctx, pid, p.pid, B, C.HTD, q[1] - a[1], q[2] - a[2], now);
+    });
   }
   /* الممسوك يقاوم: لو كسر المسكة يدف ماسكه عنه */
   function resist(G, pid, ctx, d) {
@@ -547,7 +602,7 @@
           o = { pid: p.pid, t: p.t, nm: p.nm, av: p.av, on: ctx.online(p.pid) ? 1 : 0, pts: G.pts[p.t] || 0, ko: G.ko[p.t] || 0 };
         if (S) {
           const l = S.s[S.s.length - 1];
-          Object.assign(o, { s: l, j: S.j[S.j.length - 1] || 0, d: S.dead, n: S.n, sp: S.sp, gl: S.gl });
+          Object.assign(o, { s: l, j: S.j[S.j.length - 1] || 0, d: S.dead, n: S.n, sp: S.sp, gl: S.gl, sh: S.sh || 0, am: S.am || 0 });
           if (S.dead) (o.x = S.x), (o.z = S.z);
           GR.out(S, o, ctx.now());
         }
@@ -603,9 +658,12 @@
       itemsAt(G.seed, (now - G.t0) / 1000, G.tk).forEach((o) => {
         if (Math.hypot(o.x - lp[1], o.z - lp[2]) > C.ITR) return;
         G.tk[o.i] = who.pid;
-        if (o.k === "sp") S.sp = Math.round(now + C.SPT);
-        else S[o.k] = 1;
         event(G, ctx, { k: "it", a: who.pid, it: o.k });
+        if (o.k === "sp") S.sp = Math.round(now + C.SPT);
+        else if (o.k === "gl") S.gl = Math.round(now + C.GLT);
+        else if (o.k === "sh") S.sh = Math.round(now + C.SHT);
+        else if (o.k === "bg") S.am = C.AMMO;
+        else if (o.k === "wv") blast(G, ctx, who.pid, S, now);
         got = 1;
       });
       const jd = judge(G, ctx);
@@ -748,7 +806,7 @@
     set("rd", `الجولة ${Math.min(v.RN, v.rd + (v.ph === "run" ? 1 : 0) || 1)} / ${v.RN}`);
     set(
       "ros",
-      v.ps.map((p) => `<div class="fr-pc${p.d ? " out" : ""}${p.pid === api.me ? " me" : ""}" style="--tc:${colOf(v, p)}"><img src="${avI(p.av)}" alt=""><span><b>${esc(p.nm)}</b><small>${p.d ? "🕳️ طاح" : "ناجي"}${v.team ? "" : ` · ${p.pts} نقطة`}</small></span>${p.d ? "" : `<em>${p.gl ? "🥊" : ""}${p.sp > api.now() ? "⚡" : ""}</em>`}</div>`).join(""),
+      v.ps.map((p) => `<div class="fr-pc${p.d ? " out" : ""}${p.pid === api.me ? " me" : ""}" style="--tc:${colOf(v, p)}"><img src="${avI(p.av)}" alt=""><span><b>${esc(p.nm)}</b><small>${p.d ? "🕳️ طاح" : "ناجي"}${v.team ? "" : ` · ${p.pts} نقطة`}</small></span>${p.d ? "" : `<em>${p.gl > api.now() ? "🥊" : ""}${p.am > 0 ? "🔫" : ""}${p.sh > api.now() ? "🛡️" : ""}${p.sp > api.now() ? "⚡" : ""}</em>`}</div>`).join(""),
     );
     let m = "";
     if (v.ph === "ready") m = "استعدوا…";
@@ -863,6 +921,13 @@
         } else if (e.a === me) pop(el, `✊ مسكت ${nmOf(v, e.b)}! ارمِه`, "near");
         return;
       }
+      if (e.k === "sh") {
+        st.g3 && st.g3.shot && st.g3.shot(e.x, e.z, e.tx, e.tz);
+        sfx(api, "whoosh");
+        if (e.sh) pop(el, `🛡️ درع ${nmOf(v, e.b)} صدّها`, "near");
+        return;
+      }
+      if (e.k === "w" && e.sh) pop(el, `🛡️ درع ${nmOf(v, e.b)} صدّها`, "near");
       if (e.k === "h") {
         /* المضروب يتأثر لحظة وصول القبضة، والضربة تنعرض من نصها لو وصلت متأخرة */
         if (e.a !== me) A.pn = now - 90;
@@ -896,7 +961,7 @@
     });
   }
   /* أقرب خصم قدامي داخل المدى (لو ما فيه قدامي ناخذ الأقرب إذا ملاصق) */
-  function aim(st, R) {
+  function aim(st, R, cone) {
     const L = st.loc,
       v = st.v,
       me = v.ps.find((p) => p.pid === st.api.me);
@@ -909,8 +974,9 @@
         dz = o.z - L.z,
         d = Math.hypot(dx, dz);
       if (d > (R || C.HR)) return;
-      const f = (dx * Math.sin(L.h) + dz * Math.cos(L.h)) / (d || 1),
-        sc = d + (1 - f) * 0.7;
+      const f = (dx * Math.sin(L.h) + dz * Math.cos(L.h)) / (d || 1);
+      if (cone && f < cone && d > C.HR) return;
+      const sc = d + (1 - f) * 0.7;
       if (sc < bs) (bs = sc), (b = { id: o.id, h: Math.atan2(dx, dz) });
     });
     return b;
@@ -926,14 +992,15 @@
     if (H.by) return GR.wiggle(L, st.api, v.rd);
     if (!H.prey && (now < L.hc || now < L.st)) return;
     const pq = H.prey && (st.P || []).find((o) => o.id === H.prey),
-      T = pq ? { id: pq.id, h: Math.atan2(pq.x - L.x, pq.z - L.z) } : aim(st);
+      gun = !H.prey && me.am > 0,
+      T = pq ? { id: pq.id, h: Math.atan2(pq.x - L.x, pq.z - L.z) } : gun ? aim(st, C.GUNR, 0.55) : aim(st);
     L.pn = now;
-    L.hw = T ? C.HCD : 550;
+    L.hw = gun ? C.GCD : T ? C.HCD : 550;
     L.hc = now + L.hw;
     if (T) {
       L.h = T.h;
     }
-    st.api.send("hit", { r: v.rd, to: T ? T.id : 0, t: Math.round(now) });
+    st.api.send("hit", { r: v.rd, to: T ? T.id : 0, t: Math.round(now), h: +L.h.toFixed(3) });
   }
   /* au: إعادة محاولة والزر مضغوط (بدون صوت ولا حركة لو ما فيه أحد) */
   function doGrab(el, au) {
@@ -1140,16 +1207,19 @@
       const k = L.hw ? Math.max(0, Math.min(1, (L.hc - now) / L.hw)) : 0,
         q = Math.round(k * 40);
       if (hb._q !== q) (hb._q = q), hb.style.setProperty("--cd", q * 9 + "deg"), hb.classList.toggle("wait", q > 0);
-      const on = can && !q && !!aim(st);
+      const gun = me && me.am > 0,
+        on = can && !q && !!aim(st, gun ? C.GUNR : 0, gun ? 0.55 : 0);
       if (hb._o !== on) (hb._o = on), hb.classList.toggle("near", on);
-      const g = me && me.gl ? 1 : 0;
+      const g = me && now < (me.gl || 0) ? 1 : 0,
+        am = (me && me.am) || 0;
+      if (hb._am !== am) (hb._am = am), hb.classList.toggle("gun", am > 0), (hb.dataset.am = am);
       if (hb._g !== g) (hb._g = g), hb.classList.toggle("big", !!g);
     }
     /* الباقين: توقع لمكانهم الحين من آخر سرعة، وقفزتهم من وقتها الفعلي (تطابق النار) */
     const P = v.ps.map((p, i) => {
       const F = (st.fx || {})[p.pid] || {};
       const o = {
-        gl: p.gl ? 1 : 0, sp: now < (p.sp || 0) ? 1 : 0, cr: v.cr === p.t && !p.d ? 1 : 0,
+        gl: now < (p.gl || 0) ? 1 : 0, sh: now < (p.sh || 0) ? 1 : 0, am: p.am || 0, sp: now < (p.sp || 0) ? 1 : 0, cr: v.cr === p.t && !p.d ? 1 : 0,
         pn: (now - ((p.pid === api.me && L ? L.pn : F.pn) || 0)) / 1000, gn: (now - ((p.pid === api.me && L ? L.gn : F.gn) || 0)) / 1000, ht: (now - (F.ht || 0)) / 1000, hx: F.hx, hz: F.hz, hm: F.hm, gu: (now - (F.gu || 0)) / 1000, itk: (now - (F.it || 0)) / 1000, id: p.pid, av: p.av, col: colOf(v, p), me: p.pid === api.me ? 1 : 0, dead: p.d || 0 };
       if (o.me && L && (L.burn || p.d)) return Object.assign(o, { x: L.x, z: L.z, h: L.h, y: 0, f: (now - (L.burn || p.d)) / 1000 });
       if (p.d) return Object.assign(o, { x: p.x, z: p.z, y: 0, f: (now - p.d) / 1000 });
@@ -1173,6 +1243,15 @@
     if (run) GR.pose(v, P, now);
     st.P = P;
     if (!st.g3) return;
+    /* إعلان نزول الغرض */
+    if (live)
+      itemsAt(v.seed, ts, v.tk).forEach((o) => {
+        const k = v.rd + ":" + o.i;
+        if ((st.said || (st.said = {}))[k] || ts - o.t > 1) return;
+        st.said[k] = 1;
+        if (o.k === "bg") pop(el, "🔫 مسدس القفاز نزل! أول واحد ياخذه", "near"), sfx(api, "sparkle");
+        else pop(el, `${IT[o.k][0]} نزل: ${IT[o.k][1]}`, "near");
+      });
     st.g3.update({ items: live ? itemsAt(v.seed, ts, v.tk).map((o) => ({ i: o.i, k: o.k, x: o.x, z: o.z, u: ts - o.t, l: C.ITL - (ts - o.t) })) : [], now, dt, P, ts: tz, plan: v.seed ? plan(v.seed) : null, wave: red ? 1 - lf / (W.f - W.w) : 0 });
   }
   function bind(el) {

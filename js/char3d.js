@@ -494,6 +494,7 @@ const e1 = U.r1 + t1;
   /* مشية بركبة: كعب يلمس أول ← قدم ثابتة ← دفعة بأطراف الأصابع ← رفعة ركبة */
   const S3 = (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
   function gait(h, p, st, stride, lift, LG, am, run) {
+    run = run || 0; /* p117: الحشد ما يمرره، وبدونه تطلع الأرجل NaN وتختفي */
     p -= Math.floor(p);
     const FT = 0.1, off = (0.72 + 0.28 * run) * am, hl = 0.42 * am * (1 - 0.6 * run);
     let z, y, toe;

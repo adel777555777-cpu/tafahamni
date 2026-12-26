@@ -6156,3 +6156,47 @@ header nav a.on::after{background:var(--lx-gold)!important;box-shadow:none!impor
 /* p116: ماب جسر الحظ أكبر على الشاشة */
 @media (max-width:700px){.br-stage{height:min(72dvh,680px);min-height:420px}.gx-brg .br-live>.br-stage{margin-inline:-8px;border-radius:10px}}
 @media (min-width:900px){.gx-brg .br-live{max-width:1320px}.br-live>.br-stage{height:clamp(440px,calc(100dvh - 270px),820px)}}
+/* p117: سباق الوقت — اسم الصورة بنصها، وشريط الدور */
+.rcn-pic,.duel .pic{position:relative}
+.rc-ans{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(5,4,18,.45);border-radius:inherit;animation:rcans .25s cubic-bezier(.3,1.7,.5,1) both}
+.rc-ans b{font-size:clamp(20px,7vw,40px);font-weight:900;color:#fff;background:#0b7a3b;border:4px solid #fff;border-radius:16px;padding:4px 16px;box-shadow:0 8px 24px #000a;max-width:94%;text-align:center;line-height:1.35}
+.rc-ans small{font-weight:900;color:#fff;background:#000b;border-radius:99px;padding:2px 12px}
+.rc-ans.no b{background:#b3202c}
+@keyframes rcans{from{transform:scale(.6);opacity:0}}
+.rcn-turn{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px auto;padding:7px 18px;width:fit-content;max-width:96%;border-radius:999px;background:#0b0926;border:3px solid var(--tl);box-shadow:0 0 18px var(--tl);color:#fff;text-align:center;animation:rcturn 1s ease-in-out infinite alternate;position:relative;z-index:6}
+.rcn-turn img{width:44px;height:44px;border-radius:50%;border:3px solid var(--tl)}
+.rcn-turn span{display:flex;flex-direction:column;line-height:1.3}
+.rcn-turn small{font-size:12px;opacity:.85;font-weight:800}
+.rcn-turn b{font-size:clamp(18px,5.4vw,26px);font-weight:900}
+.rcn-turn b i{font-style:normal;font-size:.62em;color:var(--tl)}
+.rcn-turn.me{background:var(--tl);color:#08051a}.rcn-turn.me b i{color:#08051a}
+@keyframes rcturn{to{transform:scale(1.04)}}
+@media (max-width:700px){.rcn.ph-play .rcn-logo,.rcn.ph-reveal .rcn-logo{display:none}}
+/* p117: إعلان انفقاع بالونة بدون اسم */
+.bl-popped{position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:95;pointer-events:none;white-space:nowrap;font-weight:900;font-size:clamp(20px,6vw,34px);color:#fff;background:#c41f3a;border:4px solid #fff;border-radius:18px;padding:8px 22px;box-shadow:0 10px 34px #000b;animation:blpop 2.4s both}
+@keyframes blpop{0%{opacity:0;scale:.4}10%{opacity:1;scale:1.12}18%{scale:1}85%{opacity:1}100%{opacity:0}}
+/* p117: صائد المتخفين — نتيجة الطلقة */
+.hn-verdict{position:absolute;left:50%;top:45%;translate:-50% -50%;z-index:40;pointer-events:none;display:grid;justify-items:center;gap:2px;min-width:230px;max-width:92%;padding:12px 24px;border-radius:22px;border:4px solid #fff;color:#fff;text-align:center;box-shadow:0 14px 44px #000c;animation:hnv 2.8s both}
+.hn-verdict i{font-style:normal;font-size:54px;line-height:1.1}
+.hn-verdict b{font-size:clamp(22px,6.4vw,34px);font-weight:900}
+.hn-verdict small{font-size:clamp(14px,4vw,18px);font-weight:800;opacity:.92}
+.hn-verdict.h{background:linear-gradient(180deg,#22b866,#0a6b37)}
+.hn-verdict.n{background:linear-gradient(180deg,#6b6f8c,#34374f)}
+@keyframes hnv{0%{opacity:0;scale:.3}9%{opacity:1;scale:1.12}16%{scale:1}86%{opacity:1}100%{opacity:0;scale:.95}}
+/* p117: أرض الحمم — زر مسدس القفاز */
+.fr-hit.gun{box-shadow:0 0 0 4px #ff8a1e,0 0 22px #ff8a1e}
+.fr-hit.gun>span{font-size:0}
+.fr-hit.gun>span::after{content:"🔫";font-size:30px}
+.fr-hit.gun::before{content:"×" attr(data-am);z-index:1;position:absolute;top:-6px;right:-6px;min-width:26px;padding:0 4px;border-radius:99px;background:#ff8a1e;color:#1a0a00;font:900 15px/26px Tajawal,sans-serif;text-align:center}
+/* p117: رتّبها صح — الأغراض أكبر وأوضح (4 بالصف على الجوال بدل 7) */
+@media (max-width:700px){
+ .sf-shelf{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+ .sf-shelf>.sf-cell,.sf-shelf>.sf-gap{width:calc((100% - 18px)/4);flex:0 0 auto;aspect-ratio:1/1}
+ .sf-shelf>.sf-gap{display:flex;align-items:center;justify-content:center}
+ .sf-it{inset:3%}
+ .sf-it img{width:100%;height:100%;object-fit:contain}
+ .sf-stage .sf-ban{display:none}
+ .sf-stage{padding:6px 0}.sf-shelfw{padding:6px}
+}
+@media (min-width:900px){.sf-shelfw{max-width:1080px}.sf-it{inset:3%}.sf-it img{width:100%;height:100%;object-fit:contain}}
+@media (max-width:700px){.sf-tray .sf-ti{width:74px;height:84px;flex:0 0 74px}.sf-tray .sf-ti img{width:100%;height:100%;object-fit:contain}}
