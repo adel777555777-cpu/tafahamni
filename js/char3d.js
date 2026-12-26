@@ -28,7 +28,7 @@
     return n;
   }
   /* لمعة ناعمة على الأطراف وظل خفيف من تحت: تعطي المجسم حجم حقيقي بدل اللون المسطح */
-  /* p113: الشخصية تنفصل عن الماب: حافة نور أوضح (باردة للون الأسود والغامق) وتشبع أعلى شوي من الأرضية */
+  /* p114: الشخصية تنفصل عن الماب: حافة نور أوضح (باردة للون الأسود والغامق) وتشبع أعلى شوي من الأرضية */
   const RIM = "{vec3 rU=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;float rD=dot(normal,rU),rM=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.2);diffuseColor.rgb*=mix(.62,1.08,smoothstep(-.95,.35,rD));float rL=dot(diffuseColor.rgb,vec3(.3,.6,.1)),rK=1.-smoothstep(.012,.11,rL);diffuseColor.rgb=max(mix(vec3(rL),diffuseColor.rgb,1.12),0.);vec3 rC=mix(mix(diffuseColor.rgb,vec3(1.),.36),vec3(.52,.66,.95),rK);totalEmissiveRadiance+=rC*rM*(.3+.62*smoothstep(-.4,.9,rD))*(1.+rK*.45)+vec3(.012,.015,.022)*rK;}";
   /* قماش اللبس (تيشيرت وجينز): خامة وحدة بألوان على النقاط، والخياطة والجيوب والشعار مرسومة حسابياً (بدون صور).
      cuv: x حول الجسم، y النوع: <0 جلد، 2.. رجل الجينز، 4.. تيشيرت، 6.. ورك الجينز، 8.. حواف */
@@ -463,17 +463,32 @@ const e1 = U.r1 + t1;
       g.add(e);
       return e;
     };
-    add(new THREE.BoxGeometry(0.085, 0.095, 0.2), dk, 0, 0.01, 0);
-    add(new THREE.BoxGeometry(0.05, 0.1, 0.05), dk, 0, -0.065, -0.04, 0.3);
-    add(new THREE.CylinderGeometry(0.03, 0.036, 0.16, 12), dk, 0, 0.012, 0.17, Math.PI / 2);
-    add(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 12), gw, 0, 0.012, 0.25, Math.PI / 2);
-    add(new THREE.TorusGeometry(0.05, 0.01, 6, 16), gw, 0, 0.012, 0.055);
+    /* p114: مدفع ليزر: جسم ومقبض وحارس زناد ومسكة أمامية وماسورة بحلقات مضيئة وأخمص */
+    const lt = new THREE.MeshStandardMaterial({ color: 0xd9dde8, roughness: 0.3, metalness: 0.55 });
+    const box = (w, h, d, m, x, y, z, rx) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z, rx),
+      tube = (r0, r1, l, m, x, y, z) => add(new THREE.CylinderGeometry(r0, r1, l, 16), m, x, y, z, Math.PI / 2);
+    box(0.075, 0.085, 0.2, dk, 0, 0.012, 0);
+    box(0.082, 0.03, 0.17, lt, 0, 0.066, 0.005);
+    box(0.079, 0.016, 0.15, gw, 0, 0.012, 0.012);
+    box(0.045, 0.11, 0.055, dk, 0, -0.068, -0.055, 0.32);
+    add(new THREE.TorusGeometry(0.028, 0.006, 6, 14, Math.PI), dk, 0, -0.034, -0.005).rotation.set(0, Math.PI / 2, Math.PI);
+    box(0.04, 0.075, 0.045, dk, 0, -0.058, 0.1, -0.12);
+    box(0.05, 0.055, 0.1, dk, 0, 0.005, -0.135);
+    box(0.056, 0.095, 0.022, lt, 0, -0.012, -0.19);
+    tube(0.03, 0.036, 0.15, dk, 0, 0.018, 0.17);
+    [0.13, 0.175, 0.22].forEach((z) => add(new THREE.TorusGeometry(0.036, 0.008, 8, 20), gw, 0, 0.018, z));
+    tube(0.044, 0.034, 0.05, lt, 0, 0.018, 0.255);
+    tube(0.022, 0.022, 0.012, gw, 0, 0.018, 0.283);
+    box(0.012, 0.03, 0.012, dk, 0, 0.095, 0.07);
+    box(0.03, 0.03, 0.012, dk, 0, 0.095, -0.07);
+    add(new THREE.SphereGeometry(0.008, 8, 6), gw, 0, 0.114, 0.07);
+    g.scale.setScalar(1.18);
     c.gun = g;
     c.muzzle = new THREE.Object3D();
-    c.muzzle.position.z = 0.28;
+    c.muzzle.position.set(0, 0.018, 0.29);
     g.add(c.muzzle);
     c.flash = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0 }));
-    c.flash.position.z = 0.29;
+    c.flash.position.set(0, 0.018, 0.3);
     g.add(c.flash);
   }
   /* مشية بركبة: كعب يلمس أول ← قدم ثابتة ← دفعة بأطراف الأصابع ← رفعة ركبة */
@@ -640,24 +655,31 @@ const e1 = U.r1 + t1;
     c.arms.forEach((A, i) => {
       const w = Math.sin(ph * TAU + (i ? Math.PI : 0) + Math.PI - 0.25);
       if (s.aim && c.gun && !cel) {
-        /* اليدين على المسدس: الذراع تتجه لنقطة المسك */
-        /* اليدين على المسدس: الذراع تنثني بنعومة لنقطة المسك */
-        /* c.grip: مكان كل يد على السلاح (بندقية طويلة)، وإلا المسكة العادية */
-        const gp = c.grip && c.grip[A.s > 0 ? 0 : 1];
+        /* اليدين على السلاح: الكوع لبرا وتحت، والمعصم والأصابع تلتف على المسكة */
+        /* c.grip: مكان كل يد على السلاح (بندقية طويلة)، وإلا مقبض الزناد والمسكة الأمامية */
+        const trig = A.s < 0;
+        const gp = c.grip && c.grip[trig ? 1 : 0];
         if (gp) V.d.set(gp.x - A.s * SHX, gp.y - SHY, gp.z);
-        else V.d.set(GUN[0] + A.s * 0.05 - A.s * SHX, GUN[1] - 0.045 - SHY, c.gun.position.z - 0.035 + (i ? -0.03 : 0.07));
-        const l = V.d.length() - 0.055, len = Math.max(UP + LO, l * 1.04), b = Math.min(2.2, jb(l / len));
+        else {
+          V.d.set(trig ? -0.012 : 0.028, trig ? -0.062 : -0.05, trig ? -0.06 : 0.095).multiplyScalar(c.gun.scale.x).applyQuaternion(c.gun.quaternion).add(c.gun.position);
+          V.d.x -= A.s * SHX;
+          V.d.y -= SHY;
+        }
+        const l = V.d.length() - 0.04, len = Math.max(UP + LO, l * 1.04), b = Math.min(2.2, jb(l / len));
         V.d.normalize();
         V.q.setFromUnitVectors(V.n, V.d);
-        V.e.set(-b / 2, 0, 0);
-        A.sh.quaternion.copy(V.q).multiply(V.q2.setFromAxisAngle(V.x, b / 2)).multiply(V.q3.identity());
+        A.sh.quaternion.setFromAxisAngle(V.d, A.s * (trig ? 0.75 : 0.55)).multiply(V.q).multiply(V.q2.setFromAxisAngle(V.x, b / 2));
         const E = setTube(A.tb, len, b);
         A.el.position.set(0, A.tb.userData.my, A.tb.userData.mz);
         A.hand.position.set(0, E.y, E.z);
-        A.hand.rotation.set(-b, 0, 0);
+        /* اتجاه الكف بالنسبة للصدر (مو للذراع): أصابع الزناد قدام، واليد الأمامية مقلوبة تحت السلاح */
+        V.e.set(c.gun.rotation.x + (trig ? -1.25 : -1.45), A.s * (trig ? 0.25 : 0.7), A.s * (trig ? -0.15 : -0.55), "YXZ");
+        A.hand.quaternion.copy(A.sh.quaternion).invert().multiply(V.q3.setFromEuler(V.e));
         A.hand.scale.setScalar(1);
-        if (A.gl.morphTargetInfluences) A.gl.morphTargetInfluences[0] = A.f = 0.85;
-        A.hand.rotation.y = 0;
+        if (A.gl.morphTargetInfluences) A.gl.morphTargetInfluences[0] = A.f = trig ? 1 : 0.72;
+        /* نصفّر ذاكرة النابض عشان الذراع ما تقفز لما ينزل السلاح */
+        A.p = [A.sh.rotation.x, A.sh.rotation.z, -b];
+        A.v = [0, 0, 0];
         return;
       }
       /* الذراع بندول: تروح لقدام والكوع ينثني، وترجع لورا والكوع ينفتح بالمشي ويبقى مثني بالركض، واليد تدخل لجوا قدام */
@@ -692,6 +714,7 @@ const e1 = U.r1 + t1;
       A.el.position.set(0, A.tb.userData.my, A.tb.userData.mz);
       
       A.hand.position.set(0, E.y, E.z);
+      A.hand.rotation.z = -A.s * ease(A, "r", (ov && ov.R) || 0, 30, dt);
       A.hand.rotation.x = Math.min(0.2, A.e) - Math.max(-0.5, Math.min(0.5, A.v[2] * 0.035)) + (A.w = (A.w || 0) + (((ov && ov.W) || 0) - (A.w || 0)) * K(26));
       /* لفّة المعصم: ov.Y = 1 الكف مواجه لقدام (دفة) */
       A.hand.rotation.y = -A.s * 1.35 * ease(A, "y", (ov && ov.Y) || 0, 40, dt) - A.v[1] * 0.012;
@@ -917,13 +940,14 @@ else{float u=clamp(-p.y/uL,0.,1.),a=k*smoothstep(.43,.57,u),e=p.y+u*uL,w=max(u-.
         e.grL = t;
         if (p.me && O.zoom) O.zoom(0.13);
         ov = ov || {};
-        ov.A = [[-1.3 - 0.42 * up + w, -0.06, -0.3 + w2, 1.22], [-1.3 - 0.42 * up - w2, -0.06, -0.3 - w, 1.22]];
+        ov.A = [[-1.3 - 0.42 * up + w, -0.06, -0.48 + w2, 1.26], [-1.3 - 0.42 * up - w2, -0.06, -0.48 - w, 1.26]];
         ov.T = [0.24 - 0.42 * up + w * 0.7, tw + w2 * 1.2, base[2] + w * 0.6];
         if (!air && !(e.sp > 0.7)) ov.L = [[-0.62 + w * 0.3, 0.85, -0.22], [0.12 + w2 * 0.3, 0.75, -0.7]];
         else ov.h = (ov.h || 0) - 0.045;
         ov.W = -0.35;
-        ov.F = 0.9;
-        ov.G = [0.22, 0.22];
+        ov.F = 1;
+        ov.R = 0.75; /* الكفوف تقفل لجوا على الخصم */
+        ov.G = [0.3, 0.3];
         ov.K = 760;
         ov.C = 42;
         return ov;
@@ -934,6 +958,7 @@ else{float u=clamp(-p.y/uL,0.,1.),a=k*smoothstep(.43,.57,u),e=p.y+u*uL,w=max(u-.
         ov.A = [a, a];
         ov.W = -0.35 * f;
         ov.F = 0.6 * sm(0.12, 0.22, gn);
+        ov.R = 0.75 * sm(0.14, 0.24, gn) * f;
         ov.T = [base[0] + 0.5 * f, base[1] + tw * f, base[2]];
         ov.G = [0.3 * f, 0.3 * f];
         if (!air && !(e.sp > 2.4)) ov.L = [[-0.75 * f, 0.85 * f, -0.1 * f], [0.55 * f, 0.3 * f, -0.6 * f]];

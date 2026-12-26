@@ -2078,8 +2078,37 @@ ${jok && CDS().canDef(1, def.c) ? '<button class="tf-btn tf-go tf-cdkyes tf-cdkr
       e.style.marginInline = on ? "auto" : "";
     }
   }
+  /* p114: البي سي — ساحة اللعب على كامل الشاشة، والقائمة والنقاط فوقها */
+  const PCQ = matchMedia("(min-width:900px) and (pointer:fine)"),
+    FULL = ".fr-stage,.hn-stage,.cp-stage,.stj-stage,.lz-stage,.js-stage,.pc-stage,.br-stage,.bx2-stage";
+  function pcFull() {
+    const R = document.documentElement,
+      st = $("#sw>.nx-stage"),
+      on = PCQ.matches && /-play$/.test(R.dataset.scr || "") && !!(st && st.querySelector(FULL));
+    if (on === R.classList.contains("pcfs")) return on;
+    R.classList.toggle("pcfs", on);
+    R.classList.remove("pcfs-menu");
+    let b = $("#pcMenu");
+    if (on && !b) {
+      b = document.createElement("button");
+      b.id = "pcMenu";
+      b.type = "button";
+      b.innerHTML = "☰ القائمة";
+      b.onclick = () => {
+        b.innerHTML = R.classList.toggle("pcfs-menu") ? "✕ إغلاق" : "☰ القائمة";
+        b.blur();
+      };
+      document.body.appendChild(b);
+    }
+    if (b) b.innerHTML = "☰ القائمة";
+    if (on && st) (st.style.zoom = st.style.width = st.style.marginInline = ""), (st._z = 1);
+    dispatchEvent(new Event("resize"));
+    return on;
+  }
+  setInterval(pcFull, 250);
   setInterval(() => {
     if (document.hidden) return;
+    if (pcFull()) return;
     const wide = innerWidth >= 900;
     const st = $("#sw>.nx-stage"),
       gid = TF.view && TF.view.room ? TF.view.room.gid : TF.sv && TF.sv.game ? TF.sv.game.id : "";

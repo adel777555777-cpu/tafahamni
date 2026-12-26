@@ -991,6 +991,7 @@
         /* الإطلاق: ارتداد المسدس */
         const f = d.fire || 0;
         c.gun.position.z = window.TFM_CHAR.GUN[2] - (f > 0 && f < 0.3 ? (0.3 - f) * 0.35 : 0);
+        c.gun.rotation.x = f > 0 && f < 0.3 ? -(0.3 - f) * 1.2 : 0; /* رفسة السلاح */
         c.gun.visible = !d.win;
         window.TFM_CHAR.drive(THREE, c, { v: e.spd / CS, back: e.back, turn: e.turn, yaw: e.aim, aim: 1, win: d.win ? 1 : 0, hit: d.dk ? 1 : 0 }, dt);
         /* التثبيت: الحلقة تتوهج */

@@ -533,14 +533,138 @@
       });
     }
     /* ---- القنبلة ---- */
-    const bomb = new THREE.Group();
-    add(new THREE.SphereGeometry(0.3, 24, 18), std(0x1a141c, { metalness: 0.6, roughness: 0.25 }), 0, 0, 0, { p: bomb });
-    const bandM = new THREE.MeshBasicMaterial({ color: 0xff5a1e, toneMapped: false });
-    add(new THREE.TorusGeometry(0.305, 0.035, 8, 32), bandM, 0, 0, 0, { p: bomb, ns: 1 }).rotation.x = Math.PI / 2;
-    add(new THREE.TorusGeometry(0.305, 0.022, 8, 32), gold, 0, 0, 0, { p: bomb, ns: 1 }).rotation.y = 0.4;
-    add(new THREE.CylinderGeometry(0.1, 0.11, 0.1, 12), gold, 0, 0.31, 0, { p: bomb });
-    add(new THREE.CylinderGeometry(0.022, 0.022, 0.2, 6), std(0xd8c08a), 0.04, 0.43, 0, { p: bomb, ns: 1 }).rotation.z = -0.45;
-    const spark = add(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff2b0, toneMapped: false }), 0.09, 0.53, 0, { p: bomb, ns: 1 });
+    /* ديناميت TNT: خمس أصابع مربوطة بشريط، ساعة عدّاد، وفتيل يشرر */
+    const bomb = new THREE.Group(),
+      tnt = new THREE.Group();
+    bomb.add(tnt);
+    const cnv = (w, h) => {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return { g: c.getContext("2d"), t };
+    };
+    const wrap = cnv(128, 256);
+    (function (g) {
+      const gr = g.createLinearGradient(0, 0, 128, 0);
+      [[0, "#b3141c"], [0.3, "#f03a33"], [0.55, "#d6222a"], [1, "#a30f18"]].forEach((q) => gr.addColorStop(...q));
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 128, 256);
+      g.fillStyle = "#f6e2b0";
+      g.fillRect(0, 84, 128, 88);
+      g.fillStyle = "#7a0c12";
+      g.font = "900 46px Arial,sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText("TNT", 32, 129);
+      g.fillText("TNT", 96, 129);
+    })(wrap.g);
+    const red = std(0xffffff, { map: wrap.t, roughness: 0.5 }),
+      cap = std(0xc9a46a, { roughness: 0.8 }),
+      tape = std(0x17151a, { roughness: 0.6 });
+    const SR = 0.095;
+    [[-0.19, 0.02], [0, 0.07], [0.19, 0.02], [-0.095, -0.1], [0.095, -0.1]].forEach(([x, z]) => {
+      add(new THREE.CylinderGeometry(SR, SR, 0.72, 16), red, x, 0, z, { p: tnt }).rotation.y = -x * 2;
+      add(new THREE.CylinderGeometry(SR * 0.72, SR * 0.72, 0.03, 12), cap, x, 0.372, z, { p: tnt, ns: 1 });
+    });
+    [-0.23, 0.23].forEach((y) => add(new THREE.CylinderGeometry(1, 1, 0.085, 24, 1, true), tape, 0, y, -0.01, { p: tnt, ns: 1 }).scale.set(0.3, 1, 0.19));
+    /* ساعة العدّاد على الواجهة وسلكين */
+    add(new THREE.BoxGeometry(0.44, 0.27, 0.09), tape, 0, 0, 0.19, { p: tnt });
+    const lcd = cnv(128, 72),
+      lcdM = new THREE.MeshBasicMaterial({ map: lcd.t, toneMapped: false });
+    add(new THREE.PlaneGeometry(0.39, 0.22), lcdM, 0, 0, 0.237, { p: tnt, ns: 1 });
+    [[0x2f7df6, -0.1], [0xffd21f, 0.1]].forEach(([col, x]) =>
+      add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, 0.13, 0.2), new THREE.Vector3(x * 2.4, 0.42, 0.16), new THREE.Vector3(x * 0.5, 0.39, 0.03)), 12, 0.013, 6), std(col), 0, 0, 0, { p: tnt, ns: 1 }),
+    );
+    add(new THREE.TubeGeometry(new THREE.CubicBezierCurve3(new THREE.Vector3(0, 0.37, 0.05), new THREE.Vector3(0, 0.55, 0.05), new THREE.Vector3(0.14, 0.48, 0.05), new THREE.Vector3(0.2, 0.6, 0.05)), 16, 0.018, 6), std(0xd8c08a), 0, 0, 0, { p: tnt, ns: 1 });
+    const spark = add(new THREE.SphereGeometry(0.065, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff2b0, toneMapped: false }), 0.2, 0.61, 0.05, { p: tnt, ns: 1 });
+    /* رقم كبير فوق الديناميت ينقرا من بعيد */
+    const tag = cnv(128, 128),
+      tagS = new THREE.Sprite(new THREE.SpriteMaterial({ map: tag.t, depthTest: false, transparent: true, toneMapped: false }));
+    tagS.renderOrder = 12;
+    tagS.position.y = 1.0;
+    bomb.add(tagS);
+    let shown = -1;
+    function count(left) {
+      const n = Math.max(0, Math.ceil(left)),
+        hot = n <= 5;
+      if (n === shown) return;
+      shown = n;
+      let g = lcd.g;
+      g.fillStyle = hot ? "#3a0004" : "#04140a";
+      g.fillRect(0, 0, 128, 72);
+      g.fillStyle = hot ? "#ff4436" : "#4dff8a";
+      g.font = "900 52px monospace";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText("0:" + String(n).padStart(2, "0"), 64, 39);
+      lcd.t.needsUpdate = true;
+      g = tag.g;
+      g.clearRect(0, 0, 128, 128);
+      g.beginPath();
+      g.arc(64, 64, 54, 0, TAU);
+      g.fillStyle = hot ? "#e11d2a" : "#1b1020";
+      g.fill();
+      g.lineWidth = 9;
+      g.strokeStyle = hot ? "#ffe25a" : "#ffb23a";
+      g.stroke();
+      g.fillStyle = "#fff";
+      g.font = "900 " + (n > 9 ? 62 : 76) + "px Arial,sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(n, 64, 68);
+      tag.t.needsUpdate = true;
+    }
+    count(0);
+    /* شظايا الانفجار وأثر الحرق على الأرض */
+    const bits = [];
+    for (let i = 0; i < 18; i++) {
+      const m = i < 6 ? new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 8), red) : new THREE.Mesh(new THREE.DodecahedronGeometry(0.07 + Math.random() * 0.08), tape);
+      m.visible = false;
+      m.userData.v = new THREE.Vector3();
+      scene.add(m);
+      bits.push(m);
+    }
+    const sc = cnv(128, 128);
+    (function (g) {
+      const gr = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+      gr.addColorStop(0, "rgba(10,6,4,.92)");
+      gr.addColorStop(0.55, "rgba(20,10,6,.65)");
+      gr.addColorStop(1, "rgba(20,10,6,0)");
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 128, 128);
+    })(sc.g);
+    const scorch = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshBasicMaterial({ map: sc.t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    scorch.rotation.x = -Math.PI / 2;
+    scorch.visible = false;
+    scene.add(scorch);
+    let scT = 0,
+      bitT = 0;
+    function debris(dt) {
+      if (bitT > 0) {
+        bitT -= dt;
+        bits.forEach((m) => {
+          const v = m.userData.v;
+          v.y -= 14 * dt;
+          m.position.addScaledVector(v, dt);
+          if (m.position.y < m.userData.g + 0.09) (m.position.y = m.userData.g + 0.09), (v.y *= -0.38), (v.x *= 0.65), (v.z *= 0.65);
+          m.rotation.x += v.z * dt * 3;
+          m.rotation.z -= v.x * dt * 3;
+          m.scale.setScalar(Math.min(1, bitT * 2));
+          m.visible = bitT > 0;
+        });
+      }
+      if (scT > 0) {
+        scT -= dt;
+        scorch.material.opacity = Math.min(1, scT / 2);
+        scorch.visible = scT > 0;
+      }
+    }
+    /* يد الحامل: الديناميت ينمسك فيها */
+    const hand = new THREE.Vector3();
+    const inHand = (e) => (e.c.arms[1].hand.getWorldPosition(hand), (hand.y += 0.3), hand);
     bomb.visible = false;
     scene.add(bomb);
     const halo = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.82, 40), new THREE.MeshBasicMaterial({ color: 0xff3a1e, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }));
@@ -587,6 +711,7 @@
       if (p.dead) {
         /* انفجرت بيده: يطير ويلف ثم يختفي */
         if (!e.dk) (e.dk = 0.001), (e.mk.visible = false), (e.y0 = c.root.position.y);
+        if (c.ring) c.ring.visible = c.disc.visible = false;
         e.dk += dt;
         const k = e.dk / 1.1;
         c.root.visible = k < 1;
@@ -600,6 +725,7 @@
       if (e.dk) {
         e.dk = 0;
         c.root.visible = true;
+        if (c.ring) c.ring.visible = c.disc.visible = true;
         K.reset(c);
         e.x = p.x;
         e.z = p.z;
@@ -629,7 +755,14 @@
       c.root.rotation.set(0, p.win ? t * 3 : e.h, 0, "YXZ");
       c.root.scale.setScalar(CS);
       K.contact(e, p, e.x, y, e.z, e.h, CS, dt);
-      CH.drive(THREE, c, { v: e.sp / CS, air, vy: (p.vy || 0) / CS, hit: 0, win: p.win, ov }, dt);
+      let pose = ov;
+      if (p.hold && !p.win && !(ov && ov.A)) {
+        const j = Math.sin(t * 9) * 0.05 * (e.sp > 0.5 ? 1 : 0.3);
+        pose = Object.assign({}, ov, { A: [null, [-1.75 + j, 0.95, -0.7, 1.08]] });
+      }
+      CH.drive(THREE, c, { v: e.sp / CS, air, vy: (p.vy || 0) / CS, hit: 0, win: p.win, ov: pose }, dt);
+      const gl = c.arms[1].gl;
+      if (p.hold && gl.morphTargetInfluences) gl.morphTargetInfluences[0] = 1;
       c.ring.position.y = 0.014;
       e.mk.position.set(e.x, y + (p.hold ? 4.75 : 3.6) + (p.me ? Math.sin(t * 5) * 0.07 : 0), e.z);
       e.mk.scale.setScalar(p.me ? 1 : 0.65);
@@ -658,6 +791,18 @@
         K.cloud(x, y + 0.5, z, Math.cos(a) * 2.2, 0.6 + Math.random(), Math.sin(a) * 2.2, 0.6, 1.3, { a: 0.55, b: 0.35 });
       }
       K.wave(x, z, 0xffa030, 2.2);
+      K.wave(x, z, 0xfff0c0, 3.6);
+      scorch.position.set(x, y + 0.04, z);
+      scT = 8;
+      bitT = calm || RM ? 0 : 1.8;
+      bits.forEach((m, i) => {
+        const a = (i / bits.length) * TAU + Math.random(),
+          v = 2 + Math.random() * 4;
+        m.userData.g = y;
+        m.userData.v.set(Math.cos(a) * v, 3 + Math.random() * 5, Math.sin(a) * v);
+        m.position.set(x, y + 1.2, z);
+        m.visible = bitT > 0;
+      });
       if (!calm && !RM) shake = 0.22;
     };
     /* ---- الكاميرا: تلحقك بهدوء ضمن حدود الماب، بنفس القرب القديم ---- */
@@ -746,25 +891,33 @@
           hot = s.left <= 5;
         beat += dt * (hot ? 5 + (5 - s.left) * 3 : 2);
         const pu = Math.sin(beat * Math.PI) ** 2;
-        let bx = e.x,
-          by = y + 3.75,
-          bz = e.z;
+        const H = inHand(e);
+        let bx = H.x,
+          by = H.y,
+          bz = H.z;
         if (fly && fly.b === h.id) {
           fly.t += dt / 0.22;
           const A = ents.get(fly.a);
-          if (A && fly.t < 1) (bx = A.x + (e.x - A.x) * fly.t), (bz = A.z + (e.z - A.z) * fly.t), (by += Math.sin(fly.t * Math.PI) * 0.9);
-          else fly = null;
+          if (A && fly.t < 1) {
+            const q = inHand(A);
+            (bx = q.x + (bx - q.x) * fly.t), (by = q.y + (by - q.y) * fly.t + Math.sin(fly.t * Math.PI) * 0.9), (bz = q.z + (bz - q.z) * fly.t);
+          } else fly = null;
         }
-        bomb.position.set(bx, by + Math.sin(t * 4) * 0.05, bz);
-        bomb.scale.setScalar(1 + pu * (hot ? 0.28 : 0.08));
-        bomb.rotation.y = t * 1.6;
-        bandM.color.setRGB(1, 0.2 + 0.5 * pu, 0.08);
-        spark.scale.setScalar(0.7 + Math.random() * 0.8);
+        const jit = hot ? 0.025 + (5 - s.left) * 0.006 : 0;
+        bomb.position.set(bx + (Math.random() - 0.5) * jit, by, bz + (Math.random() - 0.5) * jit);
+        bomb.scale.setScalar(1.05 * (1 + pu * (hot ? 0.18 : 0.05)));
+        /* الساعة دايمًا مواجهة للكاميرا، وتتمايل شوي مع الحركة */
+        tnt.rotation.set(-0.5, Math.sin(t * 2.2) * 0.22, Math.sin(t * 3.1) * 0.08);
+        red.emissive.setRGB(hot ? pu * 0.45 : 0, 0, 0);
+        count(s.left);
+        tagS.scale.setScalar(0.6 + pu * (hot ? 0.22 : 0.05));
+        spark.scale.setScalar(0.7 + Math.random() * 0.9);
         halo.position.set(e.x, y + 0.05, e.z);
         halo.scale.setScalar(1 + pu * 0.18);
         halo.material.color.setHex(hot ? 0xff2a10 : 0xff7a1e);
-        if (Math.random() < 0.6) K.spark(bx + 0.12, by + 0.55, bz, (Math.random() - 0.5) * 1.5, Math.random() * 1.6, (Math.random() - 0.5) * 1.5, 0.3, 1, 0.75, 0.2);
+        if (Math.random() < 0.7) K.spark(bx + 0.2, by + 0.6, bz, (Math.random() - 0.5) * 1.5, Math.random() * 1.6, (Math.random() - 0.5) * 1.5, 0.3, 1, 0.75, 0.2);
       }
+      debris(dt);
       if (exp) {
         exp.t += dt;
         const k = exp.t / 0.5;

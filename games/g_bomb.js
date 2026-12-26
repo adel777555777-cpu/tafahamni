@@ -265,7 +265,7 @@
     G.ph = "rres";
     G.resAt = now + C.RRES;
     ctx.later && ctx.later(C.RRES + 5);
-    ctx.log(`💣 تبادل القنبلة · الجولة ${G.rd}: ${win.length === 1 ? "فاز " + N.teamName(win[0]) : "تعادل"}`, "sys");
+    ctx.log(`🧨 تبادل القنبلة · الجولة ${G.rd}: ${win.length === 1 ? "فاز " + N.teamName(win[0]) : "تعادل"}`, "sys");
   }
   function pass(G, who, d, ctx) {
     const now = ctx.now(),
@@ -366,7 +366,7 @@
       if (who.role === "host") {
         v.status = list.map((p) => {
           const S = G.S[p.pid];
-          return { pid: p.pid, sd: p.t, r: "", x: G.ph === "ready" ? "جاهز" : S && S.out ? "💥 طلع" : G.bomb && G.bomb.h === p.pid ? "💣 معه القنبلة" : "باقي", ok: true, now: false };
+          return { pid: p.pid, sd: p.t, r: "", x: G.ph === "ready" ? "جاهز" : S && S.out ? "💥 طلع" : G.bomb && G.bomb.h === p.pid ? "🧨 معه القنبلة" : "باقي", ok: true, now: false };
         });
         v.ctl = G.ph === "ready" ? [{ c: "start", t: "▶ ابدأ تبادل القنبلة" }] : G.ph === "rres" ? [{ c: "next", t: "⏩ الجولة الجاية الحين", ghost: true }] : G.ph === "final" ? [{ c: "redo", t: "🔁 إعادة اللعبة", ghost: true }] : [];
       }
@@ -403,7 +403,7 @@
         if (R.length < 2) return "تحتاج لاعبين اثنين على الأقل";
         G.pl = R.slice(0, 6);
         startRound(G, ctx);
-        ctx.log("💣 تبادل القنبلة: بدأت", "sys");
+        ctx.log("🧨 تبادل القنبلة: بدأت", "sys");
         return true;
       }
       if (c === "next" && G.ph === "rres") {
@@ -460,7 +460,7 @@
           seats.filter((t) => D[t] === top).forEach((t) => {
             if (ctx.add(t, WIN_PTS, "تبادل القنبلة: آخر ناجي", `bomb:${G.gid}:${t}`)) G.applied.push([t, WIN_PTS]);
           });
-          ctx.log("💣 تبادل القنبلة: انتهت اللعبة", "sys");
+          ctx.log("🧨 تبادل القنبلة: انتهت اللعبة", "sys");
         }
         return true;
       }
@@ -527,11 +527,11 @@
   function shell() {
     return `<div class="frx ti bm${matchMedia("(pointer:coarse)").matches ? " is-touch" : ""}">
 <div class="fr-stage" data-fr="stage"><canvas class="fr-cv" aria-label="ساحة تبادل القنبلة"></canvas>
-<div class="fr-top"><div class="fr-chip" data-fr="rd"></div><div class="bm-tm" data-fr="tm" hidden><span>💣</span><b dir="ltr"></b><small></small></div><button type="button" class="fr-chip bm-calm" data-fr="calm" aria-pressed="${calm()}" title="تقليل المؤثرات">✨</button></div>
+<div class="fr-top"><div class="fr-chip" data-fr="rd"></div><div class="bm-tm" data-fr="tm" hidden><span>🧨</span><b dir="ltr"></b><small></small></div><button type="button" class="fr-chip bm-calm" data-fr="calm" aria-pressed="${calm()}" title="تقليل المؤثرات">✨</button></div>
 <div class="fr-ros" data-fr="ros"></div>
 <canvas class="bm-map" data-fr="map" aria-label="خريطة الساحة"></canvas><div class="bm-arrow" data-fr="arrow" hidden>➤</div>
 <div class="fr-cd" data-fr="cd" aria-live="polite"></div><div class="fr-msg" data-fr="msg" aria-live="polite"></div><div class="fr-pop" data-fr="pop"></div><div class="fr-burn" data-fr="burn"></div>
-<div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button><button type="button" class="fr-hit" data-fr="pass" aria-label="مرّر القنبلة"><span>💣</span><b>مرّر</b><kbd>E</kbd></button>
+<div class="fr-jz" data-fr="jz"></div><div class="fr-joy" data-fr="joy"><i></i></div><button type="button" class="fr-jump" data-fr="jump"><b>اقفز</b></button><button type="button" class="fr-hit" data-fr="pass" aria-label="مرّر القنبلة"><span>🧨</span><b>مرّر</b><kbd>E</kbd></button>
 <div class="fr-load" data-fr="load"><i></i><b>جاري تجهيز الساحة…</b></div></div>
 <p class="fr-help">الحركة: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> أو الأسهم · القفز: <kbd>مسافة</kbd> · تمرير القنبلة: <kbd>E</kbd> أو كليك</p></div>`;
   }
@@ -556,7 +556,7 @@
     const hold = v.bomb && v.bomb.h;
     set(
       "ros",
-      v.ps.map((p) => `<div class="fr-pc${p.d ? " out" : ""}${p.pid === api.me ? " me" : ""}${p.pid === hold ? " bm-hold" : ""}" style="--tc:${colOf(v, p)}"><img src="${avI(p.av)}" alt=""><span><b>${esc(p.nm)}</b><small>${p.d ? "💥 طلع" : v.lives > 1 ? "❤️".repeat(p.l == null ? v.lives : p.l) : "باقي"}${v.team ? "" : ` · ${p.pts} نقطة`}</small></span>${p.pid === hold ? "<em>💣</em>" : ""}</div>`).join(""),
+      v.ps.map((p) => `<div class="fr-pc${p.d ? " out" : ""}${p.pid === api.me ? " me" : ""}${p.pid === hold ? " bm-hold" : ""}" style="--tc:${colOf(v, p)}"><img src="${avI(p.av)}" alt=""><span><b>${esc(p.nm)}</b><small>${p.d ? "💥 طلع" : v.lives > 1 ? "❤️".repeat(p.l == null ? v.lives : p.l) : "باقي"}${v.team ? "" : ` · ${p.pts} نقطة`}</small></span>${p.pid === hold ? "<em>🧨</em>" : ""}</div>`).join(""),
     );
     let m = "";
     if (v.ph === "ready") m = "استعدوا…";
@@ -646,13 +646,13 @@
       if (now - e.t > 2000) return;
       if (e.k === "arm") {
         sfx(api, "suspense");
-        if (e.a === me) pop(el, "💣 القنبلة معك! قرّب من أحد ومرّرها", "bad"), buzz([80, 60, 80]);
-        else pop(el, `💣 القنبلة مع ${nmOf(v, e.a)}… ابعد عنه`, "near");
+        if (e.a === me) pop(el, "🧨 القنبلة معك! قرّب من أحد ومرّرها", "bad"), buzz([80, 60, 80]);
+        else pop(el, `🧨 القنبلة مع ${nmOf(v, e.a)}… ابعد عنه`, "near");
       } else if (e.k === "pass") {
         st.pt = performance.now();
         st.g3 && st.g3.pass(e.a, e.b);
         sfx(api, e.a === me || e.b === me ? "pop" : "tick");
-        if (e.b === me) pop(el, `💣 ${nmOf(v, e.a)} عطاك القنبلة!`, "bad"), buzz([60, 40, 60]);
+        if (e.b === me) pop(el, `🧨 ${nmOf(v, e.a)} عطاك القنبلة!`, "bad"), buzz([60, 40, 60]);
         else if (e.a === me) pop(el, `😮‍💨 مرّرتها لـ ${nmOf(v, e.b)}`, "near");
       } else if (e.k === "boom") {
         st.g3 && st.g3.boom(e.x, e.y, e.z, calm());

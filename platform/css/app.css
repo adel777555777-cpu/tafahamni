@@ -5565,3 +5565,46 @@ html,body,#app,main{overflow-x:clip!important}
 .tf-final.rv .tf-ftitle { animation: rvTitle 0.7s var(--w) cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 .tf-final.rv .tf-fside, .tf-final.rv .tf-hostbar { animation: rvFade 0.6s calc(var(--w) + 0.9s) both; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .rv-bg::before, .rv-bg::after { animation: none; } .rv-bg::before { opacity: 0.6; } .rv-an { display: none; } .rv .pd-p, .rv .pd-r > div, .rv h1, .rv .tf-pod2, .rv .tf-rest > div, .rv .tf-fside, .rv .tf-hostbar { animation-duration: 0.01s !important; animation-delay: 0s !important; } }
+
+/* ===== p114: البي سي — اللعب على كامل الشاشة ===== */
+#pcMenu{display:none}
+html.pcfs,html.pcfs body{overflow:hidden}
+html.pcfs .tf-main,html.pcfs .tf-screen,html.pcfs .tf-stagewrap,html.pcfs .nx-stage,html.pcfs .frx{animation:none!important;transform:none!important;translate:none!important;scale:none!important;filter:none!important;contain:none!important;perspective:none!important;will-change:auto!important;backdrop-filter:none!important}
+html.pcfs .tf-top{position:fixed;inset:0 0 auto;z-index:130;translate:0 -105%;visibility:hidden;transition:translate .25s,visibility 0s .25s}
+html.pcfs.pcfs-menu .tf-top{translate:0 0;visibility:visible;transition:translate .25s}
+html.pcfs #pcMenu{display:block;position:fixed;left:214px;top:11px;z-index:131;padding:6px 14px;border-radius:99px;border:2px solid #b8893a;background:#12080ecc;color:#fff6e0;font:800 14px/1.4 Tajawal,sans-serif;cursor:pointer;opacity:.82}
+html.pcfs #pcMenu:hover{opacity:1}
+html.pcfs.pcfs-menu #pcMenu{top:70px;opacity:1}
+/* اسم اللعبة والنقاط: شريط صغير تحت بالنص */
+html.pcfs #bar{position:fixed;right:12px;left:auto;bottom:8px;z-index:62;pointer-events:none;width:max-content;max-width:min(760px,56vw);direction:rtl}
+html.pcfs #bar .tf-roombar{margin:0;padding:3px 12px;gap:14px;flex-wrap:nowrap;border-radius:99px;background:#0b0610b8;border:1px solid #b8893a88;backdrop-filter:blur(6px);zoom:.72}
+html.pcfs #ps,html.pcfs #bn{position:fixed;left:50%;top:92px;translate:-50% 0;z-index:62;width:max-content;max-width:90vw}
+html.pcfs #bn{top:136px;pointer-events:none}
+/* شرح الأزرار: يظهر أول اللعب ويختفي، ويرجع مع القائمة */
+html.pcfs .fr-help,html.pcfs .hn-keys,html.pcfs .lz-help,html.pcfs .cp-help,html.pcfs .stj-help{position:fixed;left:50%;bottom:56px;translate:-50% 0;z-index:62;margin:0;width:max-content;max-width:92vw;padding:5px 16px;border-radius:99px;background:#0b0610cc;pointer-events:none;animation:pcHelp 10s forwards}
+html.pcfs.pcfs-menu .fr-help,html.pcfs.pcfs-menu .lz-help{animation:none;opacity:1}
+@keyframes pcHelp{0%,80%{opacity:1}100%{opacity:0}}
+html.pcfs :is(.fr-stage,.hn-stage,.cp-stage,.stj-stage){position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;z-index:60}
+/* ساحة الليزر: الساحة تملى الشاشة واللوحات الجانبية فوقها */
+html.pcfs .lz{position:static;padding:0;border:0;box-shadow:none;background:none}
+html.pcfs .lz-cv{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;border-radius:0;z-index:60}
+html.pcfs .lz-stage{position:static}
+html.pcfs .lz-main{display:block}
+html.pcfs .lz-hd,html.pcfs .lz-ban,html.pcfs .lz-side,html.pcfs .lz-ctl{position:fixed;z-index:61}
+html.pcfs .lz-hd{left:50%;top:8px;translate:-50% 0;margin:0;flex-wrap:nowrap;white-space:nowrap}
+html.pcfs .lz-title{display:none}
+html.pcfs .lz-ban{top:52px}
+html.pcfs .lz-side{top:56px;width:180px}
+html.pcfs .lz-sr{right:10px}html.pcfs .lz-sl{left:10px}
+html.pcfs .lz-ctl{left:50%;bottom:66px;translate:-50% 0;width:min(560px,60vw);margin:0}
+html.pcfs .lz-load{position:fixed;z-index:61}
+/* الألعاب اللي تحتها أزرار: الساحة بعرض الشاشة كله وباقي الارتفاع للأزرار */
+html.pcfs .nx-stage:has(.js-stage,.pc-stage,.br-stage,.bx2-stage){position:fixed!important;inset:0;width:auto!important;max-width:none;z-index:60;overflow:auto;padding:0 0 58px;margin:0;background:radial-gradient(90% 80% at 50% 30%,#2a1430,#0a0610);display:flex;flex-direction:column;justify-content:safe center}
+html.pcfs .nx-stage:has(.js-stage,.pc-stage,.br-stage,.bx2-stage)>*,html.pcfs :is(.br,.br-live){max-width:none!important;width:100%;margin-inline:0;border:0;border-radius:0}
+html.pcfs .js-stage{height:calc(100vh - 215px)!important;height:calc(100dvh - 215px)!important;min-height:320px;border-radius:0}
+html.pcfs .pc-live:not(.pc-done) .pc-stage{height:calc(100dvh - 300px)!important;min-height:300px;border-radius:0}
+html.pcfs .br-live>.br-stage{height:calc(100dvh - 325px)!important;min-height:320px;border-radius:0}
+html.pcfs .br-live>.br-panel{max-width:760px;margin-inline:auto}
+html.pcfs .bx2-stage{height:calc(100dvh - 200px)!important;min-height:300px;border-radius:0}
+html.pcfs .tf-paused{position:fixed;inset:0;z-index:90}
+html.pcfs:has(.hn-stage) #bar{right:auto;left:50%;translate:-50% 0;top:6px;bottom:auto}
