@@ -445,7 +445,7 @@ const e1 = U.r1 + t1;
       c.ring.rotation.x = c.disc.rotation.x = -Math.PI / 2;
       c.ring.position.y = 0.014;
       c.disc.position.y = 0.01;
-      root.add(c.ring, c.disc);
+      /* p121: الدائرة الملونة تحت الشخصية انشالت بطلب صاحب الموقع (الكائنات تبقى بدون ما تنضاف للمشهد) */
     }
     return c;
   }
