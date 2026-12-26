@@ -29,7 +29,7 @@
     bra: ["fun", "p4"], meme: ["fun", "p4"],
     glass: ["bluff", "duel"], pen: ["aim", "duel"], ball: ["aim", "duel"], cut: ["aim", "duel"],
     khl: ["quiz", "duel"], ltr: ["quiz", "duel"], pasha: ["quiz", "duel"], quiz: ["quiz", "duel"],
-    diff: ["brain", "duel"], shf: ["brain", "duel"], thief: ["brain", "duel"], eng: ["brain", "duel"],
+    diff: ["brain", "duel"], scr: ["brain", "duel"], shf: ["brain", "duel"], thief: ["brain", "duel"], eng: ["brain", "duel"],
     words: ["duo", "duo"], bet: ["duo", "duo"], sync: ["duo", "duo"], taste: ["duo", "duo"], cook: ["duo", "duo"],
     trivia: ["quiz", "duo"], memo: ["quiz", "duo"], clip: ["quiz", "duo"],
     race: ["quiz", "draw"], tob: ["bluff", "draw"],

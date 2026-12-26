@@ -33,7 +33,7 @@
       g: [
         ["quiz", "duel"], ["pasha", "duel"], ["khl", "duel"], ["ltr", "duel"], ["trivia", "duel"],
         ["race", "duel"], ["memo", "duel"], ["clip", "duel"], ["meme", "duel"], ["glass", "duel"],
-        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"], ["bln", "duel"], ["lzr", "duel"], ["hnt", "duel"], ["snb", "duel"], ["shf", "duel"], ["cpl", "duel"], ["jsr", "duel"], ["brg", "duel"], ["cut", "duel"], ["diff", "duel"], ["fire", "duel"], ["tile", "duel"], ["bomb", "duel"], ["tbl", "duel"], ["run", "duel"],
+        ["pen", "duel"], ["thief", "duel"], ["eng", "duel"], ["ball", "duel"], ["tob", "duel"], ["stop", "duel"], ["bln", "duel"], ["lzr", "duel"], ["hnt", "duel"], ["snb", "duel"], ["shf", "duel"], ["cpl", "duel"], ["jsr", "duel"], ["brg", "duel"], ["cut", "duel"], ["diff", "duel"], ["scr", "duel"], ["fire", "duel"], ["tile", "duel"], ["bomb", "duel"], ["tbl", "duel"], ["run", "duel"],
       ],
       how: {},
     },
@@ -48,7 +48,7 @@
       g: [
         ["quiz", "solo"], ["pasha", "solo"], ["khl", "solo"], ["ltr", "solo"], ["trivia", "solo"],
         ["race", "draw"], ["memo", "solo"], ["clip", "solo"], ["meme", "solo"], ["glass", "solo"],
-        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["snb", "solo"], ["hnt", "solo"], ["shf", "solo"], ["cpl", "solo"], ["jsr", "solo"], ["brg", "solo"], ["cut", "solo"], ["diff", "solo"], ["fire", "solo"], ["tile", "solo"], ["bomb", "solo"], ["tbl", "solo"], ["run", "solo"],
+        ["ball", "solo"], ["tob", "draw"], ["bra", "solo"], ["stop", "solo"], ["bln", "solo"], ["lzr", "solo"], ["snb", "solo"], ["hnt", "solo"], ["shf", "solo"], ["cpl", "solo"], ["jsr", "solo"], ["brg", "solo"], ["cut", "solo"], ["diff", "solo"], ["scr", "solo"], ["fire", "solo"], ["tile", "solo"], ["bomb", "solo"], ["tbl", "solo"], ["run", "solo"],
       ],
       how: {
         race: "قرعة مواجهات: كل لاعب يواجه الاثنين الباقين (مواجهتين لكل واحد).",
@@ -68,7 +68,7 @@
         ["race", "rot"], ["memo", "coop"], ["clip", "coop"], ["meme", "coop"], ["glass", "team"],
         ["pen", "turn"], ["thief", "coop"], ["eng", "coop"], ["ball", "team"], ["tob", "vote"], ["bra", "coop"],
         /* ألعاب مصممة أصلًا لـ2 ضد 2 */
-        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"], ["bln", "team"], ["lzr", "team"], ["hnt", "team"], ["shf", "team"], ["cpl", "team"], ["arc", "team"], ["jsr", "team"], ["brg", "team"], ["cut", "team"], ["diff", "team"], ["cook", "coop"], ["mng", "team"], ["fire", "team"], ["tile", "team"], ["bomb", "team"], ["tbl", "team"], ["run", "team"],
+        ["words", "coop"], ["bet", "coop"], ["sync", "coop"], ["taste", "coop"], ["stop", "team"], ["bln", "team"], ["lzr", "team"], ["hnt", "team"], ["shf", "team"], ["cpl", "team"], ["arc", "team"], ["jsr", "team"], ["brg", "team"], ["cut", "team"], ["diff", "team"], ["scr", "team"], ["cook", "coop"], ["mng", "team"], ["fire", "team"], ["tile", "team"], ["bomb", "team"], ["tbl", "team"], ["run", "team"],
       ],
       how: {
         quiz: "أعضاء الفريق يتعاونون في الإجابة، والنتيجة للفريق.",
@@ -95,6 +95,7 @@
         bln: "الأربعة ينفخون بالوناتهم، وفريق صاحب أكبر بالونة سليمة ياخذ الفوز.",
         cook: "لعبة مصممة لزوجين: واحد يختار القالب والثاني يقص، وتتبدّل الأدوار كل جولة.",
         diff: "الأربعة يلعبون كل جولة، ونقاط لاعبَي الفريق تنجمع.",
+        scr: "كل لاعب يكشط صورته ويخمن لحاله، ومكسب الزملاء ينجمع لفريقهم.",
         cut: "كل فريق بشاشته يقطع ثلاث قطع بأحجام مختلفة، وأدق ثنائي يفوز.",
         brg: "كل لاعب يختار جسره بالسر (حتى زميلك لو اختار نفس الجسر يطيح معك)، وكوينز الزميلين تنجمع لفريقهم.",
         jsr: "كل لاعب يصوّت لحاله (حتى زميلك لو اختار نفس طريقك يطيح عليكم)، والفوز لفريق أول واصل.",
@@ -142,7 +143,7 @@
   /* كل لاعب لحاله: 4 لاعبين، و5–6 لاعبين */
   const VT = ["pen", "thief", "eng", "bet", "taste", "cook", "words", "sync"],
     VTX = "تنقسمون فريقين بالقرعة لهاللعبة، وكل لاعب ياخذ نتيجة فريقه برصيده هو.";
-  const solo = ["glass", "quiz", "ball", "shf", "cut", "tob", "meme", "brg", "arc", "stop", "bln", "lzr", "snb", "hnt", "cpl", "fire", "tile", "bomb", "tbl", "trivia", "clip", "mng", "run", "jsr", "diff", "bra", "khl", "ltr", "pasha", "memo", "race", "mdq"];
+  const solo = ["glass", "quiz", "ball", "shf", "cut", "tob", "meme", "brg", "arc", "stop", "bln", "lzr", "snb", "hnt", "cpl", "fire", "tile", "bomb", "tbl", "trivia", "clip", "mng", "run", "jsr", "diff", "scr", "bra", "khl", "ltr", "pasha", "memo", "race", "mdq"];
   const ffa = (k, n, t, sh, sub, need) =>
     (MODES[k] = {
       k,

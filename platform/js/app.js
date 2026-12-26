@@ -56,7 +56,7 @@
   const avSrc = (k) => window.TFM_PAL.src(k);
 
   /* ---------------- games catalog ---------------- */
-  const ORDER = ["run", "tbl", "tile", "bomb", "fire", "quiz", "pasha", "khl", "stop", "bln", "lzr", "hnt", "shf", "cpl", "brg", "jsr", "cut", "diff", "cook", "mng", "ltr", "trivia", "race", "memo", "clip", "meme", "words", "bet", "sync", "taste", "glass", "pen", "thief", "eng", "ball", "tob", "mdq", "bra", "arc", "snb"];
+  const ORDER = ["run", "tbl", "tile", "bomb", "fire", "quiz", "pasha", "khl", "stop", "bln", "lzr", "hnt", "shf", "cpl", "brg", "jsr", "cut", "diff", "scr", "cook", "mng", "ltr", "trivia", "race", "memo", "clip", "meme", "words", "bet", "sync", "taste", "glass", "pen", "thief", "eng", "ball", "tob", "mdq", "bra", "arc", "snb"];
   /* رحلة النجوم طور لعب كامل، مو لعبة من القائمة */
   const MODE_G = "star";
   const isTrip = (cp) => !!cp && cp.list && cp.list.length === 1 && cp.list[0] === MODE_G;
