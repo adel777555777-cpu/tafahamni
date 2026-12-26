@@ -5614,3 +5614,13 @@ html.pcfs .br-live>.br-ros:not(.teams){flex-direction:column;justify-content:fle
 html.pcfs .bx2-stage{height:calc(100dvh - 200px)!important;min-height:300px;border-radius:0}
 html.pcfs .tf-paused{position:fixed;inset:0;z-index:90}
 html.pcfs:has(.hn-stage) #bar{right:auto;left:50%;translate:-50% 0;top:6px;bottom:auto}
+
+/* p120: الكروت الشغالة وقت اللعب + إشعار سحب الكرت */
+#tfFxBar{position:fixed;inset-inline-start:8px;top:calc(env(safe-area-inset-top) + 64px);z-index:200;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:min(78vw,340px);pointer-events:none}
+#tfFxBar .fxb-k{pointer-events:auto;min-height:32px;padding:4px 12px;border-radius:999px;border:1px solid #ffd23f;background:#1b1230ee;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+#tfFxBar .fxb-l{display:none;flex-direction:column;gap:4px;padding:8px 10px;border-radius:12px;background:#140d26f2;border:1px solid #ffffff2e;color:#fff;font-size:13px;line-height:1.6;pointer-events:auto}
+#tfFxBar.open .fxb-l{display:flex}
+.tf-steal{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.tf-steal .tf-cdbig{width:min(46vw,200px);height:auto}
+.tf-steal-t{font-size:18px;margin:0}.tf-steal-d{margin:0;opacity:.8}
+.tf-steal-h{margin:0;padding:10px 12px;border-radius:12px;background:#ffd23f22;border:1px solid #ffd23f66;font-weight:700}
