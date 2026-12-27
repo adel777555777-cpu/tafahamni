@@ -228,7 +228,13 @@ window.TFHRelay = (function () {
       } catch (e) {
         return;
       }
-      if (!m || !m.o) return;
+      if (!m) return;
+      /* p125: الهوست يجمع رسائل اللاعبين بنفس اللحظة في رسالة وحدة على الخادم */
+      if (!asHub && tp === DN && Array.isArray(m.g)) {
+        m.g.forEach((x) => x && x.o && (!x.to || x.to.includes(myId)) && onMsg(x.o, String(m.f || ""), link));
+        return;
+      }
+      if (!m.o) return;
       if (asHub && tp === UP) onMsg(m.o, String(m.f || ""), link);
       else if (!asHub && tp === DN && (!m.to || m.to.includes(myId))) onMsg(m.o, String(m.f || ""), link);
     });
@@ -242,8 +248,20 @@ window.TFHRelay = (function () {
         } catch (e) {}
     };
     link.toHub = (obj) => pub(UP, { f: myId, o: obj });
+    /* p125: بدل رسالة لكل لاعب، كل اللي ينرسل بنفس اللحظة يطلع برسالة وحدة (الخادم العام يقطع اللي يرسل كثير) */
+    let bq = null;
     link.toPeers = (obj, ids) => {
-      if (ids.length) pub(DN, { f: myId, to: ids, o: obj });
+      if (!ids.length) return;
+      if (!bq) {
+        bq = [];
+        setTimeout(() => {
+          const g = bq;
+          bq = null;
+          if (g.length === 1) pub(DN, { f: myId, to: g[0].to, o: g[0].o });
+          else if (g.length) pub(DN, { f: myId, g });
+        }, 0);
+      }
+      bq.push({ to: ids.slice(), o: obj });
     };
     link.close = () => {
       try {

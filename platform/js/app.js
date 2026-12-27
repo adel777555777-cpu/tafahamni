@@ -2858,7 +2858,7 @@ ${TF.hostPlays ? `<p class="tf-muted" style="font-size:13.5px">🎮 أنت هو�
   /* ============================================================ connection lost (players) */
   function lostSync() {
     let o = $("#tfLost");
-    const lost = TF.role === "player" && U.profiled && TF.view && now() - (NET.C.hostAt || 0) > 12000;
+    const lost = TF.role === "player" && U.profiled && TF.view && now() - (NET.C.hostAt || 0) > 20000; /* p125: كان 12 ثانية، وأي تأخير بسيط بالخادم العام يطلّع «انقطع الاتصال» */
     if (lost && !o) {
       o = document.createElement("div");
       o.id = "tfLost";

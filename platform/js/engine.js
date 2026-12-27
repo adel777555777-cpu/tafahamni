@@ -346,14 +346,31 @@
     sv.log.push({ t: now(), x: clip(txt, 140), k: kind || "" });
     if (sv.log.length > 160) sv.log.splice(0, sv.log.length - 160);
   }
+  /* p125: كم جهاز (غير جهاز الهوست) متصل عن طريق خادم عام بدل الخط المباشر */
+  function relayN() {
+    try {
+      if (!H.g || !H.sv || ONCL) return 0;
+      const t = now();
+      let k = 0;
+      for (const cid in H.sv.cids) if (!(T.self && cid === C.cid) && t - (H.sv.cids[cid].seen || 0) <= ONLINE_MS && !directTo(cid)) k++;
+      return k;
+    } catch (e) {
+      return 0;
+    }
+  }
   function mark(full) {
     H.dirty = true;
     if (full) H.full = true;
-    if (!H.pt)
+    if (!H.pt) {
+      /* على الخادم العام: تحديث الشاشات كل 150ms بالكثير (كان يطلع مع كل تغيير، ومع 5 لاعبين الخادم يقطع الاتصال) */
+      const r = relayN(),
+        gap = r ? 120 + 15 * Math.min(r, 8) : 40,
+        w = Math.max(40, gap - (Date.now() - (H.ft || 0)));
       H.pt = setTimeout(() => {
         H.pt = 0;
         flushHost();
-      }, 40);
+      }, w);
+    }
   }
   /* ============ صور اللاعبين (رفع من الجهاز بدون أي خدمة خارجية) ============
    اللاعب يقسم الصورة لقطع صغيرة ويرسلها للهوست، والهوست يتأكد من نوعها وحجمها،
@@ -781,6 +798,7 @@
       return;
     }
     flushing = true;
+    H.ft = Date.now();
     try {
       const full = H.full;
       H.full = false;
@@ -823,14 +841,15 @@
   }
   /* claude.ai's room carries at most 4 KiB per message: every device's sealed view goes on its own, cut into pieces
    well under that, and the device puts them back together (pieces of an older send are dropped there) */
-  const PIECE = 3200;
+  const PIECE = 3200,
+    PIECE_PUB = 48000; /* p125: على الخوادم العامة رسالة وحدة لكل جهاز بدل 3–8 قطع، عشان ما ينضغط الخادم مع 5 لاعبين وأكثر */
   function pieces(s) {
     const out = [];
     let cur = "",
       b = 0;
     for (const ch of s) {
       const cb = ch.charCodeAt(0) < 128 ? 1 : ch.codePointAt(0) < 2048 ? 2 : ch.codePointAt(0) < 65536 ? 3 : 4;
-      if (b + cb > PIECE) {
+      if (b + cb > (ONCL ? PIECE : PIECE_PUB)) {
         out.push(cur);
         cur = "";
         b = 0;
@@ -883,9 +902,11 @@
   const GAP_DC = 30,
     GAP_RELAY = 100;
   const directTo = (cid) => !!(H.g && H.g.fastTo && H.g.fastTo(cid));
+  /* p125: كل ما زاد عدد اللي على الخادم العام نخفف سرعة رسائل الحركة شوي (100ms لين 3 أجهزة، و5 أجهزة ≈ 160ms) */
+  const relayGap = () => GAP_RELAY + 30 * Math.max(0, Math.min(relayN(), 8) - 3);
   function fastSoon(wait) {
     if (FQ.t) return;
-    const gap = H.g && H.g.direct && H.g.direct() ? GAP_DC : GAP_RELAY;
+    const gap = H.g && H.g.direct && H.g.direct() ? GAP_DC : relayGap();
     FQ.t = setTimeout(async () => {
       FQ.t = 0;
       FQ.at = Date.now();
@@ -902,6 +923,7 @@
         t = now(),
         at = Date.now();
       let left = 0;
+      const RG = relayGap();
       for (const cid in sv.cids) {
         const c = sv.cids[cid];
         if (t - (c.seen || 0) > ONLINE_MS) {
@@ -913,7 +935,7 @@
         changed.forEach(([pid, from]) => from !== cid && P.ids.add(pid));
         if (!P.ids.size) continue;
         /* ما جاء دوره: نحتفظ بالأسماء ونرسل أحدث مكان لهم بعدين */
-        const w = (directTo(cid) ? GAP_DC : GAP_RELAY) - (at - P.at);
+        const w = (directTo(cid) ? GAP_DC : RG) - (at - P.at);
         if (w > 4) {
           left = left ? Math.min(left, w) : w;
           continue;
