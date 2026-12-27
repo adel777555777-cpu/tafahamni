@@ -491,6 +491,13 @@
   };
 
   /* أوضاع المنافسة الثلاثة (من platform/js/modes.js): الهوست يختار وحدة والنظام يعرض الألعاب المناسبة لها بس */
+  /* رسمة الوضع: شخصيات بعدد اللاعبين (فرق: أزرق ضد أحمر) */
+  function modeArt(m) {
+    const c = m.cfg || {}, im = (k) => `<img src="img/ui/ch_${k}.webp" alt="" loading="lazy">`;
+    if (c.md === "team") { const a = (c.cap && c.cap[0]) || 2, b = (c.cap && c.cap[1]) || 2; return `<span class="tf-mart n${a + b}" aria-hidden="true">${Array(a).fill("blue").map(im).join("")}<i class="vs">VS</i>${Array(b).fill("red").map(im).join("")}</span>`; }
+    const n = Math.max(2, Math.min(6, c.n || 2)), cols = ["red", "blue", "green", "yellow", "cyan", "pink"].slice(0, n);
+    return `<span class="tf-mart n${n}" aria-hidden="true">${n === 2 ? im("red") + '<i class="vs">VS</i>' + im("blue") : cols.map(im).join("")}</span>`;
+  }
   function modeCards(c) {
     const cur = TFM_MODES.of(c);
     return `<div class="tf-modes">${TFM_MODES.list()
